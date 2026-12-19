@@ -58,4 +58,6 @@ export global PlayerTokens {
     out property <duration> second: 1s;
     out property <int> second-ms: 1000;
     out property <duration> calm-move: 2.5 * Tokens.motion-screen;
+    // Waking answers a key, so it is quick; going calm takes its time.
+    out property <duration> wake-move: Tokens.motion-screen;
 }

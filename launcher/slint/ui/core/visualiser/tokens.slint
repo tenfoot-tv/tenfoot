@@ -88,7 +88,8 @@ export global VisualTokens {
     out property <length> shadow: 0.1 * Tokens.rem;
     // The song line leaves this many seconds after the last button.
     out property <int> stays: 6;
-    out property <duration> fade: Tokens.reduce-motion ? Tokens.motion-none : 450ms;
+    // On the screen clock: a key brings the line back as quickly as the ring.
+    out property <duration> fade: Tokens.motion-fade-screen;
     out property <duration> second-long: 1s;
     out property <int> second-ms: 1000;
     // How often a new picture is drawn (a film sets its own, VisualiserState).

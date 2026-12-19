@@ -315,6 +315,10 @@ export global Tokens {
     out property <duration> motion-none: 0ms;
     out property <duration> motion-focus: reduce-motion ? motion-none : skin-motion-focus;
     out property <duration> motion-screen: reduce-motion ? motion-none : skin-motion-screen;
+    // Fades move nothing, so "Less movement" keeps them (a soft fade instead
+    // of a hard flash of a lit tile); only slides and growth stop.
+    out property <duration> motion-fade: skin-motion-focus;
+    out property <duration> motion-fade-screen: skin-motion-screen;
     out property <float> focus-scale: min(1.06, skin-focus-scale);
     // Lite mode drops the focus shadow picture (plan §4.8).
     out property <float> shadow-opacity-focused: skin-shadows && !lite ? 1 : 0;

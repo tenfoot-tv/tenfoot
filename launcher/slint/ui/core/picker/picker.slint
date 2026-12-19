@@ -176,11 +176,11 @@ component Sheet inherits Rectangle {
             accessible-role: none;
         }
 
-        // What is on the sheet comes once it is in its place.
+        // What is on the sheet fades in as it slides, with no wait after
+        // the key that opened it.
         Fade {
             to-opacity: root.shown ? 1 : 0;
-            delay: Tokens.motion-screen;
-            duration: Tokens.motion-focus;
+            duration: Tokens.motion-screen;
             width: parent.width;
             height: parent.height;
             Text {

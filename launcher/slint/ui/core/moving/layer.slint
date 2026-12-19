@@ -82,16 +82,16 @@ export component Cat inherits Rectangle {
 
     // The warm screen it watches.
     Rectangle {
-        x: root.width * 0.5;
-        y: root.height * 0.14;
-        width: root.width * 0.44;
-        height: root.height * 0.6;
-        border-radius: self.height * 0.06;
+        x: root.width * MovingTokens.screen-x;
+        y: root.height * MovingTokens.screen-y;
+        width: root.width * MovingTokens.screen-w;
+        height: root.height * MovingTokens.screen-h;
+        border-radius: self.height * MovingTokens.screen-round;
         background: MovingTokens.cat-screen;
     }
 
     cat := Rectangle {
-        x: root.width * 0.72 - self.width / 2;
+        x: root.width * MovingTokens.cat-x - self.width / 2;
         y: root.height - self.height;
         width: root.wide;
         height: root.tall;

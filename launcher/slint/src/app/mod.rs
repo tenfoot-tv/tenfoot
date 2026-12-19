@@ -699,6 +699,22 @@ impl App {
 
     /// One action from a key, the daemon or the mouse.
     pub fn action(&mut self, action: Action) {
+        let arrow = matches!(action, Action::Up | Action::Down | Action::Left | Action::Right);
+        let before = self.core.focused().map(str::to_owned);
+        let quiet = self.listening;
+        self.act(action);
+        // An arrow sounds only when the focus moved: at the end of a row the
+        // press makes no sound, so the sounds always mean something happened.
+        if arrow
+            && !quiet
+            && self.core.focused() != before.as_deref()
+            && let Some(sound) = crate::sounds::Sound::of(action)
+        {
+            self.sound(sound);
+        }
+    }
+
+    fn act(&mut self, action: Action) {
         self.set_resting(false);
         self.note_held(action);
         // The screensaver: the key only ends it.
@@ -718,8 +734,9 @@ impl App {
                 _ => {}
             }
         }
-        // Not into the open microphone.
+        // Not into the open microphone; an arrow's sound waits for its move.
         if !self.listening
+            && !matches!(action, Action::Up | Action::Down | Action::Left | Action::Right)
             && let Some(sound) = crate::sounds::Sound::of(action)
         {
             self.sound(sound);

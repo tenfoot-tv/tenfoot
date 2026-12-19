@@ -118,7 +118,7 @@ component HorizonTile inherits Focusable {
             opacity: root.has-focus ? Tokens.shadow-opacity-focused * SplitHorizonTokens.glow-alpha : 0;
             accessible-role: none;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }

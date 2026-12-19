@@ -23,6 +23,7 @@ import { PlaceholderTokens } from "../../core/placeholder/tokens.slint";
 import { LivingRoomTokens } from "../living-room/tokens.slint";
 import { CrossbarTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
+import { ScreensaverState } from "../../core/screensaver/screensaver.slint";
 
 export { CrossbarTokens }
 
@@ -491,7 +492,7 @@ export component CrossbarScreen inherits Rectangle {
     property <string> second: CrossbarState.slot-second == "weather" && !HomeData.has-weather ? "" : CrossbarState.slot-second;
     property <string> third: CrossbarState.slot-third == "weather" && !HomeData.has-weather ? "" : CrossbarState.slot-third;
     property <bool> awake: true;
-    property <bool> waving: CrossbarState.waves == "moving" && root.awake && !Tokens.lite && !Tokens.reduce-motion;
+    property <bool> waving: CrossbarState.waves == "moving" && root.awake && !ScreensaverState.active && !Tokens.lite && !Tokens.reduce-motion;
     property <int> px-w: root.width / PlaceholderTokens.picture-pixel;
     property <int> px-h: root.height / PlaceholderTokens.picture-pixel;
     property <int> wake: CrossbarState.wake;

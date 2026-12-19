@@ -13,6 +13,15 @@ export global ScreensaverTokens {
     // The card's size, as a share of the screen's width, and its shape.
     out property <float> card-share: 0.24;
     out property <float> card-aspect: 2.7;
+    // Inside the card, as shares of its height: the padding, the gap between
+    // the cat and the word, and the word's size. The cat keeps its art's shape.
+    out property <float> card-pad: 0.14;
+    out property <float> card-gap: 0.08;
+    out property <float> word-share: 0.38;
+    out property <float> cat-aspect: 380 / 370;
+    // Where it starts, as shares of the room it has: away from the corners.
+    out property <float> start-x: 0.3;
+    out property <float> start-y: 0.2;
     out property <length> card-radius: 1.2 * Tokens.rem;
     // About one screen width in six seconds.
     out property <float> across-s: 6;

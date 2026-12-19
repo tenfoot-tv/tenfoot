@@ -222,14 +222,23 @@ export component OneRowScreen inherits Rectangle {
         y: root.cut;
         height: root.height - self.y;
         clip: true;
-        // Undoes the cut's offset at once, so the rows never move with it.
+        // The cut's edge slides on the rows' clock; the inner box undoes
+        // its offset on the same clock, so the rows never move with it.
+        animate y {
+            duration: Tokens.motion-focus;
+            easing: MotionTokens.ease;
+        }
         Rectangle {
             y: -root.cut;
             height: root.height;
+            animate y {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
             Glide {
                 to-x: root.inset;
                 to-y: root.low-shift;
-                duration: Tokens.motion-screen;
+                duration: Tokens.motion-focus;
                 width: root.width - 2 * root.inset;
                 height: root.height;
                 for rd[r] in OneRowState.rows: Shelf {
@@ -267,7 +276,7 @@ export component OneRowScreen inherits Rectangle {
     if !OneRowState.apps-bottom: Glide {
         to-x: inset;
         to-y: column-top - shift;
-        duration: Tokens.motion-screen;
+        duration: Tokens.motion-focus;
         width: parent.width - 2 * inset;
         height: column.preferred-height;
         column := VerticalLayout {
@@ -307,6 +316,10 @@ export component OneRowScreen inherits Rectangle {
         width: parent.width - 2 * LivingRoomTokens.edge;
         height: header-h;
         to-opacity: (browsing ? 0 : 1) * (hcss.set-opacity ? hcss.opacity : 1);
+        // Leaving, it is gone before the rows pass under it; coming back, it
+        // waits until they have left its place and lands with them.
+        duration: LivingRoomTokens.header-leave;
+        delay: browsing ? Tokens.motion-none : LivingRoomTokens.header-wait;
         clock-col := VerticalLayout {
             x: 0;
             y: 0;
@@ -377,6 +390,15 @@ export component OneRowScreen inherits Rectangle {
     // so screen readers announce new text; it fades in.
     notice := Rectangle {
         property <bool> open: Nav.notice != "";
+        // The last message stays while the box fades out, so it leaves at
+        // the size it came in with; once gone, the box is empty again.
+        property <string> said: Nav.notice;
+        property <string> now: Nav.notice;
+        changed now => {
+            if self.now != "" {
+                self.said = self.now;
+            }
+        }
         width: min(LivingRoomTokens.notice-max-width, notice-row.preferred-width);
         height: notice-row.preferred-height;
         x: (parent.width - self.width) / 2;
@@ -388,7 +410,7 @@ export component OneRowScreen inherits Rectangle {
         background: Tokens.color-surface-strong;
         opacity: self.open ? 1 : 0;
         animate opacity {
-            duration: Tokens.motion-screen;
+            duration: Tokens.motion-fade-screen;
             easing: MotionTokens.ease;
         }
         accessible-role: text;
@@ -409,7 +431,7 @@ export component OneRowScreen inherits Rectangle {
             }
 
             Label {
-                text: Nav.notice;
+                text: notice.opacity > 0 ? notice.said : "";
                 vertical-alignment: center;
                 font-size: Tokens.font-size-body;
                 font-weight: Tokens.font-weight-strong;

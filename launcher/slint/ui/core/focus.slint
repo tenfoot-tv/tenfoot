@@ -179,7 +179,7 @@ export component Focusable {
         background: Tokens.color-text.with-alpha(Tokens.focus-brighten);
         opacity: root.has-focus ? 1 : 0;
         animate opacity {
-            duration: Tokens.motion-focus;
+            duration: Tokens.motion-fade;
             easing: MotionTokens.ease;
         }
     }
@@ -261,7 +261,7 @@ export component Glide inherits Rectangle {
 // longer take the focus, items fading in already can.
 export component Fade inherits Rectangle {
     in property <float> to-opacity;
-    in property <duration> duration: Tokens.motion-screen;
+    in property <duration> duration: Tokens.motion-fade-screen;
     in property <duration> delay: Tokens.motion-none;
     opacity: root.to-opacity;
     animate opacity {

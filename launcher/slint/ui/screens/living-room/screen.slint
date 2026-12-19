@@ -491,14 +491,19 @@ component Tile inherits Focusable {
             image-fit: fill;
             opacity: active ? Tokens.shadow-opacity-focused : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }
 
-        Rectangle {
-            // Unfocused tiles step back (visual redesign §3.3).
+        face := Rectangle {
+            // Unfocused tiles step back (visual redesign §3.3), on the focus
+            // clock, so the whole lift arrives together.
             opacity: active && cssf.set-opacity ? cssf.opacity : css.set-opacity ? css.opacity : active ? 1 : Tokens.unfocused-opacity;
+            animate opacity {
+                duration: Tokens.motion-fade;
+                easing: MotionTokens.ease;
+            }
             border-radius: face-radius;
             background: add ? Tokens.color-surface : Tokens.color-surface-strong;
             Rectangle {
@@ -511,7 +516,7 @@ component Tile inherits Focusable {
                 // Only when the core draws no wash (the default style draws one).
                 opacity: active && Tokens.focus-brighten == 0 ? 1 : 0;
                 animate opacity {
-                    duration: Tokens.motion-focus;
+                    duration: Tokens.motion-fade;
                     easing: MotionTokens.ease;
                 }
             }
@@ -804,20 +809,31 @@ component Dock inherits Rectangle {
         }
 
         // Never over the focused tile's ring: a side where it stands at the
-        // edge keeps the plain rim.
-        if root.slide > Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch - root.slide < Tokens.fade-height): ScrollFadeLeft {
+        // edge keeps the plain rim. The cues fade on the row's clock, so they
+        // come and go as the tiles slide, not before.
+        ScrollFadeLeft {
             x: 0;
             y: LivingRoomTokens.dock-spill + root.tiles-top;
             width: Tokens.fade-height;
             height: strip.preferred-height;
             colorize: Tokens.color-surface-strong;
+            opacity: root.slide > Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch - root.slide < Tokens.fade-height) ? 1 : 0;
+            animate opacity {
+                duration: Tokens.motion-fade;
+                easing: MotionTokens.ease;
+            }
         }
-        if root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch + root.tile-w - root.slide > root.view-w - Tokens.fade-height): ScrollFadeRight {
+        ScrollFadeRight {
             x: parent.width - self.width;
             y: LivingRoomTokens.dock-spill + root.tiles-top;
             width: Tokens.fade-height;
             height: strip.preferred-height;
             colorize: Tokens.color-surface-strong;
+            opacity: root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch + root.tile-w - root.slide > root.view-w - Tokens.fade-height) ? 1 : 0;
+            animate opacity {
+                duration: Tokens.motion-fade;
+                easing: MotionTokens.ease;
+            }
         }
     }
 }
@@ -899,14 +915,23 @@ export component LivingRoomScreen inherits Rectangle {
         y: root.cut;
         height: root.height - self.y;
         clip: true;
-        // Undoes the cut's offset at once, so the docks never move with it.
+        // The cut's edge slides on the docks' clock; the inner box undoes
+        // its offset on the same clock, so the docks never move with it.
+        animate y {
+            duration: Tokens.motion-focus;
+            easing: MotionTokens.ease;
+        }
         Rectangle {
             y: -root.cut;
             height: root.height;
+            animate y {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
             Glide {
                 to-x: root.inset;
                 to-y: root.low-shift;
-                duration: Tokens.motion-screen;
+                duration: Tokens.motion-focus;
                 width: root.width - 2 * root.inset;
                 height: root.height;
                 for rd[r] in LivingRoomState.rows: Dock {
@@ -944,7 +969,7 @@ export component LivingRoomScreen inherits Rectangle {
     if !LivingRoomState.apps-bottom: Glide {
         to-x: inset;
         to-y: column-top - shift;
-        duration: Tokens.motion-screen;
+        duration: Tokens.motion-focus;
         width: parent.width - 2 * inset;
         height: column.preferred-height;
         column := VerticalLayout {
@@ -984,6 +1009,10 @@ export component LivingRoomScreen inherits Rectangle {
         width: parent.width - 2 * LivingRoomTokens.edge;
         height: header-h;
         to-opacity: (browsing ? 0 : 1) * (hcss.set-opacity ? hcss.opacity : 1);
+        // Leaving, it is gone before the rows pass under it; coming back, it
+        // waits until they have left its place and lands with them.
+        duration: LivingRoomTokens.header-leave;
+        delay: browsing ? Tokens.motion-none : LivingRoomTokens.header-wait;
         // The two groups keep at least `space-xl` apart: short of room, the
         // weather card becomes its chip, then the date wraps.
         property <length> head-gap: Tokens.space-xl;
@@ -1065,6 +1094,15 @@ export component LivingRoomScreen inherits Rectangle {
     // empty when quiet, so screen readers announce new text; it fades in.
     notice := Rectangle {
         property <bool> open: Nav.notice != "";
+        // The last message stays while the box fades out, so it leaves at
+        // the size it came in with; once gone, the box is empty again.
+        property <string> said: Nav.notice;
+        property <string> now: Nav.notice;
+        changed now => {
+            if self.now != "" {
+                self.said = self.now;
+            }
+        }
         width: min(LivingRoomTokens.notice-max-width, notice-row.preferred-width);
         height: notice-row.preferred-height;
         x: (parent.width - self.width) / 2;
@@ -1078,7 +1116,7 @@ export component LivingRoomScreen inherits Rectangle {
         background: Tokens.color-surface-strong;
         opacity: self.open ? 1 : 0;
         animate opacity {
-            duration: Tokens.motion-screen;
+            duration: Tokens.motion-fade-screen;
             easing: MotionTokens.ease;
         }
         accessible-role: text;
@@ -1099,7 +1137,7 @@ export component LivingRoomScreen inherits Rectangle {
             }
 
             Label {
-                text: Nav.notice;
+                text: notice.opacity > 0 ? notice.said : "";
                 vertical-alignment: center;
                 font-size: Tokens.font-size-body;
                 font-weight: Tokens.font-weight-strong;
