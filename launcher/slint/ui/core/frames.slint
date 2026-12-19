@@ -3,13 +3,15 @@
 
 import { Tokens } from "../tokens.slint";
 import { Focus } from "focus.slint";
-import { Label, TopEdge, CheckMark } from "widgets.slint";
+import { Label, TopEdge } from "widgets.slint";
 import { ControlTokens, Glyph, PlainButton, RailEntry } from "basics.slint";
 import { RailFace } from "look/backdrop.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
 import { Area, GlassChrome, GlassSide, MoreBelow, SideItem } from "glass/parts.slint";
 
-// The rail of a ConsoleFrame: where you are, never focusable.
+// The rail of a ConsoleFrame: where you are, never focusable. The open
+// section shows by its chosen fill alone, with no check mark (a check marks
+// a chosen option, not the page you are on).
 component Rail inherits Rectangle {
     in property <string> title;
     in property <[RailEntry]> entries;
@@ -73,11 +75,6 @@ component Rail inherits Rectangle {
                     font-weight: entry.here ? Tokens.font-weight-display-strong : Tokens.font-weight-display-regular;
                     color: entry.here ? Tokens.color-on-selected : Tokens.color-text-muted;
                     vertical-alignment: center;
-                }
-
-                if entry.here: VerticalLayout {
-                    alignment: center;
-                    CheckMark { }
                 }
             }
         }
