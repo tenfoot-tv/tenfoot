@@ -140,12 +140,23 @@ impl Screen for OneRow {
     /// row, the core's walk would otherwise jump from the last app up to the
     /// header's chips. Up reaches the header and Settings; everything else is
     /// the core's walk.
-    fn arrow(&mut self, _ctx: &mut Ctx, from: &str, action: Action) -> Option<String> {
+    fn arrow(&mut self, ctx: &mut Ctx, from: &str, action: Action) -> Option<String> {
         let (r, c) = tile_position(from)?;
         let last = self.rows.get(r)?.tiles.len().checked_sub(1)?;
+        let state = ctx.ui.global::<OneRowState>();
+        // The row nearest the header: the first, or the last when the apps sit at the bottom.
+        let top = if state.get_apps_bottom() { self.rows.len().saturating_sub(1) } else { 0 };
         match action {
             Action::Right if c == last => Some(from.to_string()),
             Action::Left if c == 0 => Some(from.to_string()),
+            // A row too tall for the room under the header (large text) has
+            // sent the header away, and the walk finds nothing above it: Up
+            // brings the header back and goes to Settings.
+            Action::Up if r == top && state.get_header_away() => {
+                state.set_active_row(-1);
+                ctx.focus_item(SETTINGS);
+                Some(from.to_string())
+            }
             _ => None,
         }
     }

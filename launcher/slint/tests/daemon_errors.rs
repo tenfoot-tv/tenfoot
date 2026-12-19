@@ -266,9 +266,9 @@ fn setup_loading_never_holds_the_screen() {
 fn settings_says_when_the_helper_is_silent() {
     let r = rig();
     show(&r, "settings", "general");
-    assert!(shows(&r, "Waiting for Tenfoot's helper"), "first it waits");
+    assert!(shows(&r, "Waiting for Tenfoot’s helper"), "first it waits");
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(11));
     r.settled();
-    assert!(!shows(&r, "Waiting for Tenfoot's helper"), "the wait ends");
-    assert!(shows(&r, "Tenfoot's helper is not answering. Restart this PC"), "and says what to do");
+    assert!(!shows(&r, "Waiting for Tenfoot’s helper"), "the wait ends");
+    assert!(shows(&r, "Tenfoot’s helper is not answering. Restart this PC"), "and says what to do");
 }
