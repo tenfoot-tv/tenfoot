@@ -84,23 +84,29 @@ export component SetupScreen inherits Rectangle {
                 color: Tokens.color-text-muted;
             }
 
-            // The step strip: a mark per step, the steps before this one
-            // and this one filled (the count above says it in words).
+            // The step strip: a mark per step. The steps before this one are
+            // light, this one is a longer mark in the text colour, the later
+            // ones dim (the count above says it in words).
             if SetupState.step-total > 0: HorizontalLayout {
                 spacing: SetupTokens.strip-gap;
                 alignment: start;
                 for i in SetupState.step-total: Rectangle {
-                    width: SetupTokens.strip-mark;
+                    width: i == SetupState.step-number - 1 ? SetupTokens.strip-mark-current : SetupTokens.strip-mark;
                     height: SetupTokens.strip-height;
                     border-radius: self.height / 2;
-                    background: i < SetupState.step-number ? Tokens.color-text-muted : Tokens.color-surface-strong;
+                    background: i == SetupState.step-number - 1 ? Tokens.color-text : i < SetupState.step-number ? Tokens.color-text-muted : Tokens.color-surface-strong;
                 }
             }
-            Label {
-                text: SetupState.title;
-                font-family: Tokens.font-display;
-                font-size: Tokens.font-size-title;
-                font-weight: Tokens.font-weight-strong;
+            // The title stands clear of the strip and is a size above the
+            // headings inside the step, so the page reads title first.
+            VerticalLayout {
+                padding-top: SetupTokens.title-top - SetupTokens.line-gap;
+                Label {
+                    text: SetupState.title;
+                    font-family: Tokens.font-display;
+                    font-size: Tokens.font-size-display;
+                    font-weight: Tokens.font-weight-strong;
+                }
             }
         }
 
