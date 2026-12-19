@@ -22,7 +22,9 @@ use std::ffi::c_void;
 use std::path::Path;
 
 use windows_sys::Wdk::System::Threading::{NtQueryInformationProcess, ProcessCommandLineInformation};
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE, UNICODE_STRING};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE, UNICODE_STRING, WAIT_EVENT, WAIT_OBJECT_0, WAIT_TIMEOUT,
+};
 use windows_sys::Win32::System::Com::{
     CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
 };
@@ -37,7 +39,7 @@ use windows_sys::Win32::System::JobObjects::{
 use windows_sys::Win32::System::Threading::{
     CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, GetExitCodeProcess, GetProcessId, OpenProcess,
     PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, ResumeThread,
-    STARTUPINFOW, TerminateProcess,
+    STARTUPINFOW, TerminateProcess, WaitForSingleObject,
 };
 use windows_sys::Win32::UI::Shell::{
     ApplicationActivationManager, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
@@ -206,18 +208,47 @@ fn resume_failed(previous_count: u32) -> bool {
     previous_count == u32::MAX
 }
 
-fn alive(process: HANDLE) -> bool {
-    exit_code_of(process).is_none() && !process.is_null()
+/// Whether a process still runs, or its exit code (`None`: not readable).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProcessState {
+    Running,
+    Ended(Option<i32>),
 }
 
-fn exit_code_of(process: HANDLE) -> Option<i32> {
+/// A zero-timeout wait on the handle decides whether the process ended: a
+/// program may end with code 259, which is also `STILL_ACTIVE`. Only when the
+/// wait itself fails does the exit code decide.
+fn process_state(wait: WAIT_EVENT, code: Option<u32>) -> ProcessState {
+    match wait {
+        WAIT_OBJECT_0 => ProcessState::Ended(code.map(|c| c as i32)),
+        WAIT_TIMEOUT => ProcessState::Running,
+        _ => match code {
+            Some(c) if c != STILL_ACTIVE as u32 => ProcessState::Ended(Some(c as i32)),
+            _ => ProcessState::Running,
+        },
+    }
+}
+
+fn state_of(process: HANDLE) -> Option<ProcessState> {
     if process.is_null() {
         return None;
     }
     let mut code = 0u32;
-    // SAFETY: a process handle owned by a tree; writes one u32.
-    let ok = unsafe { GetExitCodeProcess(process, &mut code) };
-    (ok != 0 && code != STILL_ACTIVE as u32).then_some(code as i32)
+    // SAFETY: a process handle owned by a tree (opened with SYNCHRONIZE or
+    // full access); the wait returns at once, and the call writes one u32.
+    let (wait, ok) = unsafe { (WaitForSingleObject(process, 0), GetExitCodeProcess(process, &mut code)) };
+    Some(process_state(wait, (ok != 0).then_some(code)))
+}
+
+fn alive(process: HANDLE) -> bool {
+    state_of(process) == Some(ProcessState::Running)
+}
+
+fn exit_code_of(process: HANDLE) -> Option<i32> {
+    match state_of(process) {
+        Some(ProcessState::Ended(code)) => code,
+        _ => None,
+    }
 }
 
 fn job_pids(job: HANDLE) -> BTreeSet<u32> {
@@ -752,6 +783,22 @@ mod tests {
             Some("c:\\p\\ff")
         );
         assert_eq!(profile_marker(&["--kiosk".into()]), None);
+    }
+
+    /// Audit 19 December, #3: a program that ends with code 259 (the value
+    /// of STILL_ACTIVE) has ended; only the handle's wait can tell.
+    #[test]
+    fn an_exit_code_of_259_after_the_end_is_an_end() {
+        let still_active = STILL_ACTIVE as u32;
+        assert_eq!(process_state(WAIT_OBJECT_0, Some(still_active)), ProcessState::Ended(Some(259)));
+        assert_eq!(process_state(WAIT_OBJECT_0, Some(0)), ProcessState::Ended(Some(0)));
+        assert_eq!(process_state(WAIT_OBJECT_0, None), ProcessState::Ended(None));
+        assert_eq!(process_state(WAIT_TIMEOUT, Some(still_active)), ProcessState::Running);
+        // The wait failed (no SYNCHRONIZE right): the exit code is the guide.
+        let failed = u32::MAX;
+        assert_eq!(process_state(failed, Some(still_active)), ProcessState::Running);
+        assert_eq!(process_state(failed, Some(3)), ProcessState::Ended(Some(3)));
+        assert_eq!(process_state(failed, None), ProcessState::Running);
     }
 
     /// Audit 19 December, #2: a program whose first thread cannot be resumed
