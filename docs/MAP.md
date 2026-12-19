@@ -55,6 +55,11 @@ Settings live in one folder: `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-l
 | On-screen keyboard | `launcher/slint/src/core/keyboard.rs` | | |
 | Sounds | `launcher/slint/src/sounds.rs` | | `crates/core/src/config.rs` |
 | Setup | `launcher/slint/src/screens/setup` | `crates/launcherd/src/setup.rs` | |
+| Power, sleep timer and wake | `launcher/slint/ui/core/power.slint`, `launcher/slint/src/screens/settings` | `crates/launcherd/src/platform/power.rs`, `crates/launcherd/src/supervisor/sleep_timer.rs`, `crates/launcherd/src/platform/windows/wake.rs` | `crates/core/src/protocol.rs` |
+| Resume a film | `launcher/slint/src/screens/files` | `crates/launcherd/assets/video-controls.lua`, `crates/launcherd/src/supervisor/films.rs` | |
+| Backup and restore | `launcher/slint/src/screens/settings` | `crates/launcherd/src/supervisor.rs` | `crates/core/src/backup.rs` |
+| TV edges | `launcher/slint/src/screens/themes`, `launcher/slint/ui/app.slint` | `crates/launcherd/src/supervisor.rs` | `crates/core/src/config.rs` |
+| Phone remote | `launcher/slint/src/screens/settings/qr.rs` | `crates/launcherd/src/supervisor/phone.rs`, `crates/launcherd/assets/phone.html` | `crates/core/src/protocol.rs` |
 | Updates | `launcher/slint/src/screens/settings` | `crates/launcherd/src/update` | `crates/core/src/changelog.rs` |
 
 Colours, sizes and durations come from `tokens.slint` files only; `scripts/check_tokens.py` enforces it.
