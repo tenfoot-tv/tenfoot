@@ -10,7 +10,10 @@ export global GamesTokens {
     // Room for the focus mark of the first and the last cover.
     out property <length> edge: Tokens.glass ? 12 * GlassTokens.p : 0;
     out property <length> line-gap: Tokens.space-l;
-    out property <length> name-gap: Tokens.space-s;
+    // A little more room under the cover in Tenfoot's own looks: cover, then name.
+    out property <length> name-gap: Tokens.glass ? Tokens.space-s : Tokens.space-m;
+    // A long name wraps to this many lines under its cover.
+    out property <int> name-lines: Tokens.glass ? 1 : 2;
     out property <length> pad: Tokens.space-s;
     out property <length> name-pad: Tokens.space-xs;
     out property <length> name-pad-y: Tokens.space-xs / 2;

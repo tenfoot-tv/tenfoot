@@ -47,7 +47,8 @@ export global ButtonsState {
     in property <string> capture-hint;
     // Seconds left before a capture gives up ("" when no countdown runs).
     in property <string> countdown;
-    // A question before a change.
+    // A question before a change (a short title), and why it is asked.
+    in property <string> confirm-title;
     in property <string> confirm-text;
     in property <string> yes-text;
     in property <string> no-text;
@@ -68,28 +69,33 @@ export component ButtonsScreen inherits Rectangle {
                 Glyph {
                     kind: "buttons";
                     size: ButtonsTokens.capture-glyph;
+                    line: ButtonsTokens.capture-line;
                     ink: Tokens.color-text-muted;
                 }
 
                 // The countdown: a numeral that ticks once a second while the
                 // card waits (a text update, nothing animates). The sentence
                 // beside it says the same for screen readers.
-                if ButtonsState.countdown != "": Text {
-                    text: ButtonsState.countdown;
-                    horizontal-alignment: center;
-                    font-family: Tokens.font-display;
-                    font-size: Tokens.font-size-display;
-                    font-weight: Tokens.font-weight-strong;
-                    color: Tokens.color-text;
-                    accessible-role: none;
-                }
-                if ButtonsState.countdown != "": Text {
-                    text: "seconds";
-                    horizontal-alignment: center;
-                    font-family: Tokens.font-body;
-                    font-size: Tokens.font-size-micro;
-                    color: Tokens.color-text-muted;
-                    accessible-role: none;
+                // The number and its word together.
+                if ButtonsState.countdown != "": VerticalLayout {
+                    Text {
+                        text: ButtonsState.countdown;
+                        horizontal-alignment: center;
+                        font-family: Tokens.font-display;
+                        font-size: Tokens.font-size-display;
+                        font-weight: Tokens.font-weight-strong;
+                        color: Tokens.color-text;
+                        accessible-role: none;
+                    }
+
+                    Text {
+                        text: "seconds";
+                        horizontal-alignment: center;
+                        font-family: Tokens.font-body;
+                        font-size: Tokens.font-size-micro;
+                        color: Tokens.color-text-muted;
+                        accessible-role: none;
+                    }
                 }
             }
 
@@ -107,15 +113,21 @@ export component ButtonsScreen inherits Rectangle {
                     accessible-live-region: assertive;
                 }
 
-                Label {
-                    text: ButtonsState.capture-text;
-                    font-size: Tokens.font-size-body;
-                }
+                // The hint after a wrong button, under the words; no gap
+                // while there is none.
+                VerticalLayout {
+                    spacing: ButtonsState.capture-hint != "" ? Tokens.space-m : 0;
+                    Label {
+                        text: ButtonsState.capture-text;
+                        font-size: Tokens.font-size-body;
+                    }
 
-                StatusLine {
-                    text: ButtonsState.capture-hint;
-                    warning: true;
-                    accessible-live-region: assertive;
+                    StatusLine {
+                        text: ButtonsState.capture-hint;
+                        warning: true;
+                        in-row: true;
+                        accessible-live-region: assertive;
+                    }
                 }
 
                 Label {
@@ -137,15 +149,9 @@ export component ButtonsScreen inherits Rectangle {
     // ----- A question before a change -----
     if ButtonsState.view == "confirm": TaskFrame {
         eyebrow: "Buttons";
-        Label {
-            text: ButtonsState.confirm-text;
-            font-family: Tokens.font-display;
-            font-size: Tokens.font-size-title;
-            font-weight: Tokens.font-weight-strong;
-            accessible-role: text;
-            accessible-label: self.text;
-            accessible-live-region: assertive;
-        }
+        title: ButtonsState.confirm-title;
+        text: ButtonsState.confirm-text;
+        announce: true;
 
         Actions {
             PlainButton {
@@ -186,7 +192,7 @@ export component ButtonsScreen inherits Rectangle {
             }
 
             ChoiceRow {
-                text: "Buttons of";
+                text: "Buttons for";
                 hint: Tokens.glass ? "Choose an action below, then press the button you want to use for it. Home, a keyboard’s arrows, Enter and Escape, and a controller’s cross always keep their meaning." : "";
                 fid-prefix: "buttons-device";
                 stack: Tokens.large-text;

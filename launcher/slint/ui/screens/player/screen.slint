@@ -197,50 +197,57 @@ export component PlayerScreen inherits Rectangle {
         }
     }
 
-    // How far it is, over the buttons, with both times: it leaves with the
-    // buttons, on their clock (one gesture going calm).
+    // How far it is, over the buttons, with both times at the ends of the
+    // line (in the clock's font: even digits): it leaves with the buttons, on
+    // their clock (one gesture going calm).
     if PlayerState.timed: Rectangle {
         x: PlayerTokens.side;
         width: root.width - 2 * self.x;
-        y: root.height - PlayerTokens.track-bottom;
-        height: PlayerTokens.track + PlayerTokens.times-gap + times.preferred-height;
+        height: times.preferred-height;
+        // The line stays where it was; the times sit beside it.
+        y: root.height - PlayerTokens.track-bottom - (self.height - PlayerTokens.track) / 2;
         opacity: root.calm ? 0 : 1;
         animate opacity {
             duration: root.move;
             easing: MotionTokens.ease;
         }
-        Rectangle {
-            x: 0;
-            y: 0;
-            height: PlayerTokens.track;
-            border-radius: self.height / 2;
-            background: PlayerTokens.track-back;
-            Rectangle {
-                x: 0;
-                width: max(parent.height, parent.width * NowPlaying.progress);
-                height: parent.height;
-                border-radius: parent.border-radius;
-                background: Tokens.color-text;
-            }
-        }
-
         times := HorizontalLayout {
-            y: PlayerTokens.track + PlayerTokens.times-gap;
-            height: self.preferred-height;
+            spacing: PlayerTokens.times-gap;
             Text {
+                horizontal-stretch: 0;
+                vertical-alignment: center;
                 text: root.minutes(NowPlaying.progress * NowPlaying.duration-ms / PlayerTokens.second-ms);
-                font-family: Tokens.font-body;
+                font-family: Tokens.font-display;
                 font-size: PlayerTokens.times;
-                color: Tokens.color-text-muted;
+                color: PlayerTokens.times-ink;
                 accessible-role: none;
             }
 
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Rectangle {
+                    height: PlayerTokens.track;
+                    border-radius: self.height / 2;
+                    background: PlayerTokens.track-back;
+                    Rectangle {
+                        x: 0;
+                        width: max(parent.height, parent.width * NowPlaying.progress);
+                        height: parent.height;
+                        border-radius: parent.border-radius;
+                        background: Tokens.color-text;
+                    }
+                }
+            }
+
             Text {
+                horizontal-stretch: 0;
+                vertical-alignment: center;
                 horizontal-alignment: right;
                 text: root.minutes(NowPlaying.duration-ms / PlayerTokens.second-ms);
-                font-family: Tokens.font-body;
+                font-family: Tokens.font-display;
                 font-size: PlayerTokens.times;
-                color: Tokens.color-text-muted;
+                color: PlayerTokens.times-ink;
                 accessible-role: none;
             }
         }
@@ -345,13 +352,39 @@ export component PlayerScreen inherits Rectangle {
             }
         }
 
-        if PlayerState.visualiser: Round {
+        // Says what it is in words beside its icon.
+        if PlayerState.visualiser: Focusable {
+            width: named.preferred-width;
+            height: PlayerTokens.button;
             x: parent.width - self.width;
             y: (parent.height - self.height) / 2;
             fid: "player-visualiser";
             label: "Visualizer";
             description: "The music as a moving picture over the whole screen.";
-            icon: root.viz-icon;
+            radius: self.height / 2;
+            Rectangle {
+                border-radius: self.height / 2;
+                background: Tokens.outline > 0 ? Tokens.color-surface : PlayerTokens.box;
+                named := HorizontalLayout {
+                    padding-left: PlayerTokens.box-pad-x;
+                    padding-right: PlayerTokens.box-pad-x * 1.4;
+                    spacing: PlayerTokens.box-pad-y;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            commands: root.viz-icon;
+                        }
+                    }
+                    Text {
+                        vertical-alignment: center;
+                        text: "Visualizer";
+                        font-family: Tokens.font-body;
+                        font-size: PlayerTokens.times;
+                        color: Tokens.color-text;
+                        accessible-role: none;
+                    }
+                }
+            }
         }
     }
 

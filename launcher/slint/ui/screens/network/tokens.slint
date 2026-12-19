@@ -5,12 +5,17 @@ import { Tokens } from "../../tokens.slint";
 export global NetworkTokens {
     // The page column (the settings column's width).
     out property <length> column: 70 * Tokens.rem;
-    // The connection card's icon and a list row's signal and lock icons.
-    out property <length> status-icon: 4 * Tokens.rem * max(1, Tokens.text-scale);
+    // The connection card's icon and a list row's signal and lock icons
+    // (the card's as big as a row's, so its lines are as thin).
+    out property <length> status-icon: 2.4 * Tokens.rem * max(1, Tokens.text-scale);
     out property <length> row-icon: 2.4 * Tokens.rem * max(1, Tokens.text-scale);
     out property <length> lock-icon: 1.8 * Tokens.rem * max(1, Tokens.text-scale);
     // The drawn cable on the no-Wi-Fi card.
-    out property <length> empty-glyph: 5 * Tokens.rem * min(1.5, max(1, Tokens.text-scale));
+    out property <length> empty-glyph: 3.2 * Tokens.rem * min(1.5, max(1, Tokens.text-scale));
+    // Its line, as thin as the other line icons look.
+    out property <length> empty-line: empty-glyph * Tokens.glyph-stroke-share * 0.75;
+    // The card's main sentence: a step above the rows' titles, regular.
+    out property <length> lead-font: 1.1 * Tokens.font-size-label;
     // Padding inside the card, the rows and the buttons.
     out property <length> pad-x: Tokens.space-l;
     out property <length> pad-y: Tokens.space-m;

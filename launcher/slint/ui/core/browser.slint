@@ -12,7 +12,7 @@ import { GlassTokens } from "glass/tokens.slint";
 import { Tokens } from "../tokens.slint";
 import { Focusable } from "focus.slint";
 import { Label, TopEdge } from "widgets.slint";
-import { ControlTokens, NoteLine, NoteRow, StatusLine } from "controls.slint";
+import { ControlTokens, NoteRow, StatusLine } from "controls.slint";
 import { FileIcon } from "files/art.slint";
 
 export struct BrowserEntry {
@@ -32,6 +32,8 @@ export struct BrowserData {
     loaded: bool,
     // "Looking in: <folder>", or the question at the places.
     place: string,
+    // The folder of "Looking in", "" at the places.
+    path: string,
     // What is shown, and how folders open.
     note: string,
     up: bool,
@@ -49,17 +51,18 @@ export global BrowserTokens {
     out property <length> icon: Tokens.glass ? 34 * GlassTokens.p * min(Tokens.text-scale, 1.5) : Tokens.glyph-size;
     out property <length> pad-left: Tokens.glass ? 17 * GlassTokens.p : ControlTokens.pad-x;
     out property <length> icon-gap: Tokens.glass ? 22 * GlassTokens.p : Tokens.space-m;
-    // The note over the list ("Only programs … are shown. A folder opens
-    // when you press OK.") holds on one line where the window allows.
-    out property <length> note-measure: 48 * Tokens.font-size-body;
     // A name takes at most this many lines; the item says it in full.
     out property <int> name-lines: 2;
+    // The room between the folders and the drives at the places.
+    out property <length> group-gap: Tokens.space-l;
 }
 
 component BrowserRow inherits Focusable {
     in property <BrowserEntry> entry;
     property <bool> under: root.entry.value != "" && (Tokens.glass ? GlassTokens.stacked : ControlTokens.stacked);
     property <color> ink: Tokens.glass && !root.has-focus ? GlassTokens.grey : root.name-ink;
+    // Tenfoot's own looks: the name white, its details grey.
+    property <color> title-ink: Tokens.glass ? root.ink : root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
     property <color> value-ink: Tokens.glass ? root.ink : root.word-ink;
     property <length> name-size: Tokens.glass ? GlassTokens.row-font : Tokens.font-size-label;
     property <length> value-size: Tokens.glass && !root.under ? GlassTokens.row-font : Tokens.glass ? GlassTokens.note-font : Tokens.font-size-body;
@@ -104,8 +107,8 @@ component BrowserRow inherits Focusable {
                     max-lines: BrowserTokens.name-lines;
                     full-text-elsewhere: true;
                     font-size: root.name-size;
-                    font-weight: Tokens.glass ? GlassTokens.regular : Tokens.font-weight-strong;
-                    color: root.ink;
+                    font-weight: Tokens.glass ? GlassTokens.regular : Tokens.font-weight-regular;
+                    color: root.title-ink;
                 }
 
                 if root.under: Label {
@@ -118,6 +121,8 @@ component BrowserRow inherits Focusable {
             if root.entry.value != "" && !root.under: Label {
                 horizontal-stretch: 0;
                 text: root.entry.value;
+                // Sizes and counts in the clock's font (even digits).
+                font-family: Tokens.glass ? Tokens.font-body : Tokens.font-display;
                 wrap: no-wrap;
                 font-size: root.value-size;
                 color: root.value-ink;
@@ -140,21 +145,60 @@ export component FileBrowser inherits VerticalLayout {
     in property <string> entry-id;
     // False where the page itself says where one is.
     in property <bool> says-where: true;
+    // The drives a little apart from the folders before them (the places).
+    in property <bool> drives-apart;
+    property <bool> one-line: root.data.path != "" && !Tokens.large-text && !Tokens.glass;
+    pure function drive(icon: string) -> bool {
+        icon == "drive" || icon == "usb"
+    }
     spacing: ControlTokens.row-gap;
     alignment: start;
     if !root.data.loaded: StatusLine {
         text: "Looking…";
         waiting: true;
     }
-    if root.data.loaded && root.says-where: Label {
+    // Where it looks ("Looking in" grey, the folder white) and how it works,
+    // on one line while they fit, so the list starts higher.
+    if root.data.loaded && root.says-where && root.one-line: HorizontalLayout {
+        spacing: Tokens.space-l;
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: Tokens.space-xs;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.data.place;
+            Label {
+                text: "Looking in";
+                wrap: no-wrap;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text-muted;
+            }
+            Label {
+                text: root.data.path;
+                wrap: char-wrap;
+                max-lines: 1;
+                full-text-elsewhere: true;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        NoteRow {
+            horizontal-stretch: 0;
+            bare: true;
+            text: root.data.note;
+        }
+    }
+    if root.data.loaded && root.says-where && !root.one-line: Label {
         text: root.data.place;
         wrap: char-wrap;
         font-size: Tokens.font-size-body;
         color: Tokens.color-text;
     }
-    if root.data.loaded && root.says-where: NoteLine {
+    if root.data.loaded && root.says-where && !root.one-line: NoteRow {
+        bare: true;
         text: root.data.note;
-        measure: BrowserTokens.note-measure;
     }
     if root.data.loaded && root.data.up: BrowserRow {
         fid: root.up-id;
@@ -165,9 +209,14 @@ export component FileBrowser inherits VerticalLayout {
             detail: "OK opens the folder above this one.",
         };
     }
-    for e[i] in root.data.entries: BrowserRow {
-        fid: root.entry-id + i;
-        entry: e;
+    for e[i] in root.data.entries: VerticalLayout {
+        if root.drives-apart && i > 0 && root.drive(e.icon) && !root.drive(root.data.entries[i - 1].icon): Rectangle {
+            height: BrowserTokens.group-gap;
+        }
+        BrowserRow {
+            fid: root.entry-id + i;
+            entry: e;
+        }
     }
     if root.data.loaded && root.data.empty != "": NoteRow {
         text: root.data.empty;

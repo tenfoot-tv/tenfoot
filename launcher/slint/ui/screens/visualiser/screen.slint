@@ -15,6 +15,7 @@ import { Focus, Focusable } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, NowPlaying } from "../../core/data.slint";
 import { TransportGlyphs } from "../../core/now-playing/tokens.slint";
+import { ControlTokens } from "../../core/basics.slint";
 import { VisualiserPicture, VisualScene, VisualTokens } from "../../core/visualiser/picture.slint";
 
 export global VisualiserState {
@@ -94,6 +95,9 @@ component SongLine inherits Rectangle {
     // Room for the cover's height even when the words need more.
     property <length> block-h: max(VisualTokens.cover, words.preferred-height);
     property <bool> small-window: root.width < 70 * Tokens.rem || Tokens.large-text;
+    // Tenfoot's own looks get the polished control row; the copied looks
+    // (Blue Bar, Estuary, Crossbar) keep theirs.
+    property <bool> own: !ControlTokens.copy-look;
     pure function minutes(seconds: float) -> string {
         floor(seconds / 60) + (floor(mod(seconds, 60)) < 10 ? ":0" : ":") + floor(mod(seconds, 60))
     }
@@ -211,38 +215,42 @@ component SongLine inherits Rectangle {
                 text: root.minutes(NowPlaying.duration-ms / VisualTokens.second-ms);
                 font-family: root.font;
                 font-size: VisualTokens.line;
-                color: VisualTokens.quiet;
+                color: root.own ? VisualTokens.text : VisualTokens.quiet;
                 vertical-alignment: center;
                 accessible-role: none;
             }
             if !VisualiserState.timed: Rectangle {
                 horizontal-stretch: 1;
             }
-            VerticalLayout {
-                alignment: center;
+            HorizontalLayout {
                 horizontal-stretch: 0;
-                Chevron { }
-            }
-
-            VerticalLayout {
-                alignment: center;
-                horizontal-stretch: 0;
-                Text {
-                    min-width: 3 * VisualTokens.chevron;
-                    text: VisualiserState.style-name + (VisualiserState.colors-name != "" && !root.small-window ? " · " + VisualiserState.colors-name : "");
-                    font-family: root.font;
-                    font-size: VisualTokens.line;
-                    color: VisualTokens.text;
-                    horizontal-alignment: center;
-                    accessible-role: none;
+                spacing: root.own ? VisualTokens.arrow-gap : VisualTokens.gap;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    Chevron { }
                 }
-            }
 
-            VerticalLayout {
-                alignment: center;
-                horizontal-stretch: 0;
-                Chevron {
-                    down: true;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    Text {
+                        min-width: root.own && !root.small-window ? VisualTokens.name-w : 3 * VisualTokens.chevron;
+                        text: VisualiserState.style-name + (VisualiserState.colors-name != "" && !root.small-window ? " · " + VisualiserState.colors-name : "");
+                        font-family: root.font;
+                        font-size: VisualTokens.line;
+                        color: VisualTokens.text;
+                        horizontal-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    Chevron {
+                        down: true;
+                    }
                 }
             }
 
@@ -250,6 +258,19 @@ component SongLine inherits Rectangle {
             // name is between up and down: Left and Right, or a click.
             HorizontalLayout {
                 horizontal-stretch: 0;
+                spacing: root.own ? VisualTokens.arrow-gap : 0;
+                // What the number is (Tenfoot's own looks).
+                if root.own: VerticalLayout {
+                    alignment: center;
+                    padding-right: VisualTokens.arrow-gap;
+                    Text {
+                        text: "Speed";
+                        font-family: Tokens.font-body;
+                        font-size: VisualTokens.small;
+                        color: VisualTokens.quiet;
+                        accessible-role: none;
+                    }
+                }
                 VerticalLayout {
                     alignment: center;
                     Chevron {

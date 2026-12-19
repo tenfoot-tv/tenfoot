@@ -62,21 +62,23 @@ export component PushRow inherits Focusable {
             // one glance (layout review, 18 December 2026).
             VerticalLayout {
                 horizontal-stretch: 1;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
                 spacing: Tokens.space-xs;
                 alignment: center;
+                // The name in the text colour at label size, its words grey
+                // at body size: the name reads first (polish, 19 December 2026).
                 Label {
                     text: root.text;
                     font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
-                    color: root.name-ink;
+                    font-weight: Tokens.font-weight-regular;
+                    color: root.disabled ? Tokens.color-text-muted : root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
                 }
 
                 if root.hint != "": Label {
                     text: root.hint;
                     font-size: Tokens.font-size-body;
                     color: root.word-ink;
-                    max-width: Tokens.text-measure;
+                    max-width: ControlTokens.measure;
                     prose: true;
                 }
                 if root.value-under: Label {
@@ -97,7 +99,8 @@ export component PushRow inherits Focusable {
                     color: root.word-ink;
                 }
             }
-            Rectangle {
+            // (Grouped: the words fill the row, so the value sits by the chevron.)
+            if !ControlTokens.grouped: Rectangle {
                 horizontal-stretch: 1;
             }
             if root.push: VerticalLayout {
@@ -132,8 +135,8 @@ export component ToggleRow inherits Focusable {
     in property <string> hint;
     in property <bool> on;
     in property <bool> disabled;
-    // The switch at the row's right end (a row in a list of full-width
-    // rows) instead of following the words.
+    // The switch at the row's right edge (a list of names, such as the
+    // games to show), not right after the words.
     in property <bool> switch-at-end;
     enabled: !root.disabled;
     label: hint == "" || Tokens.glass ? text : text + ". " + hint;
@@ -162,19 +165,21 @@ export component ToggleRow inherits Focusable {
                 spacing: ControlTokens.gap-xs;
                 alignment: center;
                 horizontal-stretch: 1;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
+                // The name in the text colour at label size, its words grey
+                // at body size: the name reads first (polish, 19 December 2026).
                 Label {
                     text: root.text;
                     font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
-                    color: root.name-ink;
+                    font-weight: Tokens.font-weight-regular;
+                    color: root.disabled ? Tokens.color-text-muted : root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
                 }
 
                 if root.hint != "" && !root.disabled: Label {
                     text: root.hint;
                     font-size: Tokens.font-size-body;
                     color: root.word-ink;
-                    max-width: Tokens.text-measure;
+                    max-width: ControlTokens.measure;
                     prose: true;
                 }
                 if root.hint != "" && root.disabled: StatusLine {
@@ -216,7 +221,8 @@ export component ToggleRow inherits Focusable {
                     }
                 }
             }
-            if !root.switch-at-end: Rectangle {
+            // (Grouped: the words fill the row, so the switch sits at its end.)
+            if !root.switch-at-end && !ControlTokens.grouped: Rectangle {
                 horizontal-stretch: 1;
             }
         }
@@ -242,6 +248,11 @@ export component ChoiceOption inherits Focusable {
     in property <string> text;
     in property <bool> chosen;
     in property <bool> disabled;
+    // The check mark beside the chosen option (not on a page's own tabs: the
+    // highlight shows where you are).
+    in property <bool> mark: true;
+    // The words at the start (a full-width option), not in the middle.
+    in property <bool> start-aligned;
     enabled: !root.disabled;
     label: chosen ? text + ", chosen" : disabled ? text + ", taken" : text;
     checkable: true;
@@ -250,7 +261,9 @@ export component ChoiceOption inherits Focusable {
     Rectangle {
         border-radius: Tokens.radius-control;
         background: root.chosen && !root.filled-in ? Tokens.color-selected : root.disabled && !root.chosen ? transparent : root.chip-face;
-        border-width: root.disabled && !root.chosen ? Tokens.hairline : 0;
+        // Grouped: every option wears the same thin edge, so an unchosen
+        // one reads as a choice and not as a faint shape.
+        border-width: (root.disabled && !root.chosen) || ControlTokens.grouped ? Tokens.hairline : 0;
         border-color: Tokens.color-hairline;
         HorizontalLayout {
             padding-left: ControlTokens.pad-x;
@@ -258,8 +271,8 @@ export component ChoiceOption inherits Focusable {
             padding-top: ControlTokens.option-pad-y;
             padding-bottom: ControlTokens.option-pad-y;
             spacing: ControlTokens.gap-s;
-            alignment: center;
-            if root.chosen: VerticalLayout {
+            alignment: root.start-aligned ? start : center;
+            if root.chosen && root.mark: VerticalLayout {
                 alignment: center;
                 CheckMark {
                     ink: root.filled-in ? Tokens.color-on-lit : Tokens.color-on-selected;
@@ -275,7 +288,7 @@ export component ChoiceOption inherits Focusable {
                 font-size: Tokens.font-size-label;
                 font-weight: root.chosen ? Tokens.font-weight-strong : Tokens.font-weight-regular;
                 color: root.chosen && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
-                horizontal-alignment: center;
+                horizontal-alignment: root.start-aligned ? left : center;
                 vertical-alignment: center;
             }
         }
@@ -293,10 +306,11 @@ export component ChoiceOption inherits Focusable {
 component ChoiceProbe inherits HorizontalLayout {
     in property <string> text;
     in property <bool> chosen;
+    in property <bool> mark: true;
     padding-left: ControlTokens.pad-x;
     padding-right: ControlTokens.pad-x;
     spacing: ControlTokens.gap-s;
-    if root.chosen: CheckMark { }
+    if root.chosen && root.mark: CheckMark { }
     Text {
         text: root.text;
         font-size: Tokens.font-size-label;
@@ -326,6 +340,15 @@ export component ChoiceRow inherits Rectangle {
     in property <int> columns: 0;
     in property <bool> bare;
     in property <bool> beside;
+    // `marks`: a check mark beside the chosen option; off where the options
+    // are a page's tabs (the highlight shows where you are, owner 19 December
+    // 2026). `quiet`: the label is a grey name, not a heading. `even`: in a
+    // grid, every option is one column wide.
+    in property <bool> marks: true;
+    in property <bool> quiet;
+    in property <bool> even;
+    // One under the other, every option the row's full width (equal buttons).
+    in property <bool> fill-stack;
     property <length> pad-x: root.bare ? 0 : ControlTokens.pad-x;
     // The room for the options; all of them on one line, and the widest one,
     // at their natural width (the probes below).
@@ -334,7 +357,7 @@ export component ChoiceRow inherits Rectangle {
     property <int> fitting: max(1, floor((root.room + ControlTokens.gap-m) / (widest-probe.preferred-width + ControlTokens.gap-m)));
     property <int> grid-columns: root.columns > 0 ? min(root.columns, root.fitting) : root.fitting;
     property <bool> stacked: root.stack || ControlTokens.stacked || root.grid-columns <= 1;
-    property <bool> in-line: !root.stacked && root.columns <= 0 && root.one-line-fits;
+    property <bool> in-line: !root.stacked && root.columns <= 0 && !root.even && root.one-line-fits;
     // In a grid the columns are equal (none looks more important than the
     // others) and share the row's width.
     property <int> cells: max(1, min(root.grid-columns, root.choices.length));
@@ -382,15 +405,15 @@ export component ChoiceRow inherits Rectangle {
                     Label {
                         text: root.text;
                         font-size: Tokens.font-size-label;
-                        font-weight: Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        font-weight: Tokens.font-weight-regular;
+                        color: root.quiet ? Tokens.color-text-muted : Tokens.color-text;
                     }
 
                     if root.hint != "": Label {
                         text: root.hint;
                         font-size: Tokens.font-size-body;
                         color: Tokens.color-text-muted;
-                        max-width: Tokens.text-measure;
+                        max-width: ControlTokens.measure;
                         prose: true;
                     }
                 }
@@ -405,6 +428,7 @@ export component ChoiceRow inherits Rectangle {
                             text: c.label;
                             chosen: c.value == root.value;
                             disabled: c.disabled;
+                            mark: root.marks;
                         }
                     }
                 }
@@ -413,17 +437,17 @@ export component ChoiceRow inherits Rectangle {
             if root.text != "" && !root.side-by-side: Label {
                 text: root.text;
                 font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
-                color: Tokens.color-text-muted;
+                font-weight: Tokens.font-weight-regular;
+                color: root.quiet ? Tokens.color-text-muted : Tokens.color-text;
             }
             if root.hint != "" && !root.side-by-side: Label {
                 text: root.hint;
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
                 prose: true;
             }
-            if !root.stacked && !root.in-line: GridLayout {
+            if !root.stacked && !root.in-line && !root.even: GridLayout {
                 spacing: ControlTokens.gap-m;
                 for c[i] in root.choices: ChoiceOption {
                     row: floor(i / root.grid-columns);
@@ -433,6 +457,20 @@ export component ChoiceRow inherits Rectangle {
                     text: c.label;
                     chosen: c.value == root.value;
                     disabled: c.disabled;
+                    mark: root.marks;
+                }
+            }
+            if !root.stacked && root.even: GridLayout {
+                spacing: ControlTokens.gap-m;
+                for c[i] in root.choices: ChoiceOption {
+                    row: floor(i / root.grid-columns);
+                    col: mod(i, root.grid-columns);
+                    width: (root.room - (root.grid-columns - 1) * ControlTokens.gap-m) / root.grid-columns;
+                    fid: root.fid-prefix + "-" + c.value;
+                    text: c.label;
+                    chosen: c.value == root.value;
+                    disabled: c.disabled;
+                    mark: root.marks;
                 }
             }
             if root.in-line && !root.side-by-side: HorizontalLayout {
@@ -443,17 +481,20 @@ export component ChoiceRow inherits Rectangle {
                     text: c.label;
                     chosen: c.value == root.value;
                     disabled: c.disabled;
+                    mark: root.marks;
                 }
             }
             if root.stacked: VerticalLayout {
                 spacing: ControlTokens.gap-s;
                 for c in root.choices: HorizontalLayout {
-                    alignment: start;
+                    alignment: root.fill-stack ? stretch : start;
                     ChoiceOption {
+                        start-aligned: root.fill-stack;
                         fid: root.fid-prefix + "-" + c.value;
                         text: c.label;
                         chosen: c.value == root.value;
                         disabled: c.disabled;
+                        mark: root.marks;
                     }
                 }
             }
@@ -474,6 +515,7 @@ export component ChoiceRow inherits Rectangle {
             for c in root.choices: ChoiceProbe {
                 text: c.label;
                 chosen: c.value == root.value;
+                mark: root.marks;
             }
         }
 
@@ -482,7 +524,7 @@ export component ChoiceRow inherits Rectangle {
             text: root.text;
             font-family: Tokens.font-body;
             font-size: Tokens.font-size-label;
-            font-weight: Tokens.font-weight-strong;
+            font-weight: Tokens.font-weight-regular;
             accessible-role: none;
         }
 
@@ -490,6 +532,7 @@ export component ChoiceRow inherits Rectangle {
             for c in root.choices: ChoiceProbe {
                 text: c.label;
                 chosen: c.value == root.value;
+                mark: root.marks;
             }
         }
     }
@@ -600,8 +643,8 @@ export component StepperRow inherits Rectangle {
                     Label {
                         text: root.text;
                         font-size: Tokens.font-size-label;
-                        font-weight: Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        font-weight: Tokens.font-weight-regular;
+                        color: Tokens.color-text;
                     }
 
                     if root.value != "": Label {
@@ -737,8 +780,8 @@ export component TextRow inherits VerticalLayout {
     if !Tokens.glass: Label {
         text: root.text;
         font-size: Tokens.font-size-label;
-        font-weight: Tokens.font-weight-strong;
-        color: Tokens.color-text-muted;
+        font-weight: ControlTokens.title-weight;
+        color: ControlTokens.grouped ? Tokens.color-text : Tokens.color-text-muted;
     }
 
     if !Tokens.glass: TextBox {

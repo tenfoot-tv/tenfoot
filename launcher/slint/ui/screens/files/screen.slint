@@ -97,7 +97,8 @@ component PictureView inherits Rectangle {
                     wrap: char-wrap;
                     max-lines: 2;
                     full-text-elsewhere: true;
-                    font-size: Tokens.font-size-body;
+                    // Title size: the name reads from the sofa.
+                    font-size: Tokens.font-size-title;
                     font-weight: Tokens.font-weight-strong;
                     color: FilesTokens.picture-ink;
                     vertical-alignment: center;
@@ -107,7 +108,9 @@ component PictureView inherits Rectangle {
                     horizontal-stretch: 0;
                     text: FilesState.picture-count;
                     wrap: no-wrap;
-                    font-size: Tokens.font-size-body;
+                    // In the clock's font (even digits).
+                    font-family: Tokens.font-display;
+                    font-size: Tokens.font-size-title;
                     color: FilesTokens.picture-ink;
                     vertical-alignment: center;
                 }
@@ -136,6 +139,7 @@ export component FilesScreen inherits Rectangle {
             if !Tokens.glass && !FilesState.inside: FileBrowser {
                 data: FilesState.places;
                 says-where: false;
+                drives-apart: true;
                 entry-id: "group-place-";
             }
             if FilesState.inside: FileBrowser {

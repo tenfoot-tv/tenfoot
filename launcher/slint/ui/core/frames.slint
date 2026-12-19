@@ -3,7 +3,7 @@
 
 import { Tokens } from "../tokens.slint";
 import { Focus } from "focus.slint";
-import { Label, TopEdge } from "widgets.slint";
+import { EvenLabel, Label, TopEdge } from "widgets.slint";
 import { ControlTokens, Glyph, PlainButton, RailEntry } from "basics.slint";
 import { RailFace } from "look/backdrop.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
@@ -278,12 +278,18 @@ export component ConsoleFrame inherits Rectangle {
 export component TaskFrame inherits Rectangle {
     in property <string> eyebrow;
     in property <string> title;
+    // Words that explain the title, right under it (a question's reason).
+    in property <string> text;
+    // A screen reader says the title and the words as soon as they show.
+    in property <bool> announce;
     in property <bool> warning;
     // The small name and the instruction in the middle of the card (a code
     // screen, whose slots and pad are centred too); a copied look keeps its own.
     in property <bool> centred;
     property <bool> middle: root.centred && !ControlTokens.copy-look;
     in property <length> card-width: ControlTokens.card-width;
+    // The room inside the card, for words that wrap evenly (EvenLabel).
+    out property <length> inner-width: card.width - 2 * (Tokens.glass ? GlassTokens.rows-top : ControlTokens.card-pad);
     property <length> glass-x: GlassTokens.left(root.width);
     background: Tokens.color-page;
     accessible-role: none;
@@ -315,7 +321,7 @@ export component TaskFrame inherits Rectangle {
             alignment: center;
             HorizontalLayout {
                 alignment: center;
-                Rectangle {
+                card := Rectangle {
                     width: Tokens.glass ? min(view.width, max(GlassTokens.card-least, root.card-width)) : min(root.width - 2 * Tokens.space-xxl, root.card-width);
                     border-radius: Tokens.radius-dock;
                     background: Tokens.color-card;
@@ -342,6 +348,20 @@ export component TaskFrame inherits Rectangle {
                                 font-size: Tokens.font-size-title;
                                 font-weight: Tokens.font-weight-display-strong;
                                 color: Tokens.color-text;
+                                accessible-role: AccessibleRole.text;
+                                accessible-label: root.announce && root.text != "" ? self.text + " " + root.text : self.text;
+                                accessible-live-region: root.announce ? assertive : off;
+                            }
+                            // Close under the title: they read as one.
+                            if root.text != "": VerticalLayout {
+                                padding-top: Tokens.space-s - Tokens.space-xs;
+                                EvenLabel {
+                                    text: root.text;
+                                    room: ControlTokens.copy-look ? 0 : root.inner-width;
+                                    horizontal-alignment: root.middle ? center : left;
+                                    color: Tokens.color-text-muted;
+                                    prose: true;
+                                }
                             }
                         }
                         @children

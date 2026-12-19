@@ -6,6 +6,7 @@
 // Focus ids: "voice-on", "voice-model", "voice-mic-<auto|0|1|...>",
 // "voice-buttons" (opens Buttons, where hold or tap is chosen).
 
+import { Tokens } from "../../tokens.slint";
 import { ChoiceData, ChoiceRow, ControlTokens, NoteRow, PushRow, Section, StatusLine, StatusRow, ToggleRow } from "../../core/controls.slint";
 
 export global VoiceSettings {
@@ -43,6 +44,7 @@ export component VoiceView inherits VerticalLayout {
                 text: VoiceSettings.model-line;
                 waiting: VoiceSettings.model == "downloading";
                 warning: VoiceSettings.model == "failed";
+                in-row: true;
             }
         }
 
@@ -64,11 +66,12 @@ export component VoiceView inherits VerticalLayout {
             fid-prefix: "voice-mic";
             choices: VoiceSettings.microphones;
             value: VoiceSettings.microphone;
-            stack: true;
+            stack: Tokens.large-text;
         }
         if VoiceSettings.microphone-line != "": StatusRow {
             StatusLine {
                 text: VoiceSettings.microphone-line;
+                in-row: true;
             }
         }
     }

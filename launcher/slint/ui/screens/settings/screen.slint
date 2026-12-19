@@ -283,8 +283,8 @@ component TownRow inherits Rectangle {
                 horizontal-stretch: 1;
                 text: "Town or city";
                 font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
-                color: Tokens.color-text-muted;
+                font-weight: ControlTokens.title-weight;
+                color: ControlTokens.grouped ? Tokens.color-text : Tokens.color-text-muted;
                 vertical-alignment: center;
             }
 
@@ -351,7 +351,7 @@ component TownRow inherits Rectangle {
             text: "Town or city";
             font-family: Tokens.font-body;
             font-size: Tokens.font-size-label;
-            font-weight: Tokens.font-weight-strong;
+            font-weight: ControlTokens.title-weight;
             accessible-role: none;
         }
 
@@ -451,11 +451,7 @@ export component SettingsScreen inherits Rectangle {
     if root.view == "close-tenfoot": TaskFrame {
         eyebrow: "Settings";
         title: "Close Tenfoot?";
-        Label {
-            text: "You will need a keyboard or mouse and the Start menu to open it again.";
-            font-size: Tokens.font-size-body;
-            color: Tokens.color-text-muted;
-        }
+        text: "You will need a keyboard or mouse and the Start menu to open it again.";
 
         Actions {
             PlainButton {
@@ -838,7 +834,7 @@ export component SettingsScreen inherits Rectangle {
                 title: w.name;
                 if GlassNav.shows("widgets-" + w.id): ToggleRow {
                     fid: "widgets-on-" + w.id;
-                    text: "Show " + w.name;
+                    text: "Show the " + w.name.to-lowercase();
                     on: w.on;
                 }
 

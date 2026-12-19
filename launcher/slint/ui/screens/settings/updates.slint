@@ -16,6 +16,8 @@
 import { Tokens } from "../../tokens.slint";
 import { ControlTokens, NoteRow, PushRow, Section, StatusLine, StatusRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
+import { Focusable } from "../../core/focus.slint";
+import { Label, RowDivider } from "../../core/widgets.slint";
 
 export global UpdatesState {
     // The daemon has answered (false: waiting for the launcher service).
@@ -82,6 +84,7 @@ export component UpdatesView inherits VerticalLayout {
                 waiting: UpdatesState.waiting;
                 warning: UpdatesState.warning;
                 keep: true;
+                in-row: true;
             }
 
             if UpdatesState.percent >= 0: Progress {
@@ -89,6 +92,7 @@ export component UpdatesView inherits VerticalLayout {
             }
             if UpdatesState.last-check != "": StatusLine {
                 text: UpdatesState.last-check;
+                in-row: true;
             }
         }
         if UpdatesState.can-update: PushRow {
@@ -144,6 +148,39 @@ component NoteLine inherits PushRow {
     accessible-role: AccessibleRole.text;
 }
 
+// The same in Tenfoot's own looks: read as running text, regular, in the
+// text colour, a step above the rows' titles, the panel's full width (owner,
+// 19 December 2026). A copied look keeps NoteLine.
+component NoteText inherits Focusable {
+    in property <string> text;
+    label: root.text;
+    radius: Tokens.radius-card;
+    accessible-role: AccessibleRole.text;
+    Rectangle {
+        border-radius: Tokens.radius-card;
+        background: ControlTokens.grouped && !root.filled-in ? transparent : root.row-face;
+        HorizontalLayout {
+            padding-left: ControlTokens.pad-x;
+            padding-right: ControlTokens.pad-x;
+            padding-top: ControlTokens.pad-y;
+            padding-bottom: ControlTokens.pad-y;
+            Label {
+                text: root.text;
+                font-size: SettingsTokens.notes-font;
+                color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                prose: true;
+            }
+        }
+
+        RowDivider {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            visible: ControlTokens.grouped && root.y > 0;
+        }
+    }
+}
+
 // "What's new": one section per version, the one on offer first.
 export component WhatsNewView inherits VerticalLayout {
     spacing: ControlTokens.section-gap;
@@ -151,7 +188,11 @@ export component WhatsNewView inherits VerticalLayout {
 
     if UpdatesState.offer-lines.length > 0: Section {
         title: "Version " + UpdatesState.offer-version + ", ready to install";
-        for line[i] in UpdatesState.offer-lines: NoteLine {
+        for line[i] in ControlTokens.copy-look ? UpdatesState.offer-lines : []: NoteLine {
+            fid: "whatsnew-offer-" + i;
+            text: line;
+        }
+        for line[i] in ControlTokens.copy-look ? [] : UpdatesState.offer-lines: NoteText {
             fid: "whatsnew-offer-" + i;
             text: line;
         }
@@ -159,7 +200,11 @@ export component WhatsNewView inherits VerticalLayout {
 
     Section {
         title: "Tenfoot " + UpdatesState.this-version + ", on this PC";
-        for line[i] in UpdatesState.this-lines: NoteLine {
+        for line[i] in ControlTokens.copy-look ? UpdatesState.this-lines : []: NoteLine {
+            fid: "whatsnew-this-" + i;
+            text: line;
+        }
+        for line[i] in ControlTokens.copy-look ? [] : UpdatesState.this-lines: NoteText {
             fid: "whatsnew-this-" + i;
             text: line;
         }
