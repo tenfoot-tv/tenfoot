@@ -347,7 +347,7 @@ export component NoteRow inherits Rectangle {
         padding-top: root.plain ? 0 : ControlTokens.row-pad-y;
         padding-bottom: self.padding-top;
         spacing: root.plain ? Tokens.space-s : Tokens.space-m;
-        if !Tokens.glass: VerticalLayout {
+        if !Tokens.glass && root.glyph != "": VerticalLayout {
             alignment: start;
             horizontal-stretch: 0;
             padding-top: root.plain ? (Tokens.font-size-body * Tokens.line-height - Tokens.font-size-body) / 2 : 0;

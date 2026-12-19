@@ -134,6 +134,9 @@ export component ToggleRow inherits Focusable {
     in property <string> hint;
     in property <bool> on;
     in property <bool> disabled;
+    // The switch at the row's right edge (a list of names, such as the
+    // games to show), not right after the words.
+    in property <bool> switch-at-end;
     enabled: !root.disabled;
     label: hint == "" || Tokens.glass ? text : text + ". " + hint;
     description: Tokens.glass ? root.hint : "";
@@ -184,6 +187,9 @@ export component ToggleRow inherits Focusable {
                 }
             }
 
+            if root.switch-at-end: Rectangle {
+                horizontal-stretch: 1;
+            }
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
@@ -215,7 +221,7 @@ export component ToggleRow inherits Focusable {
                 }
             }
             Rectangle {
-                horizontal-stretch: 1;
+                horizontal-stretch: root.switch-at-end ? 0 : 1;
             }
         }
 
