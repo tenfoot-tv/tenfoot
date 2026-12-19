@@ -215,10 +215,19 @@ export component OneRowScreen inherits Rectangle {
         y: root.cut;
         height: root.height - self.y;
         clip: true;
-        // Undoes the cut's offset at once, so the rows never move with it.
+        // The cut's edge slides on the rows' clock; the inner box undoes
+        // its offset on the same clock, so the rows never move with it.
+        animate y {
+            duration: Tokens.motion-focus;
+            easing: MotionTokens.ease;
+        }
         Rectangle {
             y: -root.cut;
             height: root.height;
+            animate y {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
             Glide {
                 to-x: root.inset;
                 to-y: root.low-shift;
