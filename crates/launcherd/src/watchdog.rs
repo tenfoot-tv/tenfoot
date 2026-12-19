@@ -98,8 +98,9 @@ pub const DEFAULT_EXCEPTIONS: &[&str] = &[
 #[derive(Clone, Debug)]
 pub struct Watchdog {
     exceptions: BTreeSet<String>,
-    /// Rule 2: consecutive raise attempts against the same window.
-    raise_attempts: BTreeMap<Option<WindowId>, u32>,
+    /// Rule 2: consecutive raise attempts against the same window, by its
+    /// handle and process (Windows reuses handles), while it exists.
+    raise_attempts: BTreeMap<Option<(WindowId, u32)>, u32>,
     /// Rule 3: unexpected window in front and since when.
     intruder: Option<(WindowId, Millis)>,
     /// Rule 3: windows already minimized once.
@@ -177,7 +178,12 @@ impl Watchdog {
 
         // Rule 2: no app running, so the UI must be in front.
         if self.keep_in_front && phase == Phase::Home && ui_pid.is_some() && !fg_is_ui && !fg_is_exception {
-            let key = fg.map(|w| w.id);
+            let key = fg.map(|w| (w.id, w.pid));
+            // A window that is gone takes its attempts with it: a new window
+            // given its handle starts again from none.
+            self.raise_attempts.retain(|k, _| {
+                k.is_none_or(|(id, pid)| snap.windows.iter().any(|w| w.id == id && w.pid == pid))
+            });
             let attempts = self.raise_attempts.entry(key).or_insert(0);
             *attempts += 1;
             if *attempts > RAISE_ATTEMPTS {
@@ -356,6 +362,28 @@ mod tests {
             let out = w.check(&s, Phase::Home);
             assert!(out.is_empty() || out == vec![Action::RaiseUi], "{out:?}");
         }
+    }
+
+    /// Audit 19 December, #11: window A was raised against three times and
+    /// vanished; window B came forward; Windows then gave A's handle to a new
+    /// window. That window is raised against first, not closed at once.
+    #[test]
+    fn rule2_a_new_window_on_a_reused_handle_starts_from_no_attempts() {
+        let mut w = Watchdog::default();
+        let a = with_front(home_snapshot(1_000), win(7, 777, "updater.exe"));
+        for _ in 0..RAISE_ATTEMPTS {
+            assert_eq!(w.check(&a, Phase::Home), vec![Action::RaiseUi]);
+        }
+        let b = with_front(home_snapshot(1_500), win(8, 888, "other.exe"));
+        assert_eq!(w.check(&b, Phase::Home), vec![Action::RaiseUi]);
+        let reused = with_front(home_snapshot(2_000), win(7, 999, "new.exe"));
+        assert_eq!(w.check(&reused, Phase::Home), vec![Action::RaiseUi], "not closed at once");
+        // Same handle, new process, even without a tick in between.
+        let mut w = Watchdog::default();
+        for _ in 0..RAISE_ATTEMPTS {
+            w.check(&a, Phase::Home);
+        }
+        assert_eq!(w.check(&reused, Phase::Home), vec![Action::RaiseUi]);
     }
 
     #[test]
