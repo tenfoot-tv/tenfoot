@@ -14,7 +14,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
-import { ChoiceData, ChoiceRow, GlassMark, GlassTokens, NoteRow, ScreenFrame, Section, StatusLine, StepperRow, TextBox } from "../../core/controls.slint";
+import { ChoiceData, ChoiceRow, GlassMark, Glyph, GlassTokens, NoteRow, ScreenFrame, Section, StatusLine, StepperRow, TextBox } from "../../core/controls.slint";
 import { Nav } from "../../core/data.slint";
 import { ThemesTokens } from "tokens.slint";
 import { LivePreview, MiniHome, PreviewLook } from "preview.slint";
@@ -117,6 +117,9 @@ component ThemeButton inherits Focusable {
     in property <bool> plain;
     // 0: as wide as its words; otherwise this wide, the words wrapping inside.
     in property <length> fixed-width;
+    // An optional line glyph before the words (Tenfoot's own looks).
+    in property <string> glyph;
+    property <bool> glyphed: root.glyph != "" && !Tokens.glass;
     property <length> pad-x: root.plain ? Tokens.space-l : ThemesTokens.button-pad-x;
     property <bool> chosen: root.checkable && root.checked;
     label: text;
@@ -142,8 +145,13 @@ component ThemeButton inherits Focusable {
                 ink: root.filled-in ? Tokens.color-on-lit : Tokens.color-on-selected;
                 y: (parent.height - self.height) / 2;
             }
+            if root.glyphed: Glyph {
+                kind: root.glyph;
+                ink: root.name-ink;
+                y: (parent.height - self.height) / 2;
+            }
             Label {
-                width: root.fixed-width > 0 ? root.fixed-width - 2 * root.pad-x - (root.chosen ? Tokens.check-size + Tokens.space-s : 0) : self.preferred-width;
+                width: root.fixed-width > 0 ? root.fixed-width - 2 * root.pad-x - (root.chosen ? Tokens.check-size + Tokens.space-s : 0) - (root.glyphed ? Tokens.glyph-size + Tokens.space-s : 0) : self.preferred-width;
                 text: root.text;
                 vertical-alignment: center;
                 font-size: Tokens.font-size-label;
@@ -221,22 +229,30 @@ component LookCard inherits Focusable {
                 padding: ThemesTokens.card-pad;
                 spacing: Tokens.space-xs;
                 alignment: start;
-                // "In use" sits on the picture.
                 LookPicture {
                     height: ThemesTokens.card-picture-height;
                     card: root.card;
-                    if root.card.in-use: InUseTag {
-                        x: ThemesTokens.card-pad;
-                        y: ThemesTokens.card-pad;
-                    }
                 }
 
-                Label {
-                    text: root.card.name;
-                    font-family: Tokens.font-display;
-                    font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
-                    color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                // The name at title size, "In use" beside it (not on the
+                // picture, where it covered the clock).
+                HorizontalLayout {
+                    padding-top: Tokens.space-xs;
+                    spacing: Tokens.space-s;
+                    Label {
+                        horizontal-stretch: 1;
+                        text: root.card.name;
+                        font-family: Tokens.font-display;
+                        font-size: Tokens.font-size-title;
+                        font-weight: Tokens.font-weight-display-regular;
+                        color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                    }
+                    if root.card.in-use: VerticalLayout {
+                        alignment: start;
+                        horizontal-stretch: 0;
+                        padding-top: Tokens.space-xs;
+                        InUseTag { }
+                    }
                 }
 
                 Label {
@@ -265,9 +281,9 @@ component LookCard inherits Focusable {
                     Label {
                         text: root.card.name;
                         font-family: Tokens.font-display;
-                        font-size: Tokens.font-size-label;
-                        font-weight: Tokens.font-weight-strong;
-                    color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                        font-size: Tokens.font-size-title;
+                        font-weight: Tokens.font-weight-display-regular;
+                        color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
                     }
 
                     if root.card.in-use: HorizontalLayout {
@@ -370,8 +386,9 @@ component Swatch inherits Focusable {
     Rectangle {
         border-radius: Tokens.radius-tile;
         background: Tokens.color-surface-strong;
-        border-width: ThemesTokens.border;
-        border-color: Tokens.color-text-muted;
+        // A thin edge: 24 thick rings read as 24 focus marks.
+        border-width: Tokens.hairline;
+        border-color: Tokens.color-hairline;
         Rectangle {
             x: ThemesTokens.swatch-pad;
             y: ThemesTokens.swatch-pad;
@@ -393,6 +410,8 @@ component Swatch inherits Focusable {
 // Read aloud when it changes ("Colors changed. Undo puts them back.").
 component Status inherits Text {
     in property <bool> warning;
+    // Keeps a line of room while empty, so nothing jumps when it speaks.
+    in property <bool> keep: true;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     accessible-live-region: polite;
@@ -400,7 +419,7 @@ component Status inherits Text {
     font-size: Tokens.font-size-body;
     color: warning ? Tokens.color-warning : Tokens.color-text;
     wrap: word-wrap;
-    min-height: Tokens.font-size-body * Tokens.line-height;
+    min-height: root.keep || root.text != "" ? Tokens.font-size-body * Tokens.line-height : 0;
 }
 
 // A panel with the warning colour on its left edge (safe mode, contrast).
@@ -466,9 +485,11 @@ component ThemesPage inherits ScreenFrame {
     }
 
     // The header: Back, then the page's name (as in the settings pages).
+    // Back lines up with the content column under it.
     if !Tokens.glass: HorizontalLayout {
         spacing: Tokens.space-l;
         alignment: start;
+        padding-left: ThemesTokens.section-pad;
         VerticalLayout {
             alignment: center;
             ThemeButton {
@@ -538,6 +559,7 @@ component ThemesPage inherits ScreenFrame {
             }
 
             NoteRow {
+                bare: true;
                 text: "Each look keeps its own colors, settings and widgets. Switch back, and they come back.";
             }
 
@@ -554,9 +576,19 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-own-picture";
+                    glyph: "picture";
                     text: "Use a picture of your own";
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
+            }
+
+            // What it does, right under it as a plain hint.
+            Label {
+                text: "A photo from this PC or a USB stick. Tenfoot keeps a copy and picks a matching color for the focus.";
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text-muted;
+                max-width: Tokens.text-measure;
+                prose: true;
             }
 
             if ThemesState.own-picture: HorizontalLayout {
@@ -571,10 +603,6 @@ component ThemesPage inherits ScreenFrame {
             Status {
                 text: ThemesState.picture-status;
                 warning: ThemesState.picture-warning;
-            }
-
-            NoteRow {
-                text: "A photo from this PC or a USB stick. Tenfoot keeps a copy and picks a matching color for the focus.";
             }
 
             // ----- The look's own settings -----
@@ -593,6 +621,7 @@ component ThemesPage inherits ScreenFrame {
                 choices: o.choices;
                 value: o.value;
                 stack: Tokens.large-text;
+                fill-stack: true;
             }
 
             if ThemesState.options.length > 0: Status {
@@ -667,13 +696,27 @@ component ThemesPage inherits ScreenFrame {
                 }
             }
 
-            Text {
-                text: "Changing: " + ThemesState.role-name;
-                wrap: word-wrap;
-                font-family: Tokens.font-body;
-                font-size: Tokens.font-size-body;
-                font-weight: Tokens.font-weight-strong;
-                color: Tokens.color-text;
+            // "Changing:" grey, the part being changed white.
+            HorizontalLayout {
+                spacing: Tokens.space-xs;
+                alignment: start;
+                accessible-role: AccessibleRole.text;
+                accessible-label: "Changing: " + ThemesState.role-name;
+                Label {
+                    horizontal-stretch: 0;
+                    text: "Changing:";
+                    wrap: no-wrap;
+                    font-size: Tokens.font-size-body;
+                    color: Tokens.color-text-muted;
+                    accessible-role: none;
+                }
+                Label {
+                    text: ThemesState.role-name;
+                    font-size: Tokens.font-size-body;
+                    font-weight: Tokens.font-weight-strong;
+                    color: Tokens.color-text;
+                    accessible-role: none;
+                }
             }
 
             VerticalLayout {
@@ -752,15 +795,18 @@ component ThemesPage inherits ScreenFrame {
 
             // ----- Share a theme -----
             Rectangle {
-                height: ThemesTokens.heading-top - 2 * ThemesTokens.row-gap;
+                height: ThemesTokens.heading-top - ThemesTokens.row-gap;
             }
 
             Section {
                 title: "Share this look";
             }
 
-            NoteRow {
+            Label {
                 text: "A theme code carries this look’s colors and settings, never pictures. Type it on another TV, or save it to a file.";
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text-muted;
+                prose: true;
             }
 
             HorizontalLayout {
@@ -844,12 +890,7 @@ component ThemesPage inherits ScreenFrame {
                 text <=> ThemesState.pasted;
             }
 
-            // Above the buttons, so it shows while one of them has the focus.
-            Status {
-                text: ThemesState.share-status;
-                warning: ThemesState.share-warning;
-            }
-
+            // Right under the code box; what happened shows under them.
             HorizontalLayout {
                 spacing: ThemesTokens.row-gap;
                 alignment: start;
@@ -864,9 +905,15 @@ component ThemesPage inherits ScreenFrame {
                 }
             }
 
+            Status {
+                text: ThemesState.share-status;
+                warning: ThemesState.share-warning;
+                keep: false;
+            }
+
             // ----- Code files: long codes without typing -----
             Rectangle {
-                height: ThemesTokens.heading-top - 2 * ThemesTokens.row-gap;
+                height: ThemesTokens.heading-top - ThemesTokens.row-gap;
             }
 
             Section {
@@ -890,6 +937,7 @@ component ThemesPage inherits ScreenFrame {
             Status {
                 text: ThemesState.files-status;
                 warning: ThemesState.files-warning;
+                keep: false;
             }
 
             if ThemesState.code-files.length == 0: NoteRow {
@@ -900,6 +948,7 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-file-" + i;
+                    glyph: "file";
                     text: "Use " + f;
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
@@ -909,6 +958,7 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-files-again";
+                    glyph: "refresh";
                     text: "Look in the folder again";
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }

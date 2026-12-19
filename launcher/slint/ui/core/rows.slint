@@ -249,6 +249,8 @@ export component ChoiceOption inherits Focusable {
     // The check mark beside the chosen option (not on a page's own tabs: the
     // highlight shows where you are).
     in property <bool> mark: true;
+    // The words at the start (a full-width option), not in the middle.
+    in property <bool> start-aligned;
     enabled: !root.disabled;
     label: chosen ? text + ", chosen" : disabled ? text + ", taken" : text;
     checkable: true;
@@ -265,7 +267,7 @@ export component ChoiceOption inherits Focusable {
             padding-top: ControlTokens.option-pad-y;
             padding-bottom: ControlTokens.option-pad-y;
             spacing: ControlTokens.gap-s;
-            alignment: center;
+            alignment: root.start-aligned ? start : center;
             if root.chosen && root.mark: VerticalLayout {
                 alignment: center;
                 CheckMark {
@@ -282,7 +284,7 @@ export component ChoiceOption inherits Focusable {
                 font-size: Tokens.font-size-label;
                 font-weight: root.chosen ? Tokens.font-weight-strong : Tokens.font-weight-regular;
                 color: root.chosen && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
-                horizontal-alignment: center;
+                horizontal-alignment: root.start-aligned ? left : center;
                 vertical-alignment: center;
             }
         }
@@ -341,6 +343,8 @@ export component ChoiceRow inherits Rectangle {
     in property <bool> marks: true;
     in property <bool> quiet;
     in property <bool> even;
+    // One under the other, every option the row's full width (equal buttons).
+    in property <bool> fill-stack;
     property <length> pad-x: root.bare ? 0 : ControlTokens.pad-x;
     // The room for the options; all of them on one line, and the widest one,
     // at their natural width (the probes below).
@@ -393,8 +397,8 @@ export component ChoiceRow inherits Rectangle {
                     Label {
                         text: root.text;
                         font-size: Tokens.font-size-label;
-                        font-weight: root.quiet ? Tokens.font-weight-regular : Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        font-weight: Tokens.font-weight-regular;
+                        color: root.quiet ? Tokens.color-text-muted : Tokens.color-text;
                     }
 
                     if root.hint != "": Label {
@@ -425,8 +429,8 @@ export component ChoiceRow inherits Rectangle {
             if root.text != "" && !root.side-by-side: Label {
                 text: root.text;
                 font-size: Tokens.font-size-label;
-                font-weight: root.quiet ? Tokens.font-weight-regular : Tokens.font-weight-strong;
-                color: Tokens.color-text-muted;
+                font-weight: Tokens.font-weight-regular;
+                color: root.quiet ? Tokens.color-text-muted : Tokens.color-text;
             }
             if root.hint != "" && !root.side-by-side: Label {
                 text: root.hint;
@@ -474,8 +478,9 @@ export component ChoiceRow inherits Rectangle {
             if root.stacked: VerticalLayout {
                 spacing: ControlTokens.gap-s;
                 for c in root.choices: HorizontalLayout {
-                    alignment: start;
+                    alignment: root.fill-stack ? stretch : start;
                     ChoiceOption {
+                        start-aligned: root.fill-stack;
                         fid: root.fid-prefix + "-" + c.value;
                         text: c.label;
                         chosen: c.value == root.value;
@@ -510,7 +515,7 @@ export component ChoiceRow inherits Rectangle {
             text: root.text;
             font-family: Tokens.font-body;
             font-size: Tokens.font-size-label;
-            font-weight: Tokens.font-weight-strong;
+            font-weight: Tokens.font-weight-regular;
             accessible-role: none;
         }
 
@@ -629,8 +634,8 @@ export component StepperRow inherits Rectangle {
                     Label {
                         text: root.text;
                         font-size: Tokens.font-size-label;
-                        font-weight: Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        font-weight: Tokens.font-weight-regular;
+                        color: Tokens.color-text;
                     }
 
                     if root.value != "": Label {
