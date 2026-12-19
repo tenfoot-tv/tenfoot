@@ -4,6 +4,7 @@
 import { Tokens } from "../../../tokens.slint";
 import { Label } from "../../../core/widgets.slint";
 import { CodeSlots } from "../../../core/controls.slint";
+import { ControlTokens } from "../../../core/basics.slint";
 import { SetupTokens } from "../tokens.slint";
 import { SetupState } from "../state.slint";
 import { BodyText, StepHeading, SetupStatusLine, StatusLines, SetupButton } from "../parts.slint";
@@ -40,6 +41,9 @@ export component WelcomeBody inherits VerticalLayout {
             // The same slots as every code screen: a dot per digit, a marker under the next.
             if !root.saved: CodeSlots {
                 typed: SetupState.code-typed;
+                // What is left of the page beside the pad, shared by four boxes and their
+                // three gaps (the page width, not the layout's, to avoid a loop).
+                box: max(Tokens.hairline, min(ControlTokens.code-box, (SetupTokens.page-width - 4 * SetupTokens.pad-key-width - 3 * SetupTokens.gap - SetupTokens.gap-large - 3 * ControlTokens.gap-m) / 4));
             }
             StatusLines {
                 lines: SetupState.lines;

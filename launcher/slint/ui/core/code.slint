@@ -46,12 +46,14 @@ component CodeKey inherits Focusable {
 // next one (so you see which comes next), said as "2 of 4 numbers typed".
 export component CodeSlots inherits HorizontalLayout {
     in property <int> typed;
+    // A narrow screen passes a smaller box so the four always fit beside the pad.
+    in property <length> box: ControlTokens.code-box;
     spacing: ControlTokens.gap-m;
     alignment: start;
     accessible-role: AccessibleRole.text;
     accessible-label: root.typed + " of 4 numbers typed";
     for i in 4: Rectangle {
-        width: ControlTokens.code-box;
+        width: root.box;
         height: self.width;
         border-radius: Tokens.radius-control;
         background: Tokens.glass ? GlassTokens.key : Tokens.color-surface-strong;
