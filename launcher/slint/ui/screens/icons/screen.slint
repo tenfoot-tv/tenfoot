@@ -24,7 +24,7 @@ import { Label, CheckMark, TopEdge } from "../../core/widgets.slint";
 import { TileData } from "../../core/data.slint";
 import { AppPicture } from "../../core/placeholder/placeholder.slint";
 import { SettingsFrame, SettingsButton, PanelTitle, Note, Strong } from "../settings/controls.slint";
-import { NoteLine, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
+import { ControlTokens, NoteLine, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
 import { RowFace } from "../../core/glass/parts.slint";
 import { SettingsTokens } from "../settings/tokens.slint";
 import { IconsTokens } from "tokens.slint";
@@ -191,6 +191,7 @@ component Action inherits Focusable {
     // screen reader says chosen or not chosen on both, not only the chosen one.
     in property <bool> choice;
     label: root.value == "" ? root.text : root.text + ": " + root.value;
+    property <bool> value-under: ControlTokens.stacked && root.value != "";
     checkable: choice || pressed;
     checked: pressed;
     radius: Tokens.radius-card;
@@ -221,15 +222,26 @@ component Action inherits Focusable {
                     ink: root.filled-in ? Tokens.color-on-lit : Tokens.color-on-selected;
                 }
             }
-            Label {
-                text: root.text;
-                font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
-                color: root.pressed && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
-                vertical-alignment: center;
+            VerticalLayout {
+                alignment: center;
+                spacing: Tokens.space-xs;
+                Label {
+                    text: root.text;
+                    font-size: Tokens.font-size-label;
+                    font-weight: Tokens.font-weight-strong;
+                    color: root.pressed && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
+                    vertical-alignment: center;
+                }
+
+                // With large text the value goes under the name (no room beside it).
+                if root.value-under: Label {
+                    text: root.value;
+                    font-size: Tokens.font-size-label;
+                    color: root.word-ink;
+                }
             }
 
-            if root.value != "": Label {
+            if root.value != "" && !root.value-under: Label {
                 horizontal-stretch: 0;
                 text: root.value;
                 font-size: Tokens.font-size-label;

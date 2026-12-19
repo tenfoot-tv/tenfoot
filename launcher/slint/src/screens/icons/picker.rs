@@ -111,7 +111,8 @@ impl Icons {
         };
         // The line says which colour it is about: the chosen one, or the one
         // in focus while the arrows look at the others.
-        let shown_is_chosen = items.iter().any(|i| i.chosen && Some(i.token.as_str()) == shown.as_ref().map(|s| s.token.as_str()));
+        let shown_is_chosen =
+            items.iter().any(|i| i.chosen && Some(i.token.as_str()) == shown.as_ref().map(|s| s.token.as_str()));
         let st = state(ctx);
         match &shown {
             Some(s) => {

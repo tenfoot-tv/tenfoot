@@ -476,9 +476,7 @@ impl AddApp {
     fn list_note(&self, installed_total: usize) -> String {
         match self.view {
             View::Library if self.entries.is_empty() && self.searching => "Looking…".into(),
-            View::Library if self.entries.is_empty() => {
-                "Nothing found. Try a shorter name.".into()
-            }
+            View::Library if self.entries.is_empty() => "Nothing found. Try a shorter name.".into(),
             View::Installed => match &self.installed {
                 None => "Looking for the apps on this PC…".into(),
                 Some(_) => {
