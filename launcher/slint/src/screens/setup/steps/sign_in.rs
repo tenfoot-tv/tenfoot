@@ -383,14 +383,15 @@ impl Step for SignIn {
 
     fn show(&self, s: &Show) {
         s.state.set_intro(strings(&[
-            "Some apps need you to sign in once. Each app opens; sign in, then press Home to come back here.".into(),
+            "Some apps need you to sign in once. Each app opens in turn: sign in, then press Home to come back here.".into(),
         ]));
         let list = apps(s.progress);
         if list.is_empty() {
-            s.state.set_lines(model(vec![line(
-                "No apps need a sign-in. Choose apps in the step before, or choose Next.",
-                NORMAL,
-            )]));
+            // A card, so the empty step does not look broken: its title says
+            // the state, the line under it what to do.
+            let mut empty = row("No apps need a sign-in");
+            empty.about = "Choose apps in the step before, or choose Next.".into();
+            s.state.set_rows(model(vec![empty]));
             return;
         }
         let rows = list
