@@ -231,7 +231,7 @@ export component PlayerScreen inherits Rectangle {
                 text: root.minutes(NowPlaying.progress * NowPlaying.duration-ms / PlayerTokens.second-ms);
                 font-family: Tokens.font-body;
                 font-size: PlayerTokens.times;
-                color: Tokens.color-text-muted;
+                color: PlayerTokens.times-ink;
                 accessible-role: none;
             }
 
@@ -240,7 +240,7 @@ export component PlayerScreen inherits Rectangle {
                 text: root.minutes(NowPlaying.duration-ms / PlayerTokens.second-ms);
                 font-family: Tokens.font-body;
                 font-size: PlayerTokens.times;
-                color: Tokens.color-text-muted;
+                color: PlayerTokens.times-ink;
                 accessible-role: none;
             }
         }
