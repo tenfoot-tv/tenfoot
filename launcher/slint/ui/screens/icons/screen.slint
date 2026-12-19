@@ -276,7 +276,8 @@ component GroupGap inherits Rectangle {
 }
 
 // Two actions side by side in two equal columns (each Action in it asks
-// for no width of its own, so they share the room evenly).
+// for the same width, whatever its words or check mark, so they share the
+// room evenly).
 component Pair inherits HorizontalLayout {
     spacing: SettingsTokens.gap-s;
 }
@@ -757,14 +758,16 @@ export component IconsScreen inherits SettingsFrame {
                 Pair {
                     Action {
                         fid: "icons-fit";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show the whole picture";
                         pressed: !IconsState.fill;
                     }
 
                     Action {
                         fid: "icons-fill";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Fill the whole tile";
                         pressed: IconsState.fill;
                     }
@@ -773,13 +776,15 @@ export component IconsScreen inherits SettingsFrame {
                 Pair {
                     Action {
                         fid: "icons-bigger";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Make bigger";
                     }
 
                     Action {
                         fid: "icons-smaller";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Make smaller";
                     }
                 }
@@ -787,26 +792,30 @@ export component IconsScreen inherits SettingsFrame {
                 if IconsState.can-move: Pair {
                     Action {
                         fid: "icons-left";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the left";
                     }
 
                     Action {
                         fid: "icons-right";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the right";
                     }
                 }
                 if IconsState.can-move: Pair {
                     Action {
                         fid: "icons-up-part";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the top";
                     }
 
                     Action {
                         fid: "icons-down-part";
-                        preferred-width: 0;
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the bottom";
                     }
                 }
