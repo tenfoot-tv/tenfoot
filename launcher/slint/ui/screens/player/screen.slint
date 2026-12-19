@@ -84,7 +84,7 @@ export component PlayerScreen inherits Rectangle {
     property <string> heart-icon: "M12 20 s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
     property <string> viz-icon: "M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4";
     property <bool> calm: PlayerState.calm;
-    property <duration> move: Tokens.lite ? Tokens.motion-none : PlayerTokens.calm-move;
+    property <duration> move: Tokens.lite ? Tokens.motion-none : root.calm ? PlayerTokens.calm-move : PlayerTokens.wake-move;
     pure function minutes(seconds: float) -> string {
         floor(seconds / 60) + (floor(mod(seconds, 60)) < 10 ? ":0" : ":") + floor(mod(seconds, 60))
     }
