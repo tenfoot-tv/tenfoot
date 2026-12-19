@@ -51,7 +51,7 @@ mod tests {
         assert!(code.starts_with("TVL2-"));
         // Importing a code split in two (a wrapped paste) works.
         let (a, b) = code.split_at(code.len() / 2);
-        assert!(run_in(&paths, &args(&["import", a, b])).unwrap().contains("is in use"));
+        assert!(run_in(&paths, &args(&["import", a, b])).unwrap().contains("now in use"));
         assert!(run_in(&paths, &args(&["import", "TVL3-abc-00000000"])).unwrap_err().contains("newer launcher"));
         assert!(run_in(&paths, &args(&["import", &code[..code.len() - 3]])).unwrap_err().contains("damaged"));
 

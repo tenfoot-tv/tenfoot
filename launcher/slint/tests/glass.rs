@@ -40,27 +40,9 @@ fn show(app: &AppRc, screen: &str, view: &str, text: f64) {
 
 /// The home screen in a ready-made colour set (None: its own), as the daemon says it.
 fn in_colours(app: &AppRc, set: Option<&str>) {
-    in_colours_of(app, SHELL, set);
-}
-
-/// A glass home screen in a ready-made colour set (None: its own).
-fn in_colours_of(app: &AppRc, home: &str, set: Option<&str>) {
-    let skin = set.map(|id| Box::new(launcher_core::theme::presets::preset_skin(home, id).expect("the set")));
-    app.borrow_mut().receive(DaemonMessage::Skin { shell: home.into(), skin, safe: false });
+    let skin = set.map(|id| Box::new(launcher_core::theme::presets::preset_skin(SHELL, id).expect("the set")));
+    app.borrow_mut().receive(DaemonMessage::Skin { shell: SHELL.into(), skin, safe: false });
     common::settle();
-}
-
-/// Blue Bar's own colours and its five colour sets, each with its own light.
-const BAR_SETS: [Option<&str>; 6] =
-    [None, Some("silver-bar"), Some("emerald-bar"), Some("ruby-bar"), Some("violet-bar"), Some("amber-bar")];
-
-/// Each home screen with the glass look and the colours it is checked in:
-/// Blue Bar's sets above, Estuary's own colours and every ready-made set.
-fn glass_homes() -> Vec<(&'static str, Option<&'static str>)> {
-    let estuary = std::iter::once(None)
-        .chain(launcher_core::theme::presets::presets("estuary").into_iter().map(|p| Some(p.id)))
-        .map(|set| ("estuary", set));
-    BAR_SETS.into_iter().map(|set| (SHELL, set)).chain(estuary).collect()
 }
 
 fn out_dir() -> PathBuf {
@@ -351,10 +333,11 @@ fn clipped_in(app: &AppRc, view: &str, id: &str, scale: f64, size: (u32, u32)) -
 #[test]
 fn the_focus_is_plain_to_see() {
     common::init();
+    common::set_under(SHELL);
     let app = &common::app();
     let mut failures = Vec::new();
-    for (home, set) in glass_homes() {
-        common::set_under(home);
+    for set in [None, Some("silver-bar"), Some("emerald-bar"), Some("ruby-bar"), Some("violet-bar"), Some("amber-bar")]
+    {
         for (screen, view, items) in [
             ("settings", "list", &["settings-general", "settings-close"][..]),
             ("settings", "general", &["group-general-screen", "general-lite", "settings-keyboard-off"][..]),
@@ -363,24 +346,24 @@ fn the_focus_is_plain_to_see() {
             ("add-app", "", &["add-search"][..]),
         ] {
             show(app, screen, view, 1.0);
-            in_colours_of(app, home, set);
+            in_colours(app, set);
             for (name, style) in common::FOCUS_STYLES {
                 common::set_focus_style(app, style);
                 for id in items {
                     if !common::focus(app, id) {
-                        failures.push(format!("{home} {screen} {view}: no {id}"));
+                        failures.push(format!("{screen} {view}: no {id}"));
                         continue;
                     }
                     let seen = common::appearance::measure(app, id);
                     if !seen.as_ref().is_some_and(common::appearance::Appearance::passes) {
                         let ratio = seen.map(|s| s.ratio());
-                        failures.push(format!("{home} {set:?} {name}: {id} ({ratio:?})"));
+                        failures.push(format!("{set:?} {name}: {id} ({ratio:?})"));
                     }
                 }
             }
             common::set_focus_style(app, tenfoot_ui::FocusStyle::Lift);
         }
-        in_colours_of(app, home, None);
+        in_colours(app, None);
     }
     assert!(failures.is_empty(), "{} failures:\n  {}", failures.len(), failures.join("\n  "));
 }
@@ -391,13 +374,14 @@ fn the_focus_is_plain_to_see() {
 #[test]
 fn text_keeps_its_contrast_in_every_colour_set() {
     common::init();
+    common::set_under(SHELL);
     let app = &common::app();
     let mut lights = HashSet::new();
     let mut failures = Vec::new();
-    for (home, set) in glass_homes() {
-        common::set_under(home);
+    for set in [None, Some("silver-bar"), Some("emerald-bar"), Some("ruby-bar"), Some("violet-bar"), Some("amber-bar")]
+    {
         show(app, "settings", "general", 1.0);
-        in_colours_of(app, home, set);
+        in_colours(app, set);
         assert!(common::focus(app, "group-general-sound"));
         let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
         let rgb = |c: slint::Color| [c.red(), c.green(), c.blue()];
@@ -425,14 +409,10 @@ fn text_keeps_its_contrast_in_every_colour_set() {
         ] {
             let ratio = common::appearance::contrast(rgb(ink), on);
             if ratio < least {
-                failures.push(format!("{home} {set:?}: {what} {ratio:.2} on {on:?}"));
+                failures.push(format!("{set:?}: {what} {ratio:.2} on {on:?}"));
             }
         }
-        if home == SHELL {
-            lights.insert(rgb(g.get_glow()));
-        }
-        drop(a);
-        in_colours_of(app, home, None);
+        lights.insert(rgb(g.get_glow()));
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert_eq!(lights.len(), 6, "every colour set has its own light");

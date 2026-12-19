@@ -96,18 +96,6 @@ fn rect_of(app: &AppRc, id: &str) -> Item {
     app.borrow().items().into_iter().find(|i| i.id == id).unwrap_or_else(|| panic!("{id} is on screen"))
 }
 
-/// From a tile of the first row to Settings with the arrows: Up to the
-/// header (it comes back if a large first row sent it away), then Right.
-fn to_settings(app: &AppRc, what: &str) {
-    act(app, Action::Up);
-    let mut steps = 0;
-    while focused(app) != SETTINGS && steps < 4 {
-        act(app, Action::Right);
-        steps += 1;
-    }
-    assert_eq!(focused(app), SETTINGS, "{what}: Settings is reachable with the arrows");
-}
-
 #[test]
 fn one_row_with_the_remote() {
     common::init();
@@ -139,13 +127,19 @@ fn one_row_with_the_remote() {
         assert_eq!(focused(&app), "tile-0-2", "{what}: the end of the row");
 
         // Up reaches the header; Settings with the arrows, OK opens it.
-        to_settings(&app, &what);
+        act(&app, Action::Up);
+        let mut steps = 0;
+        while focused(&app) != SETTINGS && steps < 4 {
+            act(&app, Action::Right);
+            steps += 1;
+        }
+        assert_eq!(focused(&app), SETTINGS, "{what}: Settings is reachable with the arrows");
         act(&app, Action::Down);
         assert!(focused(&app).starts_with("tile-0-"), "{what}: Down from Settings: {}", focused(&app));
 
         // Back from Settings: the focus is on the app it was on.
         assert!(common::focus(&app, "tile-0-1"));
-        to_settings(&app, &what);
+        assert!(common::focus(&app, SETTINGS));
         act(&app, Action::Ok);
         assert_eq!(app.borrow().current_screen(), "settings", "{what}");
         act(&app, Action::Back);
@@ -153,7 +147,7 @@ fn one_row_with_the_remote() {
         assert_eq!(focused(&app), "tile-0-1", "{what}: back on the last app");
 
         // That app gone while Settings was open: the first app.
-        to_settings(&app, &what);
+        assert!(common::focus(&app, SETTINGS));
         act(&app, Action::Ok);
         assert_eq!(app.borrow().current_screen(), "settings", "{what}");
         let mut rows = sample_rows();
@@ -227,7 +221,7 @@ fn one_row_pictures() {
         app.borrow_mut().set_rows_for_test(sample_rows());
         on_one_row(&app, text, lite);
         save(&app, &out, &format!("one-row-3-apps-{name}"));
-        to_settings(&app, name);
+        assert!(common::focus(&app, SETTINGS));
         save(&app, &out, &format!("one-row-settings-{name}"));
     }
 

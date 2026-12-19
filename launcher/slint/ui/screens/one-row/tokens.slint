@@ -24,10 +24,8 @@ export global OneRowTokens {
     // in the Living Room's label size (Tokens.font-size-label), not title size.
     out property <length> tile-min-width: 9 * Tokens.rem * Tokens.text-scale;
     // The app names: title-sized, in the 450 weight (between regular and
-    // medium; the bundled weights are 450 and 650). Never so large that a
-    // tile's line holds fewer than `word-break-min-ems`, so only a word too
-    // long for any tile breaks (as Pop Sticker's names).
-    out property <length> label-size: max(Tokens.font-size-label-floor, min(Tokens.font-size-title, (tile-width - 2 * LivingRoomTokens.tile-pad) / Tokens.word-break-min-ems));
+    // medium; the bundled weights are 450 and 650).
+    out property <length> label-size: Tokens.font-size-title;
     out property <int> label-weight: Tokens.font-weight-regular;
     // Room above a tile's picture, so a picture and a one-line name sit in
     // the middle of the tile; every picture in a row is at the same height

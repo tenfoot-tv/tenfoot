@@ -48,9 +48,6 @@ export global OneRowState {
     in property <int> apps-across;
     // No apps at all: the one row holds the "Add an app" tile and one line of help.
     in property <bool> empty;
-    // The header has stepped back for a row that needs its room (the screen
-    // writes it): Up from the top row then brings it back with Settings.
-    in-out property <bool> header-away;
 }
 
 // One row: its name, then its apps. No panel: the clip reaches the screen's
@@ -184,10 +181,6 @@ export component OneRowScreen inherits Rectangle {
     // The notice sits above the first row here, so the core's overlay stays hidden.
     init => {
         Nav.notice-in-screen = true;
-        OneRowState.header-away = root.browsing;
-    }
-    changed browsing => {
-        OneRowState.header-away = root.browsing;
     }
     if Tokens.has-wallpaper: Image {
         width: parent.width;

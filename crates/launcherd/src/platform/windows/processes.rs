@@ -104,19 +104,66 @@ pub(crate) fn command_line(program: &str, args: &[String]) -> String {
     std::iter::once(quote(program)).chain(args.iter().map(|a| quote(a))).collect::<Vec<_>>().join(" ")
 }
 
-/// The profile folder a browser was given, lower-case: `--user-data-dir=<dir>`
-/// (Chromium) or `-profile <dir>` (Firefox).
+/// The profile folder a browser was given, lower-case with `\` separators and
+/// no trailing one: `--user-data-dir=<dir>` (Chromium) or `-profile <dir>` (Firefox).
 pub(crate) fn profile_marker(args: &[String]) -> Option<String> {
+    let folder = |d: &str| d.replace('/', "\\").trim_end_matches('\\').to_lowercase();
     let mut it = args.iter();
     while let Some(a) = it.next() {
         if let Some(dir) = a.strip_prefix("--user-data-dir=") {
-            return Some(dir.to_lowercase());
+            return Some(folder(dir));
         }
         if a == "-profile" {
-            return it.next().map(|d| d.to_lowercase());
+            return it.next().map(|d| folder(d));
         }
     }
     None
+}
+
+/// A command line split into arguments the way the C runtime reads it (the
+/// reverse of [`quote`]).
+fn split_command_line(line: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut chars = line.chars().peekable();
+    loop {
+        while chars.next_if(|c| *c == ' ' || *c == '\t').is_some() {}
+        if chars.peek().is_none() {
+            return args;
+        }
+        let (mut arg, mut quoted) = (String::new(), false);
+        while let Some(&c) = chars.peek() {
+            if !quoted && (c == ' ' || c == '\t') {
+                break;
+            }
+            chars.next();
+            match c {
+                '\\' => {
+                    let mut n = 1;
+                    while chars.next_if_eq(&'\\').is_some() {
+                        n += 1;
+                    }
+                    if chars.peek() == Some(&'"') {
+                        arg.extend(std::iter::repeat_n('\\', n / 2));
+                        if n % 2 == 1 {
+                            chars.next();
+                            arg.push('"');
+                        }
+                    } else {
+                        arg.extend(std::iter::repeat_n('\\', n));
+                    }
+                }
+                '"' if quoted && chars.next_if_eq(&'"').is_some() => arg.push('"'),
+                '"' => quoted = !quoted,
+                _ => arg.push(c),
+            }
+        }
+        args.push(arg);
+    }
+}
+
+/// The profile folder another process's command line names, as [`profile_marker`] gives it.
+fn command_line_profile(line: &str) -> Option<String> {
+    profile_marker(&split_command_line(line))
 }
 
 struct Tree {
@@ -280,7 +327,7 @@ fn open_address(address: &str) -> Result<(), String> {
 
 pub struct WinProcesses {
     trees: BTreeMap<String, Tree>,
-    /// PID to "its command line names a profile folder we look for", per PID.
+    /// PID to the profile folder its command line names, if any.
     profile_cache: RefCell<BTreeMap<u32, Option<String>>>,
     /// PID to its program's path, so a game's folder costs one look per process.
     path_cache: RefCell<BTreeMap<u32, Option<String>>>,
@@ -439,8 +486,9 @@ impl WinProcesses {
             .iter()
             .filter(|(pid, name)| name == exe && !in_job.contains(pid))
             .filter(|(pid, _)| {
-                let line = cache.entry(*pid).or_insert_with(|| command_line_of(*pid).map(|l| l.to_lowercase()));
-                line.as_deref().is_some_and(|l| l.contains(marker))
+                // The whole folder: `news-edge` must not match `news-edge-kids-edge`.
+                let folder = cache.entry(*pid).or_insert_with(|| command_line_of(*pid).and_then(|l| command_line_profile(&l)));
+                folder.as_deref() == Some(marker)
             })
             .map(|(pid, _)| *pid)
             .collect()
@@ -675,6 +723,8 @@ mod tests {
             command_line(r"C:\Program Files\app.exe", &["--user-data-dir=C:\\p q".into()]),
             r#""C:\Program Files\app.exe" "--user-data-dir=C:\p q""#
         );
+        let args: Vec<String> = ["", "two words", r#"say "hi""#, r"C:\Program Files\", r"a\\b", "x"].map(String::from).into();
+        assert_eq!(split_command_line(&command_line("app.exe", &args))[1..], args[..]);
     }
 
     #[test]
@@ -688,5 +738,25 @@ mod tests {
             Some("c:\\p\\ff")
         );
         assert_eq!(profile_marker(&["--kiosk".into()]), None);
+    }
+
+    /// Audit 19 December, #1: apps `news` and `news-edge-kids` have the
+    /// profile folders `news-edge` and `news-edge-kids-edge`. Closing the first
+    /// must not count (or end) the second's browser processes.
+    #[test]
+    fn a_profile_folder_matches_whole_not_as_the_start_of_another() {
+        let ours = profile_marker(&["--user-data-dir=C:\\P\\news-edge".into()]).unwrap();
+        let other = r#""C:\Edge\msedge.exe" --type=renderer "--user-data-dir=C:\P\news-edge-kids-edge" --x"#;
+        assert_eq!(command_line_profile(other).as_deref(), Some(r"c:\p\news-edge-kids-edge"));
+        assert_ne!(command_line_profile(other), Some(ours.clone()));
+        for same in [
+            r#""C:\Edge\msedge.exe" --type=gpu-process "--user-data-dir=C:\P\News-Edge" --y"#,
+            r"C:\Edge\msedge.exe --user-data-dir=C:/P/news-edge\ --z",
+        ] {
+            assert_eq!(command_line_profile(same), Some(ours.clone()), "{same}");
+        }
+        let fox = r#""C:\FF\firefox.exe" -profile "C:\P\ff kids" --kiosk"#;
+        assert_eq!(command_line_profile(fox).as_deref(), Some(r"c:\p\ff kids"));
+        assert_eq!(command_line_profile(r#""C:\Edge\msedge.exe" --news-edge"#), None);
     }
 }

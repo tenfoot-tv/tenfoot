@@ -1,6 +1,5 @@
 //! Settings and the other system screens in each home screen's own look
-//! (src/look.rs, ui/core/look). The glass look of the Kodi home screens
-//! (Blue Bar and Estuary) is tests/glass.rs.
+//! (src/look.rs, ui/core/look). Blue Bar's is tests/glass.rs.
 //!
 //!   cargo test -p tenfoot-ui --test looks
 //!
@@ -23,12 +22,11 @@ use tenfoot_ui::{HomeData, Tokens};
 const ROWS: &[(&str, &[&str])] =
     &[("Movies", &["YouTube", "Jellyfin", "Netflix"]), ("Music", &["Spotify"]), ("Games", &["Steam", "Moonlight"])];
 
-/// Every home screen with this kind of look (Blue Bar and Estuary have the
-/// glass look: tests/glass.rs).
+/// Every home screen with this kind of look.
 fn homes() -> Vec<&'static str> {
     tenfoot_ui::screens::REGISTRY
         .iter()
-        .filter(|d| d.home && !matches!(d.id, "blue-bar" | "estuary" | "pack"))
+        .filter(|d| d.home && d.id != "blue-bar" && d.id != "pack")
         .map(|d| d.id)
         .collect()
 }

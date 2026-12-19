@@ -181,9 +181,6 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   keyboard and remote (local network, pairing code); resume a film where it stopped; fit to the TV's edges;
   back up and restore the setup. Later ideas from the same survey: open one app at start, Tenfoot reading its
   menus aloud, Bluetooth pairing, other languages, "Who's watching?" profiles.
-- Phone remote, finished (owner, 19 December): a Tenfoot-styled page for phone, tablet and computer; the phone
-  keyboard opens by itself when a TV field takes the focus and types live; a Setup step and a Settings entry
-  with the large QR; add to the home screen. Plan: `docs/plan-amendments.md`.
 
 **Other ideas the owner or lead raised (never scheduled)**
 - **Visualizers (owner, 16 December), in this order:** Canyon is built (hold OK to launch forward and the reaction strength are not). Then Dream (fractal flames that move with the music, the owner's idea from Electric Sheep; the drawing works, not in Tenfoot yet), one visualizer choice in Settings with moving previews, Planet, Ribbons, Warp, Liquid chrome, Deep sea, a hidden MLG mode. The remote sets the speed. Details in `docs/plan-amendments.md`.

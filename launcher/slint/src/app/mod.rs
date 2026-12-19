@@ -747,20 +747,12 @@ impl App {
             return;
         }
         self.refresh_focus(false);
-        // Page Up and Page Down are the row before and after: Up and Down,
-        // as the core steps them, so a screen's own map (Estuary's shelves)
-        // decides them too, not the boxes' places mid-growth.
-        let arrow = match action {
-            Action::RowPrev => Action::Up,
-            Action::RowNext => Action::Down,
-            other => other,
-        };
-        if matches!(arrow, Action::Up | Action::Down | Action::Left | Action::Right)
+        if matches!(action, Action::Up | Action::Down | Action::Left | Action::Right)
             && let Some(from) = self.core.focused().map(str::to_owned)
         {
             let top = self.top();
             let mut to = None;
-            self.run_screen(top, |s, ctx| to = s.arrow(ctx, &from, arrow));
+            self.run_screen(top, |s, ctx| to = s.arrow(ctx, &from, action));
             // The screen keeps the focus where it is (the end of a row).
             if to.as_deref() == Some(from.as_str()) {
                 self.pump();
