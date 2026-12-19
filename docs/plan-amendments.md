@@ -1904,3 +1904,10 @@ that compares with opening Helium.
   the browser's own window; sound, protected video and the remote would each need work. Rule 2 stays: sites open
   in a real browser with one profile folder per app.
 - Not checked: whether ad blocking works headless, and the cost on a low-spec PC.
+
+## Family lock and sound output (owner, 18 December 2026)
+
+- Family lock: "Needs the code" on a tile, hiding tiles and rows behind the code, and a local activity page
+  (what was opened and for how long). Basic parental control, honest about its limits. Built after the review
+  batches and bug-tested like the everyday-use batch. Details in `docs/BACKLOG.md`.
+- Sound output: pick the device sound plays on, with the volume, from Settings, themed like every other page.

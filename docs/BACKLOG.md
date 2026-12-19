@@ -162,6 +162,20 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   folder (the music folder, themes to import, own pictures), grown from today's picker (`core/browser.rs`), which lists pictures and programs
   only. First version opens and picks; it never deletes, moves or renames. Later: network folders (NAS).
 
+**Family lock (owner, 18 December: "sure"; after the review batches)**
+- "Needs the code" on any tile, from its Menu: the settings code asks before that app opens.
+- Hide a tile or a row (also the Projectivy item above); the code shows hidden ones again.
+- An activity page in Settings, behind the code: what was opened today and this week, and for how long. Kept on
+  this PC, sent nowhere (the use counts already exist).
+- Help text says plainly it is a family lock, not security: a browser tile can go anywhere, and on a shared PC
+  the desktop is reachable (TV box mode helps); real filtering belongs to the router or Microsoft Family Safety.
+- Tested like the everyday-use batch: journeys in every home screen, worst-case data, the code never skipped.
+- Later, maybe: a daily time limit per app.
+
+**Sound output (owner, 18 December)**
+- Choose where sound goes (TV over HDMI, speakers, headphones, Bluetooth) from Settings, in every home screen's
+  own look, with the volume (the on-screen volume bar below). The daemon does the switching (rule 1).
+
 **Other ideas the owner or lead raised (never scheduled)**
 - **Visualizers (owner, 16 December), in this order:** Canyon is built (hold OK to launch forward and the reaction strength are not). Then Dream (fractal flames that move with the music, the owner's idea from Electric Sheep; the drawing works, not in Tenfoot yet), one visualizer choice in Settings with moving previews, Planet, Ribbons, Warp, Liquid chrome, Deep sea, a hidden MLG mode. The remote sets the speed. Details in `docs/plan-amendments.md`.
 - Music: the person's own songs (the list and the folder choice). The visualizer as a small home-screen widget. HDMI-CEC, photo slideshow when idle, on-screen volume bar, go home
