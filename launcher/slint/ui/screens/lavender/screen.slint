@@ -102,12 +102,10 @@ component Word inherits Focusable {
             }
         }
 
+        // The name swaps at once (plain to bold); only the fill fades, so
+        // two copies of the name never show together.
         Rectangle {
             opacity: root.on ? 0 : 1;
-            animate opacity {
-                duration: Tokens.motion-focus;
-                easing: MotionTokens.ease;
-            }
             plain := Label {
                 x: root.pad-x;
                 y: (parent.height - self.height) / 2;
@@ -125,10 +123,6 @@ component Word inherits Focusable {
 
         Rectangle {
             opacity: root.on ? 1 : 0;
-            animate opacity {
-                duration: Tokens.motion-focus;
-                easing: MotionTokens.ease;
-            }
             Label {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
