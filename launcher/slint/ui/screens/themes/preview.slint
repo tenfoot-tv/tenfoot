@@ -1626,11 +1626,12 @@ export component LivePreview {
                 r: ThemesTokens.pv-rem;
                 rows: root.rows;
             }
-            // The frame, drawn over the picture.
+            // The frame, drawn over the picture: a hairline, so it never
+            // reads as a second focus ring.
             Rectangle {
                 border-radius: Tokens.radius-card;
-                border-width: ThemesTokens.border;
-                border-color: Tokens.color-text-muted;
+                border-width: Tokens.hairline;
+                border-color: Tokens.color-hairline;
             }
         }
 

@@ -85,6 +85,11 @@ export global VisualTokens {
     out property <color> track-back: #ffffff38;
     out property <length> chevron: 1.5 * Tokens.rem;
     out property <length> gap: 1.5 * Tokens.rem;
+    // Tenfoot's own looks: the picture's name in a slot of one width (the
+    // line keeps its length from one picture to the next), its arrows close
+    // beside it.
+    out property <length> name-w: 12 * root.line;
+    out property <length> arrow-gap: 0.25 * Tokens.rem;
     out property <length> shadow: 0.1 * Tokens.rem;
     // The song line leaves this many seconds after the last button.
     out property <int> stays: 6;
