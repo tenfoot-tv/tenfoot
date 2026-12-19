@@ -969,11 +969,17 @@ impl InputFile {
         }
     }
 
-    /// The keyboard keys this file changes (sorted, once each), for the UI's
-    /// `inputMap`: the UI leaves them to the daemon.
+    /// The keyboard keys this file changes on their own, without a modifier
+    /// (sorted, once each), for the UI's `inputMap`: the UI leaves them to the
+    /// daemon. A combination (Ctrl+Enter) is never the UI's anyway, and
+    /// listing its key would take the plain key (Enter) from the UI.
     pub fn remapped_keys(&self) -> Vec<u16> {
-        let mut keys: Vec<u16> =
-            self.keyboard.iter().filter(|b| locked_key(b.vk, b.mods()).is_none()).map(|b| b.vk).collect();
+        let mut keys: Vec<u16> = self
+            .keyboard
+            .iter()
+            .filter(|b| b.mods() == 0 && locked_key(b.vk, 0).is_none())
+            .map(|b| b.vk)
+            .collect();
         keys.sort_unstable();
         keys.dedup();
         keys
@@ -1056,6 +1062,11 @@ mod tests {
         f.assign(KEYBOARD, "key:116", Some(Action::Voice)).unwrap();
         assert_eq!(f.map().key(116, 0), Some(Action::Voice));
         assert_eq!(f.remapped_keys(), vec![116]);
+        // Audit 19 December, #6: Ctrl+Enter as Menu leaves plain Enter (OK) to the window.
+        let mut g = InputFile::default();
+        g.assign(KEYBOARD, &Button::Key { vk: vk::ENTER, mods: CTRL }.to_string(), Some(Action::Menu)).unwrap();
+        assert_eq!(g.map().key(vk::ENTER, CTRL), Some(Action::Menu));
+        assert!(g.remapped_keys().is_empty(), "plain Enter is still the window's");
         f.assign(KEYBOARD, "key:116", None).unwrap();
         assert!(f.keyboard.is_empty(), "back to the default: no entry");
         f.assign("xinput-1", "x", Some(Action::Voice)).unwrap();
