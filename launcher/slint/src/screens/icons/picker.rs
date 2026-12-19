@@ -109,11 +109,21 @@ impl Icons {
             Some("auto") | None => auto.clone(),
             Some(token) => options.iter().find(|s| s.token == token).cloned(),
         };
+        // The line says which colour it is about: the chosen one, or the one
+        // in focus while the arrows look at the others.
+        let shown_is_chosen = items.iter().any(|i| i.chosen && Some(i.token.as_str()) == shown.as_ref().map(|s| s.token.as_str()));
         let st = state(ctx);
         match &shown {
             Some(s) => {
-                let words = if s.readable() { s.verdict() } else { "Hard to read: choose another color" };
-                st.set_check(format!("{words} (contrast {})", ratio_text(s.ratio)).into());
+                let which = if shown_is_chosen { "Chosen color" } else { "Color in focus" };
+                let verdict = s.verdict().to_lowercase();
+                let ratio = ratio_text(s.ratio);
+                let line = if s.readable() {
+                    format!("{which}: {verdict}, {ratio}")
+                } else {
+                    format!("{which}: {verdict}, {ratio}. Choose another color.")
+                };
+                st.set_check(line.into());
                 st.set_check_problem(!s.readable());
             }
             None => {
