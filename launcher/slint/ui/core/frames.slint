@@ -277,6 +277,10 @@ export component TaskFrame inherits Rectangle {
     in property <string> eyebrow;
     in property <string> title;
     in property <bool> warning;
+    // The small name and the instruction in the middle of the card (a code
+    // screen, whose slots and pad are centred too); a copied look keeps its own.
+    in property <bool> centred;
+    property <bool> middle: root.centred && !ControlTokens.copy-look;
     in property <length> card-width: ControlTokens.card-width;
     property <length> glass-x: GlassTokens.left(root.width);
     background: Tokens.color-page;
@@ -326,10 +330,12 @@ export component TaskFrame inherits Rectangle {
                                 font-family: Tokens.font-body;
                                 font-size: Tokens.font-size-body;
                                 color: Tokens.color-text-muted;
+                                horizontal-alignment: root.middle ? center : left;
                             }
                             if root.title != "": Text {
                                 text: root.title;
                                 wrap: word-wrap;
+                                horizontal-alignment: root.middle ? center : left;
                                 font-family: Tokens.font-nav;
                                 font-size: Tokens.font-size-title;
                                 font-weight: Tokens.font-weight-display-strong;

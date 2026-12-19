@@ -320,6 +320,7 @@ export component SettingsScreen inherits Rectangle {
         eyebrow: "Settings";
         title: SettingsState.code-prompt;
         warning: SettingsState.message != "";
+        centred: true;
         CodeEntry {
             hint: "Use the numbers below, or the number buttons on the remote.";
             typed: SettingsState.typed;

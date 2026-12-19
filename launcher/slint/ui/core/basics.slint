@@ -1,7 +1,7 @@
 // The controls' tokens, data and small parts, shared by the rows, the frames
 // and the code entry. controls.slint re-exports them and has the design rules.
 
-import { Tokens } from "../tokens.slint";
+import { Tokens, SystemLook } from "../tokens.slint";
 import { Focusable } from "focus.slint";
 import { Label, TopEdge, CheckMark } from "widgets.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
@@ -11,6 +11,10 @@ import { GlassMark } from "glass/parts.slint";
 // spacing (the settings pages' chrome; text keeps the shared sizes).
 export global ControlTokens {
     out property <float> compact: 0.82;
+    // The looks that copy another product's settings 1:1 (Blue Bar's and
+    // Estuary's glass, Crossbar's): they keep their own drawing where
+    // Tenfoot's own looks change.
+    out property <bool> copy-look: Tokens.glass || (Tokens.system && Tokens.system-look == SystemLook.crossbar);
     // Above this text size (1.75x and 2x) a ChoiceRow's options stand one
     // under the other: side by side they would be cut short. Values move
     // under their labels too.
@@ -240,9 +244,11 @@ export component StatusLine inherits HorizontalLayout {
     in property <bool> waiting;
     in property <bool> warning;
     in property <bool> keep;
+    // In the middle of its column (the code screen's warning).
+    in property <bool> centred;
     spacing: Tokens.space-s;
     padding-left: Tokens.glass ? GlassTokens.row-pad-left : 0;
-    alignment: start;
+    alignment: root.centred ? center : start;
     min-height: root.keep ? Tokens.font-size-body * Tokens.line-height : 0;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
@@ -274,7 +280,8 @@ export component StatusLine inherits HorizontalLayout {
         }
     }
     if root.text != "": Label {
-        horizontal-stretch: 1;
+        horizontal-stretch: root.centred ? 0 : 1;
+        horizontal-alignment: root.centred ? center : left;
         text: root.text;
         font-size: Tokens.glass ? GlassTokens.note-font : Tokens.font-size-body;
         font-weight: root.warning ? Tokens.font-weight-strong : Tokens.font-weight-regular;
