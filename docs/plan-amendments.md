@@ -1911,3 +1911,8 @@ that compares with opening Helium.
   (what was opened and for how long). Basic parental control, honest about its limits. Built after the review
   batches and bug-tested like the everyday-use batch. Details in `docs/BACKLOG.md`.
 - Sound output: pick the device sound plays on, with the volume, from Settings, themed like every other page.
+- Owner, same day: the phone page also shows what is playing (title, artist, the cover) with play/pause,
+  previous, next and a seek bar, from the same media sessions as the Now playing card
+  (`crates/launcherd/src/media.rs`). A small visualizer strip under the song is a later, optional extra: the
+  levels already exist (about 30 a second), it runs only while the page is open and music plays, and it stops
+  when the phone's screen goes off.
