@@ -809,20 +809,31 @@ component Dock inherits Rectangle {
         }
 
         // Never over the focused tile's ring: a side where it stands at the
-        // edge keeps the plain rim.
-        if root.slide > Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch - root.slide < Tokens.fade-height): ScrollFadeLeft {
+        // edge keeps the plain rim. The cues fade on the row's clock, so they
+        // come and go as the tiles slide, not before.
+        ScrollFadeLeft {
             x: 0;
             y: LivingRoomTokens.dock-spill + root.tiles-top;
             width: Tokens.fade-height;
             height: strip.preferred-height;
             colorize: Tokens.color-surface-strong;
+            opacity: root.slide > Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch - root.slide < Tokens.fade-height) ? 1 : 0;
+            animate opacity {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
         }
-        if root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch + root.tile-w - root.slide > root.view-w - Tokens.fade-height): ScrollFadeRight {
+        ScrollFadeRight {
             x: parent.width - self.width;
             y: LivingRoomTokens.dock-spill + root.tiles-top;
             width: Tokens.fade-height;
             height: strip.preferred-height;
             colorize: Tokens.color-surface-strong;
+            opacity: root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch + root.tile-w - root.slide > root.view-w - Tokens.fade-height) ? 1 : 0;
+            animate opacity {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
         }
     }
 }
