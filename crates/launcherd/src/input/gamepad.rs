@@ -78,6 +78,9 @@ pub struct GamepadMapper {
     /// Back alone is down since then; `back_fired`: its hold already went home.
     back_since: Option<Millis>,
     back_fired: bool,
+    /// Back or Start (`bits`) is the voice button, held to talk: it started
+    /// listening when pressed and ends it when let go.
+    voice_hold: Option<u16>,
 }
 
 impl GamepadMapper {
@@ -90,11 +93,44 @@ impl GamepadMapper {
         *self = GamepadMapper::for_slot(self.slot);
     }
 
+    /// The pad was unplugged: a voice button held to talk is let go first
+    /// (its release will never come).
+    pub fn unplugged(&mut self, ctx: Context, map: &InputMap) -> Vec<Action> {
+        let held = |bit: u16, button| self.prev & bit != 0 && map.pad_at(self.slot, button) == Some(Action::Voice);
+        let talking = self.voice_hold.is_some()
+            || (ctx == Context::Home
+                && map.voice_mode == VoiceMode::Hold
+                && PRESS_BUTTONS.iter().any(|&(bit, button)| held(bit, button)));
+        self.reset();
+        if talking { vec![Action::VoiceEnd] } else { Vec::new() }
+    }
+
     pub fn update(&mut self, s: PadState, now: Millis, ctx: Context, map: &InputMap) -> Vec<Action> {
         let mut out = Vec::new();
         let pressed = s.buttons & !self.prev;
         let released = self.prev & !s.buttons;
         let home_screen = ctx == Context::Home;
+        let slot = self.slot;
+        // Back and Start otherwise count when let go: as the voice button
+        // held to talk, their press starts listening and their release (or
+        // the chord) ends it, so nothing starts after the viewer has spoken.
+        let hold_voice = |button| {
+            home_screen && map.voice_mode == VoiceMode::Hold && map.pad_at(slot, button) == Some(Action::Voice)
+        };
+        if let Some(bit) = self.voice_hold
+            && (released & bit != 0 || s.buttons & CHORD == CHORD)
+        {
+            self.voice_hold = None;
+            out.push(Action::VoiceEnd);
+        }
+        if self.voice_hold.is_none() && s.buttons & CHORD != CHORD {
+            for (bit, button) in [(bits::BACK, PadButton::Back), (bits::START, PadButton::Start)] {
+                if pressed & bit != 0 && hold_voice(button) {
+                    self.voice_hold = Some(bit);
+                    out.push(Action::Voice);
+                }
+            }
+        }
 
         // The chord: Back+Start held, once per hold. Works everywhere.
         if s.buttons & CHORD == CHORD {
@@ -112,7 +148,12 @@ impl GamepadMapper {
         }
         // Back (View) alone held: Home, once per hold (hold Esc's twin). Not
         // in a game, where a held View is often the game's map or scoreboard.
-        if map.hold_for_home && ctx != Context::Game && s.buttons & CHORD == bits::BACK && !self.chord_touched {
+        if map.hold_for_home
+            && ctx != Context::Game
+            && s.buttons & CHORD == bits::BACK
+            && !self.chord_touched
+            && self.voice_hold != Some(bits::BACK)
+        {
             let since = *self.back_since.get_or_insert(now);
             if !self.back_fired && now.saturating_sub(since) >= HOLD_FOR_HOME_MS {
                 self.back_fired = true;
@@ -126,7 +167,7 @@ impl GamepadMapper {
             // chord, and Back not after its hold went home.
             if !self.chord_touched {
                 for (bit, button) in [(bits::BACK, PadButton::Back), (bits::START, PadButton::Start)] {
-                    if released & bit != 0 && !(bit == bits::BACK && self.back_fired) {
+                    if released & bit != 0 && !(bit == bits::BACK && self.back_fired) && !hold_voice(button) {
                         self.press(button, ctx, map, &mut out);
                     }
                 }
@@ -251,6 +292,48 @@ mod tests {
     /// Polls every 16 ms from `from` to `to` with the same state.
     fn hold(from: Millis, to: Millis, s: PadState) -> Vec<(Millis, PadState)> {
         (from..=to).step_by(16).map(|t| (t, s)).collect()
+    }
+
+    /// Audit 19 December, #10: Start (or Back) as the voice button, held to
+    /// talk, starts listening when pressed and ends it when let go, never
+    /// starting after the viewer finished; Back held to talk does not go home.
+    /// An unplugged pad lets go of its voice button.
+    #[test]
+    fn start_or_back_held_to_talk_and_an_unplugged_pad_end_listening() {
+        use super::super::map::{InputFile, PadBinding};
+        let hold_mode = |button| {
+            InputMap::from_file(&InputFile {
+                voice_mode: VoiceMode::Hold,
+                gamepad: vec![PadBinding { button, slot: None, action: Some(Action::Voice) }],
+                ..InputFile::default()
+            })
+        };
+        let map = hold_mode(PadButton::Start);
+        let mut m = GamepadMapper::default();
+        assert_eq!(m.update(pad(bits::START), 0, Context::Home, &map), [Action::Voice]);
+        assert!(m.update(pad(bits::START), 500, Context::Home, &map).is_empty());
+        assert_eq!(m.update(pad(0), 900, Context::Home, &map), [Action::VoiceEnd], "and nothing starts after");
+        // The chord still goes home, and ends listening first.
+        assert_eq!(m.update(pad(bits::START), 1_000, Context::Home, &map), [Action::Voice]);
+        assert_eq!(m.update(pad(CHORD), 1_100, Context::Home, &map), [Action::VoiceEnd]);
+        let home = m.update(pad(CHORD), 1_100 + map.chord_hold_ms, Context::Home, &map);
+        assert_eq!(home, [Action::Home]);
+        assert!(m.update(pad(0), 3_000, Context::Home, &map).is_empty());
+
+        let map = hold_mode(PadButton::Back);
+        let mut m = GamepadMapper::default();
+        assert_eq!(m.update(pad(bits::BACK), 0, Context::Home, &map), [Action::Voice]);
+        assert!(m.update(pad(bits::BACK), 1_500, Context::Home, &map).is_empty(), "talking, not going home");
+        assert_eq!(m.update(pad(0), 1_600, Context::Home, &map), [Action::VoiceEnd]);
+
+        let map = hold_mode(PadButton::X);
+        let mut m = GamepadMapper::default();
+        assert_eq!(m.update(pad(bits::X), 0, Context::Home, &map), [Action::Voice]);
+        assert_eq!(m.unplugged(Context::Home, &map), [Action::VoiceEnd]);
+        assert!(m.unplugged(Context::Home, &map).is_empty(), "once");
+        let tap = InputMap::default();
+        assert!(m.update(pad(bits::X), 0, Context::Home, &tap).len() <= 1);
+        assert!(m.unplugged(Context::Home, &tap).is_empty(), "tap mode has no release");
     }
 
     /// Hold Esc's twin (Saturday item 8): Back (View) held a second is Home,

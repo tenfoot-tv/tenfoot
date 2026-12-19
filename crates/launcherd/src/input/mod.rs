@@ -441,12 +441,10 @@ impl InputRouter {
                 Some(pad) => (pad.update(state, now, ctx, &self.map), None),
                 None => return Vec::new(),
             },
-            RawEvent::PadGone { slot } => {
-                if let Some(pad) = self.pads.get_mut(usize::from(slot)) {
-                    pad.reset();
-                }
-                return Vec::new();
-            }
+            RawEvent::PadGone { slot } => match self.pads.get_mut(usize::from(slot)) {
+                Some(pad) => (pad.unplugged(ctx, &self.map), None),
+                None => return Vec::new(),
+            },
         };
         let mut out = Vec::new();
         for action in actions {
