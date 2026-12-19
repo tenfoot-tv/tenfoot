@@ -18,7 +18,7 @@ use std::io::{self, Read, Write};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
-use launcher_core::protocol::{CtlRequest, CtlResponse, DaemonMessage, UiMessage};
+use launcher_core::protocol::{CtlRequest, CtlResponse, DaemonMessage, PROTOCOL_VERSION, UiMessage};
 
 use super::{Incoming, LineDecoder, encode};
 
@@ -47,6 +47,7 @@ pub fn serve_ui(conn: &mut impl Connection, incoming: &Sender<Incoming>, outbox:
     }
     let mut decoder = LineDecoder::default();
     let mut buf = vec![0u8; READ_CHUNK];
+    let mut gate = ReadyGate::default();
     let keep_serving = 'serve: loop {
         match outbox.recv_timeout(UI_POLL) {
             Ok(first) => {
@@ -69,8 +70,15 @@ pub fn serve_ui(conn: &mut impl Connection, incoming: &Sender<Incoming>, outbox:
                     for message in decoder.push::<UiMessage>(&buf[..n]) {
                         match message {
                             Ok(m) => {
-                                if incoming.send(Incoming::Ui(m)).is_err() {
-                                    break 'serve false;
+                                let (pass, refused) = gate.pass(m);
+                                for m in pass {
+                                    if incoming.send(Incoming::Ui(m)).is_err() {
+                                        break 'serve false;
+                                    }
+                                }
+                                if refused {
+                                    log("UI pipe: a launcher screen of another version; disconnected");
+                                    break 'serve true;
                                 }
                             }
                             Err(e) => log(&format!("UI pipe: {e}")),
@@ -82,6 +90,46 @@ pub fn serve_ui(conn: &mut impl Connection, incoming: &Sender<Incoming>, outbox:
     };
     let _ = incoming.send(Incoming::UiDisconnected);
     keep_serving
+}
+
+/// Messages a UI sends before its `ready` (at most this many) wait for it.
+const MAX_BEFORE_READY: usize = 256;
+
+/// One connection's `ready` rule (audit 19 December, #4): nothing a UI asks
+/// counts before it said `ready` with this daemon's protocol. What came
+/// earlier waits for that `ready`; a `ready` of another protocol ends the
+/// connection (it is passed on first, so the run loop logs why).
+#[derive(Default)]
+struct ReadyGate {
+    ready: bool,
+    waiting: Vec<UiMessage>,
+}
+
+impl ReadyGate {
+    /// The messages to hand to the run loop now, and whether to disconnect.
+    fn pass(&mut self, message: UiMessage) -> (Vec<UiMessage>, bool) {
+        match message {
+            UiMessage::Ready { protocol, .. } if protocol != PROTOCOL_VERSION => {
+                self.waiting.clear();
+                (vec![message], true)
+            }
+            UiMessage::Ready { .. } => {
+                self.ready = true;
+                let mut pass = vec![message];
+                pass.append(&mut self.waiting);
+                (pass, false)
+            }
+            _ if self.ready => (vec![message], false),
+            _ => {
+                if self.waiting.len() < MAX_BEFORE_READY {
+                    self.waiting.push(message);
+                } else {
+                    log("UI pipe: too many messages before ready; one was dropped");
+                }
+                (Vec::new(), false)
+            }
+        }
+    }
 }
 
 /// Serves one `launcherctl` connection: every request line gets one answer
@@ -448,6 +496,46 @@ mod tests {
         assert!(matches!(next(&rx), Incoming::UiDisconnected));
     }
 
+    /// Audit 19 December, #4: a UI of another protocol cannot change
+    /// anything: its `ready` is passed on (the run loop logs it), what follows
+    /// is not, and the connection ends. A UI's requests before its `ready`
+    /// wait for it.
+    #[test]
+    fn nothing_counts_before_a_ready_of_this_protocol() {
+        let (tx, rx) = mpsc::channel();
+        let (_outbox, queue) = mpsc::channel();
+        let ui = FakeUi::default();
+        let wrong = UiMessage::Ready { protocol: PROTOCOL_VERSION + 1, shell: "living-room".into() };
+        ui.chunks
+            .lock()
+            .unwrap()
+            .push_back(format!("{}{}", encode(&wrong), encode(&UiMessage::Running)).into_bytes());
+        let mut conn = ui.clone();
+        assert!(serve_ui(&mut conn, &tx, &queue), "the server goes on for the next UI");
+        assert!(matches!(next(&rx), Incoming::UiConnected));
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Ready { .. })));
+        assert!(matches!(next(&rx), Incoming::UiDisconnected));
+        assert!(rx.try_recv().is_err(), "nothing after the wrong ready");
+
+        let (tx, rx) = mpsc::channel();
+        let (_outbox, queue) = mpsc::channel();
+        let ui = FakeUi::default();
+        let ready = UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() };
+        ui.chunks.lock().unwrap().extend([
+            encode(&UiMessage::Running).into_bytes(),
+            encode(&ready).into_bytes(),
+            encode(&UiMessage::Home).into_bytes(),
+        ]);
+        *ui.gone.lock().unwrap() = true;
+        let mut conn = ui.clone();
+        assert!(serve_ui(&mut conn, &tx, &queue));
+        assert!(matches!(next(&rx), Incoming::UiConnected));
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Ready { .. })), "ready first");
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Running)), "then what waited for it");
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Home)));
+        assert!(matches!(next(&rx), Incoming::UiDisconnected));
+    }
+
     #[test]
     fn closed_outbox_stops_the_ui_server() {
         let (tx, rx) = mpsc::channel();
@@ -552,7 +640,9 @@ mod tests {
         assert!(matches!(next(&rx), Incoming::UiConnected));
         // One UI at a time.
         assert!(std::fs::OpenOptions::new().read(true).write(true).open(&ui_name).is_err());
-        ui.write_all(encode(&UiMessage::Running).as_bytes()).unwrap();
+        let ready = UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() };
+        ui.write_all(format!("{}{}", encode(&ready), encode(&UiMessage::Running)).as_bytes()).unwrap();
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Ready { .. })));
         assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Running)));
         outbox.send(DaemonMessage::State { state: SessionState::Home }).unwrap();
         let mut line = String::new();
