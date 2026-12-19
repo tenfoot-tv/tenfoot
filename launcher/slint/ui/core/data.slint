@@ -69,6 +69,10 @@ export global Nav {
     in-out property <bool> notice-in-screen;
     // Safe theme mode: the shell's own look after three failed starts.
     in property <bool> safe-theme;
+    // The file picker is drawn over the screen on top (PickerState.open is
+    // this flag): the screen's own looks, such as Settings' grouped rows,
+    // stay off the picker's rows.
+    in-out property <bool> picker-open;
 }
 
 // The home screens' data, shared by every shell.

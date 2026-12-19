@@ -49,8 +49,9 @@ export global ControlTokens {
     // Settings' rows lie in one panel per section with hairlines between
     // them (owner, 19 December 2026), not one card each. Not in a copied
     // look, a flat look (its rows are lines on the page already) or the
-    // sticker look (each row is a sticker of its own).
-    out property <bool> grouped: Nav.screen == "settings" && !copy-look && !Tokens.style.flat && Tokens.outline == 0;
+    // sticker look (each row is a sticker of its own), nor on the file picker
+    // drawn over Settings (its rows are not in a section's panel).
+    out property <bool> grouped: Nav.screen == "settings" && !Nav.picker-open && !copy-look && !Tokens.style.flat && Tokens.outline == 0;
     // The widest a value preview gets before it wraps.
     out property <length> value-max: 26 * Tokens.rem * max(1, Tokens.text-scale);
     // The note row's glyph and a status chip's dots.

@@ -18,6 +18,7 @@ import { GlassMark } from "../glass/parts.slint";
 import { GlassTokens } from "../glass/tokens.slint";
 import { LookBackdrop } from "../look/backdrop.slint";
 import { Label } from "../widgets.slint";
+import { Nav } from "../data.slint";
 import { PickerTokens } from "tokens.slint";
 
 export { PickerTokens }
@@ -29,7 +30,7 @@ export struct PickerRow {
 }
 
 export global PickerState {
-    in property <bool> open;
+    in property <bool> open <=> Nav.picker-open;
     in property <string> title;
     // A folder is asked for ("Use this folder"), not a file.
     in property <bool> folder;
