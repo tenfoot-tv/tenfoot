@@ -239,6 +239,7 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   ships or links games (ROMs) or console BIOS files.
 - Games: hide demos and playtests at once in Choose games (16 December; a real library has dozens).
 - A game takes its own picture from the tile menu, like any tile ("Use my own picture").
+- The video shows someone searching for an app with the remote and adding it in Add an app (owner, 19 December), with an open-source app Tenfoot does not do itself: Moonlight (play PC games on the TV), else Jellyfin Media Player. Not VLC: Tenfoot has its own player. The same shot also adds a web app (an installed PWA or a website tile) (owner, 19 December: both).
 - README and the video: a short accessibility part (contrast, text size, focus ring, Lite mode, every input) and
   voice. Say only what was tested: Narrator and NVDA not yet; voice is an optional build.
 - Browsers in Settings, This computer: version and an Update button. Helium's own version can't be judged as
