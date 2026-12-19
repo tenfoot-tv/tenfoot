@@ -84,6 +84,44 @@ export component CodeSlots inherits HorizontalLayout {
     }
 }
 
+// The number pad in the phone's layout, shared by every keypad: 1 2 3 on
+// top, then 4 5 6 and 7 8 9, and at the bottom `left-key` (Cancel, Clear, or
+// nothing), 0 and Delete. Key ids `<fid-prefix>-<digit>`,
+// `<fid-prefix>-delete` and `<fid-prefix>-<left-key>`. `key-width` 0: the
+// keys share the pad's width in three equal columns.
+export component NumberPad inherits GridLayout {
+    in property <string> fid-prefix: "code";
+    in property <string> left-key;
+    in property <string> left-text;
+    in property <length> key-width;
+    in property <length> key-height: ControlTokens.key-height;
+    property <[string]> keys: root.left-key != "" ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", root.left-key, "0", "delete"] : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "delete"];
+    spacing: ControlTokens.gap-m;
+    // Three equal columns, whatever the words on the keys.
+    for i in root.key-width > 0 ? 0 : root.keys.length: CodeKey {
+        property <string> key: root.keys[i];
+        row: i < 9 ? floor(i / 3) : 3;
+        col: i < 9 ? mod(i, 3) : root.left-key != "" ? i - 9 : i - 8;
+        horizontal-stretch: 1;
+        preferred-width: 0;
+        min-height: root.key-height;
+        fid: root.fid-prefix + "-" + self.key;
+        text: self.key == root.left-key ? root.left-text : self.key == "delete" ? "Delete" : self.key;
+        word: self.key == root.left-key || self.key == "delete";
+    }
+    // Keys of one given width.
+    for i in root.key-width > 0 ? root.keys.length : 0: CodeKey {
+        property <string> key: root.keys[i];
+        row: i < 9 ? floor(i / 3) : 3;
+        col: i < 9 ? mod(i, 3) : root.left-key != "" ? i - 9 : i - 8;
+        width: root.key-width;
+        min-height: root.key-height;
+        fid: root.fid-prefix + "-" + self.key;
+        text: self.key == root.left-key ? root.left-text : self.key == "delete" ? "Delete" : self.key;
+        word: self.key == root.left-key || self.key == "delete";
+    }
+}
+
 // The 4-digit settings code: what to type, four slots that fill as digits
 // are typed, the warning after a wrong code, and a number pad as wide as its
 // card. The remote's number buttons type too (the screen gets them as
@@ -105,7 +143,6 @@ export component CodeEntry inherits HorizontalLayout {
     // "" = no Cancel key (the startup code screen cannot be left).
     in property <string> cancel-text;
     property <bool> has-cancel: cancel-text != "";
-    property <[string]> keys: has-cancel ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "delete"] : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "delete"];
     // As wide as a task card's inside, unless the card makes it wider.
     preferred-width: ControlTokens.card-width - 2 * ControlTokens.card-pad;
     spacing: ControlTokens.card-gap;
@@ -134,17 +171,10 @@ export component CodeEntry inherits HorizontalLayout {
             alignment: center;
         }
 
-        GridLayout {
-            spacing: ControlTokens.gap-m;
-            for key[i] in root.keys: CodeKey {
-                row: i < 9 ? floor(i / 3) : 3;
-                col: i < 9 ? mod(i, 3) : root.has-cancel ? i - 9 : i - 8;
-                horizontal-stretch: 1;
-                preferred-width: 0;
-                fid: root.fid-prefix + "-" + key;
-                text: key == "cancel" ? root.cancel-text : key == "delete" ? "Delete" : key;
-                word: key == "cancel" || key == "delete";
-            }
+        NumberPad {
+            fid-prefix: root.fid-prefix;
+            left-key: root.has-cancel ? "cancel" : "";
+            left-text: root.cancel-text;
         }
     }
     if !ControlTokens.code-wide && !root.middle: VerticalLayout {
@@ -167,18 +197,10 @@ export component CodeEntry inherits HorizontalLayout {
             accessible-live-region: assertive;
         }
 
-        GridLayout {
-            spacing: ControlTokens.gap-m;
-            for key[i] in root.keys: CodeKey {
-                row: i < 9 ? floor(i / 3) : 3;
-                col: i < 9 ? mod(i, 3) : root.has-cancel ? i - 9 : i - 8;
-                // Three equal columns, whatever the words on the keys.
-                horizontal-stretch: 1;
-                preferred-width: 0;
-                fid: root.fid-prefix + "-" + key;
-                text: key == "cancel" ? root.cancel-text : key == "delete" ? "Delete" : key;
-                word: key == "cancel" || key == "delete";
-            }
+        NumberPad {
+            fid-prefix: root.fid-prefix;
+            left-key: root.has-cancel ? "cancel" : "";
+            left-text: root.cancel-text;
         }
     }
     if ControlTokens.code-wide: VerticalLayout {
@@ -202,16 +224,11 @@ export component CodeEntry inherits HorizontalLayout {
             accessible-live-region: assertive;
         }
     }
-    if ControlTokens.code-wide: GridLayout {
+    if ControlTokens.code-wide: NumberPad {
         horizontal-stretch: 0;
-        spacing: ControlTokens.gap-m;
-        for key[i] in root.keys: CodeKey {
-            row: i < 9 ? floor(i / 3) : 3;
-            col: i < 9 ? mod(i, 3) : root.has-cancel ? i - 9 : i - 8;
-            width: ControlTokens.wide-key;
-            fid: root.fid-prefix + "-" + key;
-            text: key == "cancel" ? root.cancel-text : key == "delete" ? "Delete" : key;
-            word: key == "cancel" || key == "delete";
-        }
+        fid-prefix: root.fid-prefix;
+        left-key: root.has-cancel ? "cancel" : "";
+        left-text: root.cancel-text;
+        key-width: ControlTokens.wide-key;
     }
 }

@@ -1,23 +1,48 @@
 // Step 2: what asks for the settings code (config.json `codeAsks`). A code
-// set in an earlier run is typed first (the switches are behind the code).
+// set in an earlier run is typed first (the switches are behind the code),
+// on the same pad, in the same place, as step 1's.
 
 import { SetupTokens } from "../tokens.slint";
 import { SetupState } from "../state.slint";
-import { StatusLines } from "../parts.slint";
-import { CodeAsksRows, CodeEntry } from "../../../core/controls.slint";
+import { StatusLines, StepHeading } from "../parts.slint";
+import { CodeAsksRows, CodeSlots, NumberPad, ControlTokens } from "../../../core/controls.slint";
+import { Tokens } from "../../../tokens.slint";
 
 export component CodeAsksBody inherits VerticalLayout {
     spacing: SetupTokens.gap;
     alignment: start;
-    StatusLines {
+    if !SetupState.asks-locked: StatusLines {
         lines: SetupState.lines;
     }
 
-    if SetupState.asks-locked: CodeEntry {
-        fid-prefix: "asks-code";
-        // On the page's left edge, as the rest of the step.
-        centred: false;
-        typed: SetupState.code-typed;
+    if SetupState.asks-locked: HorizontalLayout {
+        alignment: start;
+        spacing: SetupTokens.gap-large;
+        VerticalLayout {
+            min-width: SetupTokens.text-side-min;
+            horizontal-stretch: 1;
+            spacing: SetupTokens.gap;
+            alignment: start;
+            StepHeading {
+                text: "Type your code";
+            }
+
+            StatusLines {
+                lines: SetupState.lines;
+            }
+
+            CodeSlots {
+                typed: SetupState.code-typed;
+                box: max(Tokens.hairline, min(SetupTokens.code-box, (SetupTokens.page-width - 3 * SetupTokens.pad-key-width - 2 * ControlTokens.gap-m - SetupTokens.gap-large - 3 * ControlTokens.gap-m) / 4));
+            }
+        }
+
+        NumberPad {
+            horizontal-stretch: 0;
+            fid-prefix: "asks-code";
+            key-width: SetupTokens.pad-key-width;
+            key-height: SetupTokens.pad-key-size;
+        }
     }
     if !SetupState.asks-locked: CodeAsksRows {
         fid-prefix: "asks";
