@@ -1911,3 +1911,17 @@ that compares with opening Helium.
   (what was opened and for how long). Basic parental control, honest about its limits. Built after the review
   batches and bug-tested like the everyday-use batch. Details in `docs/BACKLOG.md`.
 - Sound output: pick the device sound plays on, with the volume, from Settings, themed like every other page.
+
+## Phone remote: a finished page, typing like a smart TV, and a Setup step (owner, 19 December 2026)
+
+Asked after seeing the first draft of the phone page:
+
+- The page works on any phone, tablet or computer browser on the same network, and looks like Tenfoot, not
+  plain browser buttons; it fits every width.
+- Typing like Google TV: when a text field on the TV takes the focus, the phone shows its keyboard by itself,
+  and letters appear on the TV as they are typed (no Send button needed).
+- A Setup step and a Settings entry: "Scan to use your phone as a remote", with the large QR code.
+- An app to install: a web page needs nothing installed and works on Android and iPhone alike; an option to
+  add it to the phone's home screen so it opens like an app. A separate Android app (APK) is not planned unless
+  the owner asks again after trying the page.
+- Every part gets its own tests, like the rest (pairing, wrong codes, field focus, live typing).
