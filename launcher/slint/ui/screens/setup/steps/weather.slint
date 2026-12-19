@@ -12,15 +12,19 @@ export component WeatherBody inherits VerticalLayout {
         lines: SetupState.lines;
     }
 
-    StepHeading {
-        text: SetupState.heading;
-    }
+    // The heading sits close to its buttons, as one group.
+    VerticalLayout {
+        spacing: SetupTokens.row-gap;
+        StepHeading {
+            text: SetupState.heading;
+        }
 
-    if SetupState.text != "": SetupStatusLine {
-        text: SetupState.text;
-    }
-    ChoiceGrid {
-        choices: SetupState.choices;
+        if SetupState.text != "": SetupStatusLine {
+            text: SetupState.text;
+        }
+        ChoiceGrid {
+            choices: SetupState.choices;
+        }
     }
 
     if SetupState.extra-id != "": Start {

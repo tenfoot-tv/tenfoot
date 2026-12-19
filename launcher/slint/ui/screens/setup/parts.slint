@@ -124,24 +124,40 @@ export component Preview inherits Rectangle {
 export component ChoiceCard inherits Focusable {
     in property <SetupChoice> choice;
     fid: choice.id;
-    label: choice.mark == "" ? choice.name : choice.name + ". " + choice.mark;
+    property <string> title: choice.number == "" ? choice.name : choice.number + ". " + choice.name;
+    label: choice.mark == "" ? root.title : root.title + ". " + choice.mark;
     description: choice.warning == "" ? choice.detail : choice.detail + " " + choice.warning;
     checkable: choice.mark != "";
     checked: choice.pressed;
     radius: Tokens.radius-card;
     property <bool> side: root.choice.preview >= 0 && ControlTokens.code-wide;
+    // A look's preview over its words, with an even border round it.
+    property <bool> top-preview: root.choice.preview >= 0 && !root.side;
     Rectangle {
         min-height: SetupTokens.button-min-height;
         border-radius: Tokens.radius-card;
         background: root.chip-face;
         // With 2x text a look's preview stands beside its words, so the
         // card stays short enough to show under the step's introduction.
+        // A card with words under its name has the inner room of the
+        // wizard's other cards (SetupRow); a name alone stays button-sized.
         HorizontalLayout {
-            padding-left: SetupTokens.button-pad-x;
-            padding-right: SetupTokens.button-pad-x;
-            padding-top: SetupTokens.button-pad-y;
-            padding-bottom: SetupTokens.button-pad-y;
+            padding-left: root.top-preview ? SetupTokens.preview-inset : SetupTokens.row-pad-x;
+            padding-right: self.padding-left;
+            padding-top: root.top-preview ? SetupTokens.preview-inset : root.choice.detail != "" ? SetupTokens.row-pad-y : SetupTokens.button-pad-y;
+            padding-bottom: root.top-preview ? SetupTokens.preview-inset : root.choice.detail != "" ? SetupTokens.row-pad-y : SetupTokens.button-pad-y;
             spacing: SetupTokens.gap;
+            // A step's number: its own quiet column in the clock's face, so
+            // the names line up (and 10 has no slashed 0).
+            if root.choice.number != "": Label {
+                width: SetupTokens.number-width;
+                text: root.choice.number;
+                font-family: Tokens.font-display;
+                font-size: Tokens.font-size-label;
+                color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text-muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
             if root.side: VerticalLayout {
                 alignment: start;
                 horizontal-stretch: 0;
@@ -154,50 +170,62 @@ export component ChoiceCard inherits Focusable {
                 horizontal-stretch: 1;
                 spacing: SetupTokens.choice-gap;
                 alignment: start;
-                if root.choice.preview >= 0 && !root.side: Preview {
+                if root.top-preview: Preview {
                     data: SetupState.previews[root.choice.preview];
                 }
-                Label {
-                    text: root.choice.name;
-                    font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
-                    color: root.name-ink;
-                }
+                // The words: as far in as the other cards' words, also under
+                // a preview that sits closer to the card's edge.
+                VerticalLayout {
+                    padding-left: root.top-preview ? SetupTokens.row-pad-x - SetupTokens.preview-inset : 0;
+                    padding-right: self.padding-left;
+                    padding-top: root.top-preview ? SetupTokens.line-gap : 0;
+                    padding-bottom: root.top-preview ? SetupTokens.row-pad-y - SetupTokens.preview-inset : 0;
+                    spacing: SetupTokens.choice-gap;
+                    // A card's name is its title, in the text colour when words
+                    // follow it; the words under it are quiet until it is focused.
+                    Label {
+                        text: root.choice.name;
+                        font-size: Tokens.font-size-label;
+                        font-weight: Tokens.font-weight-strong;
+                        color: root.choice.detail != "" && !root.filled-in ? Tokens.color-text : root.name-ink;
+                    }
 
-                if root.choice.detail != "": Label {
-                    text: root.choice.detail;
-                    font-size: Tokens.font-size-body;
-                    color: root.word-ink;
-                }
-                if root.choice.warning != "": Label {
-                    text: root.choice.warning;
-                    font-size: Tokens.font-size-body;
-                    color: root.filled-in ? Tokens.color-on-lit : Tokens.color-warning;
-                }
-                // Chosen: a chip in the chosen grammar (fill, check, words).
-                // Not chosen draws nothing (absence says it; redesign §3.6);
-                // the card's spoken name still says it.
-                if root.choice.mark != "" && root.choice.pressed: HorizontalLayout {
-                    alignment: start;
-                    Rectangle {
-                        border-radius: Tokens.radius-control;
-                        background: Tokens.color-selected;
-                        HorizontalLayout {
-                            padding-left: Tokens.space-s;
-                            padding-right: Tokens.space-s;
-                            padding-top: Tokens.space-xs;
-                            padding-bottom: Tokens.space-xs;
-                            spacing: Tokens.space-xs;
-                            VerticalLayout {
-                                alignment: center;
-                                CheckMark { }
-                            }
-                            Label {
-                                text: root.choice.mark;
-                                wrap: no-wrap;
-                                font-size: Tokens.font-size-body;
-                                font-weight: Tokens.font-weight-strong;
-                                color: Tokens.color-on-selected;
+                    if root.choice.detail != "": Label {
+                        text: root.choice.detail;
+                        font-size: Tokens.font-size-body;
+                        color: root.has-focus && !root.filled-in ? Tokens.color-text : root.word-ink;
+                    }
+                    if root.choice.warning != "": Label {
+                        text: root.choice.warning;
+                        font-size: Tokens.font-size-body;
+                        color: root.filled-in ? Tokens.color-on-lit : Tokens.color-warning;
+                    }
+                    // Chosen: a chip in the chosen grammar (fill, check, words).
+                    // Not chosen draws nothing (absence says it; redesign §3.6);
+                    // the card's spoken name still says it.
+                    if root.choice.mark != "" && root.choice.pressed: HorizontalLayout {
+                        alignment: start;
+                        padding-top: SetupTokens.line-gap;
+                        Rectangle {
+                            border-radius: Tokens.radius-control;
+                            background: Tokens.color-selected;
+                            HorizontalLayout {
+                                padding-left: Tokens.space-s;
+                                padding-right: Tokens.space-s;
+                                padding-top: Tokens.space-xs;
+                                padding-bottom: Tokens.space-xs;
+                                spacing: Tokens.space-xs;
+                                VerticalLayout {
+                                    alignment: center;
+                                    CheckMark { }
+                                }
+                                Label {
+                                    text: root.choice.mark;
+                                    wrap: no-wrap;
+                                    font-size: Tokens.font-size-body;
+                                    font-weight: Tokens.font-weight-strong;
+                                    color: Tokens.color-on-selected;
+                                }
                             }
                         }
                     }
@@ -227,7 +255,9 @@ export component ChoiceGrid inherits HorizontalLayout {
     // At the largest sizes (1.75x, 2x) one wide card a row: side by side, one
     // would be taller than the body.
     property <int> columns: root.wide && Tokens.text-scale > ControlTokens.stack-above-scale ? 1 : max(1, floor((SetupTokens.page-width + SetupTokens.gap) / (root.min-cell + SetupTokens.gap)));
-    property <length> cell: root.wide ? (SetupTokens.page-width + SetupTokens.gap) / root.columns - SetupTokens.gap : root.min-cell;
+    // The cells share the page's width (the same three columns as the list
+    // of steps and the app cards).
+    property <length> cell: (SetupTokens.page-width + SetupTokens.gap) / root.columns - SetupTokens.gap;
     alignment: start;
     GridLayout {
         spacing: SetupTokens.gap;
@@ -301,7 +331,8 @@ export component AddressField inherits VerticalLayout {
 export component SetupRow inherits Rectangle {
     in property <SetupRowData> data;
     border-radius: Tokens.radius-card;
-    background: Tokens.color-surface;
+    // The same card colour as the choice cards on the other steps.
+    background: Tokens.color-surface-strong;
     HorizontalLayout {
         padding-left: SetupTokens.row-pad-x;
         padding-right: SetupTokens.row-pad-x;

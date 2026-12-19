@@ -12,7 +12,7 @@ import { Focus } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { ScrollFade, ScrollFadeUp } from "../../core/controls.slint";
 import { SetupTokens } from "tokens.slint";
-import { SetupState, SetupAct, SetupLine, SetupRowData, SetupChoice, SetupNotice } from "state.slint";
+import { SetupState, SetupAct, SetupLine, SetupPair, SetupRowData, SetupChoice, SetupNotice } from "state.slint";
 import { StatusLines, SetupButton } from "parts.slint";
 import { WelcomeBody } from "steps/welcome.slint";
 import { CodeAsksBody } from "steps/code_asks.slint";
@@ -27,7 +27,7 @@ import { StartupBody } from "steps/startup.slint";
 import { FinalCheckBody } from "steps/final_check.slint";
 import { OverviewBody } from "steps/overview.slint";
 
-export { SetupTokens, SetupState, SetupAct, SetupLine, SetupRowData, SetupChoice, SetupNotice }
+export { SetupTokens, SetupState, SetupAct, SetupLine, SetupPair, SetupRowData, SetupChoice, SetupNotice }
 
 export component SetupScreen inherits Rectangle {
     // The page column: at most page-width, centred (redesign §3.5).
@@ -87,6 +87,12 @@ export component SetupScreen inherits Rectangle {
             // The step strip: a mark per step. The steps before this one are
             // light, this one is a longer mark in the text colour, the later
             // ones dim (the count above says it in words).
+            // The list of steps has no strip: its room is kept, so the
+            // title, the introduction and the first button sit where they
+            // sit on every step.
+            if SetupState.step-total == 0: Rectangle {
+                height: SetupTokens.strip-height;
+            }
             if SetupState.step-total > 0: HorizontalLayout {
                 spacing: SetupTokens.strip-gap;
                 alignment: start;

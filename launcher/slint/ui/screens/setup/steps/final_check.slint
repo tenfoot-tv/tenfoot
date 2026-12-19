@@ -1,25 +1,61 @@
 // Step 9: the launch-and-return check of each app, then what is ready and
-// what is left to do (setup/steps/FinalCheck.tsx).
+// what is left to do (setup/steps/FinalCheck.tsx). Ready and Still to do
+// are cards: Ready a list of lines, Still to do a tidy list (the step or
+// thing on the left, its state on the right, quiet).
 
+import { Tokens } from "../../../tokens.slint";
 import { Label } from "../../../core/widgets.slint";
 import { SetupTokens } from "../tokens.slint";
-import { SetupState } from "../state.slint";
+import { SetupState, SetupPair } from "../state.slint";
 import { BodyText, StepHeading, StatusLines, SetupButton, RowList, Start } from "../parts.slint";
 
-component Bullets inherits VerticalLayout {
-    in property <[string]> items;
-    spacing: SetupTokens.line-gap;
-    for item in root.items: HorizontalLayout {
+// A card around a summary list.
+component SummaryCard inherits Rectangle {
+    in property <string> title;
+    border-radius: Tokens.radius-card;
+    background: Tokens.color-surface-strong;
+    VerticalLayout {
+        padding-left: SetupTokens.row-pad-x;
+        padding-right: SetupTokens.row-pad-x;
+        padding-top: SetupTokens.row-pad-y;
+        padding-bottom: SetupTokens.row-pad-y;
+        spacing: SetupTokens.line-gap;
+        alignment: start;
         Label {
-            width: SetupTokens.bullet-width;
-            text: "•";
-            horizontal-alignment: center;
-            accessible-role: none;
+            text: root.title;
+            font-family: Tokens.font-display;
+            font-size: Tokens.font-size-title;
+            font-weight: Tokens.font-weight-strong;
         }
 
-        Label {
-            horizontal-stretch: 1;
-            text: item;
+        @children
+    }
+}
+
+// Still to do: one line each, a thin line between them.
+component TodoList inherits VerticalLayout {
+    in property <[SetupPair]> items;
+    for item[i] in root.items: VerticalLayout {
+        HorizontalLayout {
+            padding-top: SetupTokens.line-gap;
+            padding-bottom: SetupTokens.line-gap;
+            spacing: SetupTokens.gap;
+            Label {
+                horizontal-stretch: 1;
+                text: item.name;
+            }
+
+            Label {
+                horizontal-stretch: 0;
+                text: item.state;
+                color: Tokens.color-text-muted;
+                horizontal-alignment: right;
+            }
+        }
+
+        if i < root.items.length - 1: Rectangle {
+            height: Tokens.hairline;
+            background: Tokens.color-hairline;
         }
     }
 }
@@ -43,42 +79,43 @@ export component FinalCheckBody inherits VerticalLayout {
     }
 
     HorizontalLayout {
-        spacing: SetupTokens.gap-large;
+        spacing: SetupTokens.gap;
+        alignment: start;
+        // Ready, and under it (where there is room) how to finish the rest.
         VerticalLayout {
-            horizontal-stretch: 1;
+            horizontal-stretch: 4;
             preferred-width: 0;
-            spacing: SetupTokens.line-gap;
+            spacing: SetupTokens.gap;
             alignment: start;
-            StepHeading {
-                text: "Ready";
-            }
-
-            if SetupState.ready.length == 0: BodyText {
-                text: "Nothing yet.";
-            }
-            Bullets {
-                items: SetupState.ready;
-            }
-        }
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            preferred-width: 0;
-            spacing: SetupTokens.line-gap;
-            alignment: start;
-            StepHeading {
-                text: "Still to do";
-            }
-
-            if SetupState.todo.length == 0: BodyText {
-                text: "Nothing. Everything is set up.";
-            }
-            Bullets {
-                items: SetupState.todo;
+            SummaryCard {
+                title: "Ready";
+                if SetupState.ready.length == 0: Label {
+                    text: "Nothing yet.";
+                    color: Tokens.color-text-muted;
+                }
+                for item in SetupState.ready: Label {
+                    text: item;
+                }
             }
 
             if SetupState.todo-note: BodyText {
                 text: "You can finish these later: Settings, then Run setup again.";
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 5;
+            preferred-width: 0;
+            alignment: start;
+            SummaryCard {
+                title: "Still to do";
+                if SetupState.todo.length == 0: Label {
+                    text: "Nothing. Everything is set up.";
+                    color: Tokens.color-text-muted;
+                }
+                TodoList {
+                    items: SetupState.todo;
+                }
             }
         }
     }

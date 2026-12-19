@@ -23,6 +23,12 @@ export struct SetupLine {
     tone: int,
 }
 
+// A line of the final check's "Still to do" list: what, and its state.
+export struct SetupPair {
+    name: string,
+    state: string,
+}
+
 // A row of a list (system check, devices, sign-in, start-up, final check).
 export struct SetupRowData {
     name: string,
@@ -53,6 +59,8 @@ export struct SetupChoice {
     pressed: bool,
     // Index into SetupState.previews, or -1.
     preview: int,
+    // A step's number in the list of steps, in its own column ("" = none).
+    number: string,
 }
 
 
@@ -147,7 +155,7 @@ export global SetupState {
     // ----- Final check -----
     in property <string> run-text;
     in property <[string]> ready;
-    in property <[string]> todo;
+    in property <[SetupPair]> todo;
     in property <bool> todo-note;
 
     // ----- The list of steps -----

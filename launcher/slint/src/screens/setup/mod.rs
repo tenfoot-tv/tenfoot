@@ -433,7 +433,8 @@ impl Setup {
                 };
                 SetupChoice {
                     id: format!("overview-{id}").into(),
-                    name: format!("{}. {title}", i + 1).into(),
+                    name: (*title).into(),
+                    number: (i + 1).to_string().into(),
                     mark: mark.into(),
                     preview: -1,
                     ..SetupChoice::default()
@@ -512,7 +513,7 @@ fn clear(state: &SetupState) {
     state.set_notices(model(Vec::new()));
     state.set_run_text("".into());
     state.set_ready(wiz::strings(&[]));
-    state.set_todo(wiz::strings(&[]));
+    state.set_todo(wiz::model(Vec::new()));
     state.set_todo_note(false);
 }
 

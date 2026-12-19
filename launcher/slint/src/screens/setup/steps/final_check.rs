@@ -8,6 +8,7 @@ use launcher_core::protocol::{SelfTestResult, SetupRequest};
 use serde_json::Value;
 
 use super::{NORMAL, Show, Step, line, row};
+use crate::SetupPair;
 use crate::screens::setup::progress::{Progress, SKIPPED, STEPS};
 use crate::screens::setup::starters::{find, name_of};
 use crate::screens::setup::wiz::{Nav, Wiz, model, parse, strings};
@@ -26,29 +27,37 @@ fn component_name(id: &str) -> String {
     .to_string()
 }
 
-/// Plain lines for the summary: what is ready, and what is left to do.
-pub fn summarise(p: &Progress) -> (Vec<String>, Vec<String>) {
+/// A line of "Still to do": what, and its state.
+pub type Todo = (String, String);
+
+fn todo(name: impl Into<String>, state: impl Into<String>) -> Todo {
+    (name.into(), state.into())
+}
+
+/// The summary: plain lines for what is ready, and what is left to do as a
+/// list (the name, then its state).
+pub fn summarise(p: &Progress) -> (Vec<String>, Vec<Todo>) {
     let mut ready = Vec::new();
     let mut skipped = Vec::new();
     for (step, title) in STEPS.iter().filter(|(s, _)| *s != "finalCheck") {
         match p.step_state(step) {
-            Some(SKIPPED) => skipped.push(format!("{title}: skipped")),
-            None => skipped.push(format!("{title}: not done yet")),
+            Some(SKIPPED) => skipped.push(todo(*title, "Skipped")),
+            None => skipped.push(todo(*title, "Not done yet")),
             _ => {}
         }
     }
     if p.admin_code_set {
         ready.push("The settings code is set.".into());
     } else {
-        skipped.push("No settings code yet.".into());
+        skipped.push(todo("Settings code", "Not set yet"));
     }
     for (id, outcome) in &p.components {
         let name = component_name(id);
         if outcome == "present" || outcome == "installed" {
             ready.push(format!("{name} is ready."));
         } else {
-            let why = if outcome == "failed" { "could not be added" } else { "skipped" };
-            skipped.push(format!("{name}: {why}"));
+            let why = if outcome == "failed" { "Could not be added" } else { "Skipped" };
+            skipped.push(todo(name, why));
         }
     }
     if let Some(w) = &p.weather {
@@ -60,13 +69,13 @@ pub fn summarise(p: &Progress) -> (Vec<String>, Vec<String>) {
         let needs = find(id).is_some_and(|s| s.sign_in);
         let name = name_of(id);
         if id == "jellyfin" && p.jellyfin.is_none() {
-            skipped.push("Jellyfin: no server chosen yet".into());
+            skipped.push(todo("Jellyfin", "No server chosen yet"));
         } else if test.is_some_and(|t| !t.ok) {
-            skipped.push(format!("{name}: did not pass the check"));
+            skipped.push(todo(name, "Did not pass the check"));
         } else if needs && sign_in == Some("notKept") {
-            skipped.push(format!("{name}: the sign-in does not stay"));
+            skipped.push(todo(name, "The sign-in does not stay"));
         } else if needs && matches!(sign_in, Some("skipped") | None) {
-            skipped.push(format!("{name}: not signed in"));
+            skipped.push(todo(name, "Not signed in"));
         } else {
             ready.push(format!("{name} is ready."));
         }
@@ -75,13 +84,13 @@ pub fn summarise(p: &Progress) -> (Vec<String>, Vec<String>) {
         let bad = buttons.values().filter(|b| *b == "skipped").count();
         if bad > 0 {
             let who = if device == "mouse" { "Mouse" } else { "A remote or controller" };
-            skipped.push(format!("{who}: {bad} button{} did not work", if bad > 1 { "s" } else { "" }));
+            skipped.push(todo(who, format!("{bad} button{} did not work", if bad > 1 { "s" } else { "" })));
         }
     }
     if p.startup.autolaunch == Some(true) {
         ready.push("Tenfoot starts by itself.".into());
     } else {
-        skipped.push("Tenfoot does not start by itself yet.".into());
+        skipped.push(todo("Start Tenfoot by itself", "Off"));
     }
     if p.add_own {
         ready.push("Next: add your own apps.".into());
@@ -181,6 +190,8 @@ impl Step for FinalCheck {
         let (ready, todo) = summarise(s.progress);
         s.state.set_todo_note(!todo.is_empty());
         s.state.set_ready(strings(&ready));
-        s.state.set_todo(strings(&todo));
+        s.state.set_todo(model(
+            todo.into_iter().map(|(name, state)| SetupPair { name: name.into(), state: state.into() }).collect(),
+        ));
     }
 }

@@ -3,7 +3,7 @@
 
 import { SetupTokens } from "../tokens.slint";
 import { SetupState } from "../state.slint";
-import { SetupButton, ChoiceCard, Start } from "../parts.slint";
+import { SetupButton, ChoiceCard, Start, StepHeading } from "../parts.slint";
 
 export component OverviewBody inherits VerticalLayout {
     spacing: SetupTokens.gap;
@@ -14,6 +14,11 @@ export component OverviewBody inherits VerticalLayout {
             text: SetupState.continue-text;
             primary: true;
         }
+    }
+
+    // A small heading parts the list from the Continue button.
+    StepHeading {
+        text: "All steps";
     }
 
     GridLayout {
