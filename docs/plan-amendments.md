@@ -1925,3 +1925,10 @@ Asked after seeing the first draft of the phone page:
   add it to the phone's home screen so it opens like an app. A separate Android app (APK) is not planned unless
   the owner asks again after trying the page.
 - Every part gets its own tests, like the rest (pairing, wrong codes, field focus, live typing).
+- Owner, same day: the page follows Tenfoot's design rules (its own tokens, contrast, large targets, one focus
+  style), not plain browser buttons. Secure if possible: the QR code carries a long random key after the `#` in
+  the address (a browser never sends that part over the network), and the page encrypts every message with it,
+  so another device on the Wi-Fi sees only scrambled data. If that cannot be done well, the page says plainly
+  never to send passwords through it.
+- Power from the phone works only while the PC is on (an asleep or switched-off PC serves no page). Turning the
+  TV off with it, through HDMI-CEC, would need CEC first (not built; it needs a USB adapter on PCs without it).
