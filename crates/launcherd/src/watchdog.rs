@@ -181,9 +181,8 @@ impl Watchdog {
             let key = fg.map(|w| (w.id, w.pid));
             // A window that is gone takes its attempts with it: a new window
             // given its handle starts again from none.
-            self.raise_attempts.retain(|k, _| {
-                k.is_none_or(|(id, pid)| snap.windows.iter().any(|w| w.id == id && w.pid == pid))
-            });
+            self.raise_attempts
+                .retain(|k, _| k.is_none_or(|(id, pid)| snap.windows.iter().any(|w| w.id == id && w.pid == pid)));
             let attempts = self.raise_attempts.entry(key).or_insert(0);
             *attempts += 1;
             if *attempts > RAISE_ATTEMPTS {

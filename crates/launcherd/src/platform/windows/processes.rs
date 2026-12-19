@@ -532,7 +532,8 @@ impl WinProcesses {
             .filter(|(pid, name)| name == exe && !in_job.contains(pid))
             .filter(|(pid, _)| {
                 // The whole folder: `news-edge` must not match `news-edge-kids-edge`.
-                let folder = cache.entry(*pid).or_insert_with(|| command_line_of(*pid).and_then(|l| command_line_profile(&l)));
+                let folder =
+                    cache.entry(*pid).or_insert_with(|| command_line_of(*pid).and_then(|l| command_line_profile(&l)));
                 folder.as_deref() == Some(marker)
             })
             .map(|(pid, _)| *pid)
@@ -768,7 +769,8 @@ mod tests {
             command_line(r"C:\Program Files\app.exe", &["--user-data-dir=C:\\p q".into()]),
             r#""C:\Program Files\app.exe" "--user-data-dir=C:\p q""#
         );
-        let args: Vec<String> = ["", "two words", r#"say "hi""#, r"C:\Program Files\", r"a\\b", "x"].map(String::from).into();
+        let args: Vec<String> =
+            ["", "two words", r#"say "hi""#, r"C:\Program Files\", r"a\\b", "x"].map(String::from).into();
         assert_eq!(split_command_line(&command_line("app.exe", &args))[1..], args[..]);
     }
 

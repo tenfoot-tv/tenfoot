@@ -975,12 +975,8 @@ impl InputFile {
     /// daemon. A combination (Ctrl+Enter) is never the UI's anyway, and
     /// listing its key would take the plain key (Enter) from the UI.
     pub fn remapped_keys(&self) -> Vec<u16> {
-        let mut keys: Vec<u16> = self
-            .keyboard
-            .iter()
-            .filter(|b| b.mods() == 0 && locked_key(b.vk, 0).is_none())
-            .map(|b| b.vk)
-            .collect();
+        let mut keys: Vec<u16> =
+            self.keyboard.iter().filter(|b| b.mods() == 0 && locked_key(b.vk, 0).is_none()).map(|b| b.vk).collect();
         keys.sort_unstable();
         keys.dedup();
         keys

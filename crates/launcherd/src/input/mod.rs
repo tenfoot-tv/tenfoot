@@ -550,13 +550,9 @@ pub fn hid_report_events(page: u16, report: &[u8], held: &mut Vec<u16>) -> Vec<R
             held.clear();
             return vec![RawEvent::HidRelease { page }];
         }
-        map::PAGE_CONSUMER => body
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|&pair| u16::from_le_bytes(pair))
-            .filter(|&usage| usage != 0)
-            .collect(),
+        map::PAGE_CONSUMER => {
+            body.as_chunks::<2>().0.iter().map(|&pair| u16::from_le_bytes(pair)).filter(|&usage| usage != 0).collect()
+        }
         map::PAGE_MCE => body.first().filter(|&&code| code != 0).map(|&code| u16::from(code)).into_iter().collect(),
         _ => return Vec::new(),
     };

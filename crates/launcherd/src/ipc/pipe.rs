@@ -508,10 +508,7 @@ mod tests {
         let (_outbox, queue) = mpsc::channel();
         let ui = FakeUi::default();
         let wrong = UiMessage::Ready { protocol: PROTOCOL_VERSION + 1, shell: "living-room".into() };
-        ui.chunks
-            .lock()
-            .unwrap()
-            .push_back(format!("{}{}", encode(&wrong), encode(&UiMessage::Running)).into_bytes());
+        ui.chunks.lock().unwrap().push_back(format!("{}{}", encode(&wrong), encode(&UiMessage::Running)).into_bytes());
         let mut conn = ui.clone();
         assert!(serve_ui(&mut conn, &tx, &queue), "the server goes on for the next UI");
         assert!(matches!(next(&rx), Incoming::UiConnected));
