@@ -215,6 +215,8 @@ component LookCard inherits Focusable {
     in property <ShellCard> card;
     in property <length> side-width;
     property <bool> side: root.side-width > 0;
+    // The name and "In use" fit side by side (the name on one line).
+    property <bool> tag-beside: name-probe.preferred-width + Tokens.space-s + tag-probe.width <= ThemesTokens.card-width - 2 * ThemesTokens.card-pad;
     label: card.in-use ? card.name + ", in use. " + card.description : card.name + ". " + card.description;
     checkable: true;
     checked: card.in-use;
@@ -223,6 +225,22 @@ component LookCard inherits Focusable {
     Rectangle {
         border-radius: Tokens.radius-card;
         background: root.chip-face;
+        // Never drawn: the name on one line and the tag, for `tag-beside`.
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 0;
+            height: 0;
+            visible: false;
+            name-probe := Text {
+                text: root.card.name;
+                font-family: Tokens.font-display;
+                font-size: Tokens.font-size-title;
+                font-weight: Tokens.font-weight-display-regular;
+                accessible-role: none;
+            }
+            tag-probe := InUseTag { }
+        }
         // One layout holds both forms, so the card takes the shown one's height.
         VerticalLayout {
             if !root.side: VerticalLayout {
@@ -234,8 +252,9 @@ component LookCard inherits Focusable {
                     card: root.card;
                 }
 
-                // The name at title size, "In use" beside it (not on the
-                // picture, where it covered the clock).
+                // The name at title size, "In use" beside it while both fit
+                // on one line, else under it (never on the picture, where it
+                // covered the clock).
                 HorizontalLayout {
                     padding-top: Tokens.space-xs;
                     spacing: Tokens.space-s;
@@ -247,12 +266,15 @@ component LookCard inherits Focusable {
                         font-weight: Tokens.font-weight-display-regular;
                         color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
                     }
-                    if root.card.in-use: VerticalLayout {
-                        alignment: start;
+                    if root.card.in-use && root.tag-beside: VerticalLayout {
+                        alignment: center;
                         horizontal-stretch: 0;
-                        padding-top: Tokens.space-xs;
                         InUseTag { }
                     }
+                }
+                if root.card.in-use && !root.tag-beside: HorizontalLayout {
+                    alignment: start;
+                    InUseTag { }
                 }
 
                 Label {
@@ -410,8 +432,6 @@ component Swatch inherits Focusable {
 // Read aloud when it changes ("Colors changed. Undo puts them back.").
 component Status inherits Text {
     in property <bool> warning;
-    // Keeps a line of room while empty, so nothing jumps when it speaks.
-    in property <bool> keep: true;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     accessible-live-region: polite;
@@ -419,7 +439,7 @@ component Status inherits Text {
     font-size: Tokens.font-size-body;
     color: warning ? Tokens.color-warning : Tokens.color-text;
     wrap: word-wrap;
-    min-height: root.keep || root.text != "" ? Tokens.font-size-body * Tokens.line-height : 0;
+    min-height: Tokens.font-size-body * Tokens.line-height;
 }
 
 // A panel with the warning colour on its left edge (safe mode, contrast).
@@ -905,10 +925,9 @@ component ThemesPage inherits ScreenFrame {
                 }
             }
 
-            Status {
+            if ThemesState.share-status != "": Status {
                 text: ThemesState.share-status;
                 warning: ThemesState.share-warning;
-                keep: false;
             }
 
             // ----- Code files: long codes without typing -----
@@ -934,10 +953,9 @@ component ThemesPage inherits ScreenFrame {
             }
 
             // Above the files, so it shows while one of them has the focus.
-            Status {
+            if ThemesState.files-status != "": Status {
                 text: ThemesState.files-status;
                 warning: ThemesState.files-warning;
-                keep: false;
             }
 
             if ThemesState.code-files.length == 0: NoteRow {
