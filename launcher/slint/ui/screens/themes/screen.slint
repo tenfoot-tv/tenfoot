@@ -14,7 +14,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
-import { ChoiceData, ChoiceRow, GlassMark, GlassTokens, NoteRow, ScreenFrame, Section, StatusLine, StepperRow, TextBox } from "../../core/controls.slint";
+import { TaskFrame, PushRow, ChoiceData, ChoiceRow, GlassMark, GlassTokens, NoteRow, ScreenFrame, Section, StatusLine, StepperRow, TextBox } from "../../core/controls.slint";
 import { Nav } from "../../core/data.slint";
 import { ThemesTokens } from "tokens.slint";
 import { LivePreview, MiniHome, PreviewLook } from "preview.slint";
@@ -54,6 +54,7 @@ export struct ShellOptionRow {
 }
 
 export global ThemesState {
+    in property <bool> fitting;
     in property <[ShellCard]> shells;
     in property <[RoleRow]> role-rows;
     // The role being changed, in plain words.
@@ -541,6 +542,14 @@ component ThemesPage inherits ScreenFrame {
                 text: "Each look keeps its own colors, settings and widgets. Switch back, and they come back.";
             }
 
+            HorizontalLayout {
+                alignment: start;
+                ThemeButton {
+                    fid: "themes-fit";
+                    text: "Fit to TV edges";
+                    fixed-width: Tokens.large-text ? root.controls-w : 0;
+                }
+            }
             // ----- Background picture (your own, from a folder or USB stick) -----
             Rectangle {
                 height: ThemesTokens.heading-top - ThemesTokens.row-gap;
@@ -930,13 +939,27 @@ component ThemesPage inherits ScreenFrame {
 }
 
 export component ThemesScreen inherits Rectangle {
-    ThemesPage {
+    if ThemesState.fitting: TaskFrame {
+        title: "Fit to TV edges";
+        NoteRow { text: "Use Right or Down to move the arrows in. Use Left or Up to move them out. Stop when all four arrows show."; }
+        PushRow { fid: "fit-save"; text: "Save"; push: false; }
+    }
+    if ThemesState.fitting: Rectangle {
+        for arrow[i] in ["↖", "↗", "↙", "↘"]: Text {
+            x: mod(i, 2) == 0 ? 0 : parent.width - self.width;
+            y: i < 2 ? 0 : parent.height - self.height;
+            text: arrow;
+            color: Tokens.color-text;
+            font-size: Tokens.font-size-title;
+        }
+    }
+    if !ThemesState.fitting: ThemesPage {
         width: root.width;
         height: root.height;
     }
 
     // The glass look: the preview stands in the left column, under Back.
-    if Tokens.glass: LivePreview {
+    if Tokens.glass && !ThemesState.fitting: LivePreview {
         x: GlassTokens.left(root.width) + GlassTokens.side-x + (GlassTokens.side-w - self.width) / 2;
         y: GlassTokens.group-y + GlassTokens.group-h + GlassTokens.side-pad;
         look: ThemesState.preview;

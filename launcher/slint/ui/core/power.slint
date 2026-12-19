@@ -1,0 +1,15 @@
+import { TaskFrame, PushRow } from "controls.slint";
+
+export component PowerMenu inherits TaskFrame {
+    in property <string> choice;
+    in property <string> question;
+    eyebrow: "Power";
+    title: root.question;
+    if root.choice == "": PushRow { fid: "power-sleep"; text: "Sleep"; }
+    if root.choice == "": PushRow { fid: "general-timer"; text: "Sleep timer"; }
+    if root.choice == "": PushRow { fid: "power-restart"; text: "Restart"; }
+    if root.choice == "": PushRow { fid: "power-off"; text: "Shut down"; }
+    if root.choice == "": PushRow { fid: "power-close"; text: "Close Tenfoot"; }
+    if root.choice != "": PushRow { fid: "power-confirm"; text: root.choice; push: false; }
+    PushRow { fid: "power-cancel"; text: "Cancel"; push: false; }
+}

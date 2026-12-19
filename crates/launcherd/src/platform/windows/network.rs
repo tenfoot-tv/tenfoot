@@ -498,6 +498,66 @@ fn reason_error(reason: u32, gave_password: bool) -> WifiError {
 // ----- connectivity ---------------------------------------------------------------
 
 /// The cable and Wi-Fi adapters that are up with a gateway: (wired, wifi).
+/// One connected Wi-Fi or Ethernet adapter with a private IPv4 address.
+pub fn phone_address() -> Option<(std::net::Ipv4Addr, u8)> {
+    use windows_sys::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
+    let mut size: u32 = 16384;
+    for _ in 0..3 {
+        let mut buf = vec![0u64; (size as usize).div_ceil(8)];
+        let first = buf.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+        // SAFETY: aligned writable buffer of the requested size for the entire walk.
+        let rc = unsafe {
+            GetAdaptersAddresses(u32::from(AF_INET), GAA_FLAG_INCLUDE_GATEWAYS, std::ptr::null(), first, &mut size)
+        };
+        if rc == ERROR_BUFFER_OVERFLOW {
+            continue;
+        }
+        if rc != 0 {
+            return None;
+        }
+        let mut next = first;
+        while !next.is_null() {
+            // SAFETY: each node is part of the live Windows adapter buffer.
+            let a = unsafe { &*next };
+            next = a.Next;
+            if a.OperStatus != IfOperStatusUp
+                || a.FirstGatewayAddress.is_null()
+                || !matches!(a.IfType, IF_TYPE_ETHERNET_CSMACD | IF_TYPE_IEEE80211)
+            {
+                continue;
+            }
+            let mut unicast = a.FirstUnicastAddress;
+            while !unicast.is_null() {
+                // SAFETY: address nodes belong to the same buffer and AF_INET was requested.
+                let u = unsafe { &*unicast };
+                unicast = u.Next;
+                let addr = u.Address.lpSockaddr.cast::<SOCKADDR_IN>();
+                if addr.is_null() || u.Address.iSockaddrLength < std::mem::size_of::<SOCKADDR_IN>() as i32 {
+                    continue;
+                }
+                // SAFETY: size checked above. S_addr contains the IPv4 octets in network order.
+                let ip = std::net::Ipv4Addr::from(unsafe { (*addr).sin_addr.S_un.S_addr }.to_ne_bytes());
+                if ip.is_private() {
+                    return Some((ip, u.OnLinkPrefixLength));
+                }
+            }
+        }
+        break;
+    }
+    None
+}
+
+pub fn pairing_code() -> Option<String> {
+    #[link(name = "bcrypt")]
+    unsafe extern "system" {
+        fn BCryptGenRandom(algorithm: *mut c_void, buffer: *mut u8, len: u32, flags: u32) -> i32;
+    }
+    let mut bytes = [0; 4];
+    // SAFETY: system-preferred generator, no handle, exactly four writable bytes.
+    let rc = unsafe { BCryptGenRandom(std::ptr::null_mut(), bytes.as_mut_ptr(), 4, 2) };
+    (rc == 0).then(|| format!("{:04}", u32::from_ne_bytes(bytes) % 10000))
+}
+
 fn links() -> (bool, bool) {
     let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_INCLUDE_GATEWAYS;
     let mut size: u32 = 16 * 1024;

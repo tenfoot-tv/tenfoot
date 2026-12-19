@@ -16,10 +16,25 @@ use crate::browsers::{BrowserKind, H264Method};
 
 pub const CONFIG_SCHEMA_VERSION: u32 = 1;
 
+/// Bound a hand-edited value so a screen always remains usable.
+pub fn screen_inset(pixels: u32) -> u32 {
+    pixels.min(80)
+}
+
+#[test]
+fn inset_is_bounded() {
+    assert_eq!(screen_inset(0), 0);
+    assert_eq!(screen_inset(22), 22);
+    assert_eq!(screen_inset(u32::MAX), 80);
+}
+
 /// `config.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Config {
+    pub home_after_wake: bool,
+    pub screen_inset: u32,
+    pub screen_only: bool,
     pub schema: u32,
     pub language: String,
     /// Browser for website tiles set to `Auto`. `None`: the first one installed
@@ -313,6 +328,9 @@ pub struct HelpConfig {
 impl Default for Config {
     fn default() -> Config {
         Config {
+            home_after_wake: true,
+            screen_inset: 0,
+            screen_only: false,
             schema: CONFIG_SCHEMA_VERSION,
             language: "en".into(),
             default_browser: None,

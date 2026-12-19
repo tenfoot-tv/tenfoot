@@ -122,6 +122,9 @@ fn platform_main(opts: Options, hooks: Hooks) -> i32 {
             "launcherd: laptop test mode: only windows of programs it started are changed, no key press is ever sent, and the taskbar is never hidden"
         );
     }
+    if !laptop_test {
+        crate::platform::windows::wake::listen();
+    }
     let mut windows = windows;
     windows.no_synthetic_input = laptop_test;
     let desk = WinDesktop { windows, fullscreen: WinFullscreen::new(), processes: WinProcesses::new(), laptop_test };

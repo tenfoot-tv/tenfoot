@@ -7,7 +7,7 @@
 
 import { Tokens } from "../../tokens.slint";
 import { BrowserData, FileBrowser } from "../../core/browser.slint";
-import { ConsoleFrame, SideItem, StatusLine } from "../../core/controls.slint";
+import { TaskFrame, PushRow, ConsoleFrame, SideItem, StatusLine } from "../../core/controls.slint";
 import { Focus, Focusable } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { FilesTokens } from "tokens.slint";
@@ -15,6 +15,7 @@ import { FilesTokens } from "tokens.slint";
 export { FilesTokens }
 
 export global FilesState {
+    in property <string> resume;
     in property <BrowserData> places;
     in property <[SideItem]> side;
     // In a place: its folder shows.
@@ -118,7 +119,13 @@ component PictureView inherits Rectangle {
 
 export component FilesScreen inherits Rectangle {
     background: Tokens.color-page;
-    if !FilesState.picture-open: ConsoleFrame {
+    if FilesState.resume != "": TaskFrame {
+        title: "Continue watching?";
+        PushRow { fid: "film-resume"; text: FilesState.resume; push: false; }
+        PushRow { fid: "film-start"; text: "Start over"; push: false; }
+        PushRow { fid: "film-cancel"; text: "Cancel"; push: false; }
+    }
+    if !FilesState.picture-open && FilesState.resume == "": ConsoleFrame {
         title: FilesState.inside && !Tokens.glass ? FilesState.title : "Files";
         crumb: "Files";
         heading: FilesState.heading;

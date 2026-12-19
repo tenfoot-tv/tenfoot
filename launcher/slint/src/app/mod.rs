@@ -1103,7 +1103,7 @@ impl App {
                         self.open(&screen, "");
                         continue;
                     }
-                    if let UiMessage::Files(FilesRequest::Open { path }) = &message
+                    if let UiMessage::Files(FilesRequest::Open { path }) | UiMessage::ResumeFilm { path, .. } = &message
                         && media_kind(path.as_ref()) == Some(MediaKind::Video)
                     {
                         if self.daemon_gone {

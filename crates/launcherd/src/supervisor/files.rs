@@ -38,6 +38,7 @@ pub(super) struct FilesRun {
     /// When the event being handled came (a job's result starts the video).
     pub now: Millis,
     /// The video that is open or opening, as an app.
+    pub start: u64,
     pub video: Option<AppEntry>,
     /// The last folder asked for, and the last list of places: only their
     /// answers are sent (a screen may wait for one of each).
@@ -91,6 +92,7 @@ impl<D: Desktop> Daemon<D> {
     pub(super) fn files_request(&mut self, request: FilesRequest) {
         match request {
             FilesRequest::Open { path } => {
+                self.files.start = 0;
                 self.files.open += 1;
                 let number = self.files.open;
                 self.job("files-open", move |_| {
@@ -224,7 +226,11 @@ impl<D: Desktop> Daemon<D> {
         }
         let keys = self.video_file("video-keys.conf", crate::player::VIDEO_KEYS);
         let controls = self.video_file("video-controls.lua", crate::player::VIDEO_CONTROLS);
-        let args = self.services.player.video_arguments(media, keys.as_deref(), controls.as_deref(), self.config.lite);
+        let mut args =
+            self.services.player.video_arguments(media, keys.as_deref(), controls.as_deref(), self.config.lite);
+        if self.files.start > 0 {
+            args.insert(0, format!("--start={}", self.files.start));
+        }
         self.files.video = Some(AppEntry {
             schema: 1,
             id: VIDEO_APP.into(),

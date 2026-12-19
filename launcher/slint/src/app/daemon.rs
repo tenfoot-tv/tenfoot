@@ -32,6 +32,31 @@ impl App {
         let mut rebuild = false;
         let mut look_again = true;
         match &message {
+            DaemonMessage::SleepTimer { ends_at } => {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+                let minutes = ends_at.unwrap_or_default().saturating_sub(now.as_secs()).div_ceil(60);
+                self.ui.global::<crate::Nav>().set_sleep_minutes(minutes.min(90) as i32);
+            }
+            DaemonMessage::FilmPosition { .. } => {} // Files owns the choice and discards stale replies.
+            DaemonMessage::BackupResult { message, .. } => self.show_notice(message),
+            DaemonMessage::PhoneRemote { .. } => {} // Settings owns the pairing screen.
+            DaemonMessage::SleepScreenOnly { on } => self.ui.global::<crate::SettingsState>().set_screen_only(*on),
+            DaemonMessage::HomeAfterWake { on } => self.ui.global::<crate::SettingsState>().set_wake(*on),
+            DaemonMessage::ScreenInset { pixels } => {
+                self.ui.global::<crate::Tokens>().set_screen_inset(launcher_core::config::screen_inset(*pixels) as f32)
+            }
+            DaemonMessage::PhoneText { text } => {
+                for c in text.chars().filter(|c| !c.is_control()).take(512) {
+                    if self.keyboard.is_open() {
+                        self.keyboard.type_char(c);
+                    } else if !self.type_in_place(Some(c)) {
+                        break;
+                    }
+                }
+                if self.keyboard.is_open() {
+                    self.publish_keyboard();
+                }
+            }
             DaemonMessage::State { state } => self.session(state),
             DaemonMessage::Input { action } => {
                 self.set_pointer(false);
