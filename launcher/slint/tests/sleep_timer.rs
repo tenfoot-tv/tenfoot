@@ -26,4 +26,17 @@ fn timer() {
         save(&app, &format!("sleep-{}", home.id));
         app.borrow_mut().receive(DaemonMessage::SleepTimer { ends_at: None });
     }
+    common::show(&app, "settings", "general", common::display(true, 1.5));
+    choose(&app, "general-timer");
+    choose(&app, "timer-screen");
+    assert!(app.borrow().sent().contains(&UiMessage::SleepScreenOnly { on: true }));
+    app.borrow_mut().receive(DaemonMessage::SleepScreenOnly { on: true });
+    choose(&app, "timer-screen");
+    assert!(app.borrow().sent().contains(&UiMessage::SleepScreenOnly { on: false }));
+    for (id, minutes) in [("timer-60", Some(60)), ("timer-90", Some(90)), ("timer-off", None)] {
+        choose(&app, id);
+        assert_eq!(app.borrow().focused().as_deref(), Some("general-timer"));
+        assert!(app.borrow().sent().contains(&UiMessage::SleepTimer { minutes }));
+        choose(&app, "general-timer");
+    }
 }

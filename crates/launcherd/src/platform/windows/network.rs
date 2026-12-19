@@ -497,7 +497,6 @@ fn reason_error(reason: u32, gave_password: bool) -> WifiError {
 
 // ----- connectivity ---------------------------------------------------------------
 
-/// The cable and Wi-Fi adapters that are up with a gateway: (wired, wifi).
 /// One connected Wi-Fi or Ethernet adapter with a private IPv4 address.
 pub fn phone_address() -> Option<(std::net::Ipv4Addr, u8)> {
     use windows_sys::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
@@ -558,6 +557,7 @@ pub fn pairing_code() -> Option<String> {
     (rc == 0).then(|| format!("{:04}", u32::from_ne_bytes(bytes) % 10000))
 }
 
+/// The cable and Wi-Fi adapters that are up with a gateway: (wired, wifi).
 fn links() -> (bool, bool) {
     let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_INCLUDE_GATEWAYS;
     let mut size: u32 = 16 * 1024;

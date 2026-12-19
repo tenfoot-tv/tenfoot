@@ -1222,7 +1222,9 @@ impl<D: Desktop> Daemon<D> {
                 self.send(DaemonMessage::SleepScreenOnly { on: self.config.screen_only });
                 self.timer_status(now);
                 self.send(DaemonMessage::HomeAfterWake { on: self.config.home_after_wake });
-                self.send(DaemonMessage::ScreenInset { pixels: self.config.screen_inset.min(80) });
+                self.send(DaemonMessage::ScreenInset {
+                    pixels: launcher_core::config::screen_inset(self.config.screen_inset),
+                });
                 self.files_ui_ready();
                 let shells = self.shell_settings_message();
                 self.send(shells);
@@ -1380,10 +1382,7 @@ impl<D: Desktop> Daemon<D> {
                 }
                 self.send(DaemonMessage::SleepScreenOnly { on: self.config.screen_only });
             }
-            UiMessage::ResumeFilm { path, seconds } => {
-                self.files_request(launcher_core::protocol::FilesRequest::Open { path });
-                self.files.start = seconds;
-            }
+            UiMessage::ResumeFilm { path, seconds } => self.check_media(path, seconds),
             UiMessage::GoToDesktop => self.go_to_desktop(now),
             UiMessage::ScreenMode { mode } => self.set_screen_mode(mode),
             UiMessage::Theme(request) => self.theme(request),

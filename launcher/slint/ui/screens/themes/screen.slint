@@ -941,7 +941,7 @@ component ThemesPage inherits ScreenFrame {
 export component ThemesScreen inherits Rectangle {
     if ThemesState.fitting: TaskFrame {
         title: "Fit to TV edges";
-        NoteRow { text: "Use Right or Down to move the arrows in. Use Left or Up to move them out. Stop when all four arrows show."; }
+        NoteRow { text: "Right or Down moves the arrows in. Left or Up moves them out. Save when all four show. Back cancels."; }
         PushRow { fid: "fit-save"; text: "Save"; push: false; }
     }
     if ThemesState.fitting: Rectangle {

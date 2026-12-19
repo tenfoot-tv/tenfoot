@@ -23,6 +23,14 @@ fn round_trip_preserves_the_local_code() {
     fs::write(source.root.join("profiles/cookies"), b"private").unwrap();
     assert_eq!(save(&source, &root).unwrap(), 2);
     let n = prepare(&destination, &root).unwrap();
+    let staged = destination.root.join("restore-in-progress/new/config.json");
+    let json = fs::read_to_string(&staged).unwrap();
+    assert!(!json.contains("adminCodeHash") && !json.contains("source-secret"));
+    fs::remove_file(&staged).unwrap();
+    let original = destination.load_config().unwrap();
+    assert!(install(&destination, n).is_err());
+    assert_eq!(destination.load_config().unwrap(), original);
+    let n = prepare(&destination, &root).unwrap();
     install(&destination, n).unwrap();
     let restored = destination.load_config().unwrap();
     assert!(restored.lite);
@@ -53,5 +61,15 @@ fn backup() {
                 !app.borrow().sent().iter().any(|m| matches!(m, UiMessage::Restore { .. } | UiMessage::Backup { .. }))
             );
         }
+    }
+    for (id, expected) in [
+        ("general-restore", UiMessage::Restore { from: r"D:\".into() }),
+        ("general-backup", UiMessage::Backup { to: r"D:\".into() }),
+    ] {
+        choose(&app, id);
+        choose(&app, "pick-entry-6");
+        choose(&app, "pick-ok");
+        choose(&app, "backup-confirm");
+        assert!(app.borrow().sent().contains(&expected));
     }
 }

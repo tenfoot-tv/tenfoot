@@ -38,7 +38,6 @@ pub(super) struct FilesRun {
     /// When the event being handled came (a job's result starts the video).
     pub now: Millis,
     /// The video that is open or opening, as an app.
-    pub start: u64,
     pub video: Option<AppEntry>,
     /// The last folder asked for, and the last list of places: only their
     /// answers are sent (a screen may wait for one of each).
@@ -63,6 +62,7 @@ pub enum FilesEvent {
     /// The file was checked.
     Checked {
         number: u64,
+        start: u64,
         path: String,
         result: Result<LocalMedia, String>,
     },
@@ -89,19 +89,22 @@ fn event(files: FilesEvent) -> JobDone {
 }
 
 impl<D: Desktop> Daemon<D> {
+    /// Keep the position on the same numbered request as the file. A worker can
+    /// finish immediately, or after a newer request has replaced this one.
+    pub(super) fn check_media(&mut self, path: String, start: u64) {
+        self.files.open += 1;
+        let number = self.files.open;
+        self.job("files-open", move |_| {
+            let text = path.clone();
+            let result =
+                LocalMedia::by_name(&text).and_then(|_| files::within(CHECK, move || LocalMedia::check(&text)));
+            event(FilesEvent::Checked { number, path, start, result })
+        });
+    }
+
     pub(super) fn files_request(&mut self, request: FilesRequest) {
         match request {
-            FilesRequest::Open { path } => {
-                self.files.start = 0;
-                self.files.open += 1;
-                let number = self.files.open;
-                self.job("files-open", move |_| {
-                    let text = path.clone();
-                    let result =
-                        LocalMedia::by_name(&text).and_then(|_| files::within(CHECK, move || LocalMedia::check(&text)));
-                    event(FilesEvent::Checked { number, path, result })
-                });
-            }
+            FilesRequest::Open { path } => self.check_media(path, 0),
             FilesRequest::Stop => {
                 self.files.open += 1;
                 if self.radio.playing.as_ref().is_some_and(|p| p.song().is_some()) {
@@ -169,7 +172,7 @@ impl<D: Desktop> Daemon<D> {
             }
             FilesEvent::Checked { number, .. } if number != self.files.open => {}
             FilesEvent::Checked { path, result: Err(message), .. } => self.files_failed(path, message),
-            FilesEvent::Checked { path, result: Ok(media), .. } => self.open_media(path, media),
+            FilesEvent::Checked { path, start, result: Ok(media), .. } => self.open_media(path, media, start),
             FilesEvent::Song { play, .. } if play != self.radio.play.load(Ordering::SeqCst) => {}
             FilesEvent::Song { play, song, others, trouble } => {
                 if let Some(why) = trouble {
@@ -199,7 +202,7 @@ impl<D: Desktop> Daemon<D> {
     }
 
     /// A checked file: remembered as the last folder used, then opened.
-    fn open_media(&mut self, path: String, media: LocalMedia) {
+    fn open_media(&mut self, path: String, media: LocalMedia, start: u64) {
         if media.kind() == MediaKind::Picture {
             return self.files_failed(path, "Pictures open inside Tenfoot.".into());
         }
@@ -213,14 +216,14 @@ impl<D: Desktop> Daemon<D> {
             self.log(format!("files: the last folder was not saved: {e}"));
         }
         match media.kind() {
-            MediaKind::Video => self.video_open(path, &mpv, &media),
+            MediaKind::Video => self.video_open(path, &mpv, &media, start),
             _ => self.song_ask(media),
         }
     }
 
     // ----- a video: an app -----------------------------------------------------------
 
-    fn video_open(&mut self, path: String, mpv: &Path, media: &LocalMedia) {
+    fn video_open(&mut self, path: String, mpv: &Path, media: &LocalMedia, start: u64) {
         if *self.session.state() != State::Home {
             return self.files_failed(path, "Another app is still open or starting.".into());
         }
@@ -228,8 +231,8 @@ impl<D: Desktop> Daemon<D> {
         let controls = self.video_file("video-controls.lua", crate::player::VIDEO_CONTROLS);
         let mut args =
             self.services.player.video_arguments(media, keys.as_deref(), controls.as_deref(), self.config.lite);
-        if self.files.start > 0 {
-            args.insert(0, format!("--start={}", self.files.start));
+        if start > 0 {
+            args.insert(0, format!("--start={start}"));
         }
         self.files.video = Some(AppEntry {
             schema: 1,

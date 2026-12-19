@@ -31,6 +31,7 @@
 //   its options, and the keyboard choice in General, Screen.
 
 import { PowerMenu } from "../../core/power.slint";
+import { Nav } from "../../core/data.slint";
 import { Tokens } from "../../tokens.slint";
 import { Actions, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StepperRow, TaskFrame, TextRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
@@ -364,7 +365,7 @@ export component SettingsScreen inherits Rectangle {
     }
 
     if root.view == "timer": TaskFrame {
-        title: "Sleep timer";
+        title: Nav.sleep-minutes > 0 ? "Sleeping in " + Nav.sleep-minutes + " min" : "Sleep timer";
         PushRow { fid: "timer-off"; text: "Off"; push: false; }
         for minutes in [30, 60, 90]: PushRow {
             fid: "timer-" + minutes;
@@ -600,7 +601,11 @@ export component SettingsScreen inherits Rectangle {
         if root.view == "general" && GlassNav.shows("general-tools"): Section {
             title: "Power and tools";
             SettingsButton { fid: "power-open"; text: "Power"; }
-            SettingsButton { fid: "general-timer"; text: "Sleep timer"; }
+            SettingsButton {
+                fid: "general-timer";
+                text: "Sleep timer";
+                value: Nav.sleep-minutes > 0 ? Nav.sleep-minutes + " min" : "Off";
+            }
             SettingsButton { fid: "general-backup"; text: "Save a backup"; }
             SettingsButton { fid: "general-restore"; text: "Restore a backup"; }
             SettingsButton { fid: "general-phone"; text: "Phone remote"; }

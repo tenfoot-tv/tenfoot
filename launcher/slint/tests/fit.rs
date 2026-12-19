@@ -25,6 +25,13 @@ fn fit() {
         assert_eq!(inset(), 0.0);
         choose(&app, "themes-fit");
         app.borrow_mut().action(Action::Down);
+        let first = inset();
+        app.borrow_mut().action(Action::Up);
+        assert_eq!(inset(), 0.0);
+        app.borrow_mut().action(Action::Left);
+        assert_eq!(inset(), 0.0);
+        app.borrow_mut().action(Action::Down);
+        assert_eq!(inset(), first);
         common::settle();
         choose(&app, "fit-save");
         assert!(app.borrow().sent().contains(&UiMessage::ScreenInset { pixels: inset() as u32 }));

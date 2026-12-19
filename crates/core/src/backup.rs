@@ -99,7 +99,7 @@ pub fn save(paths: &ConfigPaths, folder: &Path) -> io::Result<usize> {
     result
 }
 
-fn unpack(file: File, stage: &ConfigPaths, current: Config) -> io::Result<usize> {
+fn unpack(file: File, stage: &ConfigPaths) -> io::Result<usize> {
     let mut zip = ZipArchive::new(file).map_err(io::Error::other)?;
     if zip.len() > 10000 {
         return Err(invalid());
@@ -122,16 +122,10 @@ fn unpack(file: File, stage: &ConfigPaths, current: Config) -> io::Result<usize>
         let bytes = io::copy(&mut entry.take(left + 1), &mut File::create_new(path)?)?;
         left = left.checked_sub(bytes).ok_or_else(invalid)?;
     }
-    let mut config: Config = crate::config::read_json(&stage.config_file())?.ok_or_else(invalid)?;
+    let config: Config = crate::config::read_json(&stage.config_file())?.ok_or_else(invalid)?;
     if config.schema != crate::config::CONFIG_SCHEMA_VERSION {
         return Err(invalid());
     }
-    config.admin_code_hash = current.admin_code_hash;
-    config.code_asks = current.code_asks;
-    config.screen_inset = current.screen_inset;
-    config.shell_mode = current.shell_mode;
-    config.autolaunch = current.autolaunch;
-    stage.save_config(&config)?;
     if !stage.load_apps()?.1.is_empty() {
         return Err(invalid());
     }
@@ -146,11 +140,10 @@ pub fn prepare(paths: &ConfigPaths, folder: &Path) -> io::Result<usize> {
     if archive.metadata()?.len() > LIMIT + 8 * 1024 * 1024 {
         return Err(invalid());
     }
-    let current = paths.load_config()?;
     let work = paths.root.join("restore-in-progress");
     fs::create_dir(&work)?;
     let stage = ConfigPaths::new(work.join("new"));
-    let result = unpack(archive, &stage, current);
+    let result = unpack(archive, &stage);
     if result.is_err() {
         let _ = fs::remove_dir_all(work);
     }
@@ -166,7 +159,13 @@ pub fn install(paths: &ConfigPaths, count: usize) -> io::Result<usize> {
     let result = (|| {
         fs::create_dir(&old)?;
         let current = paths.load_config()?;
-        let mut config = stage.load_config()?;
+        // A missing staged file is an interrupted restore, never a default setup.
+        let mut config: Config = crate::config::read_json(&stage.config_file())?.ok_or_else(invalid)?;
+        if config.schema != crate::config::CONFIG_SCHEMA_VERSION {
+            return Err(invalid());
+        }
+        config.shell_mode = current.shell_mode;
+        config.autolaunch = current.autolaunch;
         config.admin_code_hash = current.admin_code_hash;
         config.code_asks = current.code_asks;
         config.screen_inset = current.screen_inset;

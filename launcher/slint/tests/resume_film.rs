@@ -12,6 +12,13 @@ fn film() {
     for home in tenfoot_ui::screens::REGISTRY.iter().filter(|d| d.home) {
         common::set_under(home.id);
         common::show(&app, "files", "folder", common::display(false, 1.0));
+        // A canceled lookup must not start a film when its answer arrives late.
+        replies.push("filmPosition", vec![]);
+        choose(&app, "files-entry-8");
+        app.borrow_mut().action(Action::Back);
+        app.borrow_mut().receive(DaemonMessage::FilmPosition { path: path.clone(), seconds: 0 });
+        common::settle();
+        assert!(!app.borrow().sent().iter().any(|m| matches!(m, UiMessage::Files(FilesRequest::Open { .. }))));
         let ask = || {
             replies.push("filmPosition", vec![DaemonMessage::FilmPosition { path: path.clone(), seconds: 2530 }]);
             choose(&app, "files-entry-8");

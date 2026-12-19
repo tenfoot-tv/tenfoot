@@ -452,6 +452,9 @@ impl Screen for Files {
     }
 
     fn select(&mut self, ctx: &mut Ctx, item: &str) {
+        if !item.starts_with("film-") {
+            self.film = None;
+        }
         let index = |prefix: &str| item.strip_prefix(prefix).and_then(|i| i.parse::<usize>().ok());
         match item {
             "film-resume" | "film-start" | "film-cancel" => self.finish_choice(ctx, item),
@@ -520,6 +523,7 @@ impl Screen for Files {
                 if *seconds == 0 {
                     return self.finish_choice(ctx, "film-start");
                 }
+                ctx.ui.global::<Focus>().set_scroll_y(0.0);
                 *at = *seconds;
                 let label = format!("Resume from {}:{:02}", seconds / 60, seconds % 60);
                 ctx.ui.global::<FilesState>().set_resume(label.into());

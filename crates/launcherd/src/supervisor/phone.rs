@@ -56,9 +56,48 @@ fn answer(stream: &mut TcpStream, status: &str, body: &str) -> io::Result<()> {
     )
 }
 
+#[derive(Debug, PartialEq)]
+enum Request {
+    Page,
+    Command(usize),
+}
+
+fn authorize(headers: &str, host: &str, code: &str) -> Option<Request> {
+    let mut lines = headers.lines();
+    let first = lines.next()?;
+    let header = |key: &str| {
+        let mut values = lines
+            .clone()
+            .filter_map(|s| s.split_once(':'))
+            .filter(|(k, _)| k.eq_ignore_ascii_case(key))
+            .map(|(_, v)| v.trim());
+        let value = values.next()?;
+        values.next().is_none().then_some(value)
+    };
+    if header("Host")? != host
+        || lines.clone().any(|s| s.split_once(':').is_some_and(|(k, _)| k.eq_ignore_ascii_case("Transfer-Encoding")))
+    {
+        return None;
+    }
+    if first == format!("GET /{code} HTTP/1.1") {
+        return Some(Request::Page);
+    }
+    if first != format!("POST /{code} HTTP/1.1")
+        || header("Origin")? != format!("http://{host}")
+        || header("X-Tenfoot")? != code
+    {
+        return None;
+    }
+    let len = header("Content-Length")?.parse().ok()?;
+    (1..=517).contains(&len).then_some(Request::Command(len))
+}
+
 fn request(stream: &mut TcpStream, host: &str, code: &str, events: &mpsc::SyncSender<Event>) -> io::Result<bool> {
     let mut data = [0; 4096];
     let end = Instant::now() + Duration::from_secs(2);
+    // Windows accepted sockets can inherit the listener's nonblocking mode.
+    // Only this worker waits for the phone, bounded by the request deadline.
+    stream.set_nonblocking(false)?;
     stream.set_write_timeout(Some(Duration::from_secs(1)))?;
     let mut count = 0;
     loop {
@@ -70,30 +109,16 @@ fn request(stream: &mut TcpStream, host: &str, code: &str, events: &mpsc::SyncSe
         count += n;
         let Some(at) = data[..count].windows(4).position(|w| w == b"\r\n\r\n") else { continue };
         let Ok(headers) = std::str::from_utf8(&data[..at]) else { return Ok(false) };
-        let mut lines = headers.lines();
-        let first = lines.next().unwrap_or_default();
-        let header = |key: &str| {
-            lines
-                .clone()
-                .filter_map(|s| s.split_once(':'))
-                .find(|(k, _)| k.eq_ignore_ascii_case(key))
-                .map(|(_, v)| v.trim())
-        };
-        let get = first == format!("GET /{code} HTTP/1.1");
-        if header("Host") != Some(host) || (!get && first != format!("POST /{code} HTTP/1.1")) {
-            answer(stream, "403 Forbidden", "Check the code on the TV.")?;
-            return Ok(false);
-        }
-        if get {
-            answer(stream, "200 OK", PAGE)?;
-            return Ok(true);
-        }
-        if header("Origin") != Some(format!("http://{host}").as_str()) || header("X-Tenfoot") != Some(code) {
-            answer(stream, "403 Forbidden", "")?;
-            return Ok(false);
-        }
-        let Some(len) = header("Content-Length").and_then(|s| s.parse::<usize>().ok()).filter(|n| *n <= 517) else {
-            return Ok(false);
+        let len = match authorize(headers, host, code) {
+            Some(Request::Page) => {
+                answer(stream, "200 OK", PAGE)?;
+                return Ok(true);
+            }
+            Some(Request::Command(len)) => len,
+            None => {
+                answer(stream, "403 Forbidden", "Check the code on the TV.")?;
+                return Ok(false);
+            }
         };
         if count < at + 4 + len {
             continue;
@@ -102,7 +127,7 @@ fn request(stream: &mut TcpStream, host: &str, code: &str, events: &mpsc::SyncSe
             return Ok(false);
         };
         let sent = events.try_send(event).is_ok();
-        answer(stream, "204 No Content", "")?;
+        answer(stream, if sent { "204 No Content" } else { "503 Busy" }, "")?;
         return Ok(sent);
     }
 }
@@ -155,6 +180,21 @@ impl Remote {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_request_needs_a_code_and_commands_are_same_origin() {
+        let host = "192.168.1.20:49155";
+        let page = format!("GET /0341 HTTP/1.1\r\nHost: {host}");
+        let post = format!(
+            "POST /0341 HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Tenfoot: 0341\r\nContent-Length: 2"
+        );
+        assert_eq!(authorize(&page, host, "0341"), Some(Request::Page));
+        assert_eq!(authorize(&post, host, "0341"), Some(Request::Command(2)));
+        assert_eq!(authorize(&page, host, "9999"), None);
+        assert_eq!(authorize(&post.replace("Tenfoot: 0341", "Tenfoot: 9999"), host, "0341"), None);
+        assert_eq!(authorize(&post.replace("http://", "http://other."), host, "0341"), None);
+        assert_eq!(authorize(&post.replace("Length: 2", "Length: 518"), host, "0341"), None);
+    }
+
     #[test]
     fn private_subnet_and_limited_commands() {
         let here = Ipv4Addr::new(192, 168, 0, 1);

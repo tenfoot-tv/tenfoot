@@ -1,4 +1,5 @@
 import { TaskFrame, PushRow } from "controls.slint";
+import { Nav } from "data.slint";
 
 export component PowerMenu inherits TaskFrame {
     in property <string> choice;
@@ -6,7 +7,11 @@ export component PowerMenu inherits TaskFrame {
     eyebrow: "Power";
     title: root.question;
     if root.choice == "": PushRow { fid: "power-sleep"; text: "Sleep"; }
-    if root.choice == "": PushRow { fid: "general-timer"; text: "Sleep timer"; }
+    if root.choice == "": PushRow {
+        fid: "general-timer";
+        text: "Sleep timer";
+        value: Nav.sleep-minutes > 0 ? Nav.sleep-minutes + " min" : "Off";
+    }
     if root.choice == "": PushRow { fid: "power-restart"; text: "Restart"; }
     if root.choice == "": PushRow { fid: "power-off"; text: "Shut down"; }
     if root.choice == "": PushRow { fid: "power-close"; text: "Close Tenfoot"; }

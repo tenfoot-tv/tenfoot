@@ -1026,7 +1026,9 @@ impl App {
         let window = self.ui.window();
         let height = window.size().to_logical(window.scale_factor()).height;
         // Room for the continuation cue: the next row peeks out of the fade.
-        let margin = self.ui.global::<Tokens>().get_scroll_margin();
+        let tokens = self.ui.global::<Tokens>();
+        // Focus rectangles are in window coordinates, including the TV inset.
+        let margin = tokens.get_scroll_margin() + tokens.get_screen_inset();
         let focus = self.ui.global::<Focus>();
         let scroll = focus.get_scroll_y();
         let bottom = item.rect.y + item.rect.height;
