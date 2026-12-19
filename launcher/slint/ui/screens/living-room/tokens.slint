@@ -30,6 +30,11 @@ export global LivingRoomTokens {
     // The focused tile's face is lifted by this much light, so it is the
     // brightest tile in the row whatever the other apps' colours are.
     out property <color> focus-lift: #ffffff1a;
+    // Between the first row and the others the header steps back: it is gone
+    // before the rows reach it, and comes back once they have left its place,
+    // landing with them (all on the focus clock).
+    out property <duration> header-leave: Tokens.motion-focus * 2 / 3;
+    out property <duration> header-wait: Tokens.motion-focus / 3;
     // The dock sits on the wall (visual redesign §3.7): a warm hairline along
     // its top, lamplight from above, and a printed shelf shadow under it.
     out property <color> warm-edge: #f2c98a66;

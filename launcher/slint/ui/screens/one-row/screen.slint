@@ -300,6 +300,10 @@ export component OneRowScreen inherits Rectangle {
         width: parent.width - 2 * LivingRoomTokens.edge;
         height: header-h;
         to-opacity: (browsing ? 0 : 1) * (hcss.set-opacity ? hcss.opacity : 1);
+        // Leaving, it is gone before the rows pass under it; coming back, it
+        // waits until they have left its place and lands with them.
+        duration: LivingRoomTokens.header-leave;
+        delay: browsing ? Tokens.motion-none : LivingRoomTokens.header-wait;
         clock-col := VerticalLayout {
             x: 0;
             y: 0;
