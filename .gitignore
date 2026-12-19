@@ -29,6 +29,7 @@ spikes/0.14-shell-packs/shots/
 # Local AI tool folders and notes (kept on the owner's PC, not published)
 .claude/skills/
 .claude/agents/
+.claude/PROGRESS.md
 CLAUDE.local.md
 docs/research/2026-12-18-tools-and-skills.md
 skills-lock.json
