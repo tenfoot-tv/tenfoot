@@ -14,8 +14,8 @@ export global LavenderTokens {
     out property <int> weight-bold: 700;
 
     // The TV safe area (CLAUDE.md, the brief): all text stays inside it.
-    out property <length> safe-x: 4.8 * Tokens.rem;
-    out property <length> safe-y: 2.7 * Tokens.rem;
+    out property <length> safe-x: max(Tokens.safe-x, 4.8 * Tokens.rem);
+    out property <length> safe-y: max(Tokens.safe-y, 2.7 * Tokens.rem);
 
     // The top line: the wordmark left, date, weather and time right, on one baseline.
     out property <length> wordmark-size: 3.35 * Tokens.rem;

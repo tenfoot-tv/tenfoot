@@ -12,7 +12,7 @@
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focus, Focusable } from "../../core/focus.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, NowPlaying } from "../../core/data.slint";
 import { TransportGlyphs } from "../../core/now-playing/tokens.slint";
 import { VisualiserPicture, VisualScene, VisualTokens } from "../../core/visualiser/picture.slint";
@@ -109,15 +109,17 @@ component SongLine inherits Rectangle {
         background: VisualTokens.scrim-top;
     }
 
-    Text {
+    SteadyText {
         x: parent.width - self.width - VisualTokens.edge;
         y: VisualTokens.edge * 0.6;
+        width: self.preferred-width;
+        height: self.preferred-height;
         text: HomeData.time + (HomeData.period != "" ? " " + HomeData.period : "");
+        probe-text: HomeData.time-probe + (HomeData.period != "" ? " " + HomeData.period : "");
         font-family: root.font;
         font-size: VisualTokens.title;
         font-weight: Tokens.font-weight-strong;
         color: VisualTokens.text;
-        accessible-role: none;
     }
 
     if root.has-cover: Image {

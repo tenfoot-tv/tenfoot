@@ -372,7 +372,7 @@ impl Setup {
             View::Loading => {
                 state.set_view("loading".into());
                 if self.load_unanswered {
-                    let said = "Tenfoot's helper is not answering yet, so your earlier answers are not loaded. Setup keeps trying.";
+                    let said = "Tenfoot’s helper is not answering yet, so your earlier answers are not loaded. Setup keeps trying.";
                     banners.push(steps::line(said, steps::WARNING));
                 } else {
                     banners.push(steps::line("Loading…", steps::NORMAL));

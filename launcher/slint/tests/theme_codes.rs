@@ -150,7 +150,7 @@ fn files_bring_looks_or_say_why_not(app: &AppRc) {
     let id = file_id(app, "grandmas-lavender.txt");
     choose(app, &id);
     assert_eq!(app.borrow().home_screen(), "lavender");
-    assert_eq!(get(app, |s| s.get_files_status()), "The look \"Grandma's lavender\" is in use.");
+    assert_eq!(get(app, |s| s.get_files_status()), "The look “Grandma's lavender” is in use.");
     assert!(!get(app, |s| s.get_files_warning()));
     assert!(app.borrow().ui().global::<LavenderState>().get_show_name(), "its setting came with it");
 
@@ -204,7 +204,7 @@ fn typed_codes_are_checked(app: &AppRc) {
     let typed = format!("tvl2-{}", code[5..].replace('-', "").to_lowercase());
     get(app, |s| s.set_pasted(typed.as_str().into()));
     choose(app, "themes-import");
-    assert_eq!(get(app, |s| s.get_share_status()), "The look \"Bright\" is in use.");
+    assert_eq!(get(app, |s| s.get_share_status()), "The look “Bright” is in use.");
     assert_eq!(app.borrow().home_screen(), "lavender");
 
     // A code made for Reactor, removed on 9 December 2026: the Living Room's

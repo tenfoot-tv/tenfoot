@@ -379,7 +379,7 @@ mod tests {
         let mut c = Components::default();
         c.checked(Ok(vec![status(ComponentId::Mpv, false, vec![InstallChoice::Mpv])]), "");
         assert!(c.select("install-mpv").is_some());
-        c.installed(Err("Tenfoot's helper did not answer.".into()));
+        c.installed(Err("Tenfoot’s helper did not answer.".into()));
         assert!(!c.busy());
         let progress =
             |stage| SetupEvent::InstallProgress { installer: InstallChoice::Mpv, stage, message: String::new() };

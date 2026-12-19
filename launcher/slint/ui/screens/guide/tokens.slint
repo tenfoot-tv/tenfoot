@@ -16,7 +16,7 @@ export global GuideTokens {
     out property <int> weight-bold: 700;
 
     // The TV safe area at the sides: all text and every cell inside it.
-    out property <length> safe-x: 4.8 * Tokens.rem;
+    out property <length> safe-x: max(Tokens.safe-x, 4.8 * Tokens.rem);
 
     // The top line: the wordmark left, the date, the time and the weather
     // right, their capitals' tops on one line (the owner's picture).

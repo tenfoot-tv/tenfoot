@@ -395,7 +395,7 @@ impl OfflineLink {
         self.shell_skins.insert(self.shell.clone(), look.skin.clone());
         let shell = self.shell.clone();
         self.set_shell_options(&shell, &look.options);
-        let mut message = format!("The look \"{}\" is in use.", look.skin.name);
+        let mut message = format!("The look “{}” is in use.", look.skin.name);
         for note in &read.notes {
             message.push(' ');
             message.push_str(note);
@@ -682,7 +682,7 @@ impl OfflineLink {
                 },
                 None => CatalogReply::Failed {
                     entry_id: Some(entry_id.clone()),
-                    message: "That app is not in Tenfoot's list.".into(),
+                    message: "That app is not in Tenfoot’s list.".into(),
                 },
             },
             // The Windows app store (owner, 12 December 2026): two sample
@@ -789,7 +789,7 @@ impl OfflineLink {
             ThemeRequest::ImportFile { file } => {
                 let text = self.code_files.iter().find(|(f, _)| f == file).map(|(_, t)| t.clone());
                 let Some(text) = text else {
-                    let message = format!("The file \"{file}\" is not there any more.");
+                    let message = format!("The file “{file}” is not there any more.");
                     return self.answer(DaemonMessage::ThemeError { message });
                 };
                 match self.import(&text) {

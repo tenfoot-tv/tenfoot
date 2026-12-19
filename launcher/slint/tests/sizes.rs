@@ -5,8 +5,9 @@
 //! `shots/sizes/report.md`. That one reports; it does not fail.
 //!
 //! `sizes_contract` (always run) holds the shell contract at four sizes far
-//! from 1080p: one focus on screen, every item reachable, Home works, no
-//! clipped text.
+//! from 1080p, and at 2x text on the smallest and the widest: one focus on
+//! screen, every item reachable, Home works, no clipped text, no text past
+//! the window's edge, no focusable item over another.
 //!
 //!   cargo test -p tenfoot-ui --test sizes
 //!   cargo test -p tenfoot-ui --test sizes -- --ignored --nocapture
@@ -70,13 +71,25 @@ fn sizes_contract() {
     for (w, h) in CONTRACT_SIZES {
         let app = tenfoot_ui::offline_app(Options::default(), (w, h)).expect("the window");
         common::settle();
+        // The smallest and the widest screen at 2x text too (layout review,
+        // 18 December): large text is where a layout breaks.
+        let scales: &[f64] = if matches!((w, h), (640, 480) | (2560, 1080)) { &[1.0, 2.0] } else { &[1.0] };
         for (screen, view) in VIEWS.into_iter().chain([("setup", "")]) {
-            let name = format!("{} at {w}x{h}", common::label(screen, view));
-            common::show(&app, screen, view, common::display(false, 1.0));
-            common::checks::check_view(&app, &name, screen, view, false, &mut failures);
-            let mut clipped = Vec::new();
-            common::checks::no_clipped_text(&app, screen, view, 1.0, &mut clipped);
-            failures.extend(clipped.into_iter().map(|f| format!("{f} at {w}x{h}")));
+            for &scale in scales {
+                let name = format!("{} at {w}x{h} {scale}x", common::label(screen, view));
+                common::show(&app, screen, view, common::display(false, scale));
+                // The pictures to look at: every screen at these sizes.
+                let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/sizes");
+                std::fs::create_dir_all(&out).expect("the folder");
+                let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
+                save_png(&out.join(format!("contract-{w}x{h}-{screen}-{scale}x.png")), &buf);
+                common::checks::texts_inside_window(&app, &name, &mut failures);
+                common::checks::focusables_apart(&app, &name, &mut failures);
+                common::checks::check_view(&app, &name, screen, view, false, &mut failures);
+                let mut clipped = Vec::new();
+                common::checks::no_clipped_text(&app, screen, view, scale, &mut clipped);
+                failures.extend(clipped.into_iter().map(|f| format!("{f} at {w}x{h}")));
+            }
         }
     }
     assert!(failures.is_empty(), "{} failures:\n  {}", failures.len(), failures.join("\n  "));

@@ -68,9 +68,9 @@ component Rail inherits Rectangle {
                     horizontal-stretch: 1;
                     text: Tokens.large-text ? e.short : e.label;
                     wrap: word-wrap;
-                    font-family: Tokens.font-display;
+                    font-family: Tokens.font-nav;
                     font-size: ControlTokens.rail-font;
-                    font-weight: entry.here ? Tokens.font-weight-strong : Tokens.font-weight-regular;
+                    font-weight: entry.here ? Tokens.font-weight-display-strong : Tokens.font-weight-display-regular;
                     color: entry.here ? Tokens.color-on-selected : Tokens.color-text-muted;
                     vertical-alignment: center;
                 }
@@ -333,9 +333,9 @@ export component TaskFrame inherits Rectangle {
                             if root.title != "": Text {
                                 text: root.title;
                                 wrap: word-wrap;
-                                font-family: Tokens.font-display;
+                                font-family: Tokens.font-nav;
                                 font-size: Tokens.font-size-title;
-                                font-weight: Tokens.font-weight-strong;
+                                font-weight: Tokens.font-weight-display-strong;
                                 color: Tokens.color-text;
                             }
                         }

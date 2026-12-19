@@ -63,13 +63,16 @@ component Icon inherits Path {
 component Round inherits Focusable {
     in property <string> icon;
     in property <bool> filled;
+    // A button on its own (the heart, the visualizer) wears the transport
+    // box's quiet face, so it reads as a button; one inside the box does not.
+    in property <bool> alone: true;
     width: PlayerTokens.button;
     height: PlayerTokens.button;
     radius: self.width / 2;
     Rectangle {
         // The sticker look draws a solid shadow under each item: a face on it.
         border-radius: self.width / 2;
-        background: Tokens.outline > 0 ? Tokens.color-surface : transparent;
+        background: Tokens.outline > 0 ? Tokens.color-surface : root.alone ? PlayerTokens.box : transparent;
         Icon {
             commands: root.icon;
             filled: root.filled;
@@ -111,7 +114,7 @@ export component PlayerScreen inherits Rectangle {
         from := VerticalLayout {
         spacing: PlayerTokens.from-gap;
         Text {
-            text: "PLAYING FROM";
+            text: "Playing from";
             font-family: Tokens.font-body;
             font-size: PlayerTokens.from-size;
             letter-spacing: PlayerTokens.from-spacing * self.font-size;
@@ -301,6 +304,7 @@ export component PlayerScreen inherits Rectangle {
                 if PlayerState.can-previous: VerticalLayout {
                     alignment: center;
                     Round {
+                        alone: false;
                         fid: "player-previous";
                         label: "Previous";
                         icon: TransportGlyphs.previous;
@@ -331,6 +335,7 @@ export component PlayerScreen inherits Rectangle {
                 if PlayerState.can-next: VerticalLayout {
                     alignment: center;
                     Round {
+                        alone: false;
                         fid: "player-next";
                         label: "Next";
                         icon: TransportGlyphs.next;

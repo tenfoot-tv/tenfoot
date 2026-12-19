@@ -40,8 +40,8 @@ export global LivingRoomTokens {
     out property <length> shelf-drop: 2.6 * Tokens.rem;
 
     // Page frame: the clock, the chips and the weather sit this far from the screen edges.
-    out property <length> edge: 3.6 * Tokens.rem;
-    out property <length> edge-top: 2.8 * Tokens.rem;
+    out property <length> edge: max(Tokens.safe-x, 3.6 * Tokens.rem);
+    out property <length> edge-top: max(Tokens.safe-y, 2.8 * Tokens.rem);
     // Room between the clock column and the right-hand column.
     out property <length> header-gap: Tokens.space-xl;
 

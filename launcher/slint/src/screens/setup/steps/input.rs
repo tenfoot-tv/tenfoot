@@ -355,7 +355,7 @@ impl Step for Input {
     }
 
     fn show(&self, s: &Show) {
-        s.state.set_intro(strings(&["Let's check that the buttons you use every day work.".into()]));
+        s.state.set_intro(strings(&["Let’s check that the buttons you use every day work.".into()]));
         if let Some(t) = &self.testing {
             s.state.set_testing(true);
             s.state.set_test_title(format!("Testing the {}", kind_name(t.device.kind)).into());

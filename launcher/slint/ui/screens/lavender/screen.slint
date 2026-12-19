@@ -26,7 +26,7 @@
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, Nav, NowPlaying, RowData } from "../../core/data.slint";
 import { ScrollFadeLeft, ScrollFadeRight } from "../../core/controls.slint";
 import { NoArt } from "../../core/now-playing/card.slint";
@@ -249,8 +249,9 @@ component TopWidget inherits HorizontalLayout {
         color: Tokens.color-text;
         accessible-label: LavenderState.weather-label + ": " + HomeData.temperature + ", " + HomeData.summary;
     }
-    if root.widget == "clock": Text {
+    if root.widget == "clock": SteadyText {
         text: HomeData.time + " " + HomeData.period;
+        probe-text: HomeData.time-probe + " " + HomeData.period;
         font-family: LavenderTokens.font;
         font-size: LavenderTokens.top-size;
         font-weight: LavenderTokens.weight-regular;

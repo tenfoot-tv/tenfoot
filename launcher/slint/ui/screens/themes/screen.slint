@@ -455,7 +455,7 @@ component ThemesPage inherits ScreenFrame {
             ThemesState.share-status = "Nothing to paste. Copy a theme code first.";
             ThemesState.share-warning = true;
         } else {
-            ThemesState.share-status = "Pasted. Choose \"Use this code\".";
+            ThemesState.share-status = "Pasted. Choose “Use this code”.";
             ThemesState.share-warning = false;
         }
     }
@@ -563,7 +563,7 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-look-picture";
-                    text: "Use the look's own picture";
+                    text: "Use the look’s own picture";
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
             }
@@ -760,7 +760,7 @@ component ThemesPage inherits ScreenFrame {
             }
 
             NoteRow {
-                text: "A theme code carries this look's colors and settings, never pictures. Type it on another TV, or save it to a file.";
+                text: "A theme code carries this look’s colors and settings, never pictures. Type it on another TV, or save it to a file.";
             }
 
             HorizontalLayout {
@@ -833,7 +833,7 @@ component ThemesPage inherits ScreenFrame {
                 fid: "themes-code-input";
                 name: "Theme code from someone else";
                 value: ThemesState.pasted;
-                placeholder: "TVL2-...";
+                placeholder: "TVL2-…";
                 max-lines: ThemesTokens.code-lines;
             }
 

@@ -191,7 +191,7 @@ fn the_playing_app_carries_the_player() {
         let ui = app.borrow().ui().clone_strong();
         let state = ui.global::<GuideState>();
         assert_eq!(state.get_player_name(), "Spotify", "{what}");
-        assert_eq!(state.get_kicker(), "SPOTIFY • PLAYING NOW", "{what}");
+        assert_eq!(state.get_kicker(), "SPOTIFY • NOW PLAYING", "{what}");
         let lines = state.get_lines();
         assert_eq!((0..lines.row_count()).filter(|i| lines.row_data(*i).is_some_and(|l| l.player)).count(), 1);
         // Home still lands on the first app; Down reaches Spotify.

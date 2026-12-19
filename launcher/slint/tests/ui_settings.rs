@@ -726,7 +726,7 @@ fn whats_new_in_updates() {
     let this = || lines(app.borrow().ui().global::<UpdatesState>().get_this_lines());
     let offer = || lines(app.borrow().ui().global::<UpdatesState>().get_offer_lines());
     // Before a check: this version's notes only (the sample daemon is 0.1.0).
-    assert_eq!(row(), "What's new");
+    assert_eq!(row(), "What’s new");
     assert!(!this().is_empty(), "CHANGELOG.md has notes for 0.1.0");
     assert!(offer().is_empty());
     choose(&app, "updates-check");

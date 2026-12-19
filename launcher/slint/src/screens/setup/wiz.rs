@@ -85,7 +85,7 @@ pub struct Wiz<'a, 'b> {
 
 /// How long to wait for an answer before calling it a failure (api.ts).
 /// The answer a request gets when the daemon did not answer in time.
-pub const NO_ANSWER: &str = "Tenfoot's helper did not answer.";
+pub const NO_ANSWER: &str = "Tenfoot’s helper did not answer.";
 
 fn timeout(request: &SetupRequest) -> Duration {
     match request {

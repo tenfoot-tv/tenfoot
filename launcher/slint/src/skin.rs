@@ -340,7 +340,7 @@ mod tests {
     }
 
     /// Tokens the visual redesign changed in the Slint build only.
-    const REDESIGNED: [&str; 3] = ["font-size-", "skin-radius-", "skin-focus-scale"];
+    const REDESIGNED: [&str; 4] = ["font-size-", "skin-radius-", "skin-focus-scale", "line-height"];
 
     /// ui/tokens.slint keeps the values of launcher/ui/src/theme/tokens.css.
     #[test]

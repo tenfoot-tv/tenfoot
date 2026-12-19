@@ -143,9 +143,44 @@ export global Tokens {
     out property <string> font-display: glass ? glass-font : style.display != "" ? style.display : skin-font-display;
     out property <int> font-weight-regular: glass ? 400 : style.regular;
     out property <int> font-weight-strong: glass ? 700 : style.strong;
-    // A page's title.
-    out property <int> font-weight-title: glass ? 700 : style.title;
-    out property <float> line-height: 1.25;
+    // The rail's rows and the section headers (a look may set its body face).
+    out property <string> font-nav: glass ? glass-font : style.nav != "" ? style.nav : font-display;
+    // Weights for text in the display face: its one weight where it has one.
+    out property <int> font-weight-display-strong: !glass && style.display-weight > 0 && font-nav == font-display ? style.display-weight : font-weight-strong;
+    out property <int> font-weight-display-regular: !glass && style.display-weight > 0 && font-nav == font-display ? style.display-weight : font-weight-regular;
+    // Weights 100-300 need text this large: below it thin strokes break up
+    // on a TV's scaler (type review, 18 December 2026).
+    out property <length> font-thin-from: 28px;
+    // A page's title (a light title falls back to 400 below the size above).
+    out property <int> font-weight-title: glass ? 700 : style.title < 400 && font-size-title < font-thin-from ? 400 : style.title;
+    // The height of one line, as a share of the font size: Slint lays a line
+    // at its face's natural height (hhea ascent + descent + gap), not at
+    // CSS's 1.25, so a box made for one line measures the face it draws
+    // (type review, 18 December 2026; values read from the bundled files).
+    pure public function natural-line(family: string) -> float {
+        family == "Atkinson Hyperlegible Next" ? 1.3
+            : family == "Lexend" ? 1.25
+            : family == "M PLUS 1p" ? 1.485
+            : family == "Noto Sans" ? 1.362
+            : family == "Alata" ? 1.38
+            : family == "Inter" || family == "Inter Tight" ? 1.21
+            : family == "Figtree" || family == "Barlow Semi Condensed" || family == "Spline Sans Mono" ? 1.2
+            : family == "Plus Jakarta Sans" ? 1.26
+            : family == "Instrument Sans" ? 1.22
+            : family == "Space Grotesk" ? 1.276
+            : family == "Roboto" ? 1.172
+            : family == "Mulish" ? 1.255
+            : family == "Newsreader" ? 1
+            : 1.3
+    }
+    // One line of the body face.
+    out property <float> line-height: natural-line(font-body);
+    // The leading of running text that wraps (hints, notes, intros): wide
+    // enough to track a line to the next from the sofa (Label `prose`).
+    out property <float> wrap-leading: 1.45;
+    // The longest line of running text, in ems so it holds about 68
+    // characters at every text size (type review: 60-75 is the cap).
+    out property <length> text-measure: 34 * font-size-body;
 
     // ----- Text size: one control, Settings, General (owner, 12 December
     // 2026). A look keeps its own proportions in its tokens; a theme has no
@@ -162,28 +197,34 @@ export global Tokens {
     out property <float> text-scale: max(user-text-scale, font-size-least / rem);
     // Large text (1.25x and up) switches shells to their compact layouts.
     out property <bool> large-text: text-scale >= 1.25;
-    // Six type roles (visual redesign §3.1), each with one job:
-    //   micro    credits, step counters, counts            Atkinson 450, muted
-    //   body     hints, descriptions, status lines         Atkinson 450
+    // Five type roles (visual redesign §3.1), each with one job:
+    //   body     hints, descriptions, status lines,        Atkinson 450
+    //            credits, step counters, counts (muted)
     //   label    interactive labels: rows, buttons, chips  Atkinson 650
     //   title    section headers, questions, shell nav     Lexend 650
     //   display  screen titles, focused-item captions      Lexend 650
-    //   clock    the shell clock only: fixed, never scales Lexend 500
+    //   clock    the shell clock only: fixed, never scales Lexend 450
     // The readable floors (CLAUDE.md rule 8) hold after scaling (skin x
     // owner; 0.75x is for a monitor at a desk): no text under 1 rem (20 px
     // at 1080p, read from the sofa; raised from 0.75 rem by the design audit
     // of 12 December 2026), no interactive label (nor anything larger)
-    // under 1 rem.
+    // under 1 rem. One base is floored and the other roles are steps of it,
+    // so the steps hold at every text size (type review, 18 December 2026:
+    // floored one by one, body and label met at 0.75x).
     out property <length> font-size-floor: max(1 * rem, font-size-least);
     out property <length> font-size-label-floor: max(1 * rem, font-size-least);
-    out property <length> font-size-micro: max(font-size-floor, 1.1 * rem * text-scale * style.grow);
-    out property <length> font-size-body: max(font-size-floor, 1.15 * rem * text-scale * style.grow);
-    out property <length> font-size-label: max(font-size-label-floor, 1.35 * rem * text-scale * style.grow);
-    out property <length> font-size-title: max(font-size-label-floor, 1.8 * rem * text-scale * style.grow);
-    out property <length> font-size-display: max(font-size-label-floor, 2.6 * rem * text-scale * style.grow);
+    out property <length> font-size-base: max(font-size-floor, 1.15 * rem * text-scale * style.grow);
+    out property <length> font-size-body: font-size-base;
+    out property <length> font-size-label: max(font-size-label-floor, 1.17 * font-size-base);
+    out property <length> font-size-title: max(font-size-label-floor, 1.57 * font-size-base);
+    out property <length> font-size-display: max(font-size-label-floor, 2.26 * font-size-base);
     out property <length> font-size-clock: 7.4 * rem;
-    out property <int> font-weight-clock: 500;
-    // The shell-pack API (draft 1) calls the micro size `font-size-small`.
+    // Lexend's lighter bundled weight: the one that draws (no 500 file).
+    out property <int> font-weight-clock: 450;
+    // `micro` (credits, counts) was 1 px under body: one size now, its
+    // muted colour keeps it quieter. The shell-pack API (draft 1) calls it
+    // `font-size-small`.
+    out property <length> font-size-micro: font-size-body;
     out property <length> font-size-small: font-size-micro;
 
     // ----- Space (redesign §3.2: one job each) -----
@@ -195,6 +236,14 @@ export global Tokens {
     out property <length> space-l: 2 * rem;
     out property <length> space-xl: 3 * rem;
     out property <length> space-xxl: 4 * rem;
+
+    // ----- The TV safe area (layout review, 18 December 2026) -----
+    // Many TVs still overscan HDMI: nothing that can be focused or read sits
+    // in the outer 3 % (about 3.3 % of the width, 3 % of the height). Every
+    // shell's own margins are at least these; the copied designs (Blue Bar,
+    // Estuary, Crossbar) keep their originals' geometry.
+    out property <length> safe-x: 3.2 * rem;
+    out property <length> safe-y: 1.6 * rem;
 
     // ----- Shape (the skin's radii are in rem) -----
     // A skin's radii are part of its identity (redesign §3.2): `tile` is the

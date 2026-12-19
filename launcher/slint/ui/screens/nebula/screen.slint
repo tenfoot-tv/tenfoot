@@ -313,7 +313,7 @@ component ClockSlot inherits Rectangle {
         font-family: NebulaTokens.font-clock;
         font-size: NebulaTokens.clock-size;
         font-weight: NebulaTokens.weight-regular;
-        letter-spacing: NebulaTokens.clock-tracking;
+        letter-spacing: NebulaTokens.clock-tracking * self.font-size;
         color: Tokens.color-text;
         accessible-label: root.widget == "weather" ? NebulaState.weather-label + ": " + HomeData.temperature + ", " + NebulaState.weather-words : self.text + (root.widget == "clock" ? " " + HomeData.period : "");
     }

@@ -40,7 +40,7 @@ const WEATHER_EVERY: Duration = Duration::from_secs(30 * 60);
 const NOTICE_FOR: Duration = Duration::from_secs(6);
 /// OK on an app while the daemon is gone: nobody can start it.
 pub const NO_DAEMON_NOTICE: &str =
-    "Apps cannot open just now: Tenfoot's helper is not running. Restarting this PC starts it again.";
+    "Apps cannot open just now: Tenfoot’s helper is not running. Restarting this PC starts it again.";
 /// How long what was heard (or why not) stays on screen.
 const VOICE_RESULT_FOR: Duration = Duration::from_secs(5);
 /// Commands a screen may chain in one go (a guard against loops).

@@ -177,7 +177,7 @@ export component ButtonsScreen inherits Rectangle {
         // device chosen here.)
         Section {
             if !Tokens.glass: NoteRow {
-                text: "Choose an action, then press the button you want to use for it. Home always goes home, and a keyboard's arrows, Enter, Escape and Home and a controller's cross-shaped pad always keep their meaning, so there is always a way back.";
+                text: "Choose an action, then press the button you want to use for it. Home always goes home, and a keyboard’s arrows, Enter, Escape and Home and a controller’s cross-shaped pad always keep their meaning, so there is always a way back.";
             }
 
             StatusLine {
@@ -187,7 +187,7 @@ export component ButtonsScreen inherits Rectangle {
 
             ChoiceRow {
                 text: "Buttons of";
-                hint: Tokens.glass ? "Choose an action below, then press the button you want to use for it. Home, a keyboard's arrows, Enter and Escape, and a controller's cross always keep their meaning." : "";
+                hint: Tokens.glass ? "Choose an action below, then press the button you want to use for it. Home, a keyboard’s arrows, Enter and Escape, and a controller’s cross always keep their meaning." : "";
                 fid-prefix: "buttons-device";
                 stack: Tokens.large-text;
                 choices: ButtonsState.devices;

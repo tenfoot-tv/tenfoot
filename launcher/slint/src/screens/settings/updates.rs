@@ -50,12 +50,12 @@ fn whats_new(status: Option<&UpdateStatus>, changelog: &str) -> WhatsNew {
     };
     let (row, hint) = match status.and_then(|u| u.updated_from.as_deref()) {
         Some(from) => {
-            (format!("Updated to {this_version}: see what's new"), format!("What changed since version {from}."))
+            (format!("Updated to {this_version}: see what’s new"), format!("What changed since version {from}."))
         }
         None if !offer.is_empty() => {
-            ("What's new".to_string(), format!("What version {offer_version} brings, before you install it."))
+            ("What’s new".to_string(), format!("What version {offer_version} brings, before you install it."))
         }
-        None if !this.is_empty() => ("What's new".to_string(), format!("What is in Tenfoot {this_version}.")),
+        None if !this.is_empty() => ("What’s new".to_string(), format!("What is in Tenfoot {this_version}.")),
         None => (String::new(), String::new()),
     };
     WhatsNew { row, hint, offer_version, offer, this_version, this }
@@ -80,7 +80,7 @@ struct Shown {
     busy: bool,
 }
 
-const WAITING_FOR_SERVICE: &str = "Waiting for Tenfoot's helper…";
+const WAITING_FOR_SERVICE: &str = "Waiting for Tenfoot’s helper…";
 
 fn shown(status: Option<&UpdateStatus>) -> Shown {
     let mut s = Shown {
@@ -253,7 +253,7 @@ mod tests {
     fn whats_new_shows_this_version_and_the_one_on_offer() {
         let idle = status(UpdateState::Idle);
         let w = whats_new(Some(&idle), LOG);
-        assert_eq!((w.row.as_str(), w.this_version.as_str()), ("What's new", "0.1.0"));
+        assert_eq!((w.row.as_str(), w.this_version.as_str()), ("What’s new", "0.1.0"));
         assert_eq!(w.this, vec!["First release.", "With voice."]);
         assert!(w.offer.is_empty(), "nothing on offer");
 
@@ -275,7 +275,7 @@ mod tests {
         let mut s = status(UpdateState::Idle);
         s.updated_from = Some("0.0.9".into());
         let w = whats_new(Some(&s), LOG);
-        assert_eq!(w.row, "Updated to 0.1.0: see what's new");
+        assert_eq!(w.row, "Updated to 0.1.0: see what’s new");
         assert_eq!(w.hint, "What changed since version 0.0.9.");
     }
 

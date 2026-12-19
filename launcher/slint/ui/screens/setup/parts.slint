@@ -15,7 +15,8 @@ import { ThemesState } from "../themes/screen.slint";
 export component BodyText inherits Label {
     font-size: Tokens.font-size-body;
     color: Tokens.color-text;
-    max-width: SetupTokens.text-measure;
+    max-width: Tokens.text-measure;
+    prose: true;
 }
 
 // A heading inside a step (setup-heading).

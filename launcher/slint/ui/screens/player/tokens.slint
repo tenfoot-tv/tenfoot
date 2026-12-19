@@ -8,11 +8,13 @@ export global PlayerTokens {
     // The page's edges.
     out property <length> side: 4.8 * Tokens.rem;
     out property <length> top: 3.2 * Tokens.rem;
-    // "PLAYING FROM" and where from.
+    // "Playing from" and where from (stored in natural case; a look that
+    // wants capitals sets them with style, not in the words).
     out property <length> from-size: 1.2 * Tokens.rem * root.ts;
     out property <length> from-name: 2.2 * Tokens.rem * root.ts;
     out property <length> from-gap: 0.4 * Tokens.rem;
-    out property <float> from-spacing: 0.12;
+    // Natural case wants no wide tracking (it was 0.12 for capitals).
+    out property <float> from-spacing: 0.02;
     // The cover and the song, with the controls and after a while alone.
     out property <length> cover: 10.5 * Tokens.rem;
     out property <length> cover-calm: 15 * Tokens.rem;

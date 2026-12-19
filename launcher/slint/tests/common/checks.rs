@@ -344,3 +344,105 @@ pub fn said_in_full(app: &AppRc, text: &str) -> bool {
     })
     .is_some()
 }
+
+/// Every drawn text lies inside the window (layout review, 18 December): a
+/// plain `Text` has no clipped check of its own, so one pushed past the edge
+/// (a weather line at 640x480) passed unseen. Text inside a clipping
+/// ancestor (a scrolling list, a card that clips) is skipped: what peeks past
+/// the edge there is a deliberate scroll cue, and hidden probes are clipped
+/// away too.
+pub fn texts_inside_window(app: &AppRc, name: &str, failures: &mut Vec<String>) {
+    use i_slint_core::items::{Clip, ComplexText, Flickable, SimpleText};
+    let a = app.borrow();
+    let size = a.ui().window().size().to_logical(a.ui().window().scale_factor());
+    let tolerance = 1.0;
+    let root = ItemRc::new_root(WindowInner::from_pub(a.ui().window()).component());
+    let mut out = BTreeSet::new();
+    root.visit_descendants(|item| {
+        let text = if let Some(t) = item.downcast::<SimpleText>() {
+            t.as_pin_ref().text()
+        } else if let Some(t) = item.downcast::<ComplexText>() {
+            t.as_pin_ref().text()
+        } else {
+            return ControlFlow::Continue(());
+        };
+        if text.trim().is_empty() || !item.is_visible() {
+            return ControlFlow::<()>::Continue(());
+        }
+        let mut parent = item.parent_item(i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups);
+        while let Some(p) = parent {
+            if p.downcast::<Clip>().is_some() || p.downcast::<Flickable>().is_some() {
+                return ControlFlow::Continue(());
+            }
+            parent = p.parent_item(i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups);
+        }
+        let g = item.geometry();
+        let at = item.map_to_window(g.origin);
+        let (x1, y1) = (at.x + g.size.width, at.y + g.size.height);
+        if at.x < -tolerance || at.y < -tolerance || x1 > size.width + tolerance || y1 > size.height + tolerance {
+            out.insert(format!("\"{text}\" at {:.0},{:.0}-{x1:.0},{y1:.0}", at.x, at.y));
+        }
+        ControlFlow::Continue(())
+    });
+    if !out.is_empty() {
+        failures.push(format!("{name}: text past the window's edge {out:?}"));
+    }
+}
+
+/// No two focusable items share room (layout review, 18 December): an item
+/// drawn under another can be focused but not seen. Each item counts with
+/// the part of it its clipping parents show (a scrolled-away card behind a
+/// fixed button is hidden, not covered). A hair of overlap (a shared edge,
+/// a focus rim) is allowed.
+pub fn focusables_apart(app: &AppRc, name: &str, failures: &mut Vec<String>) {
+    use i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups;
+    use i_slint_core::items::{Clip, Flickable};
+    app.borrow_mut().refresh_focus(false);
+    let a = app.borrow();
+    let size = a.ui().window().size().to_logical(a.ui().window().scale_factor());
+    let rect_of = |item: &ItemRc| {
+        // As the walk reads it (src/core/walk.rs): the origin in the parent's space.
+        let g = item.geometry();
+        let at = item.map_to_window(g.origin);
+        (at.x, at.y, at.x + g.size.width, at.y + g.size.height)
+    };
+    let cut =
+        |r: (f32, f32, f32, f32), c: (f32, f32, f32, f32)| (r.0.max(c.0), r.1.max(c.1), r.2.min(c.2), r.3.min(c.3));
+    let mut shown = Vec::<(String, (f32, f32, f32, f32))>::new();
+    let root = ItemRc::new_root(WindowInner::from_pub(a.ui().window()).component());
+    root.visit_descendants(|item| {
+        let id = item.accessible_string_property(AccessibleStringProperty::Id).unwrap_or_default();
+        if id.is_empty() || !a.items().iter().any(|i| i.id == id.as_str()) {
+            return ControlFlow::<()>::Continue(());
+        }
+        let mut r = cut(rect_of(item), (0.0, 0.0, size.width, size.height));
+        let mut parent = item.parent_item(StopAtPopups);
+        while let Some(p) = parent {
+            let clips =
+                p.downcast::<Clip>().is_some_and(|c| c.as_pin_ref().clip()) || p.downcast::<Flickable>().is_some();
+            if clips {
+                r = cut(r, rect_of(&p));
+            }
+            parent = p.parent_item(StopAtPopups);
+        }
+        if r.2 > r.0 && r.3 > r.1 {
+            shown.push((id.to_string(), r));
+        }
+        ControlFlow::Continue(())
+    });
+    // The check sees what is on screen (a guard against clipping it all away).
+    if shown.len() < 2 && a.items().len() >= 2 {
+        failures.push(format!("{name}: the overlap check sees {} of {} items", shown.len(), a.items().len()));
+    }
+    // Two hairlines: a shared edge and the focus rim around a grown item.
+    let tolerance = 2.0 * a.ui().global::<Tokens>().get_hairline();
+    for (i, (p, pr)) in shown.iter().enumerate() {
+        for (q, qr) in &shown[i + 1..] {
+            let w = pr.2.min(qr.2) - pr.0.max(qr.0);
+            let h = pr.3.min(qr.3) - pr.1.max(qr.1);
+            if w > tolerance && h > tolerance && p != q {
+                failures.push(format!("{name}: {p} and {q} overlap by {w:.0}x{h:.0} px"));
+            }
+        }
+    }
+}

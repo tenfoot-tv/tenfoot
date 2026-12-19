@@ -111,7 +111,7 @@ fn themes_screen() {
         app.borrow().ui().global::<ThemesState>().set_pasted(code.as_str().into());
         choose(&app, "themes-import");
         let said = app.borrow().ui().global::<ThemesState>().get_share_status().to_string();
-        assert!(said.starts_with("The look \"") && said.ends_with("is in use."), "{said}");
+        assert!(said.starts_with("The look “") && said.ends_with("is in use."), "{said}");
         shot(&app, &out, &format!("share-{label}"));
         app.borrow().ui().global::<ThemesState>().set_pasted("TVL1-nonsense-00000000".into());
         choose(&app, "themes-import");

@@ -23,7 +23,7 @@
 
 import { Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, NowPlaying } from "../../core/data.slint";
 import { NoArt } from "../../core/now-playing/card.slint";
 import { GuideTokens } from "tokens.slint";
@@ -151,8 +151,9 @@ component TopWidget inherits HorizontalLayout {
         color: Tokens.color-text;
         accessible-label: GuideState.weather-label + ": " + HomeData.temperature + ", " + HomeData.summary;
     }
-    if root.widget == "clock": Text {
+    if root.widget == "clock": SteadyText {
         text: HomeData.time + " " + HomeData.period;
+        probe-text: HomeData.time-probe + " " + HomeData.period;
         font-family: GuideTokens.font;
         font-size: GuideTokens.top-size;
         font-weight: GuideTokens.weight-semibold;

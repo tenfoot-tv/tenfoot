@@ -22,6 +22,13 @@ export struct LookStyle {
     // The font pair; "" = the skin's own.
     body: string,
     display: string,
+    // The rail's rows and the section headers; "" = the display face. A
+    // display face with one weight only marks the rail's "here" with
+    // weight in the body face instead.
+    nav: string,
+    // The display face's one bundled weight where it has only one (0 =
+    // the weights below): so a token never names a weight no file has.
+    display-weight: int,
     // Weights: words, names and what is chosen, a page's title.
     regular: int,
     strong: int,
@@ -44,62 +51,62 @@ export struct LookStyle {
 
 export global Looks {
     out property <LookStyle> plain: {
-        body: "", display: "", regular: 450, strong: 650, title: 650, grow: 1,
+        body: "", display: "", nav: "", display-weight: 0, regular: 450, strong: 650, title: 650, grow: 1,
         flat: false, line: 0.14, outline: 0, shadow: 0, rail: 1, rail-darker: 0, veil: 1,
     };
     // The wallpaper in use, far back; the dock's cards.
     out property <LookStyle> living-room: {
-        body: "", display: "", regular: 450, strong: 650, title: 650, grow: 1,
+        body: "", display: "", nav: "", display-weight: 0, regular: 450, strong: 650, title: 650, grow: 1,
         flat: false, line: 0.14, outline: 0, shadow: 0, rail: 0.5, rail-darker: 0.3, veil: 0.72,
     };
     // Plain words on purple; the pale fill on the focused line.
     out property <LookStyle> lavender: {
-        body: "Inter Tight", display: "Inter Tight", regular: 450, strong: 700, title: 700, grow: 1.04,
+        body: "Inter Tight", display: "Inter Tight", nav: "", display-weight: 0, regular: 450, strong: 700, title: 700, grow: 1.04,
         flat: true, line: 0.2, outline: 0, shadow: 0, rail: 0, rail-darker: 0, veil: 0.6,
     };
     // The TV guide: square cells, the white bar, condensed words.
     out property <LookStyle> guide: {
-        body: "Barlow Semi Condensed", display: "Barlow Semi Condensed", regular: 500, strong: 600, title: 700, grow: 1.12,
+        body: "Barlow Semi Condensed", display: "Barlow Semi Condensed", nav: "", display-weight: 0, regular: 500, strong: 600, title: 700, grow: 1.12,
         flat: false, line: 0.16, outline: 0, shadow: 0, rail: 1, rail-darker: 0, veil: 1,
     };
     // Teal with thin lines; the road behind the rail.
     out property <LookStyle> split: {
-        body: "Figtree", display: "Figtree", regular: 500, strong: 600, title: 700, grow: 1,
+        body: "Figtree", display: "Figtree", nav: "", display-weight: 0, regular: 500, strong: 600, title: 700, grow: 1,
         flat: true, line: 0.24, outline: 0, shadow: 0, rail: 0.72, rail-darker: 0.45, veil: 1,
     };
     // Cream stickers with ink outlines and hard shadows on dotted paper.
     out property <LookStyle> pop-sticker: {
-        body: "Plus Jakarta Sans", display: "Space Grotesk", regular: 600, strong: 700, title: 700, grow: 1,
+        body: "Plus Jakarta Sans", display: "Space Grotesk", nav: "", display-weight: 0, regular: 600, strong: 700, title: 700, grow: 1,
         flat: false, line: 0.3, outline: 0.15, shadow: 0.25, rail: 1, rail-darker: 0, veil: 1,
     };
     // The city behind wet glass; warm glass rows, the amber light.
     out property <LookStyle> rainy-window: {
-        body: "Plus Jakarta Sans", display: "Plus Jakarta Sans", regular: 400, strong: 600, title: 600, grow: 1,
+        body: "Plus Jakarta Sans", display: "Plus Jakarta Sans", nav: "", display-weight: 0, regular: 400, strong: 600, title: 600, grow: 1,
         flat: false, line: 0.15, outline: 0, shadow: 0, rail: 0.6, rail-darker: 0.3, veil: 0.78,
     };
     // Navy, thin large titles; the drawn hills far back.
     out property <LookStyle> horizon: {
-        body: "Inter", display: "Inter", regular: 400, strong: 700, title: 300, grow: 1,
+        body: "Inter", display: "Inter", nav: "", display-weight: 0, regular: 400, strong: 700, title: 300, grow: 1,
         flat: false, line: 0.12, outline: 0, shadow: 0, rail: 0.6, rail-darker: 0.2, veil: 0.86,
     };
     // The same without the drawing.
     out property <LookStyle> horizon-minimal: {
-        body: "Inter", display: "Inter", regular: 400, strong: 700, title: 300, grow: 1,
+        body: "Inter", display: "Inter", nav: "", display-weight: 0, regular: 400, strong: 700, title: 300, grow: 1,
         flat: true, line: 0.16, outline: 0, shadow: 0, rail: 0, rail-darker: 0, veil: 1,
     };
     // Deep teal with light high on the right; its darker rail.
     out property <LookStyle> discover-rail: {
-        body: "Instrument Sans", display: "Mulish", regular: 400, strong: 500, title: 700, grow: 1.04,
+        body: "Instrument Sans", display: "Mulish", nav: "", display-weight: 700, regular: 400, strong: 500, title: 700, grow: 1.04,
         flat: false, line: 0.13, outline: 0, shadow: 0, rail: 0.9, rail-darker: 0.15, veil: 1,
     };
     // The crossbar's own colour, light above and dark below; plain lines.
     out property <LookStyle> crossbar: {
-        body: "M PLUS 1p", display: "M PLUS 1p", regular: 400, strong: 500, title: 500, grow: 1,
+        body: "M PLUS 1p", display: "M PLUS 1p", nav: "", display-weight: 0, regular: 400, strong: 500, title: 500, grow: 1,
         flat: true, line: 0.2, outline: 0, shadow: 0, rail: 0.4, rail-darker: 0.4, veil: 1,
     };
     // The northern lights, blurred and far back; glass rows, the cyan tint.
     out property <LookStyle> nebula: {
-        body: "Instrument Sans", display: "Alata", regular: 400, strong: 500, title: 400, grow: 1.04,
+        body: "Instrument Sans", display: "Alata", nav: "Instrument Sans", display-weight: 0, regular: 400, strong: 500, title: 400, grow: 1.04,
         flat: false, line: 0.16, outline: 0, shadow: 0, rail: 0.55, rail-darker: 0.3, veil: 0.76,
     };
 

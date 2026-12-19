@@ -264,7 +264,13 @@ export component SplitHorizonScreen inherits Rectangle {
     // No larger than a line of a five-across tile holds a whole long word
     // at (the largest text sizes), so only a word too long for any tile breaks.
     property <length> five-w: (root.view-w - (SplitHorizonTokens.across - 1) * root.gap) / SplitHorizonTokens.across;
-    property <length> name-size: max(Tokens.font-size-label-floor, min(SplitHorizonTokens.name-size, root.five-w / Tokens.word-break-min-ems));
+    // On a short, wide screen the tiles are narrower than five across: the
+    // tile is sized first with names at their largest (`widest-w`), so the
+    // smaller names that come of it leave the tile at least that wide.
+    property <length> five-name: max(Tokens.font-size-label-floor, min(SplitHorizonTokens.name-size, root.five-w / Tokens.word-break-min-ems));
+    property <length> widest-h: big-probe.preferred-height * SplitHorizonTokens.name-lines;
+    property <length> widest-w: min(root.five-w, (root.height - SplitHorizonTokens.safe-bottom - root.widest-h - SplitHorizonTokens.name-gap - root.head-bottom - SplitHorizonTokens.head-gap) / SplitHorizonTokens.focus-grow / SplitHorizonTokens.tile-aspect);
+    property <length> name-size: max(Tokens.font-size-label-floor, min(root.five-name, root.widest-w / Tokens.word-break-min-ems));
 
     // The row: five tiles across the page (shorter when the screen is short);
     // more apps slide.
@@ -398,6 +404,13 @@ export component SplitHorizonScreen inherits Rectangle {
         text: "Mg";
         font-family: SplitHorizonTokens.font;
         font-size: root.name-size;
+        accessible-role: none;
+    }
+    big-probe := Text {
+        visible: false;
+        text: "Mg";
+        font-family: SplitHorizonTokens.font;
+        font-size: root.five-name;
         accessible-role: none;
     }
 }

@@ -19,8 +19,8 @@ export global PopStickerTokens {
 
     // The page: px-16 and py-12. The footer sits where the design's
     // 1024-high page ends (its picture leaves the rest of the 1080 yellow).
-    out property <length> safe-x: 3.2 * Tokens.rem;
-    out property <length> safe-top: 2.4 * Tokens.rem;
+    out property <length> safe-x: max(Tokens.safe-x, 3.2 * Tokens.rem);
+    out property <length> safe-top: max(Tokens.safe-y, 2.4 * Tokens.rem);
     out property <length> footer-bottom: 5.2 * Tokens.rem;
 
     // The dotted paper: a dot of 2.5 px every 32 px (1.6 rem).
@@ -60,7 +60,7 @@ export global PopStickerTokens {
     out property <length> pill-icon-gap: 0.8 * Tokens.rem;
     out property <length> temp-size: max(Tokens.font-size-label-floor, 1.2 * Tokens.rem * Tokens.text-scale);
     // The design's 16 px line, raised to the 1 rem floor.
-    out property <length> words-size: max(Tokens.font-size-label-floor, 0.8 * Tokens.rem * Tokens.text-scale);
+    out property <length> words-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.8 * Tokens.rem) * Tokens.text-scale);
     out property <length> words-gap: 0.1 * Tokens.rem;
     out property <float> words-alpha: 0.85;
 
@@ -75,7 +75,7 @@ export global PopStickerTokens {
     out property <length> settings-icon: 1.8 * Tokens.rem * Tokens.text-scale;
     out property <length> settings-gap: 0.3 * Tokens.rem;
     // The design's 14 px word, raised to the 1 rem floor.
-    out property <length> settings-text: max(Tokens.font-size-label-floor, 0.7 * Tokens.rem * Tokens.text-scale);
+    out property <length> settings-text: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.7 * Tokens.rem) * Tokens.text-scale);
 
     // The tiles: one row, centred, the focused tile larger with a cream
     // halo. Larger text makes every tile larger (half as fast as the text).
@@ -103,7 +103,7 @@ export global PopStickerTokens {
     // largest text sizes), so only a word too long for any tile breaks.
     out property <length> name-size: max(Tokens.font-size-label-floor, min(1.5 * Tokens.rem * Tokens.text-scale, (tile-width - 2 * tile-pad) / Tokens.word-break-min-ems));
     out property <length> hero-name-size: max(Tokens.font-size-label-floor, min(2.4 * Tokens.rem * Tokens.text-scale, (hero-size - 2 * hero-pad) / Tokens.word-break-min-ems));
-    out property <length> sub-size: max(Tokens.font-size-label-floor, 0.9 * Tokens.rem * Tokens.text-scale);
+    out property <length> sub-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.text-scale);
     out property <length> sub-gap: 0.4 * Tokens.rem;
     out property <float> sub-alpha: 0.9;
     // The studio tilts, in the design's order (Tunes, Arcade, Reel,
@@ -115,7 +115,7 @@ export global PopStickerTokens {
     out property <angle> label-tilt: 3deg;
     out property <length> label-pad-x: 1 * Tokens.rem;
     out property <length> label-pad-y: 0.5 * Tokens.rem;
-    out property <length> label-size: max(Tokens.font-size-label-floor, 0.9 * Tokens.rem * Tokens.text-scale);
+    out property <length> label-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.text-scale);
     out property <length> label-icon: 1 * Tokens.rem * Tokens.text-scale;
     out property <length> label-gap: 0.4 * Tokens.rem;
     out property <color> label-arrow: #ee5236;
@@ -124,13 +124,13 @@ export global PopStickerTokens {
     out property <length> key-pad-x: 0.8 * Tokens.rem;
     out property <length> key-pad-y: 0.4 * Tokens.rem;
     out property <length> key-radius: 0.6 * Tokens.rem;
-    out property <length> key-size: max(Tokens.font-size-label-floor, 0.9 * Tokens.rem * Tokens.text-scale);
+    out property <length> key-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.text-scale);
     out property <length> key-arrow: 0.7 * Tokens.rem * Tokens.text-scale;
     out property <length> key-arrow-gap: 0.4 * Tokens.rem;
     out property <length> hint-gap: 1 * Tokens.rem;
     out property <length> hint-size: max(Tokens.font-size-label-floor, 1 * Tokens.rem * Tokens.text-scale);
     out property <float> hint-dot-alpha: 0.4;
-    out property <length> count-size: max(Tokens.font-size-label-floor, 0.9 * Tokens.rem * Tokens.text-scale);
+    out property <length> count-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.text-scale);
     // The design's 75 % ink, raised to 78 % so the count keeps 7:1 on the paper.
     out property <float> count-alpha: 0.78;
 }

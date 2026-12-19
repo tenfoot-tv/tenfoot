@@ -559,7 +559,7 @@ impl AddApp {
         }
         if e.kind == CatalogKind::WindowsApp && !self.here.contains(&e.id) {
             let text = format!(
-                "{} is not on this PC yet. Install it from its maker's website or the Microsoft Store, then add it here.",
+                "{} is not on this PC yet. Install it from its maker’s website or the Microsoft Store, then add it here.",
                 e.name
             );
             return self.say(ctx, text, true);
@@ -679,7 +679,7 @@ impl Screen for AddApp {
                 self.prog_name = catalog::tidy_name(&self.filter);
                 self.open_view(ctx, View::Program);
             }
-            "add-search" => Self::ask(ctx, "search", "Search Tenfoot's app list", TextMode::Text, &self.query.clone()),
+            "add-search" => Self::ask(ctx, "search", "Search Tenfoot’s app list", TextMode::Text, &self.query.clone()),
             "add-installed-filter" => Self::ask(ctx, "filter", "Find an app", TextMode::Text, &self.filter.clone()),
             "add-web-address" => {
                 Self::ask(ctx, "web-address", "Website address", TextMode::Address, &self.web_address.clone())

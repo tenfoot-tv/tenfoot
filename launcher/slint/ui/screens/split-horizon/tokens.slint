@@ -22,9 +22,9 @@ export global SplitHorizonTokens {
 
     // The page: 100 px at the sides, the clock 68 px from the top, the
     // names 72 px above the bottom.
-    out property <length> safe-x: 5 * Tokens.rem;
-    out property <length> safe-top: 3.4 * Tokens.rem;
-    out property <length> safe-bottom: 3.6 * Tokens.rem;
+    out property <length> safe-x: max(Tokens.safe-x, 5 * Tokens.rem);
+    out property <length> safe-top: max(Tokens.safe-y, 3.4 * Tokens.rem);
+    out property <length> safe-bottom: max(Tokens.safe-y, 3.6 * Tokens.rem);
 
     // Top left: the clock (thin and very large, fixed like every clock) and
     // the weather line under it (the temperature, a sun, the sky in words).

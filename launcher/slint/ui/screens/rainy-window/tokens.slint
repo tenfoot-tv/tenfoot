@@ -17,9 +17,9 @@ export global RainyWindowTokens {
     out property <int> weight-semibold: 600;
 
     // The page: 64 px at the sides, 48 at the top, 32 at the bottom.
-    out property <length> safe-x: 3.2 * Tokens.rem;
-    out property <length> safe-top: 2.4 * Tokens.rem;
-    out property <length> safe-bottom: 1.6 * Tokens.rem;
+    out property <length> safe-x: max(Tokens.safe-x, 3.2 * Tokens.rem);
+    out property <length> safe-top: max(Tokens.safe-y, 2.4 * Tokens.rem);
+    out property <length> safe-bottom: max(Tokens.safe-y, 1.6 * Tokens.rem);
 
     // The shade over the picture: 25 % at the top, clear in the middle,
     // 55 % at the bottom.
@@ -28,11 +28,12 @@ export global RainyWindowTokens {
     out property <float> shade-clear-from: 0.3;
     out property <float> shade-clear-to: 0.5;
 
-    // Top left: the clock (clock-hero, 76 px, regular, tabular) and the
+    // Top left: the clock (clock-hero, 76 px, regular, tabular; fixed like
+    // every clock, so large text leaves the rows their room) and the
     // weather line under it (body-lg, 18 px, raised to the 1 rem floor).
-    out property <length> clock-size: max(Tokens.font-size-label-floor, 3.8 * Tokens.rem * Tokens.text-scale);
+    out property <length> clock-size: 3.8 * Tokens.rem;
     out property <float> clock-tracking: -0.02;
-    out property <length> line-size: max(Tokens.font-size-label-floor, 0.9 * Tokens.rem * Tokens.text-scale);
+    out property <length> line-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.text-scale);
     out property <length> line-gap: 0.2 * Tokens.rem;
 
     // The dock: five tiles across, 24 px apart, 160 px tall, radius 20.
@@ -76,7 +77,7 @@ export global RainyWindowTokens {
     // Under the dock, at the right: Settings (a filled gear and the word,
     // body-md 16 px semibold, raised to the 1 rem floor).
     out property <length> settings-gap: 1.2 * Tokens.rem;
-    out property <length> settings-size: max(Tokens.font-size-label-floor, 0.8 * Tokens.rem * Tokens.text-scale);
+    out property <length> settings-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.8 * Tokens.rem) * Tokens.text-scale);
     out property <length> settings-icon: 1.4 * Tokens.rem * Tokens.text-scale;
     out property <length> settings-icon-gap: 0.5 * Tokens.rem;
     out property <length> settings-pad-x: 0.6 * Tokens.rem;

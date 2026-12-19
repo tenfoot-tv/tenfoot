@@ -32,6 +32,11 @@ export component Label {
     in property <int> max-lines: 0;
     // The full text is said by the focusable item around it (see above).
     in property <bool> full-text-elsewhere: false;
+    // Running text that may wrap to several lines (a hint, a note, an
+    // intro): drawn at `Tokens.wrap-leading` instead of the face's own,
+    // tighter leading. Names and one-line labels keep the face's.
+    in property <bool> prose: false;
+    property <float> leading: root.prose && root.wrap == TextWrap.word-wrap ? Tokens.wrap-leading / Tokens.natural-line(root.font-family) : 1;
 
     min-width: shown.min-width;
     min-height: shown.min-height;
@@ -51,6 +56,7 @@ export component Label {
         wrap: root.wrap;
         max-lines: root.max-lines;
         overflow: elide;
+        line-height-factor: root.leading;
     }
 
     // The whole text, never drawn: how much room it would need.
@@ -62,6 +68,7 @@ export component Label {
         font-family: root.font-family;
         font-weight: root.font-weight;
         wrap: root.wrap;
+        line-height-factor: root.leading;
         accessible-role: none;
     }
 
@@ -87,6 +94,51 @@ export component Label {
         if shortened {
             Diagnostics.shortened(root.text);
         }
+    }
+}
+
+// Text that changes but keeps one width: as wide as `probe-text` (a sample
+// of its widest form, such as `HomeData.time-probe`) or its own text,
+// whichever is wider, so what sits beside it never shifts.
+export component SteadyText {
+    in property <string> text;
+    in property <string> probe-text;
+    in property <length> font-size: Tokens.font-size-body;
+    in property <string> font-family: Tokens.font-body;
+    in property <int> font-weight: Tokens.font-weight-regular;
+    in property <length> letter-spacing: 0;
+    in property <color> color: Tokens.color-text;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
+    in property <TextVerticalAlignment> vertical-alignment: top;
+    min-width: max(probe.preferred-width, shown.preferred-width);
+    preferred-width: self.min-width;
+    min-height: shown.preferred-height;
+    preferred-height: shown.preferred-height;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    shown := Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.text;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        font-weight: root.font-weight;
+        letter-spacing: root.letter-spacing;
+        color: root.color;
+        horizontal-alignment: root.horizontal-alignment;
+        vertical-alignment: root.vertical-alignment;
+        accessible-role: none;
+    }
+
+    probe := Text {
+        visible: false;
+        text: root.probe-text;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        font-weight: root.font-weight;
+        letter-spacing: root.letter-spacing;
+        accessible-role: none;
     }
 }
 

@@ -56,7 +56,7 @@ export global ControlTokens {
     out property <length> rail-item-pad-y: Tokens.large-text ? Tokens.space-xs : Tokens.space-s;
     out property <length> rail-gap: Tokens.space-xs;
     out property <length> rail-font: Tokens.font-size-label;
-    // The pane's margins (the safe area owns the outer 3 %).
+    // The pane's margins (at least the safe area, Tokens.safe-x/-y).
     out property <length> pane-pad-x: Tokens.space-xxl;
     out property <length> pane-pad-top: Tokens.space-xl;
     out property <length> pane-pad-bottom: Tokens.space-xxl;
@@ -114,7 +114,7 @@ export global Rails {
     ];
     // Add an app: where a new tile can come from.
     out property <[RailEntry]> add-app: [
-        { id: "library", glyph: "library", label: "Tenfoot's app list", short: "App list" },
+        { id: "library", glyph: "library", label: "Tenfoot’s app list", short: "App list" },
         { id: "installed", glyph: "pc", label: "Apps on this PC", short: "This PC" },
         { id: "website", glyph: "website", label: "A website", short: "Website" },
         { id: "program", glyph: "program", label: "A program or shortcut", short: "Program" },
@@ -309,11 +309,23 @@ export component NoteRow inherits Rectangle {
             }
         }
 
-        Label {
+        if Tokens.glass: Label {
             horizontal-stretch: 1;
             text: root.text;
-            font-size: Tokens.glass ? GlassTokens.note-font : Tokens.font-size-body;
-            color: Tokens.glass ? GlassTokens.note : Tokens.color-text-muted;
+            font-size: GlassTokens.note-font;
+            color: GlassTokens.note;
+        }
+        // Capped at the reading measure; the card keeps its width.
+        if !Tokens.glass: HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            Label {
+                text: root.text;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text-muted;
+                max-width: Tokens.text-measure;
+                prose: true;
+            }
         }
     }
 }

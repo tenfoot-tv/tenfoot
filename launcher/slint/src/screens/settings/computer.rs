@@ -108,7 +108,7 @@ impl Computer {
                 } else {
                     Err(message
                         .clone()
-                        .unwrap_or_else(|| "Tenfoot's helper could not do that. Try again, or restart the PC.".into()))
+                        .unwrap_or_else(|| "Tenfoot’s helper could not do that. Try again, or restart the PC.".into()))
                 };
                 self.answered(ctx, &request, result);
             }

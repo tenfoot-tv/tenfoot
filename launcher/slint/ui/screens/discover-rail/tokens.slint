@@ -69,11 +69,12 @@ export global DiscoverRailTokens {
     ];
 
     // ----- The page right of the rail -----
-    // 64 px at the sides, 24 px at the top and the bottom, 20 px between
+    // 64 px at the sides, 24 px at the top and the bottom (raised to the
+    // safe area), 20 px between
     // the parts.
-    out property <length> page-x: 3.2 * Tokens.rem;
-    out property <length> page-top: 1.2 * Tokens.rem;
-    out property <length> page-bottom: 1.2 * Tokens.rem;
+    out property <length> page-x: max(Tokens.safe-x, 3.2 * Tokens.rem);
+    out property <length> page-top: max(Tokens.safe-y, 1.2 * Tokens.rem);
+    out property <length> page-bottom: max(Tokens.safe-y, 1.2 * Tokens.rem);
     out property <length> part-gap: 1 * Tokens.rem;
 
     // The top: the date over the clock (bold, fixed like every clock), the

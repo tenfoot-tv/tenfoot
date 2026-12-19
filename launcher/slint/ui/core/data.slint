@@ -79,6 +79,10 @@ export global HomeData {
     in property <[RowData]> rows;
     // "7:24", "PM", "Sunday, December 6"
     in property <string> time;
+    // The time with every digit a 0: a clock holds a slot this wide, so its
+    // neighbours stay put when the minute changes (the faces' digits differ
+    // in width, and Slint has no tabular-figures switch).
+    out property <string> time-probe: time.character-count >= 5 ? "00:00" : "0:00";
     in property <string> period;
     in property <string> date;
     // "Sun, Dec 6" (Lavender's top line).

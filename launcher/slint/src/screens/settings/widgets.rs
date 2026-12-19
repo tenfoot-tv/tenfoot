@@ -95,7 +95,7 @@ impl Settings {
             // From the switch as shown, so a second quick press turns it back.
             let on = !self.now_playing.unwrap_or(ctx.shared.show_now_playing);
             self.now_playing = Some(on);
-            self.widgets_status = format!("What's playing: {}.", if on { "on" } else { "off" });
+            self.widgets_status = format!("What’s playing: {}.", if on { "on" } else { "off" });
             ctx.send(UiMessage::UiSettings {
                 on_screen_keyboard: None,
                 home_widgets: None,

@@ -344,7 +344,7 @@ impl Step for SignIn {
                         self.jellyfin.phase = JfPhase::Typing;
                     }
                     Ok(JellyfinCheck::Found { .. }) | Err(_) => {
-                        self.jellyfin.message = Some("Tenfoot's helper did not answer.".into());
+                        self.jellyfin.message = Some("Tenfoot’s helper did not answer.".into());
                         self.jellyfin.phase = JfPhase::Typing;
                     }
                 }

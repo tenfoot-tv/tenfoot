@@ -23,7 +23,7 @@
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, NowPlaying, RowData, TileData } from "../../core/data.slint";
 import { SplitTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
@@ -274,8 +274,9 @@ component TopWidget inherits HorizontalLayout {
     property <int> weight: root.big ? SplitTokens.weight-bold : SplitTokens.weight-medium;
     property <float> tracking: root.big ? SplitTokens.clock-tracking : 0;
     alignment: root.big ? start : end;
-    if root.widget == "clock": Text {
+    if root.widget == "clock": SteadyText {
         text: HomeData.time + " " + HomeData.period;
+        probe-text: HomeData.time-probe + " " + HomeData.period;
         font-family: SplitTokens.font;
         font-size: root.size;
         font-weight: root.weight;

@@ -123,7 +123,8 @@ export component SetupScreen inherits Rectangle {
                     spacing: SetupTokens.line-gap;
                     for line in SetupState.intro: Label {
                         text: line;
-                        max-width: SetupTokens.text-measure;
+                        max-width: Tokens.text-measure;
+                        prose: true;
                     }
                 }
                 if SetupState.view == "welcome": WelcomeBody { }

@@ -262,7 +262,7 @@ export component AddAppScreen inherits ConsoleFrame {
     }
 
     if AddAppState.view == "library": Section {
-        title: "Tenfoot's app list";
+        title: "Tenfoot’s app list";
         TextRow {
             fid: "add-search";
             text: "Search";
@@ -385,7 +385,7 @@ export component AddAppScreen inherits ConsoleFrame {
 
             ChoiceRow {
                 text: "Open it as";
-                hint: "A web app (PWA) opens in its own window without the browser's bars.";
+                hint: "A web app (PWA) opens in its own window without the browser’s bars.";
                 fid-prefix: "add-web-mode";
                 choices: [{ value: "full", label: "Full screen" }, { value: "app", label: "Web app" }];
                 value: AddAppState.web-mode;

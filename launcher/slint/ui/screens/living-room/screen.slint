@@ -21,7 +21,7 @@
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focusable, Glide, Fade } from "../../core/focus.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, Nav, TileData, RowData, DayData, NowPlaying } from "../../core/data.slint";
 import { NowPlayingCard } from "../../core/now-playing/card.slint";
 import { PackStyle, PartStyle } from "../../core/pack.slint";
@@ -65,13 +65,13 @@ export global LivingRoomState {
 // One line of text in a CSS line box (line-height times the font size), the
 // glyphs centred in it as a browser does.
 export component LineText inherits Text {
-    in property <float> line-height: Tokens.line-height;
+    in property <float> line-height: Tokens.natural-line(self.font-family);
     height: self.font-size * root.line-height;
     vertical-alignment: center;
 }
 
 // A Label laid out in CSS line boxes: the layout height is lines x
-// line-height x font size (React's 1.25), the Label itself keeps its natural
+// line-height x font size (the face's natural line), the Label itself keeps its natural
 // height (centred), so the contract test's clipped-text check still holds.
 component BoxedLabel {
     in property <string> text;
@@ -83,7 +83,7 @@ component BoxedLabel {
     in property <TextWrap> wrap: word-wrap;
     in property <int> max-lines: 0;
     in property <bool> full-text-elsewhere: false;
-    in property <float> line-height: Tokens.line-height;
+    in property <float> line-height: Tokens.natural-line(root.font-family);
     property <length> one-line: max(Tokens.hairline, probe.preferred-height);
     property <float> lines: max(1, round(label.preferred-height / one-line));
     min-width: label.min-width;
@@ -357,15 +357,31 @@ component BigClock inherits HorizontalLayout {
     spacing: LivingRoomTokens.clock-gap;
     alignment: start;
     // CSS line-height: 1: a box one font-size tall with the glyphs centred.
-    time-text := Text {
-        height: self.font-size;
-        vertical-alignment: center;
-        text: HomeData.time;
-        font-family: ccss.font-family != "" ? ccss.font-family : Tokens.font-display;
-        font-size: ccss.font-size > 0 ? ccss.font-size * Tokens.rem : min(Tokens.font-size-clock, LivingRoomTokens.clock-max);
-        font-weight: ccss.font-weight > 0 ? ccss.font-weight : Tokens.font-weight-clock;
-        letter-spacing: LivingRoomTokens.clock-tracking * self.font-size;
-        color: ccss.set-color ? ccss.color : LivingRoomTokens.clock-ink;
+    // The slot holds the widest time of its length, so "PM" never shifts.
+    Rectangle {
+        min-width: max(time-probe.preferred-width, time-text.preferred-width);
+        height: time-text.height;
+        time-text := Text {
+            x: 0;
+            width: parent.width;
+            height: self.font-size;
+            vertical-alignment: center;
+            text: HomeData.time;
+            font-family: ccss.font-family != "" ? ccss.font-family : Tokens.font-display;
+            font-size: ccss.font-size > 0 ? ccss.font-size * Tokens.rem : min(Tokens.font-size-clock, LivingRoomTokens.clock-max);
+            font-weight: ccss.font-weight > 0 ? ccss.font-weight : Tokens.font-weight-clock;
+            letter-spacing: LivingRoomTokens.clock-tracking * self.font-size;
+            color: ccss.set-color ? ccss.color : LivingRoomTokens.clock-ink;
+        }
+        time-probe := Text {
+            visible: false;
+            text: HomeData.time-probe;
+            font-family: time-text.font-family;
+            font-size: time-text.font-size;
+            font-weight: time-text.font-weight;
+            letter-spacing: time-text.letter-spacing;
+            accessible-role: none;
+        }
     }
 
     // Baseline-aligned "PM".
@@ -388,8 +404,10 @@ export component Widget inherits HorizontalLayout {
     in property <bool> right;
     alignment: root.right ? end : start;
     if root.widget == "clock" && root.large: BigClock { }
-    if root.widget == "clock" && !root.large: LineText {
+    if root.widget == "clock" && !root.large: SteadyText {
+        vertical-alignment: center;
         text: HomeData.time + " " + HomeData.period;
+        probe-text: HomeData.time-probe + " " + HomeData.period;
         font-family: Tokens.font-display;
         font-size: Tokens.font-size-title;
         font-weight: Tokens.font-weight-strong;

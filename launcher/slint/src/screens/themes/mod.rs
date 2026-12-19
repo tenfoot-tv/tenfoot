@@ -66,7 +66,7 @@ const UNDONE: &str = "Your colors are back to how they were.";
 /// A new picture saves the look in use: it waits for a colour change in flight.
 const WAIT: &str = "One moment: your color change is still being saved.";
 /// The link to Tenfoot's helper dropped while a change waited: it was lost.
-const LOST: &str = "That change was not made: Tenfoot's helper did not answer. Try again.";
+const LOST: &str = "That change was not made: Tenfoot’s helper did not answer. Try again.";
 const NEW_LOOK: &str = "The new look is in use, with its own colors, settings and widgets.";
 
 /// The look's own settings: "themes-opt-<option>-<value>".
@@ -85,16 +85,16 @@ pub(crate) fn description(shell: &str) -> &'static str {
         "lavender" => {
             "Your apps as plain words in rows on deep purple, the one you are on written large over a city at dusk."
         }
-        "guide" => "Your apps as a TV guide: one line each under its row's name, with what plays on top.",
-        "one-row" => "The Living Room with just your apps: each row's name above it, no panel around them.",
-        "split" => "A misty road on the left with what's playing, your apps in two columns on deep teal on the right.",
+        "guide" => "Your apps as a TV guide: one line each under its row’s name, with what plays on top.",
+        "one-row" => "The Living Room with just your apps: each row’s name above it, no panel around them.",
+        "split" => "A misty road on the left with what’s playing, your apps in two columns on deep teal on the right.",
         "pop-sticker" => "Your apps as bright stickers in one row on yellow dotted paper, the one you are on larger.",
         "split-horizon" => {
             "A large clock over a row of tall tiles of drawn shapes in sage, mustard and slate, on dark navy."
         }
         "horizon-minimal" => "Split Horizon with only the clock and your apps on plain tiles: nothing else.",
         "blue-bar" => {
-            "The classic media-center look: your rows as big words on a black bar, the chosen row's apps as cards over it, on blue lights."
+            "The classic media-center look: your rows as big words on a black bar, the chosen row’s apps as cards over it, on blue lights."
         }
         "discover-rail" => {
             "Your rows in a rail on the left, the chosen row as big cards of drawn shapes, the next one under it, on deep teal."
@@ -106,7 +106,7 @@ pub(crate) fn description(shell: &str) -> &'static str {
             "Northern lights over the whole screen, your rows in a glass menu on the left, the chosen row as glass tiles along the bottom."
         }
         "estuary" => {
-            "The modern media-center look: your rows in a dark menu on the left with big icons, the chosen row's apps as square cards beside it."
+            "The modern media-center look: your rows in a dark menu on the left with big icons, the chosen row’s apps as square cards beside it."
         }
         "rainy-window" => {
             "A painted town at dusk behind your apps, in a dock of five along the bottom, with rain if you like."
@@ -842,7 +842,7 @@ impl Screen for Themes {
                     self.choose_option(ctx, rest);
                 } else if let Some(file) = item.strip_prefix(FILE).and_then(|n| n.parse::<usize>().ok()) {
                     if let Some(name) = self.files.get(file).cloned() {
-                        self.files_say(ctx, &format!("Reading \"{name}\"..."), false);
+                        self.files_say(ctx, &format!("Reading “{name}”…"), false);
                         self.request(ctx, Pending::ImportFile, ThemeRequest::ImportFile { file: name });
                     }
                 } else if let Some(id) = item.strip_prefix(PRESET) {
@@ -894,7 +894,7 @@ impl Screen for Themes {
             ctx.ui.global::<ThemesState>().set_codes_folder(folder.as_str().into());
             self.show_files(ctx);
             if let Some(file) = saved {
-                let said = format!("Saved as \"{file}\" in the folder under Theme code files.");
+                let said = format!("Saved as “{file}” in the folder under Theme code files.");
                 self.export_say(ctx, &said, false);
             }
             return;
@@ -938,8 +938,11 @@ impl Screen for Themes {
                     }
                     Some(Pending::Undo) => self.say(UNDONE, false),
                     Some(Pending::Wallpaper { own }) => {
-                        let said =
-                            if own { "Your picture is the background now." } else { "The look's own picture is back." };
+                        let said = if own {
+                            "Your picture is the background now."
+                        } else {
+                            "The look’s own picture is back."
+                        };
                         self.picture_say(ctx, said, false);
                         ctx.focus_item(OWN_PICTURE);
                     }
@@ -948,7 +951,7 @@ impl Screen for Themes {
                         self.remember_opened(ctx);
                         let file = p == Pending::ImportFile;
                         let name = skin.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| shell_name(shell));
-                        self.import_say(ctx, file, &format!("The look \"{name}\" is in use."), false);
+                        self.import_say(ctx, file, &format!("The look “{name}” is in use."), false);
                         self.pending = Some(Pending::ImportNotice { file });
                     }
                     other => self.pending = other,

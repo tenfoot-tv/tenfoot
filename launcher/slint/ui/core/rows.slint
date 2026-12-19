@@ -57,8 +57,12 @@ export component PushRow inherits Focusable {
                     ink: root.name-ink;
                 }
             }
+            // The words keep to the reading measure and the value follows
+            // them, so on a wide screen a setting and its value stay within
+            // one glance (layout review, 18 December 2026).
             VerticalLayout {
                 horizontal-stretch: 1;
+                max-width: Tokens.text-measure;
                 spacing: Tokens.space-xs;
                 alignment: center;
                 Label {
@@ -72,6 +76,8 @@ export component PushRow inherits Focusable {
                     text: root.hint;
                     font-size: Tokens.font-size-body;
                     color: root.word-ink;
+                    max-width: Tokens.text-measure;
+                    prose: true;
                 }
                 if root.value-under: Label {
                     text: root.value;
@@ -90,6 +96,9 @@ export component PushRow inherits Focusable {
                     wrap: word-wrap;
                     color: root.word-ink;
                 }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
             }
             if root.push: VerticalLayout {
                 alignment: center;
@@ -139,10 +148,12 @@ export component ToggleRow inherits Focusable {
             padding-top: ControlTokens.row-pad-y;
             padding-bottom: ControlTokens.row-pad-y;
             spacing: ControlTokens.gap-l;
+            // As PushRow: the words keep to the measure, the switch follows them.
             VerticalLayout {
                 spacing: ControlTokens.gap-xs;
                 alignment: center;
                 horizontal-stretch: 1;
+                max-width: Tokens.text-measure;
                 Label {
                     text: root.text;
                     font-size: Tokens.font-size-label;
@@ -154,6 +165,8 @@ export component ToggleRow inherits Focusable {
                     text: root.hint;
                     font-size: Tokens.font-size-body;
                     color: root.word-ink;
+                    max-width: Tokens.text-measure;
+                    prose: true;
                 }
                 if root.hint != "" && root.disabled: StatusLine {
                     text: root.hint;
@@ -190,6 +203,9 @@ export component ToggleRow inherits Focusable {
                         }
                     }
                 }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
             }
         }
 
@@ -342,6 +358,8 @@ export component ChoiceRow inherits Rectangle {
                 text: root.hint;
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
+                max-width: Tokens.text-measure;
+                prose: true;
             }
             if !root.stacked && !root.in-line: GridLayout {
                 spacing: ControlTokens.gap-m;

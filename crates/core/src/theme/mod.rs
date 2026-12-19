@@ -291,7 +291,7 @@ pub fn import_code(paths: &ConfigPaths, text: &str) -> Result<(String, String), 
     }
     save_config(paths, &config)?;
 
-    let mut message = format!("The look \"{}\" is in use.", look.skin.name);
+    let mut message = format!("The look “{}” is in use.", look.skin.name);
     for note in &read.notes {
         message.push(' ');
         message.push_str(note);

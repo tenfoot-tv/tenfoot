@@ -34,7 +34,7 @@ import { Tokens } from "../../tokens.slint";
 import { Actions, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StepperRow, TaskFrame, TextRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
 import { SettingsFrame, SettingsButton, Note, SupportCode, SupportRow } from "controls.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, TopEdge } from "../../core/widgets.slint";
 import { VoiceSettings, VoiceView } from "voice.slint";
 import { UpdatesState, UpdatesView, WhatsNewView } from "updates.slint";
 import { ComputerState, ComputerView } from "computer.slint";
@@ -308,7 +308,7 @@ export component SettingsScreen inherits Rectangle {
         { fid: "group-widgets-date", text: "Date" },
         { fid: "group-widgets-weather", text: "Weather" },
         { fid: "group-widgets-network", text: "Network status" },
-        { fid: "group-widgets-playing", text: "What's playing" },
+        { fid: "group-widgets-playing", text: "What’s playing" },
     ];
     property <[SideItem]> code-groups: [
         { fid: "group-code-asks", text: "What asks" },
@@ -352,7 +352,7 @@ export component SettingsScreen inherits Rectangle {
     }
 
     if root.view != "code" && root.view != "close-tenfoot": SettingsFrame {
-        title: root.view == "general" ? "General" : root.view == "widgets" ? "Home screen widgets" : root.view == "code-asks" ? "Settings code" : root.view == "voice" ? "Voice" : root.view == "updates" ? "Updates" : root.view == "whats-new" ? "What's new" : root.view == "computer" ? "This PC" : "Settings";
+        title: root.view == "general" ? "General" : root.view == "widgets" ? "Home screen widgets" : root.view == "code-asks" ? "Settings code" : root.view == "voice" ? "Voice" : root.view == "updates" ? "Updates" : root.view == "whats-new" ? "What’s new" : root.view == "computer" ? "This PC" : "Settings";
         back: root.section;
         rail-current: root.view == "general" ? "general" : root.view == "widgets" ? "widgets" : root.view == "code-asks" ? "code" : root.view == "voice" ? "voice" : root.view == "updates" || root.view == "whats-new" ? "updates" : "";
         overview: root.view == "list";
@@ -449,7 +449,7 @@ export component SettingsScreen inherits Rectangle {
             ToggleRow {
                 fid: "general-autolaunch";
                 text: "Open the TV screen when this PC starts";
-                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : SettingsState.autolaunch-silent ? "Tenfoot's helper is not answering. Restart this PC, or run setup again from Settings." : "Waiting for Tenfoot's helper…";
+                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : SettingsState.autolaunch-silent ? "Tenfoot’s helper is not answering. Restart this PC, or run setup again from Settings." : "Waiting for Tenfoot’s helper…";
                 on: SettingsState.autolaunch-on;
                 disabled: !SettingsState.autolaunch-known;
             }
@@ -546,20 +546,49 @@ export component SettingsScreen inherits Rectangle {
                 value: SettingsState.unit;
             }
 
-            TextRow {
+            // One task, one card (layout review, 18 December 2026): the
+            // field, its button and what the search found, on the surface
+            // the Temperature row uses.
+            if !Tokens.glass: Rectangle {
+                border-radius: Tokens.radius-card;
+                background: Tokens.color-row;
+                border-width: Tokens.outline;
+                border-color: Tokens.color-text;
+                VerticalLayout {
+                    padding-left: ControlTokens.pad-x;
+                    padding-right: ControlTokens.pad-x;
+                    padding-top: ControlTokens.row-pad-y;
+                    padding-bottom: ControlTokens.row-pad-y;
+                    spacing: ControlTokens.gap-s;
+                    TextRow {
+                        fid: "general-weather-name";
+                        text: "Town or city";
+                        value: SettingsState.town;
+                        placeholder: "For example, Leeds";
+                    }
+                    // A button under the field, not another settings row.
+                    HorizontalLayout {
+                        alignment: start;
+                        PlainButton {
+                            fid: "general-weather-find";
+                            text: "Find this place";
+                        }
+                    }
+                    StatusLine {
+                        text: SettingsState.weather-status;
+                    }
+                }
+                TopEdge {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                }
+            }
+            if Tokens.glass: TextRow {
                 fid: "general-weather-name";
                 text: "Town or city";
                 value: SettingsState.town;
                 placeholder: "For example: Leeds";
-            }
-
-            // A button under the field, not another settings row.
-            if !Tokens.glass: HorizontalLayout {
-                alignment: start;
-                PlainButton {
-                    fid: "general-weather-find";
-                    text: "Find this place";
-                }
             }
             if Tokens.glass: SettingsButton {
                 fid: "general-weather-find";
@@ -567,7 +596,7 @@ export component SettingsScreen inherits Rectangle {
                 hint: "Looks for the town you typed, then you choose it from the list.";
             }
 
-            StatusLine {
+            if Tokens.glass: StatusLine {
                 text: SettingsState.weather-status;
             }
 
@@ -664,10 +693,10 @@ export component SettingsScreen inherits Rectangle {
         // Now playing (Windows media sessions): one switch for every home
         // screen that has the card, so it stays out of the slot lists.
         if root.view == "widgets" && GlassNav.shows("widgets-playing"): Section {
-            title: "What's playing";
+            title: "What’s playing";
             ToggleRow {
                 fid: "widgets-now-playing";
-                text: "Show what's playing";
+                text: "Show what’s playing";
                 hint: "The song or video playing on this PC, with its buttons, on the home screen.";
                 on: SettingsState.show-now-playing;
             }

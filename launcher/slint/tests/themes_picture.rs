@@ -92,7 +92,7 @@ fn own_picture_chosen_with_the_remote() {
     choose(&app, "themes-look-picture");
     assert_eq!(wallpapers_sent(&app).last(), Some(&None));
     assert!(!state().get_own_picture());
-    assert_eq!(state().get_picture_status(), "The look's own picture is back.");
+    assert_eq!(state().get_picture_status(), "The look’s own picture is back.");
 }
 
 /// Review #9, with colours applied at once (owner, 12 December 2026): a new

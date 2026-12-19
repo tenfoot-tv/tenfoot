@@ -97,7 +97,7 @@ const TOWN_FIELD: &str = "general-weather-name";
 const TYPE_THE_CODE: &str = "Type the 4-digit settings code.";
 /// The answer a screen gives itself when the daemon's never comes (as the
 /// setup wizard's own: `setup::wiz`).
-const NO_ANSWER: &str = "Tenfoot's helper did not answer.";
+const NO_ANSWER: &str = "Tenfoot’s helper did not answer.";
 /// The daemon's notice when config.json is not saved (launcherd
 /// `save_config_and_tell`): the switches shown before it answered go back.
 const SETTINGS_NOT_SAVED: &str = "The settings could not be saved";
