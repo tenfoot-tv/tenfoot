@@ -200,6 +200,12 @@ impl Tree {
     }
 }
 
+/// `ResumeThread`'s answer: the thread's earlier suspend count, or `u32::MAX`
+/// when it failed (the program then never starts).
+fn resume_failed(previous_count: u32) -> bool {
+    previous_count == u32::MAX
+}
+
 fn alive(process: HANDLE) -> bool {
     exit_code_of(process).is_none() && !process.is_null()
 }
@@ -379,7 +385,8 @@ impl WinProcesses {
         let dir_w = dir.map(|d| wide(&d.to_string_lossy()));
         // SAFETY: `line` is a mutable NUL-terminated buffer as CreateProcessW
         // requires; STARTUPINFOW is plain data with cb set. The thread handle is
-        // resumed and closed here; the process handle is returned to the owner.
+        // resumed and closed here; the process handle is returned to the owner,
+        // or, when the thread cannot be resumed, ended and closed here.
         unsafe {
             let mut si: STARTUPINFOW = std::mem::zeroed();
             si.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
@@ -403,7 +410,14 @@ impl WinProcesses {
                 // Still run it; the tree is then only the main process.
                 eprintln!("launcherd: could not put {} in a job object", program.display());
             }
-            ResumeThread(pi.hThread);
+            if resume_failed(ResumeThread(pi.hThread)) {
+                // Still suspended: it would never run, yet count as started.
+                let error = std::io::Error::last_os_error();
+                TerminateProcess(pi.hProcess, 1);
+                CloseHandle(pi.hThread);
+                CloseHandle(pi.hProcess);
+                return Err(format!("{}: {error}", program.display()));
+            }
             CloseHandle(pi.hThread);
             Ok(pi.hProcess)
         }
@@ -738,6 +752,15 @@ mod tests {
             Some("c:\\p\\ff")
         );
         assert_eq!(profile_marker(&["--kiosk".into()]), None);
+    }
+
+    /// Audit 19 December, #2: a program whose first thread cannot be resumed
+    /// never runs; its start is a failure, not a success.
+    #[test]
+    fn a_thread_that_cannot_be_resumed_is_a_failed_start() {
+        assert!(resume_failed(u32::MAX));
+        assert!(!resume_failed(1), "suspended once (CREATE_SUSPENDED), now running");
+        assert!(!resume_failed(0));
     }
 
     /// Audit 19 December, #1: apps `news` and `news-edge-kids` have the
