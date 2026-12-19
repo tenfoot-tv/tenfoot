@@ -552,6 +552,11 @@ export component StepperRow inherits Rectangle {
     in property <string> more-fid;
     in property <string> less-text: "Less";
     in property <string> more-text: "More";
+    // The row's name in the text colour, as a page's other row titles
+    // (the setup wizard); the value stays quiet.
+    in property <bool> bright;
+    // The value in the clock's face (a number: no slashed 0).
+    in property <bool> number;
     property <bool> under: Tokens.large-text;
     border-radius: Tokens.radius-card;
     background: ControlTokens.grouped ? transparent : Tokens.color-row;
@@ -590,11 +595,12 @@ export component StepperRow inherits Rectangle {
                         text: root.text;
                         font-size: Tokens.font-size-label;
                         font-weight: Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        color: root.bright ? Tokens.color-text : Tokens.color-text-muted;
                     }
 
                     if root.value != "": Label {
                         text: root.value;
+                        font-family: root.number ? Tokens.font-display : Tokens.font-body;
                         font-size: Tokens.font-size-body;
                         color: Tokens.color-text-muted;
                     }

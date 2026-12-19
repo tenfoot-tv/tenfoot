@@ -36,10 +36,40 @@ export component TextSizeBody inherits VerticalLayout {
                 font-size: Tokens.font-size-body;
             }
 
-            Label {
-                text: "Sunny, 18° · 7:30 in the evening";
-                font-size: Tokens.font-size-micro;
-                color: Tokens.color-text-muted;
+            // The numbers in the clock's face, as the home screen draws them.
+            HorizontalLayout {
+                alignment: start;
+                Label {
+                    text: "Sunny, ";
+                    font-size: Tokens.font-size-micro;
+                    color: Tokens.color-text-muted;
+                }
+
+                Label {
+                    text: "18°";
+                    font-family: Tokens.font-display;
+                    font-size: Tokens.font-size-micro;
+                    color: Tokens.color-text-muted;
+                }
+
+                Label {
+                    text: " · ";
+                    font-size: Tokens.font-size-micro;
+                    color: Tokens.color-text-muted;
+                }
+
+                Label {
+                    text: "7:30";
+                    font-family: Tokens.font-display;
+                    font-size: Tokens.font-size-micro;
+                    color: Tokens.color-text-muted;
+                }
+
+                Label {
+                    text: " in the evening";
+                    font-size: Tokens.font-size-micro;
+                    color: Tokens.color-text-muted;
+                }
             }
         }
     }
@@ -51,5 +81,7 @@ export component TextSizeBody inherits VerticalLayout {
         more-fid: "text-bigger";
         less-text: "Smaller";
         more-text: "Bigger";
+        bright: true;
+        number: true;
     }
 }
