@@ -1161,8 +1161,12 @@ impl<D: Desktop> Daemon<D> {
             Ok(n) => format!("Saved {n} files in Tenfoot.zip."),
             Err(error) => {
                 self.log(format!("Backup: {error}"));
-                if restore {
-                    "Could not restore Tenfoot.zip. Check the folder and try another backup.".into()
+                if restore && error.kind() == std::io::ErrorKind::NotFound {
+                    "Tenfoot.zip is missing. Plug in the drive or choose another folder.".into()
+                } else if restore && error.kind() == std::io::ErrorKind::Unsupported {
+                    "This backup needs a newer Tenfoot. Update Tenfoot and try again.".into()
+                } else if restore {
+                    "Could not read Tenfoot.zip. Try another backup.".into()
                 } else {
                     "Could not save Tenfoot.zip. Choose a folder with space to spare.".into()
                 }
@@ -1783,6 +1787,10 @@ impl<D: Desktop> Daemon<D> {
                     if *self.session.state() == State::Home && !self.aside() {
                         self.send(DaemonMessage::PhoneText { text });
                     }
+                }
+                Some(phone::Event::Locked) => {
+                    self.phone_remote(false);
+                    self.notice("Five wrong codes. Turn the phone remote on again for a new code.");
                 }
                 Some(phone::Event::End) => self.phone_remote(false),
                 None => break,

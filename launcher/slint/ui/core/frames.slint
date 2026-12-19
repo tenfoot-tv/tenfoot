@@ -281,6 +281,10 @@ export component TaskFrame inherits Rectangle {
     in property <string> title;
     in property <bool> warning;
     in property <length> card-width: ControlTokens.card-width;
+    // A smaller text size or window can leave the previous scroll past the
+    // end of the card. Never move content off screen when the whole card fits.
+    property <length> offset: min(Focus.scroll-y, column.height - view.height);
+    in property <bool> compact: false;
     property <length> glass-x: GlassTokens.left(root.width);
     background: Tokens.color-page;
     accessible-role: none;
@@ -305,22 +309,22 @@ export component TaskFrame inherits Rectangle {
         height: Tokens.glass ? GlassTokens.rows-bottom + GlassTokens.taller(root.height) - self.y : root.height;
 
         column := VerticalLayout {
-            y: -Focus.scroll-y;
+            y: -root.offset;
             height: max(view.height, self.preferred-height);
             padding-top: Tokens.glass ? GlassTokens.rows-top : Tokens.space-xl;
             padding-bottom: self.padding-top;
             alignment: center;
             HorizontalLayout {
                 alignment: center;
-                Rectangle {
+                task-card := Rectangle {
                     width: Tokens.glass ? min(view.width, max(GlassTokens.card-least, root.card-width)) : min(root.width - 2 * Tokens.space-xxl, root.card-width);
                     border-radius: Tokens.radius-dock;
                     background: Tokens.color-card;
                     border-width: root.warning && !Tokens.glass ? max(ControlTokens.warning-edge, Tokens.outline) : Tokens.outline;
                     border-color: root.warning ? Tokens.color-warning : Tokens.color-text;
                     VerticalLayout {
-                        padding: Tokens.glass ? GlassTokens.rows-top : ControlTokens.card-pad;
-                        spacing: ControlTokens.card-gap;
+                        padding: Tokens.glass ? GlassTokens.rows-top : root.compact ? Tokens.space-l : ControlTokens.card-pad;
+                        spacing: root.compact ? max(Tokens.space-s, Tokens.focus-gap + Tokens.focus-width + Tokens.space-xs) : ControlTokens.card-gap;
                         if root.eyebrow != "" || root.title != "": VerticalLayout {
                             spacing: Tokens.space-xs;
                             if root.eyebrow != "" && !Tokens.glass: Text {
@@ -353,19 +357,19 @@ export component TaskFrame inherits Rectangle {
         }
     }
 
-    if Focus.scroll-y > Tokens.clip-tolerance && !Tokens.glass: ScrollFadeUp {
+    if root.offset > Tokens.clip-tolerance && !Tokens.glass: ScrollFadeUp {
         x: 0;
         y: 0;
         width: root.width;
         height: Tokens.fade-height;
     }
-    if Tokens.glass && column.preferred-height - Focus.scroll-y > view.height + Tokens.clip-tolerance: MoreBelow {
+    if Tokens.glass && column.preferred-height - root.offset > view.height + Tokens.clip-tolerance: MoreBelow {
         x: view.x;
         y: view.y + view.height - self.height;
         width: view.width;
     }
 
-    if column.preferred-height - Focus.scroll-y > root.height + Tokens.clip-tolerance && !Tokens.glass: ScrollFade {
+    if column.preferred-height - root.offset > root.height + Tokens.clip-tolerance && !Tokens.glass: ScrollFade {
         x: 0;
         y: root.height - self.height;
         width: root.width;

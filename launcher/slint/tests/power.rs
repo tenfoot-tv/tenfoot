@@ -47,6 +47,7 @@ fn power() {
     ] {
         common::show(&app, "settings", "exit", common::display(true, 1.5));
         choose(&app, id);
+        assert_eq!(app.borrow().focused().as_deref(), Some("power-cancel"));
         choose(&app, "power-confirm");
         assert!(app.borrow().sent().contains(&UiMessage::Power(action)));
     }

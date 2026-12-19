@@ -365,6 +365,7 @@ export component SettingsScreen inherits Rectangle {
     }
 
     if root.view == "timer": TaskFrame {
+        compact: Tokens.large-text;
         title: Nav.sleep-minutes > 0 ? "Sleeping in " + Nav.sleep-minutes + " min" : "Sleep timer";
         PushRow { fid: "timer-off"; text: "Off"; push: false; }
         for minutes in [30, 60, 90]: PushRow {
@@ -372,29 +373,39 @@ export component SettingsScreen inherits Rectangle {
             text: "In " + minutes + " minutes";
             push: false;
         }
-        ToggleRow { fid: "timer-screen"; text: "Turn off only the screen"; on: SettingsState.screen-only; }
+        ToggleRow { fid: "timer-screen"; text: "Screen only"; on: SettingsState.screen-only; }
         PushRow { fid: "timer-back"; text: "Back"; push: false; }
     }
 
     if root.view == "backup": TaskFrame {
+        compact: Tokens.large-text;
         eyebrow: SettingsState.backup-path;
         title: SettingsState.restore ? "Replace your setup?" : "Save Tenfoot.zip?";
         NoteRow {
-            text: SettingsState.restore ? "Only use a backup you trust. It replaces your apps, rows, pictures and settings. Tenfoot will restart." : "This replaces any Tenfoot.zip in this folder. Browser sign-ins and the settings code stay on this PC.";
+            text: SettingsState.restore ? "Use a backup you trust. It replaces apps, rows, pictures and settings. Tenfoot will restart." : "This replaces Tenfoot.zip in this folder. Sign-ins and your settings code stay on this PC.";
         }
         PushRow { fid: "backup-confirm"; text: SettingsState.restore ? "Restore" : "Save"; push: false; }
         PushRow { fid: "backup-cancel"; text: "Cancel"; push: false; }
     }
     if root.view == "phone": TaskFrame {
+        compact: Tokens.large-text;
+        card-width: SettingsTokens.phone-width;
         title: "Phone remote";
         if SettingsState.phone-url == "": NoteRow {
-            text: "Use only on a home network you trust. Anyone with the code can control Tenfoot. It turns off after 10 minutes without use.";
+            text: "Anyone on your network with the code can control Tenfoot. The remote turns off after 10 minutes without use.";
         }
         if SettingsState.phone-url != "": VerticalLayout {
-            alignment: center;
-            NoteRow { text: "Scan with your phone or open this address on the same network."; }
+            spacing: SettingsTokens.gap-m;
+            Text {
+                text: "Scan or open this address on your home network.";
+                font-family: Tokens.font-body;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text;
+                wrap: word-wrap;
+            }
             HorizontalLayout {
                 alignment: center;
+                spacing: Tokens.space-xl;
                 Rectangle {
                     width: 33 * SettingsTokens.qr-unit;
                     height: self.width;
@@ -407,12 +418,39 @@ export component SettingsScreen inherits Rectangle {
                         background: ink ? SettingsTokens.qr-ink : SettingsTokens.qr-paper;
                     }
                 }
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: "Pairing code";
+                        font-family: Tokens.font-body;
+                        font-size: Tokens.font-size-body;
+                        color: Tokens.color-text-muted;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: SettingsState.phone-code;
+                        font-family: Tokens.font-display;
+                        font-size: SettingsTokens.pairing-size;
+                        font-weight: Tokens.font-weight-strong;
+                        color: Tokens.color-text;
+                        horizontal-alignment: center;
+                    }
+                }
             }
-            NoteRow { text: SettingsState.phone-url; }
-            NoteRow { text: "Pairing code " + SettingsState.phone-code; }
+            Text {
+                text: SettingsState.phone-url;
+                font-family: Tokens.font-body;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text;
+                horizontal-alignment: center;
+                wrap: char-wrap;
+            }
         }
-        PushRow { fid: "phone-switch"; text: SettingsState.phone-url == "" ? "Turn on" : "Turn off"; push: false; }
-        PushRow { fid: "phone-back"; text: "Back"; push: false; }
+        HorizontalLayout {
+            spacing: Tokens.space-l;
+            PlainButton { fid: "phone-switch"; text: SettingsState.phone-url == "" ? "Turn on" : "Turn off"; }
+            PlainButton { fid: "phone-back"; text: "Back"; }
+        }
     }
     if root.view != "phone" && root.view != "backup" && root.view != "timer" && root.view != "exit" && root.view != "code" && root.view != "close-tenfoot": SettingsFrame {
         title: root.view == "general" ? "General" : root.view == "widgets" ? "Home screen widgets" : root.view == "code-asks" ? "Settings code" : root.view == "voice" ? "Voice" : root.view == "updates" ? "Updates" : root.view == "whats-new" ? "What's new" : root.view == "computer" ? "This PC" : "Settings";
@@ -575,7 +613,7 @@ export component SettingsScreen inherits Rectangle {
 
         if root.view == "general" && GlassNav.shows("general-starting"): Section {
             title: "Starting up";
-            ToggleRow { fid: "general-wake"; text: "Show Home when this PC wakes"; on: SettingsState.wake; }
+            ToggleRow { fid: "general-wake"; text: "Go Home when this PC wakes"; on: SettingsState.wake; }
             ToggleRow {
                 fid: "general-autolaunch";
                 text: "Open the TV screen when this PC starts";
@@ -585,7 +623,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             if !Tokens.glass: NoteRow {
-                text: "For the TV screen to appear with no keyboard, Windows must also sign in by itself. Tenfoot does not keep your password. The button below opens the Windows page where you can turn on automatic sign-in.";
+                text: "To start without a keyboard, turn on automatic sign-in in Windows. Tenfoot never saves your password.";
             }
 
             if SettingsState.sign-in != "" && !Tokens.glass: StatusLine {
@@ -593,7 +631,7 @@ export component SettingsScreen inherits Rectangle {
             }
             SettingsButton {
                 fid: "general-signin";
-                text: "Open the Windows sign-in settings";
+                text: "Windows sign-in settings";
                 hint: Tokens.glass ? (SettingsState.sign-in == "" ? "" : SettingsState.sign-in + " ") + "Opens the Windows page where you can turn on automatic sign-in. Tenfoot does not keep your password." : "";
             }
         }

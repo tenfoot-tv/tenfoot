@@ -1,9 +1,11 @@
 import { TaskFrame, PushRow } from "controls.slint";
+import { Tokens } from "../tokens.slint";
 import { Nav } from "data.slint";
 
 export component PowerMenu inherits TaskFrame {
     in property <string> choice;
     in property <string> question;
+    compact: Tokens.large-text;
     eyebrow: "Power";
     title: root.question;
     if root.choice == "": PushRow { fid: "power-sleep"; text: "Sleep"; }

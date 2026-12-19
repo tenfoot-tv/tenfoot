@@ -99,6 +99,24 @@ pub fn save(paths: &ConfigPaths, folder: &Path) -> io::Result<usize> {
     result
 }
 
+// Normal config loading supplies missing fields for first use. A backup must
+// name its version explicitly, even if the rest of a future format is unknown.
+fn staged_config(stage: &ConfigPaths) -> io::Result<Config> {
+    #[derive(serde::Deserialize)]
+    struct Version {
+        schema: u32,
+    }
+    let bytes = fs::read(stage.config_file())?;
+    let version: Version = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    if version.schema > crate::config::CONFIG_SCHEMA_VERSION {
+        return Err(io::Error::new(io::ErrorKind::Unsupported, "Newer Tenfoot backup"));
+    }
+    if version.schema != crate::config::CONFIG_SCHEMA_VERSION {
+        return Err(invalid());
+    }
+    serde_json::from_slice(&bytes).map_err(|_| invalid())
+}
+
 fn unpack(file: File, stage: &ConfigPaths) -> io::Result<usize> {
     let mut zip = ZipArchive::new(file).map_err(io::Error::other)?;
     if zip.len() > 10000 {
@@ -122,10 +140,7 @@ fn unpack(file: File, stage: &ConfigPaths) -> io::Result<usize> {
         let bytes = io::copy(&mut entry.take(left + 1), &mut File::create_new(path)?)?;
         left = left.checked_sub(bytes).ok_or_else(invalid)?;
     }
-    let config: Config = crate::config::read_json(&stage.config_file())?.ok_or_else(invalid)?;
-    if config.schema != crate::config::CONFIG_SCHEMA_VERSION {
-        return Err(invalid());
-    }
+    staged_config(stage)?;
     if !stage.load_apps()?.1.is_empty() {
         return Err(invalid());
     }
@@ -160,10 +175,7 @@ pub fn install(paths: &ConfigPaths, count: usize) -> io::Result<usize> {
         fs::create_dir(&old)?;
         let current = paths.load_config()?;
         // A missing staged file is an interrupted restore, never a default setup.
-        let mut config: Config = crate::config::read_json(&stage.config_file())?.ok_or_else(invalid)?;
-        if config.schema != crate::config::CONFIG_SCHEMA_VERSION {
-            return Err(invalid());
-        }
+        let mut config = staged_config(&stage)?;
         config.shell_mode = current.shell_mode;
         config.autolaunch = current.autolaunch;
         config.admin_code_hash = current.admin_code_hash;
@@ -200,6 +212,40 @@ pub fn install(paths: &ConfigPaths, count: usize) -> io::Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_drive_bad_zip_and_newer_setup_leave_live_files_alone() {
+        let root = std::env::temp_dir().join(format!("tenfoot-restore-{}", std::process::id()));
+        let paths = ConfigPaths::new(root.join("live"));
+        let drive = root.join("usb");
+        let config = Config { lite: true, ..Default::default() };
+        paths.save_config(&config).unwrap();
+        let check = || {
+            assert_eq!(paths.load_config().unwrap(), config);
+            assert!(!paths.root.join("restore-in-progress").exists());
+        };
+        assert_eq!(prepare(&paths, &drive).unwrap_err().kind(), io::ErrorKind::NotFound);
+        check();
+        fs::create_dir(&drive).unwrap();
+        fs::write(drive.join(NAME), b"PK incomplete").unwrap();
+        assert!(prepare(&paths, &drive).is_err());
+        check();
+        // An empty JSON object would otherwise deserialize as a factory reset.
+        let mut empty = ZipWriter::new(File::create(drive.join(NAME)).unwrap());
+        empty.start_file("config.json", SimpleFileOptions::default()).unwrap();
+        empty.write_all(b"{}").unwrap();
+        empty.finish().unwrap();
+        assert_eq!(prepare(&paths, &drive).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        check();
+        let mut zip = ZipWriter::new(File::create(drive.join(NAME)).unwrap());
+        zip.start_file("config.json", SimpleFileOptions::default()).unwrap();
+        let future = Config { schema: crate::config::CONFIG_SCHEMA_VERSION + 1, ..Default::default() };
+        serde_json::to_writer(&mut zip, &future).unwrap();
+        zip.finish().unwrap();
+        assert_eq!(prepare(&paths, &drive).unwrap_err().kind(), io::ErrorKind::Unsupported);
+        check();
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn only_setup_paths_are_portable() {
         for path in [

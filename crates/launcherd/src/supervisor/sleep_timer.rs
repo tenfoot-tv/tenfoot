@@ -106,6 +106,19 @@ mod tests {
     }
 
     #[test]
+    fn cancelled_on_the_last_tick_never_requests_sleep() {
+        let mut t = SleepTimer::default();
+        t.set(0, Some(30));
+        assert_eq!(t.left(1_799_999), 1);
+        t.set(1_799_999, None);
+        assert_eq!(t.left(1_800_000), 0);
+        assert!(!t.expired(1_800_000));
+        assert_eq!(t.ready(1_800_500, true), Ok(false));
+        t.set(1_800_500, Some(60));
+        assert_eq!(t.left(1_800_500), 3_600_000);
+    }
+
+    #[test]
     fn replace_cancel_and_fire_once() {
         let mut t = SleepTimer::default();
         t.set(0, Some(30));

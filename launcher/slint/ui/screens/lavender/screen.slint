@@ -277,7 +277,7 @@ component Row inherits Rectangle {
     property <length> active-w;
     property <length> slide: 0;
     property <length> most: max(0, root.strip-w - root.view-w + LavenderTokens.spill);
-    height: max(LavenderTokens.row-height, title.preferred-height + 2 * Tokens.space-m, strip.preferred-height + 2 * LavenderTokens.item-pad-y);
+    height: max(LavenderTokens.row-height, title.preferred-height + 2 * Tokens.space-m, strip.preferred-height + 2 * max(LavenderTokens.item-pad-y, LavenderTokens.ring-room));
 
     function fit() {
         if root.is-active {

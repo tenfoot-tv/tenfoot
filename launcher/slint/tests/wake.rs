@@ -18,6 +18,9 @@ fn wake() {
         common::settle();
         assert!(!app.borrow().ui().global::<tenfoot_ui::SettingsState>().get_wake());
         save(&app, &format!("wake-{}", home.id));
+        app.borrow_mut().action(Action::Back);
+        common::settle();
+        assert_eq!(app.borrow().focused().as_deref(), Some("settings-general"));
         app.borrow_mut().receive(DaemonMessage::Input { action: Action::Home });
         common::settle();
         assert_eq!(app.borrow().current_screen(), home.id);

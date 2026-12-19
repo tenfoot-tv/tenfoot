@@ -56,7 +56,9 @@ fn backup() {
             choose(&app, "pick-ok");
             assert_eq!(app.borrow().focused().as_deref(), Some("backup-cancel"));
             save(&app, &format!("{op}-{}", home.id));
-            choose(&app, "backup-cancel");
+            app.borrow_mut().action(launcher_core::protocol::Action::Back);
+            common::settle();
+            assert_eq!(app.borrow().focused(), Some(format!("general-{op}")));
             assert!(
                 !app.borrow().sent().iter().any(|m| matches!(m, UiMessage::Restore { .. } | UiMessage::Backup { .. }))
             );

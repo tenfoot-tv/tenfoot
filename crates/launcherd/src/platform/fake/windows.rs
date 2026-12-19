@@ -50,6 +50,8 @@ pub struct FakeDesktop {
     pub spawned: Vec<Spawned>,
     /// How often `running()` was asked (each look may cost a process snapshot).
     pub running_looks: std::cell::Cell<u32>,
+    /// One automatic Windows resume, consumed on the next supervisor tick.
+    pub resumed: std::cell::Cell<bool>,
     next_pid: u32,
 }
 
@@ -138,6 +140,10 @@ impl FakeDesktop {
 }
 
 impl WindowSystem for FakeDesktop {
+    fn woke(&self) -> bool {
+        self.resumed.replace(false)
+    }
+
     fn windows(&self) -> Vec<Window> {
         self.windows.iter().filter(|w| w.visible).map(|w| w.window.clone()).collect()
     }

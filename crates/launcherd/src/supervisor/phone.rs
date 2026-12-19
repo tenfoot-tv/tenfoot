@@ -20,6 +20,7 @@ impl Drop for Remote {
 pub(super) enum Event {
     Button(Action),
     Text(String),
+    Locked,
     End,
 }
 
@@ -92,7 +93,37 @@ fn authorize(headers: &str, host: &str, code: &str) -> Option<Request> {
     (1..=517).contains(&len).then_some(Request::Command(len))
 }
 
-fn request(stream: &mut TcpStream, host: &str, code: &str, events: &mpsc::SyncSender<Event>) -> io::Result<bool> {
+// Count rejected pairing attempts, not a phone checking for a site icon,
+// a lost connection, or a busy command queue. Only a new session resets it.
+#[derive(Default)]
+struct Pairing {
+    failures: u8,
+}
+
+impl Pairing {
+    fn locked(&self) -> bool {
+        self.failures >= 5
+    }
+
+    fn check(&mut self, headers: &str, host: &str, code: &str) -> Option<Request> {
+        if self.locked() {
+            return None;
+        }
+        let request = authorize(headers, host, code);
+        if request.is_none() && !headers.starts_with("GET /favicon.ico ") {
+            self.failures += 1;
+        }
+        request
+    }
+}
+
+fn request(
+    stream: &mut TcpStream,
+    host: &str,
+    code: &str,
+    events: &mpsc::SyncSender<Event>,
+    pairing: &mut Pairing,
+) -> io::Result<bool> {
     let mut data = [0; 4096];
     let end = Instant::now() + Duration::from_secs(2);
     // Windows accepted sockets can inherit the listener's nonblocking mode.
@@ -109,7 +140,7 @@ fn request(stream: &mut TcpStream, host: &str, code: &str, events: &mpsc::SyncSe
         count += n;
         let Some(at) = data[..count].windows(4).position(|w| w == b"\r\n\r\n") else { continue };
         let Ok(headers) = std::str::from_utf8(&data[..at]) else { return Ok(false) };
-        let len = match authorize(headers, host, code) {
+        let len = match pairing.check(headers, host, code) {
             Some(Request::Page) => {
                 answer(stream, "200 OK", PAGE)?;
                 return Ok(true);
@@ -153,14 +184,14 @@ impl Remote {
         let (stop, stopped) = mpsc::channel();
         std::thread::Builder::new().name("phone".into()).spawn(move || {
             let mut active = Instant::now();
-            let mut failures = 0;
-            while active.elapsed() < IDLE && failures < 10 && stopped.try_recv().is_err() {
+            let mut pairing = Pairing::default();
+            while active.elapsed() < IDLE && !pairing.locked() && stopped.try_recv().is_err() {
                 match listener.accept() {
                     Ok((mut stream, std::net::SocketAddr::V4(peer))) if same_network(ip, *peer.ip(), prefix) => {
-                        if request(&mut stream, &host, &code, &events_tx).unwrap_or(false) {
+                        if request(&mut stream, &host, &code, &events_tx, &mut pairing).unwrap_or(false) {
                             active = Instant::now();
-                        } else {
-                            failures += 1;
+                        } else if pairing.locked() {
+                            let _ = events_tx.try_send(Event::Locked);
                         }
                     }
                     Ok(_) => {}
@@ -180,6 +211,21 @@ impl Remote {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn five_wrong_codes_end_pairing_until_restarted() {
+        let host = "192.168.1.20:49155";
+        let page = |code: &str| format!("GET /{code} HTTP/1.1\r\nHost: {host}");
+        let mut p = Pairing::default();
+        for guess in ["0000", "0001", "0002", "0003", "0004"] {
+            assert_eq!(p.check(&page("favicon.ico"), host, "0341"), None);
+            assert!(!p.locked());
+            assert_eq!(p.check(&page(guess), host, "0341"), None);
+        }
+        assert!(p.locked());
+        assert_eq!(p.check(&page("0341"), host, "0341"), None);
+        assert_eq!(Pairing::default().check(&page("0341"), host, "0341"), Some(Request::Page));
+    }
+
     #[test]
     fn every_request_needs_a_code_and_commands_are_same_origin() {
         let host = "192.168.1.20:49155";

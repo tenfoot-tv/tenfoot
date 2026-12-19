@@ -178,6 +178,27 @@ fn without_mpv_the_screen_says_how_to_get_it() {
 // ----- a video ---------------------------------------------------------------------
 
 #[test]
+fn resume_rechecks_a_moved_film_before_launch() {
+    let mut r = Rig::new("moved-film");
+    let path = r.path("--fs film.mkv");
+    let new = r.path("moved.mkv");
+    std::fs::rename(&path, &new).unwrap();
+    let count = r.d.desktop().spawned.len();
+    let said = r.ui(UiMessage::ResumeFilm { path: path.clone(), seconds: 2530 });
+    assert!(matches!(&files(&said)[..], [FilesReply::Failed { path: failed, .. }] if failed == &path));
+    assert_eq!(r.d.desktop().spawned.len(), count);
+    assert_eq!(*r.d.state(), State::Home);
+    assert!(
+        r.ui(UiMessage::FilmPosition { path: new.clone() })
+            .contains(&DaemonMessage::FilmPosition { path: new.clone(), seconds: 0 })
+    );
+    r.open("moved.mkv");
+    let video = r.d.desktop().spawned.last().unwrap();
+    assert_eq!(video.app, VIDEO_APP);
+    assert!(!video.args.iter().any(|arg| arg.starts_with("--start=")));
+}
+
+#[test]
 fn a_video_is_an_ordinary_app_that_home_closes() {
     let mut r = Rig::new("video");
     r.ui(UiMessage::Radio(RadioRequest::Play { station_uuid: "aaaa-1".into() }));

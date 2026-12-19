@@ -23,6 +23,7 @@ fn fit() {
         app.borrow_mut().action(Action::Back);
         common::settle();
         assert_eq!(inset(), 0.0);
+        assert_eq!(app.borrow().focused().as_deref(), Some("themes-fit"));
         choose(&app, "themes-fit");
         app.borrow_mut().action(Action::Down);
         let first = inset();

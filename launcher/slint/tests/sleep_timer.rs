@@ -12,6 +12,10 @@ fn timer() {
         common::show(&app, "settings", "exit", common::display(false, 1.0));
         choose(&app, "general-timer");
         save(&app, &format!("timer-{}", home.id));
+        app.borrow_mut().action(launcher_core::protocol::Action::Back);
+        common::settle();
+        assert_eq!(app.borrow().focused().as_deref(), Some("general-timer"));
+        choose(&app, "general-timer");
         choose(&app, "timer-30");
         assert!(app.borrow().sent().contains(&UiMessage::SleepTimer { minutes: Some(30) }));
         common::show(&app, home.id, "", common::display(false, 1.0));
@@ -25,6 +29,7 @@ fn timer() {
         assert!(changed > 0 && changed < before.as_slice().len() / 10, "{}", home.id);
         save(&app, &format!("sleep-{}", home.id));
         app.borrow_mut().receive(DaemonMessage::SleepTimer { ends_at: None });
+        assert_eq!(app.borrow().ui().global::<tenfoot_ui::Nav>().get_sleep_minutes(), 0);
     }
     common::show(&app, "settings", "general", common::display(true, 1.5));
     choose(&app, "general-timer");

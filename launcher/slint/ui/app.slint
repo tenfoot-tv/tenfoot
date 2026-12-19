@@ -294,9 +294,13 @@ export component AppWindow inherits Window {
         }
 
         if Nav.screen == Nav.home && Nav.sleep-minutes > 0 && Nav.notice == "": Rectangle {
-            x: (parent.width - self.width) / 2;
-            property <bool> footer-busy: Nav.home == "living-room" || Nav.home == "one-row" || Nav.home == "discover-rail" || Nav.home == "horizon-minimal";
-            y: footer-busy ? Tokens.space-m : parent.height - self.height - Tokens.space-s;
+            // Keep the clock, weather and both ends of a shelf clear at large text.
+            property <bool> footer-busy: Nav.home == "living-room" || Nav.home == "one-row" || Nav.home == "horizon-minimal";
+            x: Nav.home == "discover-rail" ? parent.width - self.width - Tokens.space-xl : (parent.width - self.width) / 2;
+            y: Nav.home == "discover-rail" ? Tokens.space-xl + Tokens.space-l
+                : Nav.home == "estuary" ? Tokens.space-xs
+                : Nav.home == "nebula" ? parent.height / 2 - self.height
+                : footer-busy ? Tokens.space-m : parent.height - self.height - Tokens.space-s;
             width: countdown.preferred-width + 2 * Tokens.space-s;
             height: countdown.preferred-height + 2 * Tokens.space-xs;
             background: Tokens.color-card;
