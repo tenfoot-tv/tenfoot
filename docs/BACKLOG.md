@@ -176,6 +176,12 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - Choose where sound goes (TV over HDMI, speakers, headphones, Bluetooth) from Settings, in every home screen's
   own look, with the volume (the on-screen volume bar below). The daemon does the switching (rule 1).
 
+**Seven features from the survey (owner, 18 December; skeletons first: `docs/handoff/seven-features.md`)**
+- Sleep timer; a power menu (sleep, restart, shut down) on every home screen; Home after the PC wakes; phone as
+  keyboard and remote (local network, pairing code); resume a film where it stopped; fit to the TV's edges;
+  back up and restore the setup. Later ideas from the same survey: open one app at start, Tenfoot reading its
+  menus aloud, Bluetooth pairing, other languages, "Who's watching?" profiles.
+
 **Other ideas the owner or lead raised (never scheduled)**
 - **Visualizers (owner, 16 December), in this order:** Canyon is built (hold OK to launch forward and the reaction strength are not). Then Dream (fractal flames that move with the music, the owner's idea from Electric Sheep; the drawing works, not in Tenfoot yet), one visualizer choice in Settings with moving previews, Planet, Ribbons, Warp, Liquid chrome, Deep sea, a hidden MLG mode. The remote sets the speed. Details in `docs/plan-amendments.md`.
 - Music: the person's own songs (the list and the folder choice). The visualizer as a small home-screen widget. HDMI-CEC, photo slideshow when idle, on-screen volume bar, go home
