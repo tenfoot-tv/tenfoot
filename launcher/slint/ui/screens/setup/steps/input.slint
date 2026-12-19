@@ -63,13 +63,22 @@ export component InputBody inherits VerticalLayout {
     if !SetupState.testing: RowList {
         rows: SetupState.rows;
     }
-    if !SetupState.testing && SetupState.extra-id != "": Start {
+    // The button and its hint on one line.
+    if !SetupState.testing && SetupState.extra-id != "": HorizontalLayout {
+        alignment: start;
+        spacing: SetupTokens.gap;
         SetupButton {
+            horizontal-stretch: 0;
             fid: SetupState.extra-id;
             text: SetupState.extra-text;
         }
-    }
-    if !SetupState.testing && SetupState.extra-note != "": BodyText {
-        text: SetupState.extra-note;
+
+        if SetupState.extra-note != "": VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            BodyText {
+                text: SetupState.extra-note;
+            }
+        }
     }
 }

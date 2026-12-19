@@ -403,13 +403,19 @@ impl Step for Input {
                 let text =
                     if results.is_some() { format!("Test the {kind} again") } else { format!("Test the {kind}") };
                 let mut r = row(d.name.clone());
-                r.state = summary(results).into();
+                // Not tested yet is quiet (the row's name stands out first);
+                // a result is the row's state.
+                if results.is_some() {
+                    r.state = summary(results).into();
+                } else {
+                    r.about = summary(results).into();
+                }
                 r.actions = model(vec![act(format!("test-{}", d.id), text)]);
                 r
             })
             .collect();
         let mut voice = row("Voice button");
-        voice.state = "For a remote with a microphone button".into();
+        voice.about = "For a remote with a microphone button".into();
         voice.actions = model(vec![act("input-voice", "Press your voice button")]);
         rows.push(voice);
         s.state.set_rows(model(rows));
