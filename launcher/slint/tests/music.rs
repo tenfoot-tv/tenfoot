@@ -207,6 +207,33 @@ fn the_song_leaves_and_comes_back_with_any_button() {
     assert!(state(&app, |s| s.get_playing()));
 }
 
+/// The arrows beside the speed change it, as Left and Right do, so a mouse
+/// or a touch reaches it too (rule 10).
+#[test]
+fn the_speed_arrows_change_the_speed() {
+    common::init();
+    let app = common::app();
+    app.borrow_mut().open("visualiser", "bars");
+    answered(&app);
+    let speed = || state(&app, |s| s.get_speed_name().to_string());
+    let usual = speed();
+    // As a click does: with the app free to answer.
+    let click = |by: i32| {
+        let ui = app.borrow().ui().clone_strong();
+        ui.global::<VisualiserState>().invoke_speed(by);
+    };
+    click(1);
+    answered(&app);
+    let faster = speed();
+    assert_ne!(faster, usual, "the right arrow makes it faster");
+    act(&app, Action::Left);
+    assert_eq!(speed(), usual, "Left undoes it");
+    click(-1);
+    answered(&app);
+    assert_ne!(speed(), usual, "the left arrow makes it slower");
+    assert_eq!(state(&app, |s| s.get_style()), "bars", "the picture stays");
+}
+
 #[test]
 fn the_picture_follows_the_levels_and_is_calm_without() {
     common::init();

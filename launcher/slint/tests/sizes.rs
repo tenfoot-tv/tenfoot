@@ -82,6 +82,54 @@ fn sizes_contract() {
     assert!(failures.is_empty(), "{} failures:\n  {}", failures.len(), failures.join("\n  "));
 }
 
+/// The left and right header groups never meet: a long date at 2x text on
+/// the Living Room, and the Guide's widgets against its wordmark (layout
+/// review, 18 December).
+#[test]
+fn header_groups_keep_apart() {
+    use i_slint_backend_testing::ElementHandle;
+    common::init();
+    let boxes = |app: &tenfoot_ui::app::AppRc, id: &str| {
+        let a = app.borrow();
+        let e = ElementHandle::find_by_element_id(a.ui(), id).next().unwrap_or_else(|| panic!("{id} is drawn"));
+        let (p, s) = (e.absolute_position(), e.size());
+        (p.x, p.x + s.width)
+    };
+    let mut failures = Vec::new();
+    for (w, h) in [(1920, 1080), (1280, 720), (640, 480)] {
+        let app = tenfoot_ui::offline_app(Options::default(), (w, h)).expect("the window");
+        common::settle();
+        let gap = app.borrow().ui().global::<Tokens>().get_space_xl() - 0.5;
+        for text in [1.0, 1.5, 2.0] {
+            for (screen, left, right) in [
+                ("living-room", "LivingRoomScreen::clock-col", "LivingRoomScreen::right-col"),
+                ("guide", "GuideScreen::wordmark", "GuideScreen::top"),
+            ] {
+                common::show(&app, screen, "", common::display(false, text));
+                {
+                    let a = app.borrow();
+                    let home = a.ui().global::<tenfoot_ui::HomeData>();
+                    home.set_date("Wednesday, September 30".into());
+                    home.set_condition("Thunderstorm with slight hail".into());
+                }
+                common::settle();
+                if text > 1.9 {
+                    let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/sizes");
+                    std::fs::create_dir_all(&out).expect("the folder");
+                    let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
+                    save_png(&out.join(format!("header-{w}x{h}-{screen}-2x.png")), &buf);
+                }
+                let (_, l) = boxes(&app, left);
+                let (r, _) = boxes(&app, right);
+                if r - l < gap {
+                    failures.push(format!("{screen} at {w}x{h} {text}x: {:.0} px between the header groups", r - l));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 #[test]
 #[ignore = "pictures at many screen sizes; run on request"]
 fn sizes() {

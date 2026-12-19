@@ -133,6 +133,8 @@ component Word inherits Focusable {
 // One widget on the top line.
 component TopWidget inherits HorizontalLayout {
     in property <string> widget;
+    // No room for the condition's words: the temperature alone.
+    in property <bool> short;
     alignment: end;
     if root.widget == "date": Text {
         text: HomeData.date;
@@ -142,7 +144,7 @@ component TopWidget inherits HorizontalLayout {
         color: Tokens.color-text;
     }
     if root.widget == "weather" && HomeData.has-weather: Text {
-        text: HomeData.condition != "" ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
+        text: HomeData.condition != "" && !root.short ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
         font-family: GuideTokens.font;
         font-size: GuideTokens.top-size;
         font-weight: GuideTokens.weight-semibold;
@@ -429,6 +431,7 @@ export component GuideScreen inherits Rectangle {
     init => {
         GuideState.top-cover = root.cut-cover;
         GuideState.heading-hidden = root.heading-hidden;
+        root.short = root.too-wide;
     }
     property <length> margin: min(root.spill + GuideTokens.peek, max(root.spill, (root.grid-h - root.active-h) / 2));
     background: Tokens.color-background;
@@ -720,7 +723,7 @@ export component GuideScreen inherits Rectangle {
     }
 
     // The top line: the wordmark, and the widgets with their capitals level with its.
-    Text {
+    wordmark := Text {
         x: root.safe-x;
         y: GuideTokens.cap-top - (self.font-metrics.ascent - GuideTokens.cap-height * self.font-size);
         text: "Tenfoot";
@@ -738,6 +741,26 @@ export component GuideScreen inherits Rectangle {
         accessible-role: none;
     }
 
+    // The widgets keep a clear gap from the wordmark: the weather drops its
+    // condition's words first. (`short` is set by hand: the line's width
+    // depends on it.)
+    property <length> top-room: root.width - 2 * root.safe-x - wordmark.preferred-width - Tokens.space-xl;
+    property <bool> has-condition: HomeData.has-weather && HomeData.condition != "" && (GuideState.slot-first == "weather" || GuideState.slot-second == "weather" || GuideState.slot-third == "weather" || GuideState.slot-last == "weather");
+    property <length> full-w: top.preferred-width + (root.short && root.has-condition ? condition-probe.preferred-width : 0);
+    property <bool> too-wide: root.full-w > root.top-room;
+    property <bool> short;
+    changed too-wide => {
+        root.short = root.too-wide;
+    }
+    condition-probe := Text {
+        visible: false;
+        text: ", " + HomeData.condition;
+        font-family: GuideTokens.font;
+        font-size: GuideTokens.top-size;
+        font-weight: GuideTokens.weight-semibold;
+        accessible-role: none;
+    }
+
     top := HorizontalLayout {
         x: root.width - root.safe-x - self.preferred-width;
         y: max(0, GuideTokens.cap-top - (probe.font-metrics.ascent - GuideTokens.cap-height * GuideTokens.top-size));
@@ -746,15 +769,19 @@ export component GuideScreen inherits Rectangle {
         spacing: GuideTokens.top-gap;
         if GuideState.slot-first != "": TopWidget {
             widget: GuideState.slot-first;
+            short: root.short;
         }
         if GuideState.slot-second != "": TopWidget {
             widget: GuideState.slot-second;
+            short: root.short;
         }
         if GuideState.slot-third != "": TopWidget {
             widget: GuideState.slot-third;
+            short: root.short;
         }
         if GuideState.slot-last != "": TopWidget {
             widget: GuideState.slot-last;
+            short: root.short;
         }
     }
 

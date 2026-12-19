@@ -608,7 +608,7 @@ export component BlueBarScreen inherits Rectangle {
             font-family: BlueBarTokens.font;
             font-size: BlueBarTokens.word;
             font-weight: BlueBarTokens.bold;
-            color: BlueBarTokens.dim;
+            color: BlueBarTokens.grey;
             accessible-role: none;
         }
         if w.fid != "": Focusable {
@@ -622,6 +622,9 @@ export component BlueBarScreen inherits Rectangle {
             radius: 2 * root.u;
             Rectangle {
                 Label {
+                    // Its own box: without one it takes its whole text's width.
+                    width: parent.width;
+                    height: parent.height;
                     text: w.title;
                     max-lines: 1;
                     wrap: no-wrap;
@@ -631,7 +634,7 @@ export component BlueBarScreen inherits Rectangle {
                     font-family: BlueBarTokens.font;
                     font-size: BlueBarTokens.word;
                     font-weight: BlueBarTokens.bold;
-                    color: BlueBarTokens.dim;
+                    color: BlueBarTokens.grey;
                 }
                 // The blue word fades in over the grey one.
                 Text {
@@ -904,14 +907,30 @@ export component BlueBarScreen inherits Rectangle {
         }
     }
 
-    if root.cards > 0: Shadowed {
+    // The row's title, on a soft dark plate (a prepared picture) so it reads
+    // over the bright bokeh too.
+    if root.cards > 0: Rectangle {
         x: (root.width - self.width) / 2;
         y: root.shelf-y + root.card-h;
         width: 540 * root.u;
         height: root.name-h;
-        text: BlueBarState.shelf-title;
-        weight: BlueBarTokens.bold;
-        align: center;
+        Image {
+            width: min(parent.width, shelf-title.preferred-width) * BlueBarTokens.plate-reach + 2 * root.name-h;
+            height: parent.height * BlueBarTokens.plate-reach;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            source: BlueBarTokens.title-plate;
+            image-fit: fill;
+            colorize: BlueBarTokens.shade;
+            accessible-role: none;
+        }
+        shelf-title := Shadowed {
+            width: parent.width;
+            height: parent.height;
+            text: BlueBarState.shelf-title;
+            weight: BlueBarTokens.bold;
+            align: center;
+        }
     }
 
     // ----- What plays, at the left above the bar -----

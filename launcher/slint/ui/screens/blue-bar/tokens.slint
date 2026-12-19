@@ -25,13 +25,17 @@ export global BlueBarTokens {
     out property <length> word: max(Tokens.font-size-label-floor, 40 * root.u * clamp(root.ts, 1, 1.25));
 
     out property <color> shade: #000000;
-    // grey #999999 and grey #505050 of the original, from the text colour.
+    // grey #999999 of the original, from the text colour. The original drew
+    // the words not chosen in #505050, 2:1 on the bar; they take the grey.
     // In a colour set whose quiet text is nearly its text (High contrast)
     // they stay light enough to read.
     property <bool> strong: Tokens.color-text-muted.to-hsv().value > 0.85 * Tokens.color-text.to-hsv().value;
     out property <color> grey: Tokens.color-text.mix(root.shade, root.strong ? 0.9 : 0.635);
-    out property <color> dim: Tokens.color-text.mix(root.shade, root.strong ? 0.75 : 0.332);
     out property <length> shadow: 0.1 * Tokens.rem;
+    // The soft plate behind the row's title (black, its middle at 72 %): the
+    // title's width and height times this, so the flat middle holds the words.
+    out property <image> title-plate: @image-url("../../core/visualiser/soft.png");
+    out property <float> plate-reach: 1.8;
 
     // #0084ff, the chosen word. A colour set with a softer accent keeps its own.
     out property <float> hue: Tokens.color-accent.to-hsv().hue;

@@ -192,17 +192,23 @@ export component PlayerScreen inherits Rectangle {
         }
     }
 
-    // How far it is: over the buttons, or along the bottom edge when calm.
+    // How far it is, over the buttons, with both times: it leaves with the
+    // buttons, on their clock (one gesture going calm).
     if PlayerState.timed: Rectangle {
-        x: root.calm ? 0 : PlayerTokens.side;
+        x: PlayerTokens.side;
         width: root.width - 2 * self.x;
-        y: root.calm ? root.height - PlayerTokens.track-calm : root.height - PlayerTokens.track-bottom;
+        y: root.height - PlayerTokens.track-bottom;
         height: PlayerTokens.track + PlayerTokens.times-gap + times.preferred-height;
+        opacity: root.calm ? 0 : 1;
+        animate opacity {
+            duration: root.move;
+            easing: MotionTokens.ease;
+        }
         Rectangle {
             x: 0;
             y: 0;
             height: PlayerTokens.track;
-            border-radius: root.calm ? 0 : self.height / 2;
+            border-radius: self.height / 2;
             background: PlayerTokens.track-back;
             Rectangle {
                 x: 0;
@@ -216,7 +222,6 @@ export component PlayerScreen inherits Rectangle {
         times := HorizontalLayout {
             y: PlayerTokens.track + PlayerTokens.times-gap;
             height: self.preferred-height;
-            opacity: root.calm ? 0 : 1;
             Text {
                 text: root.minutes(NowPlaying.progress * NowPlaying.duration-ms / PlayerTokens.second-ms);
                 font-family: Tokens.font-body;
@@ -233,6 +238,28 @@ export component PlayerScreen inherits Rectangle {
                 color: Tokens.color-text-muted;
                 accessible-role: none;
             }
+        }
+    }
+
+    // Calm, the line along the bottom edge: it fades in as the song lands,
+    // and on waking leaves first, quicker.
+    if PlayerState.timed: Rectangle {
+        x: 0;
+        y: root.height - PlayerTokens.track-calm;
+        width: root.width;
+        height: PlayerTokens.track-calm;
+        background: PlayerTokens.track-back;
+        opacity: root.calm ? 1 : 0;
+        animate opacity {
+            delay: Tokens.lite ? Tokens.motion-none : root.calm ? PlayerTokens.calm-move - Tokens.motion-screen : Tokens.motion-none;
+            duration: Tokens.lite ? Tokens.motion-none : root.calm ? Tokens.motion-screen : Tokens.motion-focus;
+            easing: MotionTokens.ease;
+        }
+        Rectangle {
+            x: 0;
+            width: max(parent.height, parent.width * NowPlaying.progress);
+            height: parent.height;
+            background: Tokens.color-text;
         }
     }
 

@@ -48,11 +48,15 @@ export global VisualiserState {
     callback tick(duration);
     // A click beside the style's name: -1 or 1.
     callback turn(int);
+    // A click beside the speed: slower (-1) or faster (1).
+    callback speed(int);
 }
 
 component Chevron inherits Rectangle {
     // Down; else up.
     in property <bool> down;
+    // Beside the speed: left (slower) or right (faster), not up or down.
+    in property <bool> side;
     width: 2 * VisualTokens.chevron;
     height: 2 * VisualTokens.chevron;
     Path {
@@ -60,7 +64,7 @@ component Chevron inherits Rectangle {
         height: VisualTokens.chevron;
         viewbox-width: 24;
         viewbox-height: 24;
-        commands: root.down ? "M 3 8 L 12 17 L 21 8" : "M 3 16 L 12 7 L 21 16";
+        commands: root.side ? (root.down ? "M 8 3 L 17 12 L 8 21" : "M 16 3 L 7 12 L 16 21") : root.down ? "M 3 8 L 12 17 L 21 8" : "M 3 16 L 12 7 L 21 16";
         stroke: VisualTokens.text;
         stroke-width: VisualTokens.chevron * 0.12;
         stroke-line-cap: round;
@@ -70,7 +74,11 @@ component Chevron inherits Rectangle {
 
     TouchArea {
         clicked => {
-            VisualiserState.turn(root.down ? 1 : -1);
+            if root.side {
+                VisualiserState.speed(root.down ? 1 : -1);
+            } else {
+                VisualiserState.turn(root.down ? 1 : -1);
+            }
         }
     }
 }
@@ -217,8 +225,8 @@ component SongLine inherits Rectangle {
                 alignment: center;
                 horizontal-stretch: 0;
                 Text {
-                    min-width: 5 * VisualTokens.chevron;
-                    text: VisualiserState.style-name + (VisualiserState.colors-name != "" && !root.small-window ? " · " + VisualiserState.colors-name : "") + " · " + VisualiserState.speed-name;
+                    min-width: 3 * VisualTokens.chevron;
+                    text: VisualiserState.style-name + (VisualiserState.colors-name != "" && !root.small-window ? " · " + VisualiserState.colors-name : "");
                     font-family: root.font;
                     font-size: VisualTokens.line;
                     color: VisualTokens.text;
@@ -232,6 +240,38 @@ component SongLine inherits Rectangle {
                 horizontal-stretch: 0;
                 Chevron {
                     down: true;
+                }
+            }
+
+            // The speed between a left and a right arrow, as the picture's
+            // name is between up and down: Left and Right, or a click.
+            HorizontalLayout {
+                horizontal-stretch: 0;
+                VerticalLayout {
+                    alignment: center;
+                    Chevron {
+                        side: true;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: VisualiserState.speed-name;
+                        font-family: root.font;
+                        font-size: VisualTokens.line;
+                        color: VisualTokens.text;
+                        horizontal-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Chevron {
+                        side: true;
+                        down: true;
+                    }
                 }
             }
         }

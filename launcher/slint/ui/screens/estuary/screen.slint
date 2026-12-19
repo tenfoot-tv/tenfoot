@@ -111,8 +111,12 @@ component Entry inherits Focusable {
     radius: 0;
 
     Rectangle {
+        // The bar alone is too faint on the panel: a thin edge in the text
+        // colour marks it too.
         if root.has-focus: Rectangle {
             background: Tokens.color-selected;
+            border-width: EstuaryTokens.focus-edge;
+            border-color: Tokens.color-text;
         }
         // Focused, the icon is blue on a dark square; chosen, it is white;
         // otherwise faint.
@@ -278,12 +282,18 @@ export component EstuaryScreen inherits Rectangle {
     // ----- The shelves: each row's cards under its name, the chosen row at
     // the top and the next ones below (Estuary's widget list, its rows
     // overlapping by 160 px) -----
-    property <length> x0: EstuaryTokens.page-x + EstuaryTokens.card-x;
+    // A wider menu (long row names, large text) moves the shelves with it.
+    property <length> page-left: EstuaryTokens.page-x + root.panel-w - EstuaryTokens.panel-w;
+    property <length> x0: root.page-left + EstuaryTokens.card-x;
     property <length> view-w: root.width - root.x0 - EstuaryTokens.card-x;
     property <length> card-h: max(EstuaryTokens.card-h, root.card-w + EstuaryTokens.name-h * Tokens.text-scale);
     property <length> card-w: EstuaryTokens.card-w;
     property <length> pitch: EstuaryTokens.pitch;
-    property <length> shelf-pitch: EstuaryTokens.cards-y + root.card-h - EstuaryTokens.shelf-overlap;
+    // Larger text makes the row's name taller: its cards move down by that
+    // much, so the name stays clear of the focus frame and of the row above.
+    property <length> head-extra: max(0, EstuaryTokens.header-size - EstuaryTokens.header-size / Tokens.text-scale);
+    property <length> cards-y: EstuaryTokens.cards-y + root.head-extra;
+    property <length> shelf-pitch: root.cards-y + root.card-h - EstuaryTokens.shelf-overlap;
 
     background: Tokens.color-background;
     clip: true;
@@ -339,7 +349,7 @@ export component EstuaryScreen inherits Rectangle {
             height: root.shelf-pitch;
             for t[i] in shelf.tiles: Glide {
                 to-x: root.x0 - parent.slide + i * root.pitch;
-                to-y: EstuaryTokens.cards-y;
+                to-y: root.cards-y;
                 duration: EstuaryTokens.scroll-time;
                 width: root.card-w;
                 height: root.card-h;
@@ -350,13 +360,12 @@ export component EstuaryScreen inherits Rectangle {
                 }
             }
 
-            // The row's name over its cards; larger text grows upwards,
-            // clear of them.
+            // The row's name over its cards, clear of the grown focus frame.
             Shadowed {
-                x: EstuaryTokens.page-x + EstuaryTokens.header-x;
-                y: EstuaryTokens.header-y - max(0, EstuaryTokens.header-size - EstuaryTokens.header-size / Tokens.text-scale);
+                x: root.page-left + EstuaryTokens.header-x;
+                y: EstuaryTokens.header-y;
                 width: root.width - self.x - EstuaryTokens.header-x;
-                height: EstuaryTokens.header-h;
+                height: EstuaryTokens.header-h + root.head-extra;
                 text: shelf.title;
                 size: EstuaryTokens.header-size;
             }
@@ -385,7 +394,9 @@ export component EstuaryScreen inherits Rectangle {
         image-fit: fill;
         accessible-role: none;
     }
-    property <length> panel-w: max(EstuaryTokens.panel-w, EstuaryTokens.item-text-x + names.preferred-width + EstuaryTokens.item-text-x / 4);
+    // As wide as the longest name needs, but never more than 40 % of the
+    // screen: a longer name ends in an ellipsis (its entry says it whole).
+    property <length> panel-w: min(max(EstuaryTokens.panel-w, EstuaryTokens.item-text-x + names.preferred-width + EstuaryTokens.item-text-x / 4), EstuaryTokens.panel-most * root.width);
     Rectangle {
         x: 0;
         width: root.panel-w;

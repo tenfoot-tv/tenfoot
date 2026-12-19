@@ -215,6 +215,38 @@ fn many_rows_and_apps_stay_in_view() {
     }
 }
 
+/// A long row name or large text widens the menu panel; the shelves move
+/// with it, so no card sits under the menu (layout review, 18 December).
+#[test]
+fn the_menu_never_covers_the_cards() {
+    common::init();
+    for (rows, size, text) in [
+        (MANY_ROWS, (1920, 1080), 1.0),
+        (MANY_ROWS, (640, 480), 1.0),
+        (ROWS, (1920, 1080), 2.0),
+        (MANY_ROWS, (1920, 1080), 2.0),
+    ] {
+        let rig = random::Rig::named(rows, Options::default());
+        let app = &rig.app;
+        app.borrow().ui().window().set_size(slint::PhysicalSize::new(size.0, size.1));
+        common::settle();
+        on_estuary(app, text, false);
+        let what = format!("{} rows at {size:?} {text}x", rows.len());
+        let menu_right = (0..rows.len().min(4))
+            .map(|r| {
+                let (x, _, w, _) = rect_of(app, &entry(r));
+                x + w
+            })
+            .fold(0.0_f32, f32::max);
+        let (card_x, ..) = rect_of(app, "tile-0-0");
+        assert!(card_x >= menu_right - 0.5, "{what}: the first card ({card_x}) starts under the menu ({menu_right})");
+        assert!(
+            menu_right <= size.0 as f32 * 0.4 + 0.5,
+            "{what}: the menu ({menu_right}) takes at most 40 % of the width"
+        );
+    }
+}
+
 fn out_dir() -> PathBuf {
     let dir = std::env::var_os("TENFOOT_SHOTS_DIR")
         .map(PathBuf::from)

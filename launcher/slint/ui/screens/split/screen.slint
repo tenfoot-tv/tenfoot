@@ -288,14 +288,33 @@ component TopWidget inherits HorizontalLayout {
         letter-spacing: root.tracking * self.font-size;
         color: Tokens.color-text;
     }
-    if root.widget == "weather" && HomeData.has-weather: Text {
-        text: HomeData.condition != "" ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
-        font-family: SplitTokens.font;
-        font-size: root.size;
-        font-weight: root.weight;
-        letter-spacing: root.tracking * self.font-size;
-        color: Tokens.color-text;
-        accessible-label: SplitState.weather-label + ": " + HomeData.temperature + ", " + HomeData.summary;
+    // The weather keeps to its slot: the temperature alone when the
+    // condition does not fit, and an ellipsis before the screen's edge.
+    if root.widget == "weather" && HomeData.has-weather: Rectangle {
+        property <string> full: HomeData.condition != "" ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
+        width: root.width;
+        full-probe := Text {
+            visible: false;
+            text: parent.full;
+            font-family: SplitTokens.font;
+            font-size: root.size;
+            font-weight: root.weight;
+            letter-spacing: root.tracking * self.font-size;
+            accessible-role: none;
+        }
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: full-probe.preferred-width <= parent.width ? parent.full : HomeData.temperature;
+            overflow: elide;
+            horizontal-alignment: root.big ? left : right;
+            font-family: SplitTokens.font;
+            font-size: root.size;
+            font-weight: root.weight;
+            letter-spacing: root.tracking * self.font-size;
+            color: Tokens.color-text;
+            accessible-label: SplitState.weather-label + ": " + HomeData.temperature + ", " + HomeData.summary;
+        }
     }
     if root.widget == "network": Item {
         fid: "split-network";

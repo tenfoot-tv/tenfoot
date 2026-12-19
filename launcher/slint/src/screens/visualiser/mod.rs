@@ -447,9 +447,12 @@ pub fn set_frame_ms(ui: &crate::AppWindow, ms: i32) {
     ui.global::<VisualiserState>().set_frame_ms(ms);
 }
 
-/// The mouse on the style's arrows acts as the keys do.
-pub fn wire(ui: &crate::AppWindow, act: impl Fn(Action) + 'static) {
-    ui.global::<VisualiserState>().on_turn(move |by| act(if by < 0 { Action::Up } else { Action::Down }));
+/// The mouse on the style's and the speed's arrows acts as the keys do.
+pub fn wire(ui: &crate::AppWindow, act: impl Fn(Action) + Clone + 'static) {
+    let state = ui.global::<VisualiserState>();
+    let turn = act.clone();
+    state.on_turn(move |by| turn(if by < 0 { Action::Up } else { Action::Down }));
+    state.on_speed(move |by| act(if by < 0 { Action::Left } else { Action::Right }));
 }
 
 #[cfg(test)]

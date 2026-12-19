@@ -18,6 +18,8 @@ export global EstuaryTokens {
     // lists/panel.png #101010 at 230/255 under EDFFFFFF, with
     // overlays/shadow.png (border 21) around it.
     out property <length> panel-w: 24.1 * Tokens.rem;
+    // Long row names widen it up to this share of the screen.
+    out property <float> panel-most: 0.4;
     out property <color> panel: #101010;
     out property <float> panel-alpha: 0.84;
     out property <length> shadow: 1 * Tokens.rem;
@@ -37,6 +39,9 @@ export global EstuaryTokens {
     // The focused item: lists/focus.png (#d4d4d4) under button_focus, and a
     // black 51/FF square under its icon.
     out property <color> focus-bar: #0f85a5;
+    // The bar's fill is under 3:1 on the panel; this edge in the text
+    // colour makes the focus readable (colours review, 18 December).
+    out property <length> focus-edge: max(2px, 0.1 * Tokens.rem);
     // The dark square behind the focused menu icon: black at 20 %.
     out property <color> icon-back: #00000033;
 
@@ -74,7 +79,9 @@ export global EstuaryTokens {
     // (font12, 25 px) in the 80 px from 289 px, centred.
     out property <length> page-x: 23.1 * Tokens.rem;
     out property <length> header-x: 2.75 * Tokens.rem;
-    out property <length> header-y: 4 * Tokens.rem;
+    // 0.8 rem above Estuary's 80 px: the focused first card's grown frame
+    // stays clear of the row's name (layout review, 18 December).
+    out property <length> header-y: 3.2 * Tokens.rem;
     out property <length> header-h: 4.5 * Tokens.rem;
     out property <length> header-size: 1.5 * Tokens.rem * root.ts;
     out property <length> cards-y: 7 * Tokens.rem;
