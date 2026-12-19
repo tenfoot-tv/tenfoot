@@ -26,6 +26,8 @@ import { MusicTokens } from "tokens.slint";
 export struct MusicRow {
     name: string,
     detail: string,
+    // A song's length ("3:35"), in its own column; "" for none.
+    length: string,
     // It is what plays now.
     playing: bool,
     favorite: bool,
@@ -106,8 +108,16 @@ component PlaysMark inherits Path {
 // when the text is large).
 component MusicLine inherits Focusable {
     in property <MusicRow> item;
+    // A column for the favorite's star before the name, so the stars line up
+    // (the station lists).
+    in property <bool> star-column;
     property <bool> lit: root.has-focus || root.item.playing;
     property <color> ink: root.filled-in ? Tokens.color-on-lit : root.lit ? Tokens.color-text : Tokens.glass ? GlassTokens.grey : Tokens.color-text-muted;
+    // Tenfoot's own look: the name white, its details grey (the copied looks
+    // keep their own greys).
+    property <color> title-ink: Tokens.glass ? root.ink : root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+    property <color> detail-ink: Tokens.glass ? root.ink : root.filled-in ? Tokens.color-on-lit : Tokens.color-text-muted;
+    property <bool> star-first: root.star-column && !Tokens.glass;
     property <bool> stacked: Tokens.glass ? GlassTokens.stacked : ControlTokens.stacked;
     label: root.item.label;
     description: root.item.hint;
@@ -128,6 +138,17 @@ component MusicLine inherits Focusable {
             padding-top: Tokens.glass ? GlassTokens.row-pad-y : ControlTokens.row-pad-y;
             padding-bottom: self.padding-top;
             spacing: Tokens.space-m;
+            if root.star-first: VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Rectangle {
+                    width: MusicTokens.mark;
+                    height: MusicTokens.mark;
+                    if root.item.favorite: Star {
+                        ink: root.title-ink;
+                    }
+                }
+            }
             if root.item.playing: VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
@@ -139,22 +160,22 @@ component MusicLine inherits Focusable {
                 Label {
                     text: root.item.name;
                     font-size: Tokens.glass ? GlassTokens.row-font : Tokens.font-size-label;
-                    font-weight: Tokens.glass ? GlassTokens.regular : Tokens.font-weight-strong;
-                    color: root.ink;
+                    font-weight: Tokens.glass ? GlassTokens.regular : Tokens.font-weight-regular;
+                    color: root.title-ink;
                     max-lines: root.stacked ? 2 : 1;
                     full-text-elsewhere: true;
                 }
 
-                if root.stacked && root.item.detail != "": Label {
-                    text: root.item.detail;
+                if root.stacked && (root.item.detail != "" || root.item.length != ""): Label {
+                    text: root.item.detail == "" ? root.item.length : root.item.length == "" ? root.item.detail : root.item.detail + " · " + root.item.length;
                     font-size: Tokens.glass ? GlassTokens.note-font : Tokens.font-size-body;
-                    color: root.ink;
+                    color: root.detail-ink;
                     max-lines: 2;
                     full-text-elsewhere: true;
                 }
             }
 
-            if root.item.favorite: VerticalLayout {
+            if root.item.favorite && !root.star-first: VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
                 Star {
@@ -166,9 +187,22 @@ component MusicLine inherits Focusable {
                 max-width: MusicTokens.detail-w;
                 text: root.item.detail;
                 font-size: Tokens.glass ? GlassTokens.row-font : Tokens.font-size-body;
-                color: root.ink;
+                color: root.detail-ink;
                 max-lines: 1;
                 full-text-elsewhere: true;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            // The length in a column of its own, so every length lines up at
+            // the right edge; in the clock's font (even digits).
+            if !root.stacked && root.item.length != "": Label {
+                horizontal-stretch: 0;
+                width: MusicTokens.length-w;
+                text: root.item.length;
+                font-family: Tokens.font-display;
+                font-size: Tokens.glass ? GlassTokens.row-font : Tokens.font-size-body;
+                color: root.detail-ink;
+                max-lines: 1;
                 horizontal-alignment: right;
                 vertical-alignment: center;
             }
@@ -325,6 +359,7 @@ export component MusicScreen inherits Rectangle {
         if !Tokens.glass: ChoiceRow {
             name: "Music";
             bare: true;
+            marks: false;
             fid-prefix: "music-section";
             value: MusicState.section;
             choices: [
@@ -344,6 +379,7 @@ export component MusicScreen inherits Rectangle {
                 warning: MusicState.warning;
             }
             if !MusicState.has-song && MusicState.status == "": NoteRow {
+                bare: true;
                 text: "Nothing is playing. Choose a radio station, or play something in an app: it shows here.";
             }
             if MusicState.has-song: PushRow {
@@ -384,7 +420,7 @@ export component MusicScreen inherits Rectangle {
             if !MusicState.has-song: PushRow {
                 fid: "music-find";
                 text: "Find a radio station";
-                hint: "Radio stations from all over the world, over the internet.";
+                hint: "Stations from all over the world, over the internet.";
             }
         }
 
@@ -393,6 +429,7 @@ export component MusicScreen inherits Rectangle {
             PushRow {
                 fid: "music-search";
                 text: "Search for a station";
+                glyph: "search";
                 value: MusicState.query;
                 hint: "By its name, such as a city or a station you know.";
             }
@@ -401,6 +438,10 @@ export component MusicScreen inherits Rectangle {
                 text: "Kind of music";
                 hint: Tokens.glass ? "Press OK to choose what kind of stations to list." : "";
                 fid-prefix: "music-kind";
+                marks: false;
+                quiet: true;
+                columns: 7;
+                even: true;
                 choices: MusicState.kinds;
                 value: MusicState.kind;
             }
@@ -413,6 +454,7 @@ export component MusicScreen inherits Rectangle {
             for row[i] in MusicState.stations: MusicLine {
                 fid: "music-station-" + i;
                 item: row;
+                star-column: true;
             }
         }
 
@@ -429,9 +471,15 @@ export component MusicScreen inherits Rectangle {
             for row[i] in MusicState.saved: MusicLine {
                 fid: "music-saved-" + i;
                 item: row;
+                star-column: true;
+            }
+            // A little apart from the stations: an action, not a station.
+            if !Tokens.glass: Rectangle {
+                height: MusicTokens.apart;
             }
             PushRow {
                 fid: "music-find-stations";
+                glyph: Tokens.glass ? "" : "search";
                 text: "Find more stations";
                 hint: "Opens Radio.";
             }
@@ -449,8 +497,12 @@ export component MusicScreen inherits Rectangle {
                 fid: "music-track-" + i;
                 item: row;
             }
+            if !Tokens.glass && MusicState.tracks.length > 0: Rectangle {
+                height: MusicTokens.apart;
+            }
             PushRow {
                 fid: "music-folder";
+                glyph: Tokens.glass ? "" : "folder";
                 text: MusicState.folder-chosen || MusicState.tracks.length > 0 ? "Choose another music folder" : "Choose a music folder";
                 hint: "Where your music is on this PC.";
             }

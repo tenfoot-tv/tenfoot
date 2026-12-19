@@ -384,6 +384,7 @@ impl Music {
             favorite: saved,
             hint: hint.into(),
             label: label.into(),
+            length: Default::default(),
         }
     }
 
@@ -403,14 +404,16 @@ impl Music {
                 playing,
                 favorite: false,
                 hint: hint.into(),
+                length: Default::default(),
             };
         }
         let length = minutes(track.length);
-        let detail = if length.is_empty() { track.artist.clone() } else { format!("{} · {length}", track.artist) };
+        let spoken = if length.is_empty() { track.artist.clone() } else { format!("{} · {length}", track.artist) };
         MusicRow {
             name: track.title.as_str().into(),
-            label: format!("{}, {detail}", track.title).into(),
-            detail: detail.into(),
+            label: format!("{}, {spoken}", track.title).into(),
+            detail: track.artist.as_str().into(),
+            length: length.into(),
             playing,
             favorite: false,
             hint: format!("From {}. Press OK to play.", track.album).into(),
