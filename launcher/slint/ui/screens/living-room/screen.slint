@@ -490,7 +490,8 @@ component Tile inherits Focusable {
             Rectangle {
                 border-radius: face-radius;
                 background: LivingRoomTokens.focus-lift;
-                opacity: active ? 1 : 0;
+                // Only when the core draws no wash (the default style draws one).
+                opacity: active && Tokens.focus-brighten == 0 ? 1 : 0;
                 animate opacity {
                     duration: Tokens.motion-focus;
                     easing: MotionTokens.ease;

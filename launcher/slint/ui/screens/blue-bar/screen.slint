@@ -580,6 +580,7 @@ export component BlueBarScreen inherits Rectangle {
         to-x: root.width / 2 + ((w.at - BlueBarState.turn) * 300 - 150) * root.u;
         to-y: root.bar-y + 5 * root.u;
         duration: BlueBarTokens.menu-ms;
+        steady: false;
         width: 300 * root.u;
         height: 60 * root.u;
         Rectangle {
@@ -685,6 +686,7 @@ export component BlueBarScreen inherits Rectangle {
             to-x: (root.width - self.width) / 2;
             to-y: root.out ? 0 : -1 * root.button-h;
             duration: BlueBarTokens.sub-ms;
+            steady: false;
             width: BlueBarState.buttons.length * root.button-w + 70 * root.u;
             height: root.button-h;
             Image {
@@ -723,6 +725,7 @@ export component BlueBarScreen inherits Rectangle {
 
     // ----- Search, on top of the bar; the player slides in beside it -----
     tools := Glide {
+        steady: false;
         property <length> plate-w: max(145 * root.u, search-probe.preferred-width + 52 * root.u);
         property <length> full-w: max(160 * root.u, full-probe.preferred-width + 52 * root.u);
         to-x: root.width - 35 * root.u - self.plate-w - (NowPlaying.shown ? 205 * root.u + self.full-w : 0);
@@ -875,6 +878,7 @@ export component BlueBarScreen inherits Rectangle {
                 to-x: ((i - root.first) * 180 + 3) * root.u;
                 to-y: 3 * root.u;
                 duration: BlueBarTokens.shelf-ms;
+                steady: false;
                 width: 180 * root.u;
                 height: root.card-h;
                 Card {

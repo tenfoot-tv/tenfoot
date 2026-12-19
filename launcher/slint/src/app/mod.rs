@@ -19,7 +19,7 @@ use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::core::browser::folder_name;
 use crate::core::focus::{FocusCore, Item, Outcome};
-use crate::core::input::{KeyMap, KeyPress, digit_of};
+use crate::core::input::{KeyMap, KeyPace, KeyPress, digit_of};
 use crate::core::keyboard::KEY_PREFIX;
 use crate::core::keyboard::{Keyboard, KeyboardChoice, TextRequest, Typing};
 use crate::core::picker::PICK_PREFIX;
@@ -135,6 +135,10 @@ pub struct App {
     ui: AppWindow,
     core: FocusCore,
     keys: KeyMap,
+    /// A held key steps at the gamepad's pace (review of 18 December).
+    pace: KeyPace,
+    /// Ends `Focus.held` when no held step follows.
+    held_timer: Timer,
     screens: Vec<(&'static str, Box<dyn Screen>)>,
     /// The screens open, home at the bottom.
     stack: Vec<&'static str>,
@@ -283,6 +287,8 @@ impl App {
             left_at: Vec::new(),
             core: FocusCore::default(),
             keys: KeyMap::default(),
+            pace: KeyPace::default(),
+            held_timer: Timer::default(),
             shared,
             sounds: crate::sounds::Player::default(),
             link,
@@ -361,8 +367,8 @@ impl App {
         let w = with.clone();
         input.on_pointer_moved(move || w(&|app| app.pointer_moved()));
         let weak = Rc::downgrade(app);
-        input.on_key(move |text, alt, control, meta| {
-            let press = KeyPress { text: text.to_string(), alt, control, meta };
+        input.on_key(move |text, alt, control, meta, repeat| {
+            let press = KeyPress { text: text.to_string(), alt, control, meta, repeat };
             match weak.upgrade() {
                 Some(app) => match app.try_borrow_mut() {
                     Ok(mut app) => app.key(&press),
@@ -656,12 +662,45 @@ impl App {
             return self.typed(press, typing);
         };
         self.set_pointer(false);
-        self.action(action);
+        // A held key: moves step at the gamepad's pace, OK and Back act once.
+        if self.pace.key(action, press.repeat, self.now_ms()) {
+            self.action(action);
+        }
         true
+    }
+
+    fn now_ms(&self) -> u64 {
+        self.started.elapsed().as_millis() as u64
+    }
+
+    /// A held direction glides at a steady speed (`Focus.held`, read by
+    /// Glide), until no step has followed for one and a half steps.
+    fn note_held(&mut self, action: Action) {
+        let held = self.pace.held(action, self.now_ms());
+        let focus = self.ui.global::<Focus>();
+        focus.set_held(held);
+        if held {
+            let step = self.pace.interval_ms();
+            focus.set_held_step(step as i64);
+            let weak = self.ui.as_weak();
+            self.held_timer.start(TimerMode::SingleShot, Duration::from_millis(step * 3 / 2), move || {
+                if let Some(ui) = weak.upgrade() {
+                    ui.global::<Focus>().set_held(false);
+                }
+            });
+        }
+    }
+
+    /// The mouse rests on an item it focused: the rows keep still under it
+    /// (`Focus.resting`, read by Glide) until a key, the wheel or a click.
+    fn set_resting(&self, on: bool) {
+        self.ui.global::<Focus>().set_resting(on);
     }
 
     /// One action from a key, the daemon or the mouse.
     pub fn action(&mut self, action: Action) {
+        self.set_resting(false);
+        self.note_held(action);
         // The screensaver: the key only ends it.
         if self.wake_moving() {
             return;
@@ -822,11 +861,14 @@ impl App {
         self.set_pointer(true);
         self.refresh_focus(false);
         if self.core.hover(id) {
+            self.set_resting(true);
             self.focus_moved();
         }
     }
 
     pub fn click(&mut self, id: &str) {
+        // The rows that kept still under the mouse bring the item into place.
+        self.set_resting(false);
         self.refresh_focus(false);
         if self.keyboard.is_open() {
             if self.core.focus(id) {

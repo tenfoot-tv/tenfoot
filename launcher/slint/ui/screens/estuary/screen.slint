@@ -338,6 +338,7 @@ export component EstuaryScreen inherits Rectangle {
         to-x: 0;
         to-y: -EstuaryTokens.shelves-top - EstuaryState.chosen * root.shelf-pitch;
         duration: EstuaryTokens.scroll-time;
+        steady: false;
         width: root.width;
         height: EstuaryState.shelves.length * root.shelf-pitch;
         for shelf[r] in EstuaryState.shelves: Rectangle {
@@ -351,6 +352,7 @@ export component EstuaryScreen inherits Rectangle {
                 to-x: root.x0 - parent.slide + i * root.pitch;
                 to-y: root.cards-y;
                 duration: EstuaryTokens.scroll-time;
+                steady: false;
                 width: root.card-w;
                 height: root.card-h;
                 Card {
@@ -479,6 +481,7 @@ export component EstuaryScreen inherits Rectangle {
             to-x: 0;
             to-y: -root.list-slide;
             duration: EstuaryTokens.scroll-time;
+            steady: false;
             width: parent.width;
             height: root.entries * EstuaryTokens.item-h;
             for e[i] in EstuaryState.menu: Entry {

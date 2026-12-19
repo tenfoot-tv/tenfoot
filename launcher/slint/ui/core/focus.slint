@@ -18,6 +18,13 @@ export global Focus {
     in property <int> generation;
     // How far a ScreenFrame is scrolled so the focused item shows (set by the core).
     in property <length> scroll-y;
+    // A direction is held (a key's repeat or the gamepad's): a Glide moves at
+    // a steady speed, one step per `held-step`, instead of easing each step.
+    in property <bool> held;
+    in property <duration> held-step: Tokens.motion-focus;
+    // The mouse rests on an item it focused: rows keep still under it until a
+    // key, the wheel or a click (a Glide holds its y).
+    in property <bool> resting;
     // The item's position among the focusable items on screen (Rust).
     pure callback index-of(string, int) -> int;
     // Mouse and touch: hover focuses, click chooses, right-click is Back, the
@@ -164,11 +171,17 @@ export component Focusable {
         }
     }
 
-    // The default style lays a soft gray over the focused item (no movement);
-    // a screen with its own mark keeps only that.
-    if has-focus && root.ringed && Tokens.focus-brighten > 0: Rectangle {
+    // The default style lays a soft gray over the focused item; a screen
+    // with its own mark keeps only that. It fades with the focus move, as the
+    // rest of the focus does.
+    if root.ringed && Tokens.focus-brighten > 0: Rectangle {
         border-radius: root.radius;
         background: Tokens.color-text.with-alpha(Tokens.focus-brighten);
+        opacity: root.has-focus ? 1 : 0;
+        animate opacity {
+            duration: Tokens.motion-focus;
+            easing: MotionTokens.ease;
+        }
     }
 
     // Nothing to see: tells the contract test that the screen's own mark
@@ -199,22 +212,47 @@ export component TextField inherits Focusable {
 // the slide ends, not mid-slide, so fast presses end where slow presses do.
 // The destination is written in a hidden text, the container's first child
 // (an accessible id would need a role, and no role may sit around a Focusable).
+//
+// While a direction is held (Focus.held) it glides at a steady speed, one step
+// per repeat, so held steps run on without a pulse; a shell with its own
+// timing from an original design (Crossbar, Estuary, Blue Bar) sets `steady`
+// false. While the mouse rests on an item it focused (Focus.resting), the
+// Glide keeps its y: rows do not move under a pointer that did not ask.
 export component Glide inherits Rectangle {
     in property <length> to-x;
     in property <length> to-y;
     in property <duration> duration: Tokens.motion-focus;
+    in property <bool> steady: true;
+    property <bool> paced: root.steady && Focus.held && root.duration > 0;
+    // The y while the mouse rests: where the Glide was heading before.
+    property <length> kept-y;
+    property <bool> resting: Focus.resting;
+    property <length> at-y: root.resting ? root.kept-y : root.to-y;
+    init => {
+        root.kept-y = root.to-y;
+    }
+    changed to-y => {
+        if !root.resting {
+            root.kept-y = root.to-y;
+        }
+    }
+    changed resting => {
+        if !root.resting {
+            root.kept-y = root.to-y;
+        }
+    }
     x: root.to-x;
-    y: root.to-y;
+    y: root.at-y;
     animate x, y {
-        duration: root.duration;
-        easing: MotionTokens.ease;
+        duration: root.paced ? Focus.held-step : root.duration;
+        easing: root.paced ? linear : MotionTokens.ease;
     }
     // The marker the walk reads; never drawn, never read aloud. It stays the
     // first child (the screen's children come after it).
     Text {
         visible: false;
         accessible-role: none;
-        text: "tenfoot-glide " + (root.to-x / Tokens.walk-unit) + " " + (root.to-y / Tokens.walk-unit);
+        text: "tenfoot-glide " + (root.to-x / Tokens.walk-unit) + " " + (root.at-y / Tokens.walk-unit);
     }
 }
 

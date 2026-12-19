@@ -280,6 +280,7 @@ component List inherits Rectangle {
         property <bool> on: i == root.a;
         property <length> left: root.axis - CrossbarTokens.art-w * (self.on ? 1 : CrossbarTokens.small) / 2;
         duration: CrossbarTokens.move;
+        steady: false;
         to-x: self.left;
         to-y: root.top-of(i);
         width: entry.width;

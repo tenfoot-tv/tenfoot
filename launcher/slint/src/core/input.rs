@@ -15,6 +15,8 @@ pub struct KeyPress {
     pub alt: bool,
     pub control: bool,
     pub meta: bool,
+    /// The key is held and this is the system's auto-repeat, not a new press.
+    pub repeat: bool,
 }
 
 impl KeyPress {
@@ -24,6 +26,11 @@ impl KeyPress {
 
     pub fn text(text: &str) -> KeyPress {
         KeyPress { text: text.to_string(), ..KeyPress::default() }
+    }
+
+    /// The same key, as the system's auto-repeat while it is held.
+    pub fn repeated(self) -> KeyPress {
+        KeyPress { repeat: true, ..self }
     }
 }
 
@@ -112,6 +119,99 @@ impl KeyMap {
     }
 }
 
+/// The actions a held key repeats at the gamepad's pace: the moves.
+fn paced(action: Action) -> bool {
+    matches!(action, Action::Up | Action::Down | Action::Left | Action::Right | Action::RowPrev | Action::RowNext)
+}
+
+/// The actions that act once per press, however long the key is held: a
+/// slow press must not flip a switch twice or step out of two screens.
+fn once_per_press(action: Action) -> bool {
+    matches!(action, Action::Ok | Action::Back | Action::Home | Action::Menu | Action::PlayPause)
+}
+
+/// A held key on a keyboard or a remote repeats as the gamepad's D-pad does
+/// (one step at once, a pause, then a steady step; `buttons::InputFile`'s
+/// `repeat_delay_ms` / `repeat_interval_ms`), not at the system's key
+/// repeat (about 30 a second). Times are milliseconds since start-up.
+#[derive(Clone, Debug)]
+pub struct KeyPace {
+    delay_ms: u64,
+    interval_ms: u64,
+    /// The held move and when its next step may act.
+    held: Option<(Action, u64)>,
+    /// The last move that acted, from any source, and when.
+    last_move: Option<(Action, u64)>,
+    /// The last move that acted was a key's repeat.
+    repeating: bool,
+}
+
+impl Default for KeyPace {
+    fn default() -> KeyPace {
+        let file = launcher_core::buttons::InputFile::default();
+        KeyPace::new(file.repeat_delay_ms, file.repeat_interval_ms)
+    }
+}
+
+impl KeyPace {
+    pub fn new(delay_ms: u64, interval_ms: u64) -> KeyPace {
+        KeyPace { delay_ms, interval_ms, held: None, last_move: None, repeating: false }
+    }
+
+    /// The time between two steps of a held move.
+    pub fn interval_ms(&self) -> u64 {
+        self.interval_ms
+    }
+
+    /// Whether a key's action acts now. A new press always does; a repeat
+    /// of a move only at the paced times; a repeat of OK, Back, Home, Menu
+    /// or Play never. Other repeats (digits) act as they come.
+    pub fn key(&mut self, action: Action, repeat: bool, now_ms: u64) -> bool {
+        if !repeat {
+            self.held = paced(action).then_some((action, now_ms + self.delay_ms));
+            self.repeating = false;
+            return true;
+        }
+        if once_per_press(action) {
+            return false;
+        }
+        if !paced(action) {
+            return true;
+        }
+        match self.held {
+            Some((held, next)) if held == action => {
+                if now_ms < next {
+                    return false;
+                }
+                // After a long gap (a slow frame) count again rather than burst.
+                let next = next + self.interval_ms;
+                self.held = Some((action, if next <= now_ms { now_ms + self.interval_ms } else { next }));
+            }
+            // A repeat with no press seen (the window got the keyboard
+            // mid-hold): it counts as the first press.
+            _ => self.held = Some((action, now_ms + self.delay_ms)),
+        }
+        self.repeating = true;
+        true
+    }
+
+    /// A move about to act, from a key, the daemon or the wheel: whether it
+    /// continues a held direction (then the rows glide at a steady speed).
+    /// A key's repeat is held; so is the same move arriving within one and a
+    /// half steps of the last (the daemon's paced D-pad).
+    pub fn held(&mut self, action: Action, now_ms: u64) -> bool {
+        if !paced(action) {
+            self.last_move = None;
+            return false;
+        }
+        let soon = self
+            .last_move
+            .is_some_and(|(last, at)| last == action && now_ms.saturating_sub(at) <= self.interval_ms * 3 / 2);
+        self.last_move = Some((action, now_ms));
+        std::mem::take(&mut self.repeating) || soon
+    }
+}
+
 fn digit(c: char) -> Option<Action> {
     Some(match c {
         '0' => Action::Digit0,
@@ -183,6 +283,54 @@ mod tests {
         assert_eq!(map.action(&KeyPress::key(Key::Space), true), None);
         assert_eq!(map.action(&KeyPress::key(Key::Backspace), true), None);
         assert_eq!(map.action(&KeyPress::key(Key::Home), true), Some(Action::Home));
+    }
+
+    #[test]
+    fn a_held_arrow_steps_at_the_gamepads_pace() {
+        // Windows repeats about every 33 ms after its own delay.
+        let mut pace = KeyPace::new(400, 120);
+        assert!(pace.key(Action::Right, false, 0), "the press acts at once");
+        let acted: Vec<u64> = (1..=30).map(|i| 250 + i * 33).filter(|&t| pace.key(Action::Right, true, t)).collect();
+        assert_eq!(acted, vec![415, 547, 646, 778, 910, 1009, 1141, 1240], "steps 120 ms apart after 400 ms");
+        assert!(!pace.key(Action::Right, true, 1260), "no burst inside an interval");
+    }
+
+    #[test]
+    fn ok_back_home_menu_and_play_act_once_per_press() {
+        let mut pace = KeyPace::default();
+        for action in [Action::Ok, Action::Back, Action::Home, Action::Menu, Action::PlayPause] {
+            assert!(pace.key(action, false, 0), "{action:?}: the press acts");
+            for t in [33, 500, 2_000] {
+                assert!(!pace.key(action, true, t), "{action:?}: its repeat at {t} ms does not");
+            }
+        }
+        assert!(pace.key(Action::Digit3, true, 10), "a held digit still repeats");
+    }
+
+    #[test]
+    fn a_new_direction_starts_its_own_hold() {
+        let mut pace = KeyPace::new(400, 120);
+        assert!(pace.key(Action::Right, false, 0));
+        assert!(pace.key(Action::Down, false, 100), "a new press acts at once");
+        assert!(!pace.key(Action::Down, true, 300), "its own delay");
+        assert!(pace.key(Action::Down, true, 500));
+        assert!(pace.key(Action::Left, true, 510), "a repeat with no press seen acts once");
+        assert!(!pace.key(Action::Left, true, 600));
+    }
+
+    #[test]
+    fn held_moves_are_told_apart_from_presses() {
+        let mut pace = KeyPace::new(400, 120);
+        assert!(pace.key(Action::Right, false, 0));
+        assert!(!pace.held(Action::Right, 0), "the first press eases");
+        assert!(pace.key(Action::Right, true, 400));
+        assert!(pace.held(Action::Right, 400), "a key's repeat glides steadily");
+        // The daemon's paced D-pad: no repeat flag, the same move every 120 ms.
+        assert!(pace.held(Action::Right, 520));
+        assert!(!pace.held(Action::Left, 600), "another direction is a new press");
+        assert!(!pace.held(Action::Left, 1_000), "a slow second press is a press");
+        assert!(!pace.held(Action::Ok, 1_050));
+        assert!(!pace.held(Action::Left, 1_100), "OK in between breaks the hold");
     }
 
     #[test]
