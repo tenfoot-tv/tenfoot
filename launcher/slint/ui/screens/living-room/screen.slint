@@ -43,7 +43,7 @@ export global LivingRoomState {
     // "Weather in Springfield" (screen readers).
     in property <string> weather-label: "Weather";
     // The prepared focus shadow (plan §6.4 rule 4); a pack may replace it.
-    out property <image> focus-shadow: @image-url("focus-shadow.png");
+    out property <image> focus-shadow: @image-url("focus-shadow.png", nine-slice(30 40 60 40));
     // The widget in each slot ("" = empty): clock, date, weather, network.
     in property <string> slot-main: "clock";
     in property <string> slot-under: "date";
@@ -59,7 +59,7 @@ export global LivingRoomState {
     // No apps at all: the first dock holds the "Add an app" tile and one line of help.
     in property <bool> empty;
     // The dock's shelf shadow (plan §6.4 rule 4: shadows are pictures).
-    out property <image> shelf-shadow: @image-url("shelf-shadow.png");
+    out property <image> shelf-shadow: @image-url("shelf-shadow.png", nine-slice(0 185 0 185));
 }
 
 // One line of text in a CSS line box (line-height times the font size), the
@@ -533,6 +533,8 @@ component Tile inherits Focusable {
                             x: (parent.width - self.width) / 2;
                             y: (parent.height - self.height) / 2;
                             size: LivingRoomTokens.symbol-size;
+                            // The same weight as the symbols beside it.
+                            line: LivingRoomTokens.symbol-size * Tokens.icon-stroke-share;
                             ink: fg;
                         }
                         if data.kind == 1 && !root.add: Image {

@@ -63,11 +63,11 @@ export global SplitHorizonTokens {
     out property <length> name-gap: 1.2 * Tokens.rem;
     out property <int> name-lines: Tokens.text-scale > 1.1 ? 2 : 1;
 
-    // The focused tile's warm glow (tile-glow.png: 40 px around a 307 x 467
-    // tile, drawn once, so nothing blurs at run time). None in Lite.
-    out property <image> tile-glow: @image-url("tile-glow.png");
-    out property <float> glow-room-x: 0.1303;
-    out property <float> glow-room-y: 0.0857;
+    // The focused tile's warm glow (tile-glow.png, drawn once, so nothing
+    // blurs at run time; a nine-slice picture whose corners keep the 40 px
+    // of room they were drawn for, so every tile gets the same glow). None in Lite.
+    out property <image> tile-glow: @image-url("tile-glow.png", nine-slice(58));
+    out property <length> glow-room: min(40px, 2 * Tokens.rem);
     out property <float> glow-alpha: 0.65;
 
     // The round badge in the middle of a tile: the app's symbol on dark, the

@@ -43,7 +43,8 @@ export global PlayerTokens {
     out property <length> box-pad-x: 1.1 * Tokens.rem;
     out property <length> box-pad-y: 0.5 * Tokens.rem;
     out property <length> box-gap: 0.9 * Tokens.rem;
-    out property <length> box-radius: 0.9 * Tokens.rem;
+    // A capsule, concentric with the play circle: its radius plus the inset.
+    out property <length> box-radius: root.play / 2 + root.box-pad-y;
     out property <color> box: Tokens.color-scrim.with-alpha(0.33);
     out property <length> side-gap: 1 * Tokens.rem;
     out property <length> stroke: max(1.5px, 0.1 * Tokens.rem);

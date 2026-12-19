@@ -8,7 +8,6 @@ export global MusicTokens {
     property <float> ts: min(1.5, max(1, Tokens.text-scale));
     // The cover on Now playing.
     out property <length> cover: Tokens.glass ? 300 * GlassTokens.p : 14 * Tokens.rem;
-    out property <length> cover-line: max(1px, 0.1 * Tokens.rem);
     out property <length> gap: Tokens.glass ? 34 * GlassTokens.p : Tokens.space-l;
     out property <length> pad: Tokens.glass ? 18 * GlassTokens.p : Tokens.space-l;
     out property <length> title: Tokens.glass ? 1.35 * GlassTokens.row-font : Tokens.font-size-display;

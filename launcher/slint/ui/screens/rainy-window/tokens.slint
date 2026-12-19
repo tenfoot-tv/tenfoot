@@ -68,10 +68,10 @@ export global RainyWindowTokens {
     // a whole long word at.
     out property <length> name-size: max(Tokens.font-size-label-floor, 1.1 * Tokens.rem * Tokens.text-scale);
 
-    // The focused tile's glow (0 0 32px amber at 65 %), a prepared picture
-    // drawn for a 340 x 160 tile with 48 px of room on every side.
-    out property <float> glow-room-x: 48 / 340;
-    out property <float> glow-room-y: 48 / 160;
+    // The focused tile's glow (0 0 32px amber at 65 %), a prepared nine-slice
+    // picture: its corners keep the 48 px of room they were drawn for, so
+    // every tile gets the same glow.
+    out property <length> glow-room: min(48px, 2.4 * Tokens.rem);
 
     // Under the dock, at the right: Settings (a filled gear and the word,
     // body-md 16 px semibold, raised to the 1 rem floor).

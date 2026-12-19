@@ -20,7 +20,7 @@
 
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
-import { Label } from "../../core/widgets.slint";
+import { Label, CheckMark, TopEdge } from "../../core/widgets.slint";
 import { TileData } from "../../core/data.slint";
 import { AppPicture } from "../../core/placeholder/placeholder.slint";
 import { SettingsFrame, SettingsButton, PanelTitle, Note, Strong } from "../settings/controls.slint";
@@ -210,6 +210,14 @@ component Action inherits Focusable {
             padding-right: SettingsTokens.pad-x;
             padding-top: SettingsTokens.option-pad-y;
             padding-bottom: SettingsTokens.option-pad-y;
+            spacing: SettingsTokens.gap-s;
+            // Chosen: the fill and the check mark, as on every other choice.
+            if root.pressed: VerticalLayout {
+                alignment: center;
+                CheckMark {
+                    ink: root.filled-in ? Tokens.color-on-lit : Tokens.color-on-selected;
+                }
+            }
             Label {
                 text: root.text;
                 font-size: Tokens.font-size-label;
@@ -217,6 +225,12 @@ component Action inherits Focusable {
                 color: root.pressed && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
                 vertical-alignment: center;
             }
+        }
+        if !root.pressed: TopEdge {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            radius: Tokens.radius-card;
         }
     }
 }

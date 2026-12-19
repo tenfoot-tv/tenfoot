@@ -126,6 +126,10 @@ export global Tokens {
     // Elevation (redesign §3.2): an elevated surface's top edge, light from above.
     out property <float> hairline-alpha: style.line;
     out property <color> color-hairline: color-text.with-alpha(hairline-alpha);
+    // The edge of a content image (album art): neutral white on a dark page,
+    // black on a light one, faint, so a dark cover stays defined without a
+    // coloured fringe.
+    out property <color> image-outline: color-background.to-hsv().value < 0.5 ? #ffffff1a : #0000001a;
     // The scrim role split for the shells' scrims: its colour and its strength
     // relative to the default #00000080 (1 = the shell's own scrims).
     in property <color> scrim-color: #000000;
@@ -274,7 +278,7 @@ export global Tokens {
     // three quarters of the label, so it reads from the sofa (design audit,
     // 12 December; was 0.6).
     out property <length> check-size: 0.75 * font-size-label;
-    out property <length> check-stroke: max(2px, 0.12 * font-size-label);
+    out property <length> check-stroke: max(2px, 0.09 * font-size-label);
 
     // ----- The system screens' layout (redesign §3.5, step 2) -----
     // How far from the window's top and bottom edge the core keeps the
@@ -287,6 +291,9 @@ export global Tokens {
     // Line glyphs (ui/core/controls.slint `Glyph`): drawn on a 24-unit grid.
     out property <length> glyph-size: max(1.2 * rem, 0.9 * font-size-label);
     out property <float> glyph-stroke-share: 0.08;
+    // The stroke of the drawn symbols (src/icons.rs: 1.6 on a 24 grid), for a
+    // drawn path that sits beside them.
+    out property <float> icon-stroke-share: 1.6 / 24;
 
     // ----- Wallpaper (the skin's picture, src/skin.rs) -----
     in property <image> wallpaper;

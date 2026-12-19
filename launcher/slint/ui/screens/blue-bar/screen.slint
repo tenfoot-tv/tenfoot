@@ -233,7 +233,8 @@ component Card inherits Focusable {
             font-family: BlueBarTokens.font;
             font-size: BlueBarTokens.body;
             font-weight: BlueBarTokens.regular;
-            color: root.has-focus ? BlueBarTokens.blue : Tokens.color-text;
+            // The skin's light blue: full blue is under 7:1 on the card (rule 8).
+            color: root.has-focus ? Tokens.color-accent : Tokens.color-text;
         }
         }
     }
@@ -415,7 +416,7 @@ component NetworkWords inherits Focusable {
         font-family: BlueBarTokens.font;
         font-size: BlueBarTokens.small;
         font-weight: BlueBarTokens.regular;
-        color: HomeData.network-warning ? Tokens.color-warning : root.has-focus ? BlueBarTokens.blue : Tokens.color-text;
+        color: HomeData.network-warning ? Tokens.color-warning : root.has-focus ? Tokens.color-accent : Tokens.color-text;
     }
 }
 

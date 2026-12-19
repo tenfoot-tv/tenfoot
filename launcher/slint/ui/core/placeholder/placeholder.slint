@@ -85,13 +85,15 @@ export component MonogramFace inherits Rectangle {
 export component PlusGlyph inherits Path {
     in property <color> ink: Tokens.color-text-muted;
     in property <length> size: PlaceholderTokens.plus-size;
+    // Beside the drawn symbols, pass `size * Tokens.icon-stroke-share`.
+    in property <length> line: PlaceholderTokens.plus-stroke;
     width: root.size;
     height: root.size;
     viewbox-width: 24;
     viewbox-height: 24;
     commands: "M 12 4 L 12 20 M 4 12 L 20 12";
     stroke: root.ink;
-    stroke-width: PlaceholderTokens.plus-stroke;
+    stroke-width: root.line;
     stroke-line-cap: round;
     fill: transparent;
     accessible-role: none;

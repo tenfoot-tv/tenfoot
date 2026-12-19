@@ -83,14 +83,14 @@ export global NebulaTokens {
     out property <length> ring-room: Tokens.focus-gap + Tokens.focus-width;
     out property <bool> own-frame: Tokens.focus-default;
     out property <float> focus-tint: 0.2;
-    // The glow, a prepared picture (nothing blurs at run time), with this
-    // much room around the tile, as a share of it.
-    out property <float> glow-room-x: 60 / 238;
-    out property <float> glow-room-y: 60 / 227;
+    // The glow, a prepared nine-slice picture (nothing blurs at run time):
+    // its corners keep the size they were drawn for, so the same glow lies
+    // round every tile, with at most that much room (60 px).
+    out property <length> glow-room: min(60px, 3 * Tokens.rem);
 
     out property <image> backdrop: @image-url("aurora.jpg");
     out property <image> backdrop-blur: @image-url("aurora-blur.jpg");
-    out property <image> tile-glow: @image-url("tile-glow.png");
+    out property <image> tile-glow: @image-url("tile-glow.png", nine-slice(64));
     out property <image> note: @image-url("icon-note.svg");
     // A row's symbol by its name (src/screens/discover_rail `rail_icon`):
     // apps, a compass, a clock, a TV, film, headphones, a game controller.

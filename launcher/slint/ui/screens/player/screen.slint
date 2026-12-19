@@ -16,6 +16,7 @@ import { Fade, Focusable } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { NowPlaying } from "../../core/data.slint";
 import { NoArt } from "../../core/now-playing/card.slint";
+import { TransportGlyphs } from "../../core/now-playing/tokens.slint";
 import { PlayerTokens } from "tokens.slint";
 
 export global PlayerState {
@@ -77,10 +78,6 @@ component Round inherits Focusable {
 }
 
 export component PlayerScreen inherits Rectangle {
-    property <string> prev-icon: "M6 5h2v14H6zM20 5v14L9 12z";
-    property <string> next-icon: "M16 5h2v14h-2zM4 5v14l11-7z";
-    property <string> pause-icon: "M6 4h4v16H6zM14 4h4v16h-4z";
-    property <string> play-icon: "M7 4v16l13-8z";
     property <string> heart-icon: "M12 20 s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
     property <string> viz-icon: "M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4";
     property <bool> calm: PlayerState.calm;
@@ -164,6 +161,11 @@ export component PlayerScreen inherits Rectangle {
             if !PlayerState.has-cover: NoArt {
                 width: parent.width;
                 height: parent.height;
+            }
+            if PlayerState.has-cover: Rectangle {
+                border-radius: PlayerTokens.cover-radius;
+                border-width: Tokens.hairline;
+                border-color: Tokens.image-outline;
             }
         }
 
@@ -301,7 +303,7 @@ export component PlayerScreen inherits Rectangle {
                     Round {
                         fid: "player-previous";
                         label: "Previous";
-                        icon: root.prev-icon;
+                        icon: TransportGlyphs.previous;
                         filled: true;
                     }
                 }
@@ -318,7 +320,7 @@ export component PlayerScreen inherits Rectangle {
                             border-radius: self.width / 2;
                             background: Tokens.color-text;
                             Icon {
-                                commands: PlayerState.playing ? root.pause-icon : root.play-icon;
+                                commands: PlayerState.playing ? TransportGlyphs.pause : TransportGlyphs.play;
                                 filled: true;
                                 ink: Tokens.color-background;
                                 size: PlayerTokens.play-icon;
@@ -331,7 +333,7 @@ export component PlayerScreen inherits Rectangle {
                     Round {
                         fid: "player-next";
                         label: "Next";
-                        icon: root.next-icon;
+                        icon: TransportGlyphs.next;
                         filled: true;
                     }
                 }

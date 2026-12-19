@@ -18,3 +18,13 @@ export global NowPlayingTokens {
     out property <length> glyph: 0.5 * self.button;
     out property <length> button-gap: 0.6 * Tokens.rem;
 }
+
+// The transport glyphs, filled, on a 24-unit grid: one shape for previous,
+// play, pause and next wherever music is played (the player, the
+// visualizer, the now-playing card).
+export global TransportGlyphs {
+    out property <string> previous: "M6 5h2v14H6zM20 5v14L9 12z";
+    out property <string> next: "M16 5h2v14h-2zM4 5v14l11-7z";
+    out property <string> pause: "M6 4h4v16H6zM14 4h4v16h-4z";
+    out property <string> play: "M7 4v16l13-8z";
+}

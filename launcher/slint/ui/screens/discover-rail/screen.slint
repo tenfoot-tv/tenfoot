@@ -183,10 +183,10 @@ component Card inherits Focusable {
 
     Rectangle {
         Image {
-            x: -parent.width * DiscoverRailTokens.glow-room-x;
-            y: -parent.height * DiscoverRailTokens.glow-room-y;
-            width: parent.width * (1 + 2 * DiscoverRailTokens.glow-room-x);
-            height: parent.height * (1 + 2 * DiscoverRailTokens.glow-room-y);
+            x: -DiscoverRailTokens.glow-room;
+            y: -DiscoverRailTokens.glow-room;
+            width: parent.width + 2 * DiscoverRailTokens.glow-room;
+            height: parent.height + 2 * DiscoverRailTokens.glow-room;
             source: DiscoverRailTokens.card-glow;
             image-fit: fill;
             colorize: Tokens.color-accent;

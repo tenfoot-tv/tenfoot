@@ -226,6 +226,8 @@ component Item inherits Focusable {
             commands: "M 12 2 L 12 22 M 2 12 L 22 12";
             stroke: root.on ? Tokens.color-on-selected : Tokens.color-text;
             stroke-width: SplitTokens.icon-stroke;
+            stroke-line-cap: round;
+            stroke-line-join: round;
             fill: transparent;
             accessible-role: none;
         }

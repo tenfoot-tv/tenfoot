@@ -108,10 +108,10 @@ component HorizonTile inherits Focusable {
 
     Rectangle {
         if !root.plain && Tokens.shadow-opacity-focused > 0: Image {
-            x: -parent.width * SplitHorizonTokens.glow-room-x;
-            y: -parent.height * SplitHorizonTokens.glow-room-y;
-            width: parent.width * (1 + 2 * SplitHorizonTokens.glow-room-x);
-            height: parent.height * (1 + 2 * SplitHorizonTokens.glow-room-y);
+            x: -SplitHorizonTokens.glow-room;
+            y: -SplitHorizonTokens.glow-room;
+            width: parent.width + 2 * SplitHorizonTokens.glow-room;
+            height: parent.height + 2 * SplitHorizonTokens.glow-room;
             source: SplitHorizonTokens.tile-glow;
             image-fit: fill;
             colorize: Tokens.color-selected;

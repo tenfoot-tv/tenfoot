@@ -111,9 +111,10 @@ export global DiscoverRailTokens {
     out property <float> track-alpha: 0.25;
     out property <duration> progress-tick: 1000ms;
     out property <int> progress-tick-ms: root.progress-tick / 1ms;
-    // The focused card's glow (card-glow.png: 32 px around a big card).
-    out property <float> glow-room-x: 0.1;
-    out property <float> glow-room-y: 0.12;
+    // The focused card's glow (card-glow.png, a nine-slice picture whose
+    // corners keep the 32 px of room they were drawn for, so big and small
+    // cards get the same glow).
+    out property <length> glow-room: min(32px, 1.6 * Tokens.rem);
     out property <float> glow-alpha: 0.4;
     // The app on its card: its picture in the lower left of the drawn art.
     out property <length> icon-big: 3.6 * Tokens.rem * max(1, (1 + root.ts) / 2);
@@ -148,5 +149,5 @@ export global DiscoverRailTokens {
 
     // The prepared pictures.
     out property <image> ambient: @image-url("ambient.png");
-    out property <image> card-glow: @image-url("card-glow.png");
+    out property <image> card-glow: @image-url("card-glow.png", nine-slice(34));
 }

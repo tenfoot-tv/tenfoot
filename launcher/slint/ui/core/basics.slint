@@ -134,6 +134,8 @@ export component Glyph inherits Path {
     viewbox-height: 24;
     stroke: root.ink;
     stroke-width: root.size * Tokens.glyph-stroke-share;
+    stroke-line-cap: round;
+    stroke-line-join: round;
     fill: transparent;
     accessible-role: none;
     commands: root.kind == "general" ? "M 3 7 L 7 7 M 11 7 L 21 7 M 3 17 L 13 17 M 17 17 L 21 17 M 11 7 A 2 2 0 1 1 7 7 A 2 2 0 1 1 11 7 M 17 17 A 2 2 0 1 1 13 17 A 2 2 0 1 1 17 17"

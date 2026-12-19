@@ -31,7 +31,8 @@ export global GuideTokens {
     out property <float> banner-scale: min(Tokens.text-scale, 1.5);
     out property <length> banner-top: 4.825 * Tokens.rem;
     out property <length> banner-height: 12.4 * Tokens.rem * banner-scale;
-    out property <color> banner: #0f213b;
+    // The colour set's strong surface, so a set recolours the whole band.
+    out property <color> banner: Tokens.color-surface-strong;
     out property <length> art-width: 13.2 * Tokens.rem;
     out property <length> banner-text-x: 2 * Tokens.rem;
     out property <length> banner-pad-right: 1.35 * Tokens.rem;
@@ -82,8 +83,9 @@ export global GuideTokens {
     out property <length> open-art: 3.7 * Tokens.rem * Tokens.text-scale;
     out property <length> button-width: 5.85 * Tokens.rem * min(Tokens.text-scale, 1.5);
     out property <length> glyph: 2.2 * Tokens.rem * min(Tokens.text-scale, 1.5);
-    // The focused player button: a dark gold under a white mark.
-    out property <color> button-focus: #584008;
+    // The focused player button: the accent darkened, under a white mark
+    // (at most 35 % of even a white accent, so the mark keeps 7:1).
+    out property <color> button-focus: Tokens.color-accent.mix(#000000, 0.35);
 
     // The bottom line: "Add an app" left, "Settings" right.
     out property <length> footer-size: max(Tokens.font-size-label-floor, 2.65 * Tokens.rem * Tokens.text-scale);

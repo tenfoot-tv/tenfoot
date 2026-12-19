@@ -33,7 +33,9 @@ export global LivingRoomTokens {
     // The dock sits on the wall (visual redesign §3.7): a warm hairline along
     // its top, lamplight from above, and a printed shelf shadow under it.
     out property <color> warm-edge: #f2c98a66;
-    out property <length> shelf-side: 1.2 * Tokens.rem;
+    // The shelf shadow is a nine-slice picture: its ends keep the size they
+    // were drawn for (24 px of room), and only the middle stretches.
+    out property <length> shelf-side: min(24px, 1.2 * Tokens.rem);
     out property <length> shelf-rise: 0.4 * Tokens.rem;
     out property <length> shelf-drop: 2.6 * Tokens.rem;
 
@@ -85,10 +87,12 @@ export global LivingRoomTokens {
     out property <float> monogram-scale: 0.4;
     out property <length> running-dot: 0.7 * Tokens.rem;
     // How far the focus shadow picture reaches beyond the tile (never wider
-    // than the dock's side padding, where it would be cut).
-    out property <length> shadow-side: 1.3 * Tokens.rem;
-    out property <length> shadow-top: 0.4 * Tokens.rem;
-    out property <length> shadow-bottom: 2.6 * Tokens.rem;
+    // than the dock's side padding, where it would be cut). A nine-slice
+    // picture: its corners keep the size they were drawn for, so the room is
+    // never more than that (26, 8 and 52 px), whatever the tile's size.
+    out property <length> shadow-side: min(26px, 1.3 * Tokens.rem);
+    out property <length> shadow-top: min(8px, 0.4 * Tokens.rem);
+    out property <length> shadow-bottom: min(52px, 2.6 * Tokens.rem);
 
     // Header
     out property <length> clock-gap: 0.8 * Tokens.rem;

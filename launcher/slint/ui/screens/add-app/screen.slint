@@ -23,6 +23,7 @@ import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
 import { GlassMark, Actions, ChoiceData, ChoiceRow, ConsoleFrame, ControlTokens, NoteRow, PlainButton, PushRow, Rails, Section, StatusLine, TextRow } from "../../core/controls.slint";
+import { MonogramFace } from "../../core/placeholder/placeholder.slint";
 import { AddAppTokens } from "tokens.slint";
 
 export { AddAppTokens }
@@ -195,38 +196,16 @@ component TilePreview inherits VerticalLayout {
         color: Tokens.color-text-muted;
     }
 
-    Rectangle {
+    // The home screen's own monogram, so the preview matches the tile that
+    // appears (a new tile has no colour of its own yet).
+    MonogramFace {
         width: AddAppTokens.tile;
         height: self.width;
-        border-radius: Tokens.radius-card;
-        border-width: Tokens.hairline;
-        border-color: Tokens.color-hairline;
-        background: Tokens.color-surface-strong;
+        data: { letters: AddAppState.tile-letters == "" ? "?" : AddAppState.tile-letters };
+        radius: Tokens.radius-tile;
+        letters-size: Tokens.font-size-display;
         accessible-role: AccessibleRole.text;
         accessible-label: "Tile preview: " + (AddAppState.tile-name == "" ? "no name yet" : AddAppState.tile-name);
-        Text {
-            text: AddAppState.tile-letters == "" ? "?" : AddAppState.tile-letters;
-            font-family: Tokens.font-display;
-            font-size: Tokens.font-size-display;
-            font-weight: Tokens.font-weight-strong;
-            color: AddAppState.tile-letters == "" ? Tokens.color-text-muted : Tokens.color-text;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-
-        // The corner mark: a placeholder waiting for its icon.
-        Path {
-            x: parent.width - self.width - AddAppTokens.fold-inset;
-            y: AddAppTokens.fold-inset;
-            width: AddAppTokens.fold;
-            height: AddAppTokens.fold;
-            viewbox-width: 10;
-            viewbox-height: 10;
-            commands: "M 0 0 L 10 0 L 10 10 Z";
-            fill: Tokens.color-text-muted;
-            accessible-role: none;
-        }
     }
 
     Label {

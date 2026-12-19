@@ -52,7 +52,7 @@ export global RainyWindowState {
     out property <image> rain-near: @image-url("rain-near.png");
     out property <image> window-glow: @image-url("window-glow.png");
     // The focused tile's glow (plan §6.4 rule 4: shadows are pictures).
-    out property <image> focus-glow: @image-url("focus-glow.png");
+    out property <image> focus-glow: @image-url("focus-glow.png", nine-slice(52));
 }
 
 // An app's picture at `size`: its monogram, the plus of "Add an app", a
@@ -104,10 +104,10 @@ component DockTile inherits Focusable {
     Rectangle {
         // The glow, a prepared picture faded in (dropped in Lite mode).
         Image {
-            x: -parent.width * RainyWindowTokens.glow-room-x;
-            y: -parent.height * RainyWindowTokens.glow-room-y;
-            width: parent.width * (1 + 2 * RainyWindowTokens.glow-room-x);
-            height: parent.height * (1 + 2 * RainyWindowTokens.glow-room-y);
+            x: -RainyWindowTokens.glow-room;
+            y: -RainyWindowTokens.glow-room;
+            width: parent.width + 2 * RainyWindowTokens.glow-room;
+            height: parent.height + 2 * RainyWindowTokens.glow-room;
             source: RainyWindowState.focus-glow;
             image-fit: fill;
             opacity: root.on ? Tokens.shadow-opacity-focused : 0;

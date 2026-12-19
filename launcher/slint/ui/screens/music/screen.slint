@@ -212,9 +212,10 @@ component Playing inherits Rectangle {
                     width: parent.width;
                     height: parent.height;
                 }
-                Rectangle {
-                    border-width: MusicTokens.cover-line;
-                    border-color: MusicTokens.track-back;
+                if MusicState.has-cover: Rectangle {
+                    border-radius: parent.border-radius;
+                    border-width: Tokens.hairline;
+                    border-color: Tokens.image-outline;
                 }
             }
         }

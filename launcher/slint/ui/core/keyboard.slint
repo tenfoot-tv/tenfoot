@@ -6,7 +6,7 @@
 
 import { Tokens } from "../tokens.slint";
 import { Focus, Focusable } from "focus.slint";
-import { Label } from "widgets.slint";
+import { Label, TopEdge } from "widgets.slint";
 
 // One key: position and width in half-key units (24 across), row 0-4.
 export struct KeyData {
@@ -132,6 +132,13 @@ component Key inherits Focusable {
             color: root.filled && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
             horizontal-alignment: center;
             vertical-alignment: center;
+        }
+        // The same light from above as the code pad's keys and the buttons.
+        if !root.filled: TopEdge {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            radius: Tokens.radius-control;
         }
     }
 }

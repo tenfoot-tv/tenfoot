@@ -218,8 +218,8 @@ component Tile inherits Focusable {
         Image {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: root.full-w * (1 + 2 * NebulaTokens.glow-room-x);
-            height: root.full-h * (1 + 2 * NebulaTokens.glow-room-y);
+            width: root.full-w + 2 * NebulaTokens.glow-room;
+            height: root.full-h + 2 * NebulaTokens.glow-room;
             source: NebulaTokens.tile-glow;
             image-fit: fill;
             colorize: Tokens.color-accent;
