@@ -192,6 +192,10 @@ pub struct InputRouter {
     hid_held: Vec<(u16, u16)>,
     /// Esc or a remote's Back is held alone, for hold-for-home.
     back_held: Option<Held>,
+    /// The key that pressed Voice and its last down (a repeat while held):
+    /// its repeats are not new presses, and its release ends listening
+    /// whatever modifiers are down by then.
+    voice_key: Option<(u16, Millis)>,
     /// The last keyboard event, to tell a quiet keyboard (when stuck
     /// modifiers are checked) from a combination being typed.
     last_key: Millis,
@@ -256,6 +260,7 @@ impl InputRouter {
             win_alone: false,
             hid_held: Vec::new(),
             back_held: None,
+            voice_key: None,
             last_key: 0,
         }
     }
@@ -267,6 +272,7 @@ impl InputRouter {
             mods: self.mods,
             test_prev: self.test_prev,
             hid_held: std::mem::take(&mut self.hid_held),
+            voice_key: self.voice_key,
             last_key: self.last_key,
             ..InputRouter::new(map)
         };
@@ -365,14 +371,32 @@ impl InputRouter {
                     self.back_held = None;
                 }
                 if !down {
-                    // The voice button let go, when it is held to talk.
-                    let end = self.voice_released(self.map.key(vk, self.mods));
+                    // The voice key let go, when it is held to talk.
+                    let end = match self.voice_key {
+                        Some((key, _)) if key == vk => {
+                            self.voice_key = None;
+                            self.voice_released(Some(Action::Voice))
+                        }
+                        _ => None,
+                    };
                     (end.into_iter().collect(), Some((vk, self.mods)))
                 } else if vk == vk::TAB && self.mods & !map::SHIFT == map::ALT {
                     // Alt+Tab (and Alt+Shift+Tab): switching programs on purpose.
                     return vec![Routed::AltTab];
                 } else {
-                    (self.map.key(vk, self.mods).into_iter().collect(), Some((vk, self.mods)))
+                    let action = self.map.key(vk, self.mods);
+                    if action == Some(Action::Voice) || self.voice_key.is_some_and(|(key, _)| key == vk) {
+                        // Windows repeats a held key: one press is one Voice.
+                        // A down long after the last is a new press (a lost release).
+                        let repeat = self
+                            .voice_key
+                            .is_some_and(|(key, last)| key == vk && now.saturating_sub(last) < REPEAT_GAP_MS);
+                        self.voice_key = Some((vk, now));
+                        if repeat {
+                            return Vec::new();
+                        }
+                    }
+                    (action.into_iter().collect(), Some((vk, self.mods)))
                 }
             }
             RawEvent::Hid { page, usage } => {
@@ -774,6 +798,39 @@ mod tests {
         assert_eq!(r.handle(RawEvent::Pad { slot: 1, state: none }, Context::Home, 60), act(Action::VoiceEnd, true));
         // In an app the voice button is the app's.
         assert!(r.handle(key(vk::BROWSER_SEARCH), Context::App, 70).is_empty());
+    }
+
+    /// Audit 19 December, #8: in hold mode the voice key's auto-repeat is
+    /// not a second press (which would stop listening), and its release ends
+    /// listening even when a modifier of its combination went up first.
+    #[test]
+    fn a_held_voice_key_repeats_nothing_and_its_release_ends_listening() {
+        let up = |vk| RawEvent::Key { vk, down: false };
+        let k = 0x4B;
+        let file = map::InputFile {
+            voice_mode: map::VoiceMode::Hold,
+            keyboard: vec![map::KeyBinding::new(k, map::CTRL, Some(Action::Voice))],
+            ..map::InputFile::default()
+        };
+        let mut r = InputRouter::new(InputMap::from_file(&file));
+        assert_eq!(r.handle(key(vk::BROWSER_SEARCH), Context::Home, 0), act(Action::Voice, true));
+        for t in [500, 533, 566] {
+            assert!(r.handle(key(vk::BROWSER_SEARCH), Context::Home, t).is_empty(), "repeat at {t} ms");
+        }
+        assert_eq!(r.handle(up(vk::BROWSER_SEARCH), Context::Home, 600), act(Action::VoiceEnd, true));
+
+        r.handle(key(vk::CONTROL), Context::Home, 1_000);
+        assert_eq!(r.handle(key(k), Context::Home, 1_010), act(Action::Voice, true));
+        assert!(r.handle(key(k), Context::Home, 1_500).is_empty(), "repeat");
+        r.handle(up(vk::CONTROL), Context::Home, 1_600);
+        assert!(r.handle(key(k), Context::Home, 1_633).is_empty(), "still the same hold without Ctrl");
+        assert_eq!(r.handle(up(k), Context::Home, 1_700), act(Action::VoiceEnd, true));
+        assert!(r.handle(up(k), Context::Home, 1_800).is_empty(), "once");
+
+        // A release lost to the secure desktop: a down much later is a new press.
+        assert_eq!(r.handle(key(vk::BROWSER_SEARCH), Context::Home, 2_000), act(Action::Voice, true));
+        let later = 2_000 + REPEAT_GAP_MS;
+        assert_eq!(r.handle(key(vk::BROWSER_SEARCH), Context::Home, later), act(Action::Voice, true));
     }
 
     #[test]
