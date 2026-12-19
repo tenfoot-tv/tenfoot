@@ -1,9 +1,10 @@
 // The controls' tokens, data and small parts, shared by the rows, the frames
 // and the code entry. controls.slint re-exports them and has the design rules.
 
-import { Tokens } from "../tokens.slint";
+import { Tokens, SystemLook } from "../tokens.slint";
 import { Focusable } from "focus.slint";
-import { Label, TopEdge, CheckMark } from "widgets.slint";
+import { Label, TopEdge, CheckMark, RowDivider } from "widgets.slint";
+import { Nav } from "data.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
 import { GlassMark } from "glass/parts.slint";
 
@@ -11,6 +12,10 @@ import { GlassMark } from "glass/parts.slint";
 // spacing (the settings pages' chrome; text keeps the shared sizes).
 export global ControlTokens {
     out property <float> compact: 0.82;
+    // The looks that copy another product's settings 1:1 (Blue Bar's and
+    // Estuary's glass, Crossbar's): they keep their own drawing where
+    // Tenfoot's own looks change.
+    out property <bool> copy-look: Tokens.glass || (Tokens.system && Tokens.system-look == SystemLook.crossbar);
     // Above this text size (1.75x and 2x) a ChoiceRow's options stand one
     // under the other: side by side they would be cut short. Values move
     // under their labels too.
@@ -41,6 +46,11 @@ export global ControlTokens {
     // (The glass look's rows share their lines.)
     out property <length> row-gap: Tokens.glass ? 0 : Tokens.space-s;
     out property <length> section-gap: Tokens.glass ? GlassTokens.content-gap : Tokens.space-xl;
+    // Settings' rows lie in one panel per section with hairlines between
+    // them (owner, 19 December 2026), not one card each. Not in a copied
+    // look, a flat look (its rows are lines on the page already) or the
+    // sticker look (each row is a sticker of its own).
+    out property <bool> grouped: Nav.screen == "settings" && !copy-look && !Tokens.style.flat && Tokens.outline == 0;
     // The widest a value preview gets before it wraps.
     out property <length> value-max: 26 * Tokens.rem * max(1, Tokens.text-scale);
     // The note row's glyph and a status chip's dots.
@@ -163,16 +173,20 @@ export component Glyph inherits Path {
 }
 
 // A group's title.
+// Its size sets it apart from the rows, not a heavier weight (a copied look
+// keeps its own).
 export component SectionHeader inherits Text {
     wrap: word-wrap;
     font-family: Tokens.font-display;
     font-size: Tokens.glass ? GlassTokens.group-font : Tokens.font-size-title;
-    font-weight: Tokens.font-weight-strong;
+    font-weight: ControlTokens.copy-look ? Tokens.font-weight-strong : Tokens.font-weight-display-regular;
     color: Tokens.color-text;
 }
 
 // A section of a pane: its title, a hairline rule to the pane's edge, then
 // its rows `row-gap` apart. Put sections `section-gap` apart (the pane does).
+// Grouped (ControlTokens.grouped): the title alone, then one panel with the
+// rows on it, each row's hairline at its top.
 export component Section inherits VerticalLayout {
     in property <string> title;
     spacing: ControlTokens.row-gap;
@@ -194,11 +208,20 @@ export component Section inherits VerticalLayout {
             min-width: Tokens.space-l;
             Rectangle {
                 height: Tokens.hairline;
-                background: Tokens.color-hairline;
+                background: ControlTokens.grouped ? transparent : Tokens.color-hairline;
             }
         }
     }
-    @children
+    Rectangle {
+        border-radius: Tokens.radius-card;
+        background: ControlTokens.grouped ? Tokens.color-row : transparent;
+        border-width: ControlTokens.grouped && self.height > 0 ? Tokens.hairline : 0;
+        border-color: Tokens.color-hairline;
+        VerticalLayout {
+            spacing: ControlTokens.grouped ? 0 : ControlTokens.row-gap;
+            @children
+        }
+    }
 }
 
 // A chip that only shows a state (not a button): "Connected", "In use",
@@ -240,9 +263,18 @@ export component StatusLine inherits HorizontalLayout {
     in property <bool> waiting;
     in property <bool> warning;
     in property <bool> keep;
+    // In the middle of its column (the code screen's warning).
+    in property <bool> centred;
+    // Inside a row that has its own padding.
+    in property <bool> in-row;
+    property <bool> padded: ControlTokens.grouped && !root.in-row;
     spacing: Tokens.space-s;
-    padding-left: Tokens.glass ? GlassTokens.row-pad-left : 0;
-    alignment: start;
+    // In a section's panel it keeps the rows' padding.
+    padding-left: Tokens.glass ? GlassTokens.row-pad-left : root.padded ? ControlTokens.pad-x : 0;
+    padding-right: root.padded ? ControlTokens.pad-x : 0;
+    padding-top: root.padded && root.text != "" ? ControlTokens.row-pad-y : 0;
+    padding-bottom: self.padding-top;
+    alignment: root.centred ? center : start;
     min-height: root.keep ? Tokens.font-size-body * Tokens.line-height : 0;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
@@ -274,7 +306,8 @@ export component StatusLine inherits HorizontalLayout {
         }
     }
     if root.text != "": Label {
-        horizontal-stretch: 1;
+        horizontal-stretch: root.centred ? 0 : 1;
+        horizontal-alignment: root.centred ? center : left;
         text: root.text;
         font-size: Tokens.glass ? GlassTokens.note-font : Tokens.font-size-body;
         font-weight: root.warning ? Tokens.font-weight-strong : Tokens.font-weight-regular;
@@ -288,7 +321,7 @@ export component NoteRow inherits Rectangle {
     in property <string> text;
     in property <string> glyph: "info";
     border-radius: Tokens.radius-card;
-    background: Tokens.color-row;
+    background: ControlTokens.grouped ? transparent : Tokens.color-row;
     border-width: Tokens.outline;
     border-color: Tokens.color-text;
     accessible-role: AccessibleRole.text;
@@ -328,6 +361,13 @@ export component NoteRow inherits Rectangle {
             }
         }
     }
+
+    RowDivider {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        visible: ControlTokens.grouped && root.y > 0;
+    }
 }
 
 // A state shown as a row, not a button: what it is about (`text`, at label
@@ -337,7 +377,7 @@ export component NoteRow inherits Rectangle {
 export component StatusRow inherits Rectangle {
     in property <string> text;
     border-radius: Tokens.radius-card;
-    background: Tokens.color-row;
+    background: ControlTokens.grouped ? transparent : Tokens.color-row;
     border-width: Tokens.outline;
     border-color: Tokens.color-text;
     VerticalLayout {
@@ -353,6 +393,13 @@ export component StatusRow inherits Rectangle {
             color: Tokens.color-text;
         }
         @children
+    }
+
+    RowDivider {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        visible: ControlTokens.grouped && root.y > 0;
     }
 }
 

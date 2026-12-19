@@ -109,6 +109,7 @@ impl Settings {
             Some(w) => format!("Now showing: {}", w.place).into(),
             None => "No place chosen yet.".into(),
         });
+        s.set_weather_place(weather.map_or("", |w| w.place.as_str()).into());
         let unit = self.unit.clone().unwrap_or_else(|| {
             if weather.is_some_and(|w| w.unit == "C") { "celsius".into() } else { "fahrenheit".into() }
         });

@@ -173,11 +173,13 @@ export component Focusable {
 
     // The default style lays a soft gray over the focused item; a screen
     // with its own mark keeps only that. It fades with the focus move, as the
-    // rest of the focus does.
+    // rest of the focus does. Not over a filled-in item: its fill is already
+    // the focus, chosen for 7:1 with its words, and the gray took Nebula's
+    // title down to 5.2:1.
     if root.ringed && Tokens.focus-brighten > 0: Rectangle {
         border-radius: root.radius;
         background: Tokens.color-text.with-alpha(Tokens.focus-brighten);
-        opacity: root.has-focus ? 1 : 0;
+        opacity: root.has-focus && !root.filled-in ? 1 : 0;
         animate opacity {
             duration: Tokens.motion-fade;
             easing: MotionTokens.ease;

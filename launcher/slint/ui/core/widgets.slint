@@ -165,6 +165,14 @@ export component TopEdge inherits Rectangle {
     }
 }
 
+// The hairline between two rows that share a section's panel
+// (ControlTokens.grouped): the row under it draws it at its own top.
+export component RowDivider inherits Rectangle {
+    height: Tokens.hairline;
+    background: Tokens.color-hairline;
+    accessible-role: none;
+}
+
 // The check mark of a chosen chip (visual redesign §3.3): an original drawn
 // path, never a font glyph. Its colour is the chip's `on-selected` text.
 export component CheckMark inherits Path {

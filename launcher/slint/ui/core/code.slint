@@ -27,7 +27,9 @@ component CodeKey inherits Focusable {
                 font-family: root.word ? Tokens.font-body : Tokens.font-display;
                 font-size: root.word ? (!Tokens.glass ? Tokens.font-size-label : ControlTokens.code-wide ? GlassTokens.hint-font : GlassTokens.row-font) : Tokens.font-size-title;
                 font-weight: Tokens.font-weight-strong;
-                color: root.name-ink;
+                // Digits in the text colour, the words on Cancel and Delete
+                // quieter (a copied look keeps its own).
+                color: root.word || ControlTokens.copy-look ? root.name-ink : root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
@@ -83,13 +85,19 @@ export component CodeSlots inherits HorizontalLayout {
 }
 
 // The 4-digit settings code: what to type, four slots that fill as digits
-// are typed, the warning after a wrong code (its room kept, so nothing
-// jumps), and a number pad as wide as its card. The remote's number buttons
-// type too (the screen gets them as actions). With 2x text the pad stands to
-// the right. Key ids `<fid-prefix>-<digit>`, `<fid-prefix>-delete`, and
-// `<fid-prefix>-cancel` when `cancel-text` is set. The prompt is the card's
-// title (TaskFrame); `hint` is a line of help under the slots.
+// are typed, the warning after a wrong code, and a number pad as wide as its
+// card. The remote's number buttons type too (the screen gets them as
+// actions). With 2x text the pad stands to the right. Key ids
+// `<fid-prefix>-<digit>`, `<fid-prefix>-delete`, and `<fid-prefix>-cancel`
+// when `cancel-text` is set. The prompt is the card's title (TaskFrame);
+// `hint` is a line of help over the slots.
+// `centred` (a code screen's card): the hint, the slots and the pad on one
+// axis, the pad right under the slots, the warning in the hint's place. Left
+// aligned (a page), and in a copied look, the warning keeps its own room
+// under the slots so nothing jumps.
 export component CodeEntry inherits HorizontalLayout {
+    in property <bool> centred: true;
+    property <bool> middle: root.centred && !ControlTokens.copy-look;
     in property <string> hint;
     in property <int> typed;
     in property <string> message;
@@ -101,7 +109,45 @@ export component CodeEntry inherits HorizontalLayout {
     // As wide as a task card's inside, unless the card makes it wider.
     preferred-width: ControlTokens.card-width - 2 * ControlTokens.card-pad;
     spacing: ControlTokens.card-gap;
-    if !ControlTokens.code-wide: VerticalLayout {
+    if !ControlTokens.code-wide && root.middle: VerticalLayout {
+        spacing: ControlTokens.card-gap;
+        alignment: start;
+        // The hint, or after a wrong code the warning in its place.
+        VerticalLayout {
+            if root.hint != "" && root.message == "": Label {
+                text: root.hint;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text-muted;
+                horizontal-alignment: center;
+            }
+            StatusLine {
+                text: root.message;
+                warning: true;
+                centred: true;
+                in-row: true;
+                accessible-live-region: assertive;
+            }
+        }
+
+        CodeSlots {
+            typed: root.typed;
+            alignment: center;
+        }
+
+        GridLayout {
+            spacing: ControlTokens.gap-m;
+            for key[i] in root.keys: CodeKey {
+                row: i < 9 ? floor(i / 3) : 3;
+                col: i < 9 ? mod(i, 3) : root.has-cancel ? i - 9 : i - 8;
+                horizontal-stretch: 1;
+                preferred-width: 0;
+                fid: root.fid-prefix + "-" + key;
+                text: key == "cancel" ? root.cancel-text : key == "delete" ? "Delete" : key;
+                word: key == "cancel" || key == "delete";
+            }
+        }
+    }
+    if !ControlTokens.code-wide && !root.middle: VerticalLayout {
         spacing: ControlTokens.card-gap;
         alignment: start;
         if root.hint != "": Label {
@@ -117,6 +163,7 @@ export component CodeEntry inherits HorizontalLayout {
             text: root.message;
             warning: true;
             keep: true;
+            in-row: true;
             accessible-live-region: assertive;
         }
 
@@ -151,6 +198,7 @@ export component CodeEntry inherits HorizontalLayout {
             text: root.message;
             warning: true;
             keep: true;
+            in-row: true;
             accessible-live-region: assertive;
         }
     }
