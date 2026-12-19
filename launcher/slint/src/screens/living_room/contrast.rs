@@ -35,19 +35,24 @@ fn plate(
 /// Monogram placeholders (ui/core/placeholder/placeholder.slint): the
 /// app's colour at `PlaceholderTokens.monogram-tint` over the skin's strong
 /// surface, the letters in the skin's text colour. They must read at 7:1
-/// in every built-in skin, whatever the app's colour (the tile colours
-/// people can pick, and the sample's white and purple).
+/// in every built-in skin and every ready-made colour set, whatever the
+/// app's colour (the tile colours people can pick, and the sample's white
+/// and purple).
 #[test]
 fn monogram_letters_read_on_every_app_colour() {
+    use launcher_core::theme::presets::presets;
     use launcher_core::theme::shells::{safe_skin, shells};
     let mut failed = Vec::new();
     for shell in shells() {
-        let c = safe_skin(&shell.id).colors;
-        for face in app_colours() {
-            let ratio = c.text.contrast(&plate(&face, &c.surface_strong));
-            println!("{} {}: {ratio:.2}:1", shell.id, face.as_str());
-            if ratio < 7.0 {
-                failed.push(format!("{}: text on {} is {ratio:.2}:1", shell.id, face.as_str()));
+        let mut looks = vec![(shell.id.clone(), safe_skin(&shell.id).colors)];
+        looks.extend(presets(&shell.id).into_iter().map(|p| (format!("{} / {}", shell.id, p.name), p.roles())));
+        for (look, c) in looks {
+            for face in app_colours() {
+                let ratio = c.text.contrast(&plate(&face, &c.surface_strong));
+                println!("{look} {}: {ratio:.2}:1", face.as_str());
+                if ratio < 7.0 {
+                    failed.push(format!("{look}: text on {} is {ratio:.2}:1", face.as_str()));
+                }
             }
         }
     }

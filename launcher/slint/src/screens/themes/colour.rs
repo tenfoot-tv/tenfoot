@@ -3,6 +3,7 @@
 //! and limits as `SkinV1::contrast_warnings`), and lighter/darker steps.
 
 use launcher_core::skin::{ColorRoles, HexColor, SkinV1};
+use launcher_core::theme::contrast::shortfalls;
 
 /// Every colour role, in the order of `ColorRoles::ROLES`, in plain words.
 pub const ROLE_NAMES: [(&str, &str); 13] = [
@@ -58,27 +59,15 @@ pub fn role_mut(colors: &mut ColorRoles, index: usize) -> &mut HexColor {
     }
 }
 
-/// The pairs `SkinV1::contrast_warnings` checks, with the same limits, in plain words.
-fn pairs(c: &ColorRoles) -> [(&HexColor, &HexColor, f64, &'static str); 5] {
-    [
-        (&c.text, &c.background, 7.0, "Text on the background"),
-        (&c.text_muted, &c.background, 4.5, "Quiet text on the background"),
-        (&c.on_accent, &c.accent, 4.5, "Text on the highlight color"),
-        (&c.on_selected, &c.selected, 7.0, "Text on the chosen color"),
-        (&c.focus, &c.focus_inner, 3.0, "The focus outline against its inner ring"),
-    ]
-}
-
-/// Warnings only: the editor shows them and never blocks saving.
+/// Warnings only: the editor shows them and never blocks saving. The same
+/// pairs and limits as `SkinV1::contrast_warnings` (`theme::contrast::PAIRS`),
+/// one per colour for its weakest pair, in plain words.
 pub fn contrast_warnings(skin: &SkinV1) -> Vec<String> {
-    pairs(&skin.colors)
+    shortfalls(&skin.colors)
         .into_iter()
-        .filter_map(|(fg, bg, needed, what)| {
-            let ratio = fg.contrast(bg);
-            (ratio < needed).then(|| {
-                let shown = (ratio * 10.0).floor() / 10.0;
-                format!("{what} is hard to read ({shown} to 1; it needs {needed} to 1).")
-            })
+        .map(|(pair, ratio)| {
+            let shown = (ratio * 10.0).floor() / 10.0;
+            format!("{} is hard to read ({shown} to 1; it needs {} to 1).", pair.what, pair.min)
         })
         .collect()
 }
@@ -167,9 +156,26 @@ mod tests {
         skin.colors.focus = skin.colors.focus_inner.clone();
         let ours = contrast_warnings(&skin);
         assert_eq!(ours.len(), skin.contrast_warnings().len());
-        assert_eq!(ours.len(), 3);
-        assert!(ours[0].starts_with("Text on the background is hard to read ("), "{}", ours[0]);
+        assert_eq!(ours.len(), 3, "one warning per colour: {ours:?}");
+        assert!(ours[0].starts_with("Text on ") && ours[0].contains(" is hard to read ("), "{}", ours[0]);
         assert!(ours[0].ends_with("it needs 7 to 1)."), "{}", ours[0]);
+    }
+
+    /// Tile names and monograms sit on the panels (review, 18 December): a
+    /// text colour that reads on the background but not on the solid panels
+    /// is warned about, and so is a warning colour.
+    #[test]
+    fn text_on_the_panels_is_warned_about() {
+        let mut skin = safe_skin("living-room");
+        skin.colors.background = hex("#f4f4f4");
+        skin.colors.surface = hex("#ffffffcc");
+        skin.colors.text = hex("#1c2026");
+        skin.colors.text_muted = hex("#30343a");
+        skin.colors.surface_strong = hex("#444f62");
+        skin.colors.warning = hex("#5a1010");
+        let ours = contrast_warnings(&skin);
+        assert!(ours.iter().any(|w| w.starts_with("Text on solid panels is hard to read (1.9 to 1")), "{ours:?}");
+        assert!(ours.iter().any(|w| w.starts_with("Warnings on solid panels")), "{ours:?}");
     }
 
     #[test]

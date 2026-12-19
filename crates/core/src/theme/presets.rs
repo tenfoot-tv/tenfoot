@@ -353,7 +353,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#120e16",
             "#3d2a2f",
-            "#3d2a2f",
+            "#332328",
             "#f6ecd9",
             "#d9ccb8",
             "#f7a53b",
@@ -373,7 +373,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#0b1422",
             "#24344f",
-            "#24344f",
+            "#1f2c44",
             "#eef4fb",
             "#c3d0df",
             "#8fd3ff",
@@ -414,7 +414,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#0f1a17",
             "#1c2b26",
-            "#26382f",
+            "#1f2e27",
             "#eef3ec",
             "#b9c7b5",
             "#d6a24a",
@@ -434,7 +434,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#18181b",
             "#27272a",
-            "#323236",
+            "#2c2c30",
             "#f4f4f1",
             "#c4c4bf",
             "#e2b25c",
@@ -536,7 +536,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#6c2a16",
             "#742d18",
-            "#7a2f19",
+            "#612514",
             "#ffffff",
             "#f6e1da",
             "#fbcabb",
@@ -556,7 +556,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#523b14",
             "#583f15",
-            "#5d4317",
+            "#453111",
             "#ffffff",
             "#f6ecda",
             "#fae3bd",
@@ -576,7 +576,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#2e3e20",
             "#314222",
-            "#344624",
+            "#2a381d",
             "#ffffff",
             "#e8efe1",
             "#daf0c7",
@@ -596,7 +596,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#153f3e",
             "#164342",
-            "#184746",
+            "#143b3b",
             "#ffffff",
             "#ddf4f3",
             "#c1f6f4",
@@ -616,7 +616,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#173c5c",
             "#194062",
-            "#1a4468",
+            "#153755",
             "#ffffff",
             "#dae9f6",
             "#bdddfa",
@@ -636,7 +636,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#323b46",
             "#353f4b",
-            "#38434f",
+            "#2d353f",
             "#ffffff",
             "#e4e8ec",
             "#cdd9ea",
@@ -656,7 +656,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#662c45",
             "#6d2f4a",
-            "#73324e",
+            "#56263a",
             "#ffffff",
             "#f1dfe7",
             "#f3c4d8",
@@ -676,7 +676,7 @@ const PRESETS: &[Preset] = &[
         colors: [
             "#303236",
             "#33363a",
-            "#36383d",
+            "#323338",
             "#ffffff",
             "#e7e8e9",
             "#d1d8e6",

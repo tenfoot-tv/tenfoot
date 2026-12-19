@@ -409,23 +409,14 @@ impl SkinV1 {
         if p.is_empty() { Ok(()) } else { Err(p) }
     }
 
-    /// Accessibility floor (CLAUDE.md rule 8): returns warnings, never blocks.
-    /// The editor shows them; safe theme mode does not depend on them.
+    /// Accessibility floor (CLAUDE.md rule 8): returns warnings, never blocks,
+    /// one per colour for its weakest pair in `theme::contrast::PAIRS`. The
+    /// editor shows them; safe theme mode does not depend on them.
     pub fn contrast_warnings(&self) -> Vec<String> {
-        let c = &self.colors;
-        let mut w = Vec::new();
-        let mut need = |fg: &HexColor, bg: &HexColor, min: f64, what: &str| {
-            let ratio = fg.contrast(bg);
-            if ratio < min {
-                w.push(format!("{what}: contrast {ratio:.1}:1, needs {min}:1"));
-            }
-        };
-        need(&c.text, &c.background, 7.0, "text on the background");
-        need(&c.text_muted, &c.background, 4.5, "muted text on the background");
-        need(&c.on_accent, &c.accent, 4.5, "text on the accent color");
-        need(&c.on_selected, &c.selected, 7.0, "text on the chosen color");
-        need(&c.focus, &c.focus_inner, 3.0, "focus outline against its inner ring");
-        w
+        crate::theme::contrast::shortfalls(&self.colors)
+            .into_iter()
+            .map(|(p, ratio)| format!("{}: contrast {ratio:.1}:1, needs {}:1", p.what, p.min))
+            .collect()
     }
 
     /// The CSS custom properties this skin defines, in a stable order.

@@ -401,6 +401,6 @@ mod tests {
         skin.wallpaper.accent = AccentMode::Auto;
         assert_eq!(apply_auto_accent(&mut skin, &sunset()), Ok(true));
         assert_ne!(skin.colors.accent, before.colors.accent);
-        assert!(skin.contrast_warnings().iter().all(|w| !w.contains("accent")), "{:?}", skin.contrast_warnings());
+        assert!(skin.contrast_warnings().iter().all(|w| !w.contains("highlight")), "{:?}", skin.contrast_warnings());
     }
 }

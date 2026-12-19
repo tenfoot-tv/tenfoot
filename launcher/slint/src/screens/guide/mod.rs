@@ -323,4 +323,26 @@ mod tests {
             "the owner's design: date, time, weather"
         );
     }
+
+    /// The now-playing banner's kicker ("PLAYING") is drawn in the accent
+    /// colour on the banner (`guide/screen.slint`), a pair the shared list
+    /// in `theme::contrast` cannot know. A label: 4.5:1 in the screen's own
+    /// colours and in every ready-made set (colour review, 18 December).
+    #[test]
+    fn the_banner_kicker_reads_in_every_set() {
+        use launcher_core::skin::HexColor;
+        use launcher_core::theme::presets::presets;
+        use launcher_core::theme::shells::safe_skin;
+        let tokens = include_str!("../../../ui/screens/guide/tokens.slint");
+        let banner =
+            tokens.split("out property <color> banner:").nth(1).and_then(|s| s.split(';').next()).expect("banner");
+        let mut looks = vec![("guide".to_string(), safe_skin("guide").colors)];
+        looks.extend(presets("guide").into_iter().map(|p| (p.name.to_string(), p.roles())));
+        for (look, c) in looks {
+            // A fixed colour today; the set's solid panel if it follows the set.
+            let ground = HexColor::parse(banner.trim()).unwrap_or_else(|| c.surface_strong.clone());
+            let ratio = c.accent.contrast(&ground);
+            assert!(ratio >= 4.5, "{look}: the kicker {} on {} is {ratio:.2}:1", c.accent.as_str(), ground.as_str());
+        }
+    }
 }

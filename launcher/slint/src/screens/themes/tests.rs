@@ -94,7 +94,7 @@ fn themes_screen() {
         let state = ui.global::<ThemesState>();
         assert!(state.get_can_undo());
         assert_eq!(state.get_status(), "Colors changed. Undo puts them back.");
-        assert!(state.get_warnings().iter().any(|w| w.starts_with("Text on the background is hard to read")));
+        assert!(state.get_warnings().iter().any(|w| w.starts_with("Text on ") && w.contains(" is hard to read")));
         shot(&app, &out, &format!("colours-{label}"));
         reach(&app, "themes-lighter");
         shot(&app, &out, &format!("warnings-{label}"));
