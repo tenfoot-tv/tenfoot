@@ -27,6 +27,7 @@ import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/pla
 import { LivingRoomTokens } from "../living-room/tokens.slint";
 import { RainyWindowTokens } from "tokens.slint";
 import { MovingLayer, RainLayer } from "../../core/moving/layer.slint";
+import { ScreensaverState } from "../../core/screensaver/screensaver.slint";
 
 export { RainyWindowTokens }
 
@@ -272,9 +273,9 @@ export component RainyWindowScreen inherits Rectangle {
     property <length> pic-y: (root.height - root.pic-h) / 2;
 
     // The rain: on when chosen, never in Lite mode or with movement off,
-    // and asleep after five minutes without a key.
+    // and asleep after five minutes without a key or under the screensaver.
     property <bool> awake: true;
-    property <bool> raining: RainyWindowState.rain && root.awake && !Tokens.lite && !Tokens.reduce-motion;
+    property <bool> raining: RainyWindowState.rain && root.awake && !ScreensaverState.active && !Tokens.lite && !Tokens.reduce-motion;
     property <int> tick;
     property <float> secs: root.tick * RainyWindowTokens.rain-step-s;
     property <float> loop-turns: root.secs / RainyWindowTokens.light-loop-s;
