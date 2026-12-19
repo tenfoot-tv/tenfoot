@@ -132,3 +132,8 @@ answers (6 December 2026) win over both. Each entry says what changed and why.
   shows the choice while the focus is elsewhere. The same day the owner approved the polish from the sketches
   of the settings code screen (centred, white digits, no empty band) and of Settings (rows grouped in one panel
   with dividers, the Weather group laid out like the rest, sidebar icons sized to their labels).
+- **Unslop's polish findings are part of the review (owner, 19 December 2026).** The polish sketches of every
+  Tenfoot home screen, its Settings and the visualizer (scratchpad sketches, not committed) are approved to
+  apply, a few at a time with the usual tests and pictures. Blue Bar, Estuary and Crossbar are never polished:
+  they stay 1:1 with Kodi and the PS3 ("iconic, not the most gorgeous"); they change only where something the
+  original has is missing.
