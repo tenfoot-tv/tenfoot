@@ -496,9 +496,14 @@ component Tile inherits Focusable {
             }
         }
 
-        Rectangle {
-            // Unfocused tiles step back (visual redesign §3.3).
+        face := Rectangle {
+            // Unfocused tiles step back (visual redesign §3.3), on the focus
+            // clock, so the whole lift arrives together.
             opacity: active && cssf.set-opacity ? cssf.opacity : css.set-opacity ? css.opacity : active ? 1 : Tokens.unfocused-opacity;
+            animate opacity {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
             border-radius: face-radius;
             background: add ? Tokens.color-surface : Tokens.color-surface-strong;
             Rectangle {
