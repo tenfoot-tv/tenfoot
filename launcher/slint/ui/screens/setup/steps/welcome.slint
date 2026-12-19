@@ -25,8 +25,11 @@ export component WelcomeBody inherits VerticalLayout {
     HorizontalLayout {
         alignment: start;
         spacing: SetupTokens.gap-large;
+        // The words wrap; the pad keeps the width its words need ("Delete"
+        // in the widest face), so the text side gives way, not the keys.
         VerticalLayout {
             min-width: SetupTokens.text-side-min;
+            horizontal-stretch: 1;
             spacing: SetupTokens.gap;
             alignment: start;
             if root.saved: SetupStatusLine {
@@ -58,6 +61,7 @@ export component WelcomeBody inherits VerticalLayout {
             }
         }
         if !root.saved: GridLayout {
+            horizontal-stretch: 0;
             spacing: SetupTokens.gap;
             for key[i] in root.pad: SetupButton {
                 row: floor(i / 4);
