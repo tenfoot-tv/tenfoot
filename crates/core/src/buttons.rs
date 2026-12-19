@@ -426,6 +426,8 @@ fn locked_key(vk: u16, mods: u8) -> Option<Action> {
 
 /// Keys the launcher's own window reads itself while it is in front
 /// (`launcher/slint/src/core/input.rs`): the daemon must not send them again.
+/// The Menu key (Apps) is not one: the window has no action for it, so the
+/// daemon sends Menu (audit 19 December, #7).
 fn ui_reads_key(vk: u16, mods: u8) -> bool {
     mods == 0
         && (matches!(
@@ -441,7 +443,6 @@ fn ui_reads_key(vk: u16, mods: u8) -> bool {
                 | vk::BROWSER_BACK
                 | vk::HOME
                 | vk::BROWSER_HOME
-                | vk::APPS
                 | vk::PAGE_UP
                 | vk::PAGE_DOWN
                 | vk::PLAY_PAUSE
@@ -1250,6 +1251,8 @@ mod tests {
         assert!(!m.ui_does(vk::UP, CTRL, Action::Up), "not with a modifier");
         assert!(!m.ui_does(vk::ENTER, WIN | ALT, Action::Home), "the green button is the daemon's");
         assert!(!m.ui_does(vk::VOLUME_UP, 0, Action::VolumeUp), "volume is the daemon's");
+        assert_eq!(m.key(vk::APPS, 0), Some(Action::Menu));
+        assert!(!m.ui_does(vk::APPS, 0, Action::Menu), "the window has no Menu key: the daemon sends it");
         assert_eq!(m.key(vk::ENTER, WIN | ALT), Some(Action::Home));
 
         // A controller entry for a slot that does not exist changes nothing.

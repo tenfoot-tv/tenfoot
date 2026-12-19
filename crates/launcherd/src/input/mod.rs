@@ -657,6 +657,9 @@ mod tests {
         );
         assert!(r.handle(RawEvent::Key { vk: vk::DOWN, down: false }, Context::Home, 0).is_empty());
         assert!(r.handle(key(0x7B), Context::Home, 0).is_empty(), "F12 means nothing");
+        // Audit 19 December, #7: the window has no action for the Menu key,
+        // so the daemon sends Menu, once.
+        assert_eq!(r.handle(key(vk::APPS), Context::Home, 0), act(Action::Menu, true));
     }
 
     #[test]
