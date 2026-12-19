@@ -116,6 +116,7 @@ impl Apps {
             mark: if chosen { "Chosen" } else { "Not chosen" }.into(),
             pressed: chosen,
             preview: -1,
+            ..SetupChoice::default()
         }
     }
 }
