@@ -156,6 +156,46 @@ fn the_focus_is_plain_to_see() {
     assert!(failures.is_empty(), "{} failures:\n  {}", failures.len(), failures.join("\n  "));
 }
 
+/// The words on a focused row keep 7:1 on its fill as it is drawn, in the
+/// default focus style (lift). Its soft gray once lay over Nebula's teal fill
+/// too and took the row's title down to 5.2:1.
+#[test]
+fn words_on_the_focused_row_keep_their_contrast() {
+    common::init();
+    let app = &common::app();
+    let mut failures = Vec::new();
+    for home in homes() {
+        common::set_under(home);
+        for set in sets(home).into_iter().take(2) {
+            common::show(app, "settings", "list", common::display(false, 1.0));
+            in_colours(app, home, set);
+            if !app.borrow().ui().global::<Tokens>().get_own_look() {
+                continue;
+            }
+            assert!(common::focus(app, "settings-general"), "{home}");
+            common::settle();
+            let a = app.borrow();
+            let rect = tenfoot_ui::core::walk::focusable_items(a.ui())
+                .into_iter()
+                .find(|i| i.id == "settings-general")
+                .map(|i| i.rect)
+                .expect("the row");
+            let t = a.ui().global::<Tokens>();
+            let ink = t.get_color_on_lit();
+            let buf = a.ui().window().take_snapshot().expect("a snapshot");
+            // In the row's left padding, half way down: the fill, no words.
+            let (x, y) = ((rect.x + t.get_rem() * 0.5) as usize, (rect.y + rect.height / 2.0) as usize);
+            let p = buf.as_slice()[y * buf.width() as usize + x];
+            let ratio = common::appearance::contrast([ink.red(), ink.green(), ink.blue()], [p.r, p.g, p.b]);
+            if ratio < 7.0 {
+                failures.push(format!("{home} {set:?}: {ratio:.2} on ({}, {}, {})", p.r, p.g, p.b));
+            }
+        }
+        in_colours(app, home, None);
+    }
+    assert!(failures.is_empty(), "{} failures:\n  {}", failures.len(), failures.join("\n  "));
+}
+
 /// The file picker covers the screen that asked: with that screen gone, the
 /// picture is the same. (The looks' pages have no background of their own.)
 #[test]
