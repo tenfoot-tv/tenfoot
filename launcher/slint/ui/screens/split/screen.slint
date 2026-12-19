@@ -21,7 +21,7 @@
 // tile, empty rows left out), "split-add-app", "split-settings" and
 // "split-network" (when the network status is placed on the top line).
 
-import { MotionTokens, Tokens } from "../../tokens.slint";
+import { Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, NowPlaying, RowData, TileData } from "../../core/data.slint";
@@ -58,18 +58,10 @@ export global SplitState {
     out property <image> backdrop: @image-url("backdrop.jpg");
 }
 
-// The focus fill fades; only opacity moves.
-component Fade inherits Rectangle {
-    in property <bool> shown;
-    opacity: root.shown ? 1 : 0;
-    animate opacity {
-        duration: Tokens.motion-focus;
-        easing: MotionTokens.ease;
-    }
-}
-
 // One app in the grid: its name; focused, the mint fill under dark bold
-// text (both fade). A thin line under it when another line of apps follows.
+// text. Both change at once: two copies of the name never show together, and
+// the dark name never sits on a fill still fading in. A thin line under it
+// when another line of apps follows.
 component Cell inherits Focusable {
     in property <TileData> tile;
     in property <bool> divided;
@@ -81,13 +73,13 @@ component Cell inherits Focusable {
         min-height: max(SplitTokens.cell-height, plain.preferred-height + 2 * SplitTokens.cell-pad-y);
         preferred-height: self.min-height;
 
-        Fade {
-            shown: root.on;
+        Rectangle {
+            opacity: root.on ? 1 : 0;
             background: Tokens.color-selected;
         }
 
-        Fade {
-            shown: !root.on;
+        Rectangle {
+            opacity: root.on ? 0 : 1;
             plain := Label {
                 x: SplitTokens.cell-pad-x;
                 y: (parent.height - self.height) / 2;
@@ -103,8 +95,8 @@ component Cell inherits Focusable {
             }
         }
 
-        Fade {
-            shown: root.on;
+        Rectangle {
+            opacity: root.on ? 1 : 0;
             Label {
                 x: SplitTokens.cell-pad-x;
                 y: (parent.height - self.height) / 2;
@@ -211,8 +203,9 @@ component Item inherits Focusable {
         min-height: max(SplitTokens.footer-height, probe.preferred-height + 2 * Tokens.space-xs);
         preferred-height: self.min-height;
 
-        Fade {
-            shown: root.on;
+        // The fill changes at once, with the dark text on it.
+        Rectangle {
+            opacity: root.on ? 1 : 0;
             background: Tokens.color-selected;
         }
 
