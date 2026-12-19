@@ -56,6 +56,8 @@ const ERROR_SUCCESS: u32 = 0;
 thread_local! {
     static SINK: RefCell<Option<Sender<RawEvent>>> = const { RefCell::new(None) };
     static DEVICE_PAGES: RefCell<HashMap<usize, u16>> = RefCell::new(HashMap::new());
+    /// The usages each remote's last report held, by device and page.
+    static HID_HELD: RefCell<HashMap<(usize, u16), Vec<u16>>> = RefCell::new(HashMap::new());
     static HOOK: Cell<HHOOK> = const { Cell::new(std::ptr::null_mut()) };
     /// Who is in front (the run loop keeps it up to date), for the hook.
     static SHARED: RefCell<Option<InputShared>> = const { RefCell::new(None) };
@@ -338,7 +340,12 @@ fn read_raw_input(handle: HRAWINPUT) -> Vec<RawEvent> {
         }
         let bytes = std::slice::from_raw_parts(hid.bRawData.as_ptr(), total);
         let page = device_page(raw.header.hDevice);
-        bytes.chunks_exact(report_size).flat_map(|report| hid_report_events(page, report)).collect()
+        let device = raw.header.hDevice as usize;
+        HID_HELD.with(|held| {
+            let mut held = held.borrow_mut();
+            let held = held.entry((device, page)).or_default();
+            bytes.chunks_exact(report_size).flat_map(|report| hid_report_events(page, report, held)).collect()
+        })
     }
 }
 

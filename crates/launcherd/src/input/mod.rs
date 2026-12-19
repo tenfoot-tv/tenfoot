@@ -58,6 +58,8 @@ pub enum RawEvent {
     Hid { page: u16, usage: u16 },
     /// Every button on `page` was let go (an all-zero report).
     HidRelease { page: u16 },
+    /// One button on `page` was let go while others stay held (it left the report).
+    HidUp { page: u16, usage: u16 },
     /// A gamepad's state; sent on every change and on every poll while something is held.
     Pad { slot: u8, state: PadState },
     /// The gamepad was unplugged.
@@ -188,7 +190,7 @@ pub struct InputRouter {
     /// A Windows key is down and nothing else was pressed since: its release
     /// at home is Home.
     win_alone: bool,
-    /// The remote button last pressed on each page, for its release.
+    /// The remote buttons held, by page and usage, for their release.
     hid_held: Vec<(u16, u16)>,
     /// Esc or a remote's Back is held alone, for hold-for-home.
     back_held: Option<Held>,
@@ -297,6 +299,10 @@ impl InputRouter {
             RawEvent::Hid { page, usage } => {
                 vec![press("keyboard".into(), format!("hid:{page}:{usage}"), self.map.hid(page, usage), false)]
             }
+            RawEvent::HidUp { page, usage } if self.hid_held.contains(&(page, usage)) => {
+                vec![press("keyboard".into(), format!("hid:{page}:{usage}"), self.map.hid(page, usage), true)]
+            }
+            RawEvent::HidUp { .. } => Vec::new(),
             RawEvent::HidRelease { page } => self
                 .hid_held
                 .iter()
@@ -400,8 +406,9 @@ impl InputRouter {
                 }
             }
             RawEvent::Hid { page, usage } => {
-                self.hid_held.retain(|(p, _)| *p != page);
-                self.hid_held.push((page, usage));
+                if !self.hid_held.contains(&(page, usage)) {
+                    self.hid_held.push((page, usage));
+                }
                 if holds
                     && page == map::PAGE_CONSUMER
                     && usage == AC_BACK
@@ -411,9 +418,14 @@ impl InputRouter {
                 }
                 (self.map.hid(page, usage).into_iter().collect(), None)
             }
-            RawEvent::HidRelease { page } => {
-                let held: Vec<(u16, u16)> = self.hid_held.iter().filter(|(p, _)| *p == page).copied().collect();
-                self.hid_held.retain(|(p, _)| *p != page);
+            RawEvent::HidRelease { .. } | RawEvent::HidUp { .. } => {
+                let let_go = |h: &(u16, u16)| match event {
+                    RawEvent::HidUp { page, usage } => *h == (page, usage),
+                    RawEvent::HidRelease { page } => h.0 == page,
+                    _ => false,
+                };
+                let held: Vec<(u16, u16)> = self.hid_held.iter().filter(|h| let_go(h)).copied().collect();
+                self.hid_held.retain(|h| !let_go(h));
                 let mut ends: Vec<Action> =
                     held.iter().filter_map(|&(p, u)| self.voice_released(self.map.hid(p, u))).collect();
                 let back = held.iter().find(|&&(p, u)| p == map::PAGE_CONSUMER && u == AC_BACK);
@@ -525,11 +537,20 @@ impl InputRouter {
 /// reports are a report ID followed by 16-bit usages (0 = nothing); Media
 /// Center remotes send a report ID and one button code. An all-zero report is
 /// a release (`HidRelease`, for the voice button's hold).
-pub fn hid_report_events(page: u16, report: &[u8]) -> Vec<RawEvent> {
+///
+/// `held` is what this device's last report on this page held: a button that
+/// is no longer in the report was let go (`HidUp`), so a report of Voice and
+/// Volume Up followed by one of Volume Up alone ends listening (audit 19
+/// December, #9).
+pub fn hid_report_events(page: u16, report: &[u8], held: &mut Vec<u16>) -> Vec<RawEvent> {
     let body = report.get(1..).unwrap_or(&[]);
-    match page {
-        map::PAGE_CONSUMER | map::PAGE_MCE if !body.is_empty() && body.iter().all(|&b| b == 0) => {
-            vec![RawEvent::HidRelease { page }]
+    if body.is_empty() {
+        return Vec::new();
+    }
+    let now: Vec<u16> = match page {
+        map::PAGE_CONSUMER | map::PAGE_MCE if body.iter().all(|&b| b == 0) => {
+            held.clear();
+            return vec![RawEvent::HidRelease { page }];
         }
         map::PAGE_CONSUMER => body
             .as_chunks::<2>()
@@ -537,16 +558,14 @@ pub fn hid_report_events(page: u16, report: &[u8]) -> Vec<RawEvent> {
             .iter()
             .map(|&pair| u16::from_le_bytes(pair))
             .filter(|&usage| usage != 0)
-            .map(|usage| RawEvent::Hid { page, usage })
             .collect(),
-        map::PAGE_MCE => body
-            .first()
-            .filter(|&&code| code != 0)
-            .map(|&code| RawEvent::Hid { page, usage: u16::from(code) })
-            .into_iter()
-            .collect(),
-        _ => Vec::new(),
-    }
+        map::PAGE_MCE => body.first().filter(|&&code| code != 0).map(|&code| u16::from(code)).into_iter().collect(),
+        _ => return Vec::new(),
+    };
+    let ups = held.iter().filter(|u| !now.contains(u)).map(|&usage| RawEvent::HidUp { page, usage });
+    let events = ups.chain(now.iter().map(|&usage| RawEvent::Hid { page, usage })).collect();
+    *held = now;
+    events
 }
 
 /// Hands one routed event to the run loop: Home always, other actions only
@@ -575,7 +594,7 @@ pub fn route_event(
     match event {
         RawEvent::Pad { slot, .. } => shared.pad_present(slot, true),
         RawEvent::PadGone { slot } => shared.pad_present(slot, false),
-        RawEvent::Key { .. } | RawEvent::Hid { .. } | RawEvent::HidRelease { .. } => {}
+        RawEvent::Key { .. } | RawEvent::Hid { .. } | RawEvent::HidRelease { .. } | RawEvent::HidUp { .. } => {}
     }
     if shared.testing() {
         for press in router.raw_presses(event) {
@@ -688,19 +707,45 @@ mod tests {
 
     #[test]
     fn hid_reports() {
-        assert_eq!(
-            hid_report_events(map::PAGE_CONSUMER, &[0x03, 0x41, 0x00]),
-            [RawEvent::Hid { page: 0x0C, usage: 0x41 }]
-        );
-        assert_eq!(hid_report_events(map::PAGE_CONSUMER, &[0x03, 0x00, 0x00]), [RawEvent::HidRelease { page: 0x0C }]);
-        assert_eq!(
-            hid_report_events(map::PAGE_MCE, &[0x02, 0x0D, 0x00]),
-            [RawEvent::Hid { page: 0xFFBC, usage: 0x0D }]
-        );
-        assert!(hid_report_events(map::PAGE_MCE, &[0x02]).is_empty());
-        assert_eq!(hid_report_events(map::PAGE_MCE, &[0x02, 0x00]), [RawEvent::HidRelease { page: 0xFFBC }]);
-        assert!(hid_report_events(0x01, &[0x01, 0x02, 0x03]).is_empty());
-        assert!(hid_report_events(map::PAGE_CONSUMER, &[]).is_empty());
+        let report = |page, bytes: &[u8]| hid_report_events(page, bytes, &mut Vec::new());
+        assert_eq!(report(map::PAGE_CONSUMER, &[0x03, 0x41, 0x00]), [RawEvent::Hid { page: 0x0C, usage: 0x41 }]);
+        assert_eq!(report(map::PAGE_CONSUMER, &[0x03, 0x00, 0x00]), [RawEvent::HidRelease { page: 0x0C }]);
+        assert_eq!(report(map::PAGE_MCE, &[0x02, 0x0D, 0x00]), [RawEvent::Hid { page: 0xFFBC, usage: 0x0D }]);
+        assert!(report(map::PAGE_MCE, &[0x02]).is_empty());
+        assert_eq!(report(map::PAGE_MCE, &[0x02, 0x00]), [RawEvent::HidRelease { page: 0xFFBC }]);
+        assert!(report(0x01, &[0x01, 0x02, 0x03]).is_empty());
+        assert!(report(map::PAGE_CONSUMER, &[]).is_empty());
+    }
+
+    /// Audit 19 December, #9: a remote reports Voice and another button (OK)
+    /// together, then lets go of both (an all-zero report) or of Voice only:
+    /// listening ends either way, and the other button still counts.
+    #[test]
+    fn every_held_remote_button_gets_its_release() {
+        let page = map::PAGE_CONSUMER;
+        let [v0, v1] = map::USAGE_VOICE_COMMAND.to_le_bytes();
+        let [u0, u1] = 0x0041u16.to_le_bytes(); // OK
+        let file = map::InputFile { voice_mode: map::VoiceMode::Hold, ..map::InputFile::default() };
+        for last in [vec![0x03, 0, 0, 0, 0], vec![0x03, u0, u1, 0, 0]] {
+            let mut r = InputRouter::new(InputMap::from_file(&file));
+            let mut held = Vec::new();
+            let mut routed = Vec::new();
+            for bytes in [vec![0x03, v0, v1, u0, u1], last.clone()] {
+                for event in hid_report_events(page, &bytes, &mut held) {
+                    routed.extend(r.handle(event, Context::Home, 0));
+                }
+            }
+            let actions: Vec<Action> = routed
+                .iter()
+                .filter_map(|r| match r {
+                    Routed::Action { action, .. } => Some(*action),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(actions.iter().filter(|a| **a == Action::Voice).count(), 1, "{last:?}: {actions:?}");
+            assert_eq!(actions.iter().filter(|a| **a == Action::VoiceEnd).count(), 1, "{last:?}: {actions:?}");
+            assert!(actions.contains(&Action::Ok), "{actions:?}");
+        }
     }
 
     #[test]
