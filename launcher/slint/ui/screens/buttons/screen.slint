@@ -113,15 +113,21 @@ export component ButtonsScreen inherits Rectangle {
                     accessible-live-region: assertive;
                 }
 
-                Label {
-                    text: ButtonsState.capture-text;
-                    font-size: Tokens.font-size-body;
-                }
+                // The hint after a wrong button, under the words; no gap
+                // while there is none.
+                VerticalLayout {
+                    spacing: ButtonsState.capture-hint != "" ? Tokens.space-m : 0;
+                    Label {
+                        text: ButtonsState.capture-text;
+                        font-size: Tokens.font-size-body;
+                    }
 
-                StatusLine {
-                    text: ButtonsState.capture-hint;
-                    warning: true;
-                    accessible-live-region: assertive;
+                    StatusLine {
+                        text: ButtonsState.capture-hint;
+                        warning: true;
+                        in-row: true;
+                        accessible-live-region: assertive;
+                    }
                 }
 
                 Label {

@@ -99,8 +99,8 @@ export component PushRow inherits Focusable {
                 }
             }
             // (Grouped: the words fill the row, so the value sits by the chevron.)
-            Rectangle {
-                horizontal-stretch: ControlTokens.grouped ? 0 : 1;
+            if !ControlTokens.grouped: Rectangle {
+                horizontal-stretch: 1;
             }
             if root.push: VerticalLayout {
                 alignment: center;
@@ -214,8 +214,8 @@ export component ToggleRow inherits Focusable {
                 }
             }
             // (Grouped: the words fill the row, so the switch sits at its end.)
-            Rectangle {
-                horizontal-stretch: ControlTokens.grouped ? 0 : 1;
+            if !ControlTokens.grouped: Rectangle {
+                horizontal-stretch: 1;
             }
         }
 
