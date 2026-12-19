@@ -183,8 +183,10 @@ export component ChoiceCard inherits Focusable {
                 VerticalLayout {
                     padding-left: root.top-preview ? SetupTokens.row-pad-x - SetupTokens.preview-inset : 0;
                     padding-right: self.padding-left;
-                    padding-top: root.top-preview ? SetupTokens.line-gap : 0;
-                    padding-bottom: root.top-preview ? SetupTokens.row-pad-y - SetupTokens.preview-inset : 0;
+                    // Above 1x text the card keeps only the even border, so a
+                    // whole card fits the wizard's scrolling body.
+                    padding-top: root.top-preview && Tokens.text-scale <= 1 ? SetupTokens.line-gap : 0;
+                    padding-bottom: root.top-preview && Tokens.text-scale <= 1 ? SetupTokens.row-pad-y - SetupTokens.preview-inset : 0;
                     spacing: SetupTokens.choice-gap;
                     // A card's name is its title, in the text colour when words
                     // follow it; the words under it are quiet until it is focused.

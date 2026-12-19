@@ -49,11 +49,12 @@ export global SetupTokens {
     out property <length> strip-mark-current: 2.4 * Tokens.rem;
     // The gap between the strip and the step's title, and between the
     // title and what follows it.
-    out property <length> title-top: 1.2 * Tokens.rem;
+    // Above 1x text the gap goes, so the scrolling body keeps its room.
+    out property <length> title-top: Tokens.text-scale > 1 ? self.line-gap : 1.2 * Tokens.rem;
     // The step's title: the display size, a step above the in-step
-    // headings; with large text only a little above them, so the scrolling
+    // headings; above 1x text only a little above them, so the scrolling
     // body keeps its room.
-    out property <length> title-size: Tokens.large-text ? 1.25 * Tokens.font-size-title : Tokens.font-size-display;
+    out property <length> title-size: Tokens.text-scale > 1 ? 1.15 * Tokens.font-size-title : Tokens.font-size-display;
     out property <length> strip-height: 0.3 * Tokens.rem;
     out property <length> strip-gap: 0.3 * Tokens.rem;
     out property <length> text-side-min: 18 * Tokens.rem;
