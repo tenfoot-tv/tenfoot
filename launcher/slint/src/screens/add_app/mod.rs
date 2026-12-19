@@ -476,9 +476,7 @@ impl AddApp {
     fn list_note(&self, installed_total: usize) -> String {
         match self.view {
             View::Library if self.entries.is_empty() && self.searching => "Looking…".into(),
-            View::Library if self.entries.is_empty() => {
-                "Nothing found. Try a shorter name, or add it as a website.".into()
-            }
+            View::Library if self.entries.is_empty() => "Nothing found. Try a shorter name.".into(),
             View::Installed => match &self.installed {
                 None => "Looking for the apps on this PC…".into(),
                 Some(_) => {
@@ -680,7 +678,7 @@ impl Screen for AddApp {
                 self.open_view(ctx, View::Program);
             }
             "add-search" => Self::ask(ctx, "search", "Search Tenfoot’s app list", TextMode::Text, &self.query.clone()),
-            "add-installed-filter" => Self::ask(ctx, "filter", "Find an app", TextMode::Text, &self.filter.clone()),
+            "add-installed-filter" => Self::ask(ctx, "filter", "Search", TextMode::Text, &self.filter.clone()),
             "add-web-address" => {
                 Self::ask(ctx, "web-address", "Website address", TextMode::Address, &self.web_address.clone())
             }

@@ -321,8 +321,8 @@ component ChoiceProbe inherits HorizontalLayout {
 
 // A label over a few options (pick one), on a row's surface. `stack`: one
 // under the other (long option names, or large text in a narrow column).
-// `columns` > 0: in a grid of at most that many columns (more options than
-// fit on one line). `bare`: no row surface (the options sit on the page).
+// `columns` > 0: in a grid of at most that many equal columns (more options
+// than fit on one line, or options that should weigh the same). `bare`: no row surface (the options sit on the page).
 // `beside`: the label on the left and the options on the right, on one line
 // while they fit (above that, as usual: the options under the label).
 // Options are never squeezed: when they do not fit side by side (or in
@@ -358,6 +358,10 @@ export component ChoiceRow inherits Rectangle {
     property <int> grid-columns: root.columns > 0 ? min(root.columns, root.fitting) : root.fitting;
     property <bool> stacked: root.stack || ControlTokens.stacked || root.grid-columns <= 1;
     property <bool> in-line: !root.stacked && root.columns <= 0 && !root.even && root.one-line-fits;
+    // In a grid the columns are equal (none looks more important than the
+    // others) and share the row's width.
+    property <int> cells: max(1, min(root.grid-columns, root.choices.length));
+    property <length> cell-width: (root.room - (root.cells - 1) * ControlTokens.gap-m) / root.cells;
     property <bool> side-by-side: root.beside && root.in-line && name-probe.preferred-width + ControlTokens.gap-l + in-line-probe.preferred-width <= root.room + Tokens.clip-tolerance;
     border-radius: Tokens.radius-card;
     background: root.bare || ControlTokens.grouped ? transparent : Tokens.color-row;
@@ -448,6 +452,7 @@ export component ChoiceRow inherits Rectangle {
                 for c[i] in root.choices: ChoiceOption {
                     row: floor(i / root.grid-columns);
                     col: mod(i, root.grid-columns);
+                    width: root.cell-width;
                     fid: root.fid-prefix + "-" + c.value;
                     text: c.label;
                     chosen: c.value == root.value;
@@ -764,6 +769,8 @@ export component TextRow inherits VerticalLayout {
     in property <string> value;
     in property <string> shown: value;
     in property <string> placeholder;
+    // The field's width at least (a form's fields can match its note).
+    in property <length> least-width: ControlTokens.field-width;
     spacing: ControlTokens.gap-s;
     alignment: start;
     if Tokens.glass: GlassField {
@@ -786,6 +793,7 @@ export component TextRow inherits VerticalLayout {
         value: root.value;
         shown: root.shown;
         placeholder: root.placeholder;
+        least-width: root.least-width;
     }
 }
 

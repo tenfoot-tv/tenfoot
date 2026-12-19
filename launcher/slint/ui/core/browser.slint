@@ -46,7 +46,9 @@ export struct BrowserData {
 
 export global BrowserTokens {
     out property <length> row-h: Tokens.glass ? 65 * GlassTokens.p : 0;
-    out property <length> icon: Tokens.glass ? 34 * GlassTokens.p * min(Tokens.text-scale, 1.5) : 1.2 * Tokens.font-size-label;
+    // Outside the glass look, at the controls' glyph size (its lines match
+    // the note's info glyph and the rows' chevrons).
+    out property <length> icon: Tokens.glass ? 34 * GlassTokens.p * min(Tokens.text-scale, 1.5) : Tokens.glyph-size;
     out property <length> pad-left: Tokens.glass ? 17 * GlassTokens.p : ControlTokens.pad-x;
     out property <length> icon-gap: Tokens.glass ? 22 * GlassTokens.p : Tokens.space-m;
     // A name takes at most this many lines; the item says it in full.

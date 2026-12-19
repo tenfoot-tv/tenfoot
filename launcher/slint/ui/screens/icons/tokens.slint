@@ -33,6 +33,8 @@ export global IconsTokens {
     // The menu's list of actions, and its rows.
     out property <length> list-min: 8 * Tokens.space-xxl * SettingsTokens.compact;
     out property <length> list-max: Tokens.glass ? GlassTokens.rows-w : 14 * Tokens.space-xxl * SettingsTokens.compact;
+    // One of two actions side by side (the crop's pairs): half the list.
+    out property <length> pair-min: (list-min - SettingsTokens.gap-s) / 2;
     out property <length> action-min-height: 1.5 * Tokens.space-xl * SettingsTokens.compact;
     out property <length> current-max: 4 * Tokens.space-xxl;
     out property <length> kind-width: 2 * Tokens.space-xxl;

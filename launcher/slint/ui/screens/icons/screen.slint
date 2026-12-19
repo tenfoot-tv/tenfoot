@@ -24,7 +24,7 @@ import { Label, CheckMark, TopEdge } from "../../core/widgets.slint";
 import { TileData } from "../../core/data.slint";
 import { AppPicture } from "../../core/placeholder/placeholder.slint";
 import { SettingsFrame, SettingsButton, PanelTitle, Note, Strong } from "../settings/controls.slint";
-import { NoteRow, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
+import { ControlTokens, NoteLine, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
 import { RowFace } from "../../core/glass/parts.slint";
 import { SettingsTokens } from "../settings/tokens.slint";
 import { IconsTokens } from "tokens.slint";
@@ -182,13 +182,16 @@ component Centre inherits HorizontalLayout {
 // One action in the menu's list (React .icons-action).
 component Action inherits Focusable {
     in property <string> text;
+    // A setting's value, at the right of the row ("Browser … Automatic").
+    in property <string> value;
     in property <bool> main;
     in property <bool> quiet;
     in property <bool> pressed;
     // One of a pair of choices ("In my own order" / "Most used first"): a
     // screen reader says chosen or not chosen on both, not only the chosen one.
     in property <bool> choice;
-    label: text;
+    label: root.value == "" ? root.text : root.text + ": " + root.value;
+    property <bool> value-under: ControlTokens.stacked && root.value != "";
     checkable: choice || pressed;
     checked: pressed;
     radius: Tokens.radius-card;
@@ -196,6 +199,7 @@ component Action inherits Focusable {
     horizontal-stretch: 1;
     if Tokens.glass: RowFace {
         text: root.text;
+        value: root.value;
         light: root.choice || root.pressed;
         on: root.pressed;
         lit: root.has-focus;
@@ -218,11 +222,31 @@ component Action inherits Focusable {
                     ink: root.filled-in ? Tokens.color-on-lit : Tokens.color-on-selected;
                 }
             }
-            Label {
-                text: root.text;
+            VerticalLayout {
+                alignment: center;
+                spacing: Tokens.space-xs;
+                Label {
+                    text: root.text;
+                    font-size: Tokens.font-size-label;
+                    font-weight: Tokens.font-weight-strong;
+                    color: root.pressed && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
+                    vertical-alignment: center;
+                }
+
+                // With large text the value goes under the name (no room beside it).
+                if root.value-under: Label {
+                    text: root.value;
+                    font-size: Tokens.font-size-label;
+                    color: root.word-ink;
+                }
+            }
+
+            if root.value != "" && !root.value-under: Label {
+                horizontal-stretch: 0;
+                text: root.value;
                 font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
-                color: root.pressed && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
+                color: root.word-ink;
+                horizontal-alignment: right;
                 vertical-alignment: center;
             }
         }
@@ -241,8 +265,31 @@ component ActionList inherits VerticalLayout {
     alignment: start;
     min-width: IconsTokens.list-min;
     max-width: IconsTokens.list-max;
+    // As wide as it may be on every menu, so the list never jumps in width
+    // from one step to the next.
+    preferred-width: IconsTokens.list-max;
 }
 
+// What a group of choices is about ("Order of tiles"), as a choice row's label.
+component GroupLabel inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: Tokens.glass ? 0 : Tokens.space-xs;
+    Label {
+        text: root.text;
+        font-size: Tokens.font-size-label;
+        font-weight: Tokens.font-weight-strong;
+        color: Tokens.color-text-muted;
+    }
+}
+
+// A gap between groups of a menu (moving the tile, how it opens, its picture).
+component GroupGap inherits Rectangle {
+    height: Tokens.glass ? 0 : SettingsTokens.gap-m;
+}
+
+// Two actions side by side in two equal columns (each Action in it asks
+// for the same width, whatever its words or check mark, so they share the
+// room evenly).
 component Pair inherits HorizontalLayout {
     spacing: SettingsTokens.gap-s;
 }
@@ -251,9 +298,21 @@ component Hint inherits Note {
     max-width: IconsTokens.hint-max;
 }
 
+// A hint under one row: its words start where the row's words start.
+component RowHint inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: Tokens.glass ? 0 : SettingsTokens.pad-x;
+    padding-right: self.padding-left;
+    Hint {
+        text: root.text;
+    }
+}
+
 // The large tile on the left of the menu and the crop preview.
 component Current inherits VerticalLayout {
     in property <string> caption;
+    // A quiet caption (a hint about the picture, not the tile's name).
+    in property <bool> quiet;
     spacing: SettingsTokens.gap-s;
     alignment: start;
     max-width: IconsTokens.current-max;
@@ -264,8 +323,8 @@ component Current inherits VerticalLayout {
         horizontal-alignment: center;
         font-family: Tokens.font-body;
         font-size: Tokens.font-size-label;
-        font-weight: Tokens.font-weight-strong;
-        color: Tokens.color-text;
+        font-weight: root.quiet ? Tokens.font-weight-regular : Tokens.font-weight-strong;
+        color: root.quiet ? Tokens.color-text-muted : Tokens.color-text;
     }
 }
 
@@ -281,8 +340,8 @@ export component IconsScreen inherits SettingsFrame {
         title: IconsState.view == "tiles" ? "Your tiles" : IconsState.view == "menu" || IconsState.view == "remove" || IconsState.view == "close-app" ? IconsState.tile.name : IconsState.view == "move" ? "Move " + IconsState.tile.name : IconsState.view == "remove-row" || IconsState.view == "row" ? "The row “" + IconsState.row-title + "”" : IconsState.view == "colour" ? "Tile color for " + IconsState.tile.name : IconsState.view == "browser" ? "Browser for " + IconsState.tile.name : "Picture for " + IconsState.tile.name;
         spacing: SettingsTokens.gap-m;
 
-        if IconsState.view == "tiles": NoteRow {
-            text: "Choose a tile to rename it, change its picture or color, or remove it from home. On the home screen, the Menu button does the same for the tile in focus.";
+        if IconsState.view == "tiles": NoteLine {
+            text: "Choose a tile to rename it, change its picture or color, or remove it from the home screen. On the home screen, the Menu button does the same for the tile in focus.";
         }
 
         // The last answer; one line high even when empty, so nothing jumps.
@@ -328,32 +387,6 @@ export component IconsScreen inherits SettingsFrame {
             }
         }
 
-        // ----- The rows, an empty one too, and the Recently used row -----
-        if IconsState.view == "tiles": ActionList {
-            if Tokens.glass: Section {
-                title: "Rows";
-            }
-            if !Tokens.glass: Strong {
-                text: "Rows";
-            }
-
-            ToggleRow {
-                fid: "icons-recent";
-                text: "Show a Recently used row";
-                hint: "The last 8 apps you opened, first at home.";
-                on: IconsState.recent-on;
-            }
-
-            for title[i] in IconsState.rows: Action {
-                fid: "icons-rows-" + i;
-                text: title;
-            }
-            Action {
-                fid: "icons-add-row";
-                text: "Add a row";
-            }
-        }
-
         // ----- One row from the list: its own actions -----
         if IconsState.view == "row": VerticalLayout {
             alignment: start;
@@ -361,6 +394,12 @@ export component IconsScreen inherits SettingsFrame {
                 Action {
                     fid: "icons-rename-row";
                     text: "Rename the row";
+                }
+
+                // The two orders read as one choice, apart from the actions.
+                GroupGap { }
+                GroupLabel {
+                    text: "Order of tiles";
                 }
 
                 Action {
@@ -377,6 +416,7 @@ export component IconsScreen inherits SettingsFrame {
                     pressed: IconsState.row-most-used;
                 }
 
+                GroupGap { }
                 Action {
                     fid: "icons-row-up";
                     text: "Move the row up";
@@ -430,21 +470,28 @@ export component IconsScreen inherits SettingsFrame {
                     fid: "icons-move";
                     text: "Move to another row";
                 }
+                // How it opens.
+                if IconsState.web-browser != "" || IconsState.web-ads != "" || IconsState.can-keep-open: GroupGap { }
                 if IconsState.web-browser != "": Action {
                     fid: "icons-browser";
-                    text: "Browser: " + IconsState.web-browser;
+                    text: "Browser";
+                    value: IconsState.web-browser;
                 }
                 if IconsState.web-ads != "": Action {
                     fid: "icons-ads";
-                    text: "Block ads: " + IconsState.web-ads;
+                    text: "Block ads";
+                    value: IconsState.web-ads;
                 }
                 if IconsState.can-keep-open: Action {
                     fid: "icons-keep-open";
-                    text: "Keep it open after Home: " + (IconsState.keep-open ? "On" : "Off");
+                    text: "Keep it open after Home";
+                    value: IconsState.keep-open ? "On" : "Off";
                 }
-                if IconsState.can-keep-open: Hint {
+                if IconsState.can-keep-open: RowHint {
                     text: "When this is on, Home hides the app instead of closing it, and its tile brings it back as you left it.";
                 }
+                // Its picture.
+                GroupGap { }
                 Action {
                     fid: "icons-bundled";
                     text: "Choose one of our pictures";
@@ -482,6 +529,10 @@ export component IconsScreen inherits SettingsFrame {
                     fid: "icons-rename-row";
                     text: "Rename the row";
                 }
+                if IconsState.row-title != "": GroupGap { }
+                if IconsState.row-title != "": GroupLabel {
+                    text: "Order of tiles";
+                }
                 if IconsState.row-title != "": Action {
                     fid: "icons-row-order-own";
                     text: "In your own order";
@@ -494,6 +545,7 @@ export component IconsScreen inherits SettingsFrame {
                     choice: true;
                     pressed: IconsState.row-most-used;
                 }
+                if IconsState.row-title != "": GroupGap { }
                 if IconsState.row-title != "": Action {
                     fid: "icons-row-up";
                     text: "Move the row up";
@@ -690,6 +742,7 @@ export component IconsScreen inherits SettingsFrame {
             alignment: start;
             Current {
                 caption: IconsState.has-preview ? "This is how the tile will look." : "Getting the picture ready…";
+                quiet: true;
                 Rectangle {
                     width: IconsTokens.tile-large;
                     height: self.width;
@@ -717,13 +770,17 @@ export component IconsScreen inherits SettingsFrame {
                 Pair {
                     Action {
                         fid: "icons-fit";
-                        text: !IconsState.fill ? "Showing the whole picture" : "Show the whole picture";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
+                        text: "Show the whole picture";
                         pressed: !IconsState.fill;
                     }
 
                     Action {
                         fid: "icons-fill";
-                        text: IconsState.fill ? "Filling the whole tile" : "Fill the whole tile";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
+                        text: "Fill the whole tile";
                         pressed: IconsState.fill;
                     }
                 }
@@ -731,11 +788,15 @@ export component IconsScreen inherits SettingsFrame {
                 Pair {
                     Action {
                         fid: "icons-bigger";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Make bigger";
                     }
 
                     Action {
                         fid: "icons-smaller";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Make smaller";
                     }
                 }
@@ -743,22 +804,30 @@ export component IconsScreen inherits SettingsFrame {
                 if IconsState.can-move: Pair {
                     Action {
                         fid: "icons-left";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the left";
                     }
 
                     Action {
                         fid: "icons-right";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the right";
                     }
                 }
                 if IconsState.can-move: Pair {
                     Action {
                         fid: "icons-up-part";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the top";
                     }
 
                     Action {
                         fid: "icons-down-part";
+                        min-width: IconsTokens.pair-min;
+                        preferred-width: self.min-width;
                         text: "Show more of the bottom";
                     }
                 }
@@ -850,6 +919,28 @@ export component IconsScreen inherits SettingsFrame {
                     }
                 }
             }
+        }
+    }
+
+    // ----- The rows, an empty one too, and the Recently used row: a
+    // section of its own, as wide as the tiles above it -----
+    if IconsState.view == "tiles": Section {
+        title: "Rows";
+        ToggleRow {
+            fid: "icons-recent";
+            text: "Show a “Recently used” row";
+            hint: "The last 8 apps you opened, first at home.";
+            on: IconsState.recent-on;
+            switch-at-end: true;
+        }
+
+        for title[i] in IconsState.rows: Action {
+            fid: "icons-rows-" + i;
+            text: title;
+        }
+        Action {
+            fid: "icons-add-row";
+            text: "Add a row";
         }
     }
 }

@@ -22,7 +22,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
-import { GlassMark, Actions, ChoiceData, ChoiceRow, ConsoleFrame, ControlTokens, NoteRow, PlainButton, PushRow, Rails, Section, StatusLine, TextRow } from "../../core/controls.slint";
+import { GlassMark, Actions, ChoiceData, ChoiceRow, ConsoleFrame, ControlTokens, NoteLine, NoteRow, PlainButton, PushRow, Rails, Section, StatusLine, TextRow } from "../../core/controls.slint";
 import { MonogramFace } from "../../core/placeholder/placeholder.slint";
 import { AddAppTokens } from "tokens.slint";
 
@@ -146,11 +146,13 @@ component EntryRow inherits Focusable {
                 horizontal-stretch: 1;
                 spacing: Tokens.space-xs;
                 alignment: center;
+                // The name reads first: bright even out of focus; what
+                // it is stays muted.
                 Label {
                     text: root.entry.name;
                     font-size: Tokens.font-size-label;
                     font-weight: Tokens.font-weight-strong;
-                    color: root.name-ink;
+                    color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
                 }
 
                 if root.entry.about != "": Label {
@@ -208,11 +210,19 @@ component TilePreview inherits VerticalLayout {
         accessible-label: "Tile preview: " + (AddAppState.tile-name == "" ? "no name yet" : AddAppState.tile-name);
     }
 
-    Label {
-        text: AddAppState.tile-name == "" ? "Its name comes from what you type." : AddAppState.tile-name;
+    // Its name under it, or a quiet hint (muted and regular, like the line
+    // above).
+    if AddAppState.tile-name != "": Label {
+        text: AddAppState.tile-name;
         font-size: Tokens.font-size-label;
         font-weight: Tokens.font-weight-strong;
-        color: AddAppState.tile-name == "" ? Tokens.color-text-muted : Tokens.color-text;
+        color: Tokens.color-text;
+    }
+    // (At its old size: a hint never gets smaller than it was.)
+    if AddAppState.tile-name == "": Label {
+        text: "Its name comes from what you type.";
+        font-size: Tokens.font-size-label;
+        color: Tokens.color-text-muted;
     }
 }
 
@@ -223,10 +233,13 @@ export component AddAppScreen inherits ConsoleFrame {
     rail-title: "Add an app";
     rail-current: AddAppState.view;
     property <length> preview-w: root.pane-width * AddAppTokens.preview-share;
+    // The website and program forms: the note, the fields and the add button
+    // share one right edge.
+    property <length> form-w: Tokens.large-text ? root.pane-width : root.pane-width - root.preview-w - Tokens.space-xl;
 
     // ----- The library -----
     if AddAppState.view == "library": Section {
-        NoteRow {
+        NoteLine {
             text: "Choose an app and press OK to put it on the home screen. Websites open in their own browser window.";
         }
 
@@ -241,7 +254,7 @@ export component AddAppScreen inherits ConsoleFrame {
 
     // Other ways to add an app (the rail shows where each one is).
     if AddAppState.view == "library": Section {
-        title: "Something else";
+        title: "Other ways to add an app";
         PushRow {
             fid: "add-open-installed";
             glyph: "pc";
@@ -325,13 +338,13 @@ export component AddAppScreen inherits ConsoleFrame {
 
     // ----- The apps on this PC -----
     if AddAppState.view == "installed": Section {
-        NoteRow {
+        NoteLine {
             text: "Programs, shortcuts and Store apps already on this PC. Press OK to put one on the home screen.";
         }
 
         TextRow {
             fid: "add-installed-filter";
-            text: "Find an app";
+            text: "Search";
             value: AddAppState.filter;
             placeholder: "For example: Steam";
         }
@@ -364,13 +377,14 @@ export component AddAppScreen inherits ConsoleFrame {
     if AddAppState.view == "website": HorizontalLayout {
         spacing: Tokens.space-xl;
         Section {
-            width: Tokens.large-text ? root.pane-width : root.pane-width - root.preview-w - Tokens.space-xl;
+            width: root.form-w;
             NoteRow {
-                text: "Any website can be a tile. It opens in a real browser with its own sign-ins, apart from the other apps. With no name, the tile takes it from the address.";
+                text: "Any website can be a tile. It opens in a real browser with its own sign-\u{2060}ins, apart from the other apps. With no name, the tile takes it from the address.";
             }
 
             TextRow {
                 fid: "add-web-address";
+                least-width: root.form-w;
                 text: "Address";
                 value: AddAppState.web-address;
                 placeholder: "For example: example.com";
@@ -378,6 +392,7 @@ export component AddAppScreen inherits ConsoleFrame {
 
             TextRow {
                 fid: "add-web-name";
+                least-width: root.form-w;
                 text: "Name on the tile";
                 value: AddAppState.web-name;
                 placeholder: "For example: Stremio";
@@ -389,6 +404,7 @@ export component AddAppScreen inherits ConsoleFrame {
                 fid-prefix: "add-web-mode";
                 choices: [{ value: "full", label: "Full screen" }, { value: "app", label: "Web app" }];
                 value: AddAppState.web-mode;
+                columns: 2;
             }
 
             StatusLine {
@@ -421,13 +437,14 @@ export component AddAppScreen inherits ConsoleFrame {
     if AddAppState.view == "program": HorizontalLayout {
         spacing: Tokens.space-xl;
         Section {
-            width: Tokens.large-text ? root.pane-width : root.pane-width - root.preview-w - Tokens.space-xl;
+            width: root.form-w;
             NoteRow {
                 text: "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path. With no name, the tile takes it from the file.";
             }
 
             TextRow {
                 fid: "add-prog-path";
+                least-width: root.form-w;
                 text: "File";
                 value: AddAppState.prog-path;
                 placeholder: "For example: C:\\Games\\Game.exe";
@@ -447,6 +464,7 @@ export component AddAppScreen inherits ConsoleFrame {
 
             TextRow {
                 fid: "add-prog-args";
+                least-width: root.form-w;
                 text: "Options (programs only)";
                 value: AddAppState.prog-args;
                 placeholder: "For example: --fullscreen";
@@ -454,6 +472,7 @@ export component AddAppScreen inherits ConsoleFrame {
 
             TextRow {
                 fid: "add-prog-name";
+                least-width: root.form-w;
                 text: "Name on the tile";
                 value: AddAppState.prog-name;
                 placeholder: "For example: Solitaire";
