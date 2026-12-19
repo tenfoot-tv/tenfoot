@@ -136,7 +136,7 @@ fn playing_app(rows: &[Row], source: &str) -> Option<(usize, usize)> {
 fn card_words(t: &Tile, plays: Option<(bool, &str, &str)>) -> (String, String, String) {
     match plays {
         Some((playing, title, artist)) => {
-            let now = if playing { "Playing now" } else { "Paused" };
+            let now = if playing { "Now playing" } else { "Paused" };
             let what = match (title.is_empty(), artist.is_empty()) {
                 (true, _) => String::new(),
                 (false, true) => title.to_string(),
@@ -564,8 +564,8 @@ mod tests {
         assert_eq!((kicker.as_str(), sub.as_str()), ("Still open", ""));
         assert_eq!(label, format!("{}, still open", t.name));
         let (kicker, sub, label) = card_words(&t, Some((true, "Song", "Band")));
-        assert_eq!((kicker.as_str(), sub.as_str()), ("Playing now", "Song · Band"));
-        assert_eq!(label, format!("{}, playing now: Song by Band", t.name));
+        assert_eq!((kicker.as_str(), sub.as_str()), ("Now playing", "Song · Band"));
+        assert_eq!(label, format!("{}, now playing: Song by Band", t.name));
         let (kicker, sub, _) = card_words(&t, Some((false, "", "")));
         assert_eq!((kicker.as_str(), sub.as_str()), ("Paused", ""));
     }

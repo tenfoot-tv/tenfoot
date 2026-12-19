@@ -54,9 +54,13 @@ fn button_name(a: TestAction) -> &'static str {
 fn prompt(kind: InputDeviceKind, a: TestAction) -> String {
     if kind == InputDeviceKind::Gamepad {
         return match a {
-            TestAction::Ok => "Press A on the controller.".into(),
-            TestAction::Back => "Press B on the controller.".into(),
-            TestAction::Home => "Press the round button in the middle, or hold Back and Start together.".into(),
+            TestAction::Ok => {
+                "Press the bottom button on the right of the controller (A on Xbox, Cross on PlayStation).".into()
+            }
+            TestAction::Back => "Press the right button (B on Xbox, Circle on PlayStation).".into(),
+            TestAction::Home => {
+                "Press the round button in the middle, or hold the two small buttons in the middle together.".into()
+            }
             _ => format!("Press {} on the cross-shaped pad.", button_name(a)),
         };
     }
@@ -80,11 +84,14 @@ fn summary(results: Option<&BTreeMap<String, String>>) -> String {
     let Some(results) = results else { return "Not tested yet".into() };
     let skipped = results.values().filter(|v| *v == "skipped").count();
     let remapped = results.values().filter(|v| *v == "remapped").count();
-    let plural = |n: usize| if n > 1 { "s" } else { "" };
-    if skipped > 0 {
-        format!("{skipped} button{} did not work", plural(skipped))
-    } else if remapped > 0 {
-        format!("Works, {remapped} button{} changed", plural(remapped))
+    if skipped == 1 {
+        "1 button did not work".into()
+    } else if skipped > 1 {
+        format!("{skipped} buttons did not work")
+    } else if remapped == 1 {
+        "Works, 1 button changed".into()
+    } else if remapped > 1 {
+        format!("Works, {remapped} buttons changed")
     } else {
         "Works".into()
     }

@@ -276,7 +276,7 @@ fn forgetting_asks_for_the_code(app: &AppRc) {
         act(app, d);
     }
     let code_message = app.borrow().ui().global::<NetworkState>().get_code_message().to_string();
-    assert_eq!(code_message, "That code is not right. Please try again.");
+    assert_eq!(code_message, "That code is not right. Try again.");
     assert_eq!(wifi_sent(app).len(), before, "a wrong code forgets nothing");
     for d in ["network-code-1", "network-code-2", "network-code-3", "network-code-4"] {
         app.borrow_mut().click(d);

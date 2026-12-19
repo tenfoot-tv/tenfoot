@@ -55,7 +55,7 @@ impl Lock {
                 ctx.close();
                 return;
             }
-            self.message = "That code is not right. Please try again.".into();
+            self.message = "That code is not right. Try again.".into();
         }
         self.show(ctx);
     }

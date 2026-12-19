@@ -98,7 +98,7 @@ pub fn choice(setting: OnScreenKeyboard) -> KeyboardChoice {
 pub const CHOICES: [(OnScreenKeyboard, &str, &str); 3] = [
     (OnScreenKeyboard::Tenfoot, "tenfoot", "Tenfoot keyboard"),
     (OnScreenKeyboard::System, "system", "Windows keyboard"),
-    (OnScreenKeyboard::Off, "off", "None, I use a real keyboard"),
+    (OnScreenKeyboard::Off, "off", "None, use a real keyboard"),
 ];
 
 /// The value name of a choice ("tenfoot", "system", "off").

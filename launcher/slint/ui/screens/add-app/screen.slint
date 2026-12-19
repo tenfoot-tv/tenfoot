@@ -288,7 +288,7 @@ export component AddAppScreen inherits ConsoleFrame {
             fid: "add-search";
             text: "Search";
             value: AddAppState.query;
-            placeholder: "A name, or a kind of app such as films";
+            placeholder: "For example: films";
         }
 
         ChoiceRow {
@@ -354,7 +354,7 @@ export component AddAppScreen inherits ConsoleFrame {
             fid: "add-installed-filter";
             text: "Find an app";
             value: AddAppState.filter;
-            placeholder: "Part of its name";
+            placeholder: "For example: Steam";
         }
 
         StatusLine {
@@ -387,7 +387,7 @@ export component AddAppScreen inherits ConsoleFrame {
         Section {
             width: Tokens.large-text ? root.pane-width : root.pane-width - root.preview-w - Tokens.space-xl;
             NoteRow {
-                text: "Any website can be a tile. It opens in a real browser with its own sign-ins, apart from the other apps.";
+                text: "Any website can be a tile. It opens in a real browser with its own sign-ins, apart from the other apps. With no name, the tile takes it from the address.";
             }
 
             TextRow {
@@ -401,7 +401,7 @@ export component AddAppScreen inherits ConsoleFrame {
                 fid: "add-web-name";
                 text: "Name on the tile";
                 value: AddAppState.web-name;
-                placeholder: "Taken from the address";
+                placeholder: "For example: Stremio";
             }
 
             ChoiceRow {
@@ -444,7 +444,7 @@ export component AddAppScreen inherits ConsoleFrame {
         Section {
             width: Tokens.large-text ? root.pane-width : root.pane-width - root.preview-w - Tokens.space-xl;
             NoteRow {
-                text: "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path.";
+                text: "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path. With no name, the tile takes it from the file.";
             }
 
             TextRow {
@@ -477,7 +477,7 @@ export component AddAppScreen inherits ConsoleFrame {
                 fid: "add-prog-name";
                 text: "Name on the tile";
                 value: AddAppState.prog-name;
-                placeholder: "Taken from the file";
+                placeholder: "For example: Solitaire";
             }
 
             StatusLine {

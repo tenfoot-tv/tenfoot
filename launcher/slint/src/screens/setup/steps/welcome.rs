@@ -66,7 +66,7 @@ impl Welcome {
                 w.ctx.code_entered();
                 self.restart(None);
             } else {
-                self.message = Some("That code is not right. Please try again.".into());
+                self.message = Some("That code is not right. Try again.".into());
             }
             return;
         }
@@ -132,7 +132,7 @@ impl Step for Welcome {
                 self.message = None;
                 self.phase = Phase::Saved;
             }
-            Err(_) => self.restart(Some("The code could not be saved. Please try again.")),
+            Err(_) => self.restart(Some("The code could not be saved. Try again.")),
         }
     }
 
@@ -168,9 +168,9 @@ impl Step for Welcome {
         s.state.set_code_phase(phase.into());
         s.state.set_code_typed(self.typed.len() as i32);
         let prompt = match self.phase {
-            Phase::Again => "Enter the same code again.",
-            Phase::Current => "First enter the code you have now.",
-            _ => "Enter a code with the number buttons.",
+            Phase::Again => "Type the same code again.",
+            Phase::Current => "First type the code you have now.",
+            _ => "Type it with the numbers on the screen, or the number buttons on the remote.",
         };
         s.state.set_code_prompt(prompt.into());
         let mut lines = Vec::new();

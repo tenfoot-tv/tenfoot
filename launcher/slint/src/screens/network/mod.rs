@@ -345,7 +345,7 @@ impl Network {
                 return;
             }
             self.typed.clear();
-            self.code_message = "That code is not right. Please try again.".into();
+            self.code_message = "That code is not right. Try again.".into();
         }
         self.show(ctx);
     }

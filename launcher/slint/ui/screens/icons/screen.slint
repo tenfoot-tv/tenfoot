@@ -87,7 +87,7 @@ export global IconsState {
     // What "Browser" offers, and which one is chosen.
     in property <[string]> web-browser-choices;
     in property <int> web-browser-chosen;
-    // A website tile's "Block adverts" ("On", "Off"); empty: no choice.
+    // A website tile's "Block ads" ("On", "Off"); empty: no choice.
     in property <string> web-ads;
     // "Keep open when I go Home" (an app's tile), and whether the app waits
     // in the background now (Close).
@@ -351,7 +351,7 @@ export component IconsScreen inherits SettingsFrame {
 
                 Action {
                     fid: "icons-row-order-own";
-                    text: "In my own order";
+                    text: "In your own order";
                     choice: true;
                     pressed: !IconsState.row-most-used;
                 }
@@ -422,11 +422,11 @@ export component IconsScreen inherits SettingsFrame {
                 }
                 if IconsState.web-ads != "": Action {
                     fid: "icons-ads";
-                    text: "Block adverts: " + IconsState.web-ads;
+                    text: "Block ads: " + IconsState.web-ads;
                 }
                 if IconsState.can-keep-open: Action {
                     fid: "icons-keep-open";
-                    text: "Keep open when I go Home: " + (IconsState.keep-open ? "On" : "Off");
+                    text: "Keep it open after Home: " + (IconsState.keep-open ? "On" : "Off");
                 }
                 if IconsState.can-keep-open: Hint {
                     text: "When this is on, Home hides the app instead of closing it, and its tile brings it back as you left it.";
@@ -470,7 +470,7 @@ export component IconsScreen inherits SettingsFrame {
                 }
                 if IconsState.row-title != "": Action {
                     fid: "icons-row-order-own";
-                    text: "In my own order";
+                    text: "In your own order";
                     choice: true;
                     pressed: !IconsState.row-most-used;
                 }

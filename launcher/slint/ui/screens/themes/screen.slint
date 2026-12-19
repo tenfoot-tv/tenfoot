@@ -508,7 +508,7 @@ component ThemesPage inherits ScreenFrame {
 
             if ThemesState.safe: WarningPanel {
                 Text {
-                    text: "Tenfoot is using its own colors because the chosen theme did not start. Choose a theme again to try it.";
+                    text: "Tenfoot is using its own colors because the chosen look did not start. Choose a look again to try it.";
                     wrap: word-wrap;
                     font-family: Tokens.font-body;
                     font-size: Tokens.font-size-body;
@@ -554,7 +554,7 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-own-picture";
-                    text: "Use my own picture";
+                    text: "Use a picture of your own";
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
             }
@@ -767,7 +767,7 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-export";
-                    text: "Show my theme code";
+                    text: "Show the theme code";
                 }
             }
 
@@ -775,7 +775,7 @@ component ThemesPage inherits ScreenFrame {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-export-file";
-                    text: "Save my theme code to a file";
+                    text: "Save the theme code to a file";
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
             }

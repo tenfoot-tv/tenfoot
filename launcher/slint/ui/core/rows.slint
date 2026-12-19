@@ -418,7 +418,7 @@ export component KeyboardChoiceRow inherits ChoiceRow {
     choices: [
         { value: "tenfoot", label: "Tenfoot keyboard" },
         { value: "system", label: "Windows keyboard" },
-        { value: "off", label: "None, I use a real keyboard" },
+        { value: "off", label: "None, use a real keyboard" },
     ];
 }
 
@@ -681,7 +681,7 @@ export component CodeAsksRows inherits VerticalLayout {
     ToggleRow {
         fid: root.fid-prefix + "-look";
         text: "Look";
-        hint: "Themes and the wallpaper.";
+        hint: "Looks, colors and the wallpaper.";
         on: root.look;
     }
 

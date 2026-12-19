@@ -307,7 +307,7 @@ export component MusicScreen inherits Rectangle {
         { fid: "group-now", text: "Now playing", hint: "What plays now, and the visualizer." },
         { fid: "group-radio", text: "Radio", hint: "Radio stations from all over the world, over the internet." },
         { fid: "group-favorites", text: "Favorites", hint: "The stations you keep. Press Menu on a station to keep it." },
-        { fid: "group-library", text: "My music", hint: "The music on this PC." },
+        { fid: "group-library", text: "Your music", hint: "The music on this PC." },
     ];
     pure function shows(id: string) -> bool {
         Tokens.glass ? GlassNav.shows(id) : MusicState.section == id
@@ -330,7 +330,7 @@ export component MusicScreen inherits Rectangle {
                 { value: "now", label: "Now playing" },
                 { value: "radio", label: "Radio" },
                 { value: "favorites", label: "Favorites" },
-                { value: "library", label: "My music" },
+                { value: "library", label: "Your music" },
             ];
         }
 

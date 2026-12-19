@@ -30,6 +30,7 @@ fn daemon_errors() {
     setup_weather_offers_try_again();
     setup_never_saves_over_progress_it_did_not_get();
     setup_loading_never_holds_the_screen();
+    settings_says_when_the_helper_is_silent();
 }
 
 /// A rig whose daemon never answers setup requests by itself.
@@ -258,4 +259,16 @@ fn setup_loading_never_holds_the_screen() {
     r.app.borrow_mut().pump();
     r.settled();
     assert!(!shows(&r, "Welcome back"), "a late answer does not move setup");
+}
+
+/// The start-up switch waits for the helper, but not for ever: with no
+/// answer it says what to do instead of "Waiting…" (review 18 December).
+fn settings_says_when_the_helper_is_silent() {
+    let r = rig();
+    show(&r, "settings", "general");
+    assert!(shows(&r, "Waiting for Tenfoot's helper"), "first it waits");
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(11));
+    r.settled();
+    assert!(!shows(&r, "Waiting for Tenfoot's helper"), "the wait ends");
+    assert!(shows(&r, "Tenfoot's helper is not answering. Restart this PC"), "and says what to do");
 }

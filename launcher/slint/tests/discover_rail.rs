@@ -316,9 +316,9 @@ fn the_playing_app_shows_how_far_it_has_played() {
     let cards = state(app, |s| s.get_big());
     let card = |i: usize| cards.row_data(i).expect("a card");
     assert!(card(1).playing, "Night Signal plays");
-    assert_eq!(card(1).kicker, "Playing now");
+    assert_eq!(card(1).kicker, "Now playing");
     assert_eq!(card(1).sub, "Static on channel four");
-    assert_eq!(card(1).label, "Night Signal, playing now: Static on channel four");
+    assert_eq!(card(1).label, "Night Signal, now playing: Static on channel four");
     assert_eq!(card(2).kicker, "Still open", "Field Notes runs");
     assert!(!card(0).playing && card(0).kicker.is_empty(), "The Quiet Miles: just its name");
 }

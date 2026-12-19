@@ -200,7 +200,7 @@ impl Crossbar {
             |id: &str, title: &str, icon: i32| Column { id: id.into(), title: title.into(), icon, items: Vec::new() };
         let mut settings = column("settings", "Settings", icon::SETTINGS);
         settings.push("All settings", "Everything in one place", icon::SETTINGS, Does::Settings(""));
-        settings.push("Look and colors", "Home screens, colors and pictures", icon::THEME, Does::Screen("themes"));
+        settings.push("Look and colors", "Looks, colors and pictures", icon::THEME, Does::Screen("themes"));
         settings.push("Add an app", "Streaming, games, websites and programs", icon::ADD, Does::AddApp);
         settings.push("Add a row", "A new column for your apps", icon::ADD, Does::AddRow);
         settings.push("Widgets", "The clock, the date and the weather", icon::WIDGETS, Does::Settings("widgets"));

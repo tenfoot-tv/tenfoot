@@ -420,7 +420,7 @@ impl Setup {
         state.set_intro(wiz::strings(&["Choose a step to do it now. You can leave setup and come back later.".into()]));
         state.set_footer(true);
         state.set_continue_text(
-            format!("Go on with step {}: {}", progress::number_of(current), progress::title_of(current)).into(),
+            format!("Continue with step {}: {}", progress::number_of(current), progress::title_of(current)).into(),
         );
         let choices = STEPS
             .iter()

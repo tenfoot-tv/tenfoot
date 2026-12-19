@@ -72,7 +72,7 @@ pub struct OfflineLink {
     away: Option<String>,
     /// That app is open, not still starting.
     in_front: bool,
-    /// Apps with "Keep open when I go Home" on, and those kept open now.
+    /// Apps with "Keep it open after Home" on, and those kept open now.
     keep_open: BTreeSet<String>,
     background: Vec<String>,
     hidden_games: BTreeSet<String>,
@@ -395,7 +395,7 @@ impl OfflineLink {
         self.shell_skins.insert(self.shell.clone(), look.skin.clone());
         let shell = self.shell.clone();
         self.set_shell_options(&shell, &look.options);
-        let mut message = format!("The theme \"{}\" is now in use.", look.skin.name);
+        let mut message = format!("The look \"{}\" is in use.", look.skin.name);
         for note in &read.notes {
             message.push(' ');
             message.push_str(note);

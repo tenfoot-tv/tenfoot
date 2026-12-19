@@ -94,7 +94,7 @@ pub(crate) fn description(shell: &str) -> &'static str {
         }
         "horizon-minimal" => "Split Horizon with only the clock and your apps on plain tiles: nothing else.",
         "blue-bar" => {
-            "The classic media-centre look: your rows as big words on a black bar, the chosen row's apps as cards over it, on blue lights."
+            "The classic media-center look: your rows as big words on a black bar, the chosen row's apps as cards over it, on blue lights."
         }
         "discover-rail" => {
             "Your rows in a rail on the left, the chosen row as big cards of drawn shapes, the next one under it, on deep teal."
@@ -106,7 +106,7 @@ pub(crate) fn description(shell: &str) -> &'static str {
             "Northern lights over the whole screen, your rows in a glass menu on the left, the chosen row as glass tiles along the bottom."
         }
         "estuary" => {
-            "The modern media-centre look: your rows in a dark menu on the left with big icons, the chosen row's apps as square cards beside it."
+            "The modern media-center look: your rows in a dark menu on the left with big icons, the chosen row's apps as square cards beside it."
         }
         "rainy-window" => {
             "A painted town at dusk behind your apps, in a dock of five along the bottom, with rain if you like."
@@ -948,7 +948,7 @@ impl Screen for Themes {
                         self.remember_opened(ctx);
                         let file = p == Pending::ImportFile;
                         let name = skin.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| shell_name(shell));
-                        self.import_say(ctx, file, &format!("The theme \"{name}\" is now in use."), false);
+                        self.import_say(ctx, file, &format!("The look \"{name}\" is in use."), false);
                         self.pending = Some(Pending::ImportNotice { file });
                     }
                     other => self.pending = other,

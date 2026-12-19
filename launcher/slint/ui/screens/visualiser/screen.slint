@@ -37,7 +37,7 @@ export global VisualiserState {
     // The cover with the theme's corners, and cut round for Rings.
     in property <image> cover;
     in property <image> cover-round;
-    // The picture moves ("No movement" shows one still picture).
+    // The picture moves ("Less movement" shows one still picture).
     in property <bool> moves: true;
     // How often a new picture is drawn; 0 = the token's. A film sets 16.
     in property <int> frame-ms: 0;
@@ -328,7 +328,7 @@ export component VisualiserScreen inherits Rectangle {
         x: song.key-at.x - root.absolute-position.x;
         y: song.key-at.y - root.absolute-position.y;
         fid: "visualiser-play";
-        label: (!VisualiserState.can-play ? "Nothing plays" : (VisualiserState.playing ? "Pause. " : "Play. ") + VisualiserState.spoken) + ". Picture: " + VisualiserState.style-name + ", speed " + VisualiserState.speed-name + (VisualiserState.colors-name != "" ? ", " + VisualiserState.colors-name : "");
+        label: (!VisualiserState.can-play ? "Nothing is playing" : (VisualiserState.playing ? "Pause. " : "Play. ") + VisualiserState.spoken) + ". Picture: " + VisualiserState.style-name + ", speed " + VisualiserState.speed-name + (VisualiserState.colors-name != "" ? ", " + VisualiserState.colors-name : "");
         description: "Up and Down change the picture, Left and Right its speed.";
         own-mark: !root.line;
         radius: VisualTokens.key / 2;

@@ -35,9 +35,7 @@ impl Settings {
             s.set_widgets(model(Vec::new()));
             return;
         };
-        s.set_widgets_note(
-            format!("What the {shell} home screen shows, and where. Each place has its own size.").into(),
-        );
+        s.set_widgets_note(format!("What the {shell} look shows, and where. Each place has its own size.").into());
         let widgets = WIDGETS
             .iter()
             .filter_map(|(id, name)| {

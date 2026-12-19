@@ -88,7 +88,7 @@ fn the_row_order_says_both_states(app: &AppRc) {
     common::settle();
     let own = by_id(app, "icons-row-order-own");
     let used = by_id(app, "icons-row-order-used");
-    assert_eq!(own.checkable, "true", "In my own order is a choice");
+    assert_eq!(own.checkable, "true", "In your own order is a choice");
     assert_eq!(used.checkable, "true", "Most used first is a choice, also when not chosen");
     assert_ne!(own.checked, used.checked, "one of the two is chosen: {} / {}", own.checked, used.checked);
 }

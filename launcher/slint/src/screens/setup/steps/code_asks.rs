@@ -46,7 +46,7 @@ impl CodeAsksStep {
             self.unlocked = true;
             w.focus("asks-settings");
         } else {
-            self.message = Some("That code is not right. Please try again.".into());
+            self.message = Some("That code is not right. Try again.".into());
         }
     }
 

@@ -3,6 +3,10 @@
 
 use super::*;
 
+/// How long the start-up switch waits for Tenfoot's helper before it says
+/// the helper is not answering.
+const HELPER_WAIT: Duration = Duration::from_secs(10);
+
 impl Settings {
     // ----- General -----
 
@@ -25,6 +29,17 @@ impl Settings {
         ctx.send(UiMessage::Autolaunch(AutolaunchRequest::Status));
         ctx.send(UiMessage::ShellMode(ShellModeRequest::Status));
         ctx.focus_item("settings-back");
+        // "Waiting…" is not for ever: with no answer, the switch says what to do.
+        if self.autolaunch.is_none() {
+            let weak = ctx.ui.as_weak();
+            Timer::single_shot(HELPER_WAIT, move || {
+                let Some(ui) = weak.upgrade() else { return };
+                let s = ui.global::<SettingsState>();
+                if !s.get_autolaunch_known() {
+                    s.set_autolaunch_silent(true);
+                }
+            });
+        }
     }
 
     /// Close Tenfoot asks first, the focus on Keep Tenfoot open.
@@ -134,6 +149,7 @@ impl Settings {
     pub(super) fn show_autolaunch(&self, ctx: &Ctx) {
         let s = state(ctx);
         s.set_autolaunch_known(self.autolaunch.is_some());
+        s.set_autolaunch_silent(false);
         s.set_autolaunch_on(self.autolaunch.as_ref().is_some_and(|a| a.enabled));
         let sign_in = match self.autolaunch.as_ref().and_then(|a| a.auto_sign_in) {
             Some(true) => "This PC signs in by itself.",

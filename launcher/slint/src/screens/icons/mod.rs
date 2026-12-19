@@ -216,9 +216,9 @@ struct Icons {
     /// "Browser" offers (from the daemon's `Describe` answer).
     web_browser: Option<BrowserChoice>,
     web_browsers: Vec<BrowserChoice>,
-    /// A website's "Block adverts" (`None` for programs).
+    /// A website's "Block ads" (`None` for programs).
     web_ads: Option<bool>,
-    /// "Keep open when I go Home" (`None`: not known yet, or not an app).
+    /// "Keep it open after Home" (`None`: not known yet, or not an app).
     keep_open: Option<bool>,
     /// The app asked to close, until the daemon says it no longer runs.
     closing: Option<String>,
@@ -897,7 +897,7 @@ impl Icons {
         }
     }
 
-    /// "Block adverts", one press: on to off and back, saved by the daemon.
+    /// "Block ads", one press: on to off and back, saved by the daemon.
     fn toggle_ads(&mut self, ctx: &mut Ctx) {
         let (Some(on), Some(app_id)) = (self.web_ads, self.tile_id.clone()) else { return };
         let block = !on;
@@ -905,9 +905,9 @@ impl Icons {
         self.show_browser(ctx);
         let name = self.tile_name(ctx);
         let said = if block {
-            format!("{name} blocks adverts again.")
+            format!("{name} blocks ads again.")
         } else {
-            format!("{name} opens without blocking adverts from now on.")
+            format!("{name} opens without blocking ads from now on.")
         };
         let pending = Pending { answer: ConfigFile::Apps, ..Pending::rows(said) };
         self.send_pending(ctx, UiMessage::SetAppBlockAds { app_id, block }, pending);

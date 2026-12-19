@@ -200,6 +200,7 @@ export component NetworkScreen inherits Rectangle {
         title: NetworkState.code-title;
         warning: NetworkState.code-message != "";
         CodeEntry {
+            hint: "Use the numbers below, or the number buttons on the remote.";
             fid-prefix: "network-code";
             cancel-text: "Cancel";
             typed: NetworkState.code-typed;

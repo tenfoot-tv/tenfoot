@@ -223,7 +223,7 @@ fn order_the_row_by_use(app: &AppRc) {
     // Review #2: a row sorted by use has no own order to move tiles in.
     let before = app.borrow().sent().len();
     press(app, "icons-move-left");
-    assert_eq!(status(app), ("This row is sorted by use; choose In my own order to move tiles.".into(), false));
+    assert_eq!(status(app), ("This row is sorted by use; choose In your own order to move tiles.".into(), false));
     assert_eq!(app.borrow().sent().len(), before, "nothing sent");
     press(app, "icons-row-order-own");
     assert_eq!(last_sent(app), Some(UiMessage::SetRowOrder { row_id: "watch".into(), order: RowOrder::Own }));
@@ -462,7 +462,7 @@ fn block_adverts_on_a_website_tile(app: &AppRc) {
     assert_eq!(view(app), "menu", "one press, no other view");
     assert_eq!(focused(app), "icons-ads");
     assert_eq!(ads(app), "Off");
-    assert_eq!(status(app).0, "Stremio opens without blocking adverts from now on.");
+    assert_eq!(status(app).0, "Stremio opens without blocking ads from now on.");
     // In Helium, whose blocker cannot be turned off, the menu says so.
     press(app, "icons-browser");
     press(app, "icons-browser-1");

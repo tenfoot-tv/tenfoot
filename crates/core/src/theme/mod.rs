@@ -291,7 +291,7 @@ pub fn import_code(paths: &ConfigPaths, text: &str) -> Result<(String, String), 
     }
     save_config(paths, &config)?;
 
-    let mut message = format!("The theme \"{}\" is now in use.", look.skin.name);
+    let mut message = format!("The look \"{}\" is in use.", look.skin.name);
     for note in &read.notes {
         message.push(' ');
         message.push_str(note);
@@ -985,7 +985,7 @@ mod tests {
         fs::write(codes_dir(&other).join("notes.md"), "not listed").unwrap();
         assert_eq!(code_files(&other), vec!["from grandma.txt".to_string()]);
         let (_, message) = import_code_file(&other, "from grandma.txt").unwrap();
-        assert!(message.contains("is now in use"), "{message}");
+        assert!(message.contains("is in use"), "{message}");
         let config = other.load_config().unwrap();
         assert_eq!(config.active_shell, "lavender");
         assert_eq!(config.shell_options["lavender"]["name"], "on");

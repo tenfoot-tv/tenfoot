@@ -134,7 +134,7 @@ impl Icons {
     pub(super) fn move_along(&mut self, ctx: &mut Ctx, app_id: String, by: i32) {
         let (Some(row_id), Some((at, count))) = (self.row_id.clone(), self.place(ctx)) else { return };
         if self.most_used(ctx) {
-            self.set_status(ctx, "This row is sorted by use; choose In my own order to move tiles.", false);
+            self.set_status(ctx, "This row is sorted by use; choose In your own order to move tiles.", false);
             return;
         }
         let name = self.tile_name(ctx);

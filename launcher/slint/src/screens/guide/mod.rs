@@ -140,7 +140,7 @@ impl Guide {
         state.set_slot_third(layout.in_slot("third").into());
         state.set_slot_last(layout.in_slot("last").into());
         // The banner's first line: where it plays, and whether it plays.
-        let now = if playing.get_playing() { "Playing now" } else { "Paused" };
+        let now = if playing.get_playing() { "Now playing" } else { "Paused" };
         let spoken = if source.is_empty() { now.to_string() } else { format!("{source}, {}", now.to_lowercase()) };
         let shown = if source.is_empty() { now.to_string() } else { format!("{source} • {now}") };
         state.set_kicker(shown.to_uppercase().into());

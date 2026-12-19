@@ -37,7 +37,7 @@ fn preview_address(name: &str) -> String {
 }
 
 impl Mock {
-    /// "Keep open when I go Home" was switched.
+    /// "Keep it open after Home" was switched.
     pub fn keep_open(&mut self, app_id: &str, on: bool) {
         if on {
             self.keep_open.insert(app_id.into());

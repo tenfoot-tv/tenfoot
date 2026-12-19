@@ -93,7 +93,7 @@ impl Settings {
                 }
             }
             CodeFor::Open | CodeFor::Section => {
-                state(ctx).set_message("That code is not right. Please try again.".into());
+                state(ctx).set_message("That code is not right. Try again.".into());
                 self.show(ctx, "code");
             }
             CodeFor::NewFirst => {
@@ -208,8 +208,8 @@ impl Settings {
     pub(super) fn code_unanswered(&mut self, ctx: &mut Ctx) {
         let Some(saving) = self.saving.take() else { return };
         self.code_status = match saving {
-            Saving::Code(..) => format!("{NO_ANSWER} The new code may not be saved. Please try again."),
-            Saving::Removal(_) => format!("{NO_ANSWER} The code may not be removed. Please try again."),
+            Saving::Code(..) => format!("{NO_ANSWER} The new code may not be saved. Try again."),
+            Saving::Removal(_) => format!("{NO_ANSWER} The code may not be removed. Try again."),
         };
         self.show_code_asks(ctx);
     }
@@ -240,8 +240,8 @@ impl Settings {
                 code_set = false;
                 "The code is removed. Nothing asks for a code now.".into()
             }
-            (Saving::Code(..), false) => "The new code could not be saved. Please try again.".into(),
-            (Saving::Removal(_), false) => "The code could not be removed. Please try again.".into(),
+            (Saving::Code(..), false) => "The new code could not be saved. Try again.".into(),
+            (Saving::Removal(_), false) => "The code could not be removed. Try again.".into(),
         };
         if state(ctx).get_view() == CODE_ASKS {
             self.show_code_asks(ctx);

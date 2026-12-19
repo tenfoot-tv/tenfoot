@@ -207,7 +207,7 @@ impl Buttons {
                         self.device_name().to_lowercase()
                     ),
                     "Reset".into(),
-                    "Keep my buttons".into(),
+                    "Keep these buttons".into(),
                 ),
             };
             s.set_confirm_text(text.into());

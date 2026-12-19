@@ -94,7 +94,7 @@ const CODE_ASKS: &str = "code-asks";
 /// The Back handler of the code view when it was opened from inside Settings.
 const CODE_VIEW: &str = "code";
 const TOWN_FIELD: &str = "general-weather-name";
-const TYPE_THE_CODE: &str = "Type the 4-digit settings code with the number buttons.";
+const TYPE_THE_CODE: &str = "Type the 4-digit settings code.";
 /// The answer a screen gives itself when the daemon's never comes (as the
 /// setup wizard's own: `setup::wiz`).
 const NO_ANSWER: &str = "Tenfoot's helper did not answer.";
@@ -284,7 +284,7 @@ impl Settings {
         s.set_typed(self.typed.len() as i32);
         let prompt = match self.code_for {
             CodeFor::Open | CodeFor::Section => TYPE_THE_CODE,
-            CodeFor::NewFirst => "Choose a new 4-digit code and type it with the number buttons.",
+            CodeFor::NewFirst => "Choose a new 4-digit code and type it.",
             CodeFor::NewAgain(_) => "Type the new code again.",
         };
         s.set_code_prompt(prompt.into());

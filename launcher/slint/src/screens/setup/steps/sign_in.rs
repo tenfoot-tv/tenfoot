@@ -388,7 +388,7 @@ impl Step for SignIn {
         let list = apps(s.progress);
         if list.is_empty() {
             s.state.set_lines(model(vec![line(
-                "No apps need a sign-in. Choose apps in the step before, or go on.",
+                "No apps need a sign-in. Choose apps in the step before, or choose Next.",
                 NORMAL,
             )]));
             return;

@@ -73,7 +73,7 @@ export global SettingsState {
     in property <string> view: "code";
     // The code: what to type, how many digits are typed (0-4), and the
     // warning after a wrong code.
-    in property <string> code-prompt: "Type the 4-digit settings code with the number buttons.";
+    in property <string> code-prompt: "Type the 4-digit settings code.";
     in property <int> typed;
     in property <string> message;
 
@@ -89,6 +89,8 @@ export global SettingsState {
 
     // ----- General: starting up (the daemon's `autolaunch {status}`) -----
     in property <bool> autolaunch-known;
+    // No answer after a while: the helper may be stopped or missing.
+    in property <bool> autolaunch-silent;
     in property <bool> autolaunch-on;
     // "This computer signs in by itself." or "", from `autoSignIn`.
     in property <string> sign-in;
@@ -261,23 +263,25 @@ export component SettingsScreen inherits Rectangle {
     property <string> licence: "Tenfoot is free and open source under the GNU GPL, version 3 or later: anyone may use, change and share it, and every copy stays open source. Its screens are made with Slint (slint.dev), used under the GNU GPL version 3.";
     property <string> support: "Tenfoot is free. To support it, scan the code or visit ko-fi.com/derpasticous";
 
-    // ----- The glass look's left column (ids in `GlassNav.group` start with
-    // "group-"; everything else is the list's own id) -----
+    // ----- The sections: the glass look's left column (ids in
+    // `GlassNav.group` start with "group-"; everything else is the list's own
+    // id), and the plain look's list, so both say the same words. The plain
+    // list picks them by place: keep this order -----
     property <[SideItem]> sections: [
-        { fid: "settings-general", text: "General", hint: "Starting up, the screen, sounds, the weather, how apps fill the screen.", value: "Text size " + SettingsState.text-scale-short },
+        { fid: "settings-general", text: "General", hint: "Starting up, text size, movement, sounds, the weather, how apps fill the screen.", value: "Text size " + SettingsState.text-scale-short },
         { fid: "settings-network", text: "Network", hint: "Cable or Wi-Fi. Join a Wi-Fi network." },
         { fid: "settings-music", text: "Music", hint: "Radio, your favorite stations, your own music, and the visualizer." },
         { fid: "settings-files", text: "Files", hint: "Videos, music and pictures on this PC and on USB sticks." },
         { fid: "settings-games", text: "Games", hint: "The games on this PC, which of them show, and the stores they come from." },
         { fid: "settings-buttons", text: "Buttons", hint: "What each remote, keyboard and controller button does, and the voice button." },
         { fid: "settings-icons", text: "Tiles", hint: "Rename a tile or its row, change its picture, or remove it from home." },
-        { fid: "settings-themes", text: "Look and colors", hint: "Colors, pictures and layouts for the home screen.", value: SettingsState.look-name },
-        { fid: "settings-widgets", text: "Widgets", hint: "Clock, date, weather and network: on or off, and where they go." },
+        { fid: "settings-themes", text: "Look and colors", hint: "Looks, colors and pictures.", value: SettingsState.look-name },
+        { fid: "settings-widgets", text: "Home screen widgets", hint: "Clock, date, weather and network: on or off, and where they go." },
         { fid: "settings-code", text: "Settings code", hint: "What asks for the 4-digit code, and changing or removing it.", value: SettingsState.code-set ? "Set" : "Not set" },
         { fid: "settings-voice", text: "Voice", hint: "Speak instead of typing. The speech model and the microphone.", value: VoiceSettings.enabled ? "On" : "Off" },
         { fid: "settings-updates", text: "Updates", hint: "New versions of Tenfoot, and going back to the one before.", value: UpdatesState.current },
         { fid: "settings-computer", text: "This PC", hint: "Browsers, players and helpers Tenfoot uses. Add what is missing." },
-        { fid: "settings-setup", text: "Set up again", hint: "Go through the first-time steps once more." },
+        { fid: "settings-setup", text: "Run setup again", hint: "Go through the first-time steps once more." },
         { fid: "settings-about", text: "About Tenfoot", hint: "Tenfoot is free and open source.", words: true },
         { fid: "settings-close", text: "Back to home", hint: "Close Settings." },
     ];
@@ -317,6 +321,7 @@ export component SettingsScreen inherits Rectangle {
         title: SettingsState.code-prompt;
         warning: SettingsState.message != "";
         CodeEntry {
+            hint: "Use the numbers below, or the number buttons on the remote.";
             typed: SettingsState.typed;
             message: SettingsState.message;
             cancel-text: "Cancel";
@@ -379,12 +384,12 @@ export component SettingsScreen inherits Rectangle {
             }
         }
 
-        // ----- The list of sections -----
+        // ----- The list of sections (the words are `root.sections`) -----
         if root.view == "list" && !Tokens.glass: Section {
             PushRow {
-                fid: "settings-general";
-                text: "General";
-                hint: "Starting up, text size, movement, how apps fill the screen";
+                fid: root.sections[0].fid;
+                text: root.sections[0].text;
+                hint: root.sections[0].hint;
                 value: SettingsState.text-scale;
             }
 
@@ -398,80 +403,12 @@ export component SettingsScreen inherits Rectangle {
                 stack: Tokens.large-text;
             }
 
-            PushRow {
-                fid: "settings-network";
-                text: "Network";
-                hint: "Cable or Wi-Fi, join a Wi-Fi network";
-            }
-
-            PushRow {
-                fid: "settings-music";
-                text: "Music";
-                hint: "Radio, your favorite stations, your own music, and the visualizer";
-            }
-
-            PushRow {
-                fid: "settings-files";
-                text: "Files";
-                hint: "Videos, music and pictures on this PC and on USB sticks";
-            }
-
-            PushRow {
-                fid: "settings-games";
-                text: "Games";
-                hint: "The games on this PC, which of them show, and the stores they come from";
-            }
-
-            PushRow {
-                fid: "settings-buttons";
-                text: "Buttons";
-                hint: "What each remote, keyboard and controller button does, and the voice button";
-            }
-
-            PushRow {
-                fid: "settings-icons";
-                text: "Tiles";
-                hint: "Rename a tile or its row, change its picture, or remove it from home";
-            }
-
-            PushRow {
-                fid: "settings-themes";
-                text: "Look and colors";
-                hint: "Colors, pictures and layouts";
-                value: SettingsState.look-name;
-            }
-
-            PushRow {
-                fid: "settings-widgets";
-                text: "Home screen widgets";
-                hint: "Clock, date, weather and network: on or off, and where they go";
-            }
-
-            PushRow {
-                fid: "settings-code";
-                text: "Settings code";
-                hint: "What asks for the 4-digit code, and changing or removing it";
-                value: SettingsState.code-set ? "Set" : "Not set";
-            }
-
-            PushRow {
-                fid: "settings-voice";
-                text: "Voice";
-                hint: "Speak instead of typing; the speech model and the microphone";
-                value: VoiceSettings.enabled ? "On" : "Off";
-            }
-
-            PushRow {
-                fid: "settings-updates";
-                text: "Updates";
-                hint: "New versions of Tenfoot, and going back to the one before";
-                value: UpdatesState.current;
-            }
-
-            PushRow {
-                fid: "settings-computer";
-                text: "This PC";
-                hint: "Browsers, players and helpers Tenfoot uses; add what is missing";
+            // Network to This PC.
+            for n[i] in 12: PushRow {
+                fid: root.sections[i + 1].fid;
+                text: root.sections[i + 1].text;
+                hint: root.sections[i + 1].hint;
+                value: root.sections[i + 1].value;
             }
         }
 
@@ -488,15 +425,17 @@ export component SettingsScreen inherits Rectangle {
                 text: root.support;
             }
 
+            // Run setup again, and Back to home.
             PushRow {
-                fid: "settings-setup";
-                text: "Run setup again";
-                hint: "Go through the first-time steps once more";
+                fid: root.sections[13].fid;
+                text: root.sections[13].text;
+                hint: root.sections[13].hint;
             }
 
             PushRow {
-                fid: "settings-close";
-                text: "Back to home";
+                fid: root.sections[15].fid;
+                text: root.sections[15].text;
+                hint: root.sections[15].hint;
                 push: false;
             }
         }
@@ -510,7 +449,7 @@ export component SettingsScreen inherits Rectangle {
             ToggleRow {
                 fid: "general-autolaunch";
                 text: "Open the TV screen when this PC starts";
-                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : "Waiting for Tenfoot's helper…";
+                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : SettingsState.autolaunch-silent ? "Tenfoot's helper is not answering. Restart this PC, or run setup again from Settings." : "Waiting for Tenfoot's helper…";
                 on: SettingsState.autolaunch-on;
                 disabled: !SettingsState.autolaunch-known;
             }
@@ -570,7 +509,7 @@ export component SettingsScreen inherits Rectangle {
 
             ToggleRow {
                 fid: "general-motion";
-                text: "No movement";
+                text: "Less movement";
                 hint: "Nothing slides or grows. The highlight jumps straight to the next item.";
                 on: SettingsState.reduce-motion;
             }
@@ -611,7 +550,7 @@ export component SettingsScreen inherits Rectangle {
                 fid: "general-weather-name";
                 text: "Town or city";
                 value: SettingsState.town;
-                placeholder: "For example, Leeds";
+                placeholder: "For example: Leeds";
             }
 
             // A button under the field, not another settings row.
@@ -650,7 +589,7 @@ export component SettingsScreen inherits Rectangle {
                 waiting: true;
             }
             if SettingsState.apps-loaded && SettingsState.apps.length == 0: StatusLine {
-                text: "No apps have been added yet.";
+                text: "No apps yet. Add one with the Add an app tile, and it shows here.";
             }
             for app in SettingsState.apps: ChoiceRow {
                 text: app.name;

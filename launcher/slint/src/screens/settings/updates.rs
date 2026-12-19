@@ -153,14 +153,16 @@ fn shown(status: Option<&UpdateStatus>) -> Shown {
 fn last_check_words(last: Option<u64>, now: u64) -> String {
     let Some(last) = last else { return String::new() };
     let ago = now.saturating_sub(last);
-    let (n, unit) = match ago {
-        0..60 => return "Last looked a moment ago.".into(),
-        60..3_600 => (ago / 60, "minute"),
-        3_600..86_400 => (ago / 3_600, "hour"),
-        _ => (ago / 86_400, "day"),
-    };
-    let plural = if n == 1 { "" } else { "s" };
-    format!("Last looked {n} {unit}{plural} ago.")
+    // One whole sentence per count, so each could be translated as it is.
+    match ago {
+        0..60 => "Last looked a moment ago.".into(),
+        60..120 => "Last looked 1 minute ago.".into(),
+        120..3_600 => format!("Last looked {} minutes ago.", ago / 60),
+        3_600..7_200 => "Last looked 1 hour ago.".into(),
+        7_200..86_400 => format!("Last looked {} hours ago.", ago / 3_600),
+        86_400..172_800 => "Last looked 1 day ago.".into(),
+        _ => format!("Last looked {} days ago.", ago / 86_400),
+    }
 }
 
 fn now() -> u64 {

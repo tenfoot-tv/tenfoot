@@ -16,10 +16,10 @@ export global LockState {
 
 export component LockScreen inherits TaskFrame {
     eyebrow: "Welcome";
-    title: "Type the code with the number buttons.";
+    title: "Type the 4-digit code.";
     warning: LockState.message != "";
     CodeEntry {
-        hint: "This PC asks for its 4-digit code when Tenfoot starts.";
+        hint: "This PC asks for it when Tenfoot starts. Use the numbers below, or the number buttons on the remote.";
         fid-prefix: "lock";
         typed: LockState.typed;
         message: LockState.message;
