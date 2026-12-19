@@ -258,6 +258,18 @@ component ActionList inherits VerticalLayout {
     preferred-width: IconsTokens.list-max;
 }
 
+// What a group of choices is about ("Order of tiles"), as a choice row's label.
+component GroupLabel inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: Tokens.glass ? 0 : Tokens.space-xs;
+    Label {
+        text: root.text;
+        font-size: Tokens.font-size-label;
+        font-weight: Tokens.font-weight-strong;
+        color: Tokens.color-text-muted;
+    }
+}
+
 // A gap between groups of a menu (moving the tile, how it opens, its picture).
 component GroupGap inherits Rectangle {
     height: Tokens.glass ? 0 : SettingsTokens.gap-m;
@@ -371,6 +383,12 @@ export component IconsScreen inherits SettingsFrame {
                     text: "Rename the row";
                 }
 
+                // The two orders read as one choice, apart from the actions.
+                GroupGap { }
+                GroupLabel {
+                    text: "Order of tiles";
+                }
+
                 Action {
                     fid: "icons-row-order-own";
                     text: "In your own order";
@@ -385,6 +403,7 @@ export component IconsScreen inherits SettingsFrame {
                     pressed: IconsState.row-most-used;
                 }
 
+                GroupGap { }
                 Action {
                     fid: "icons-row-up";
                     text: "Move the row up";
@@ -497,6 +516,10 @@ export component IconsScreen inherits SettingsFrame {
                     fid: "icons-rename-row";
                     text: "Rename the row";
                 }
+                if IconsState.row-title != "": GroupGap { }
+                if IconsState.row-title != "": GroupLabel {
+                    text: "Order of tiles";
+                }
                 if IconsState.row-title != "": Action {
                     fid: "icons-row-order-own";
                     text: "In your own order";
@@ -509,6 +532,7 @@ export component IconsScreen inherits SettingsFrame {
                     choice: true;
                     pressed: IconsState.row-most-used;
                 }
+                if IconsState.row-title != "": GroupGap { }
                 if IconsState.row-title != "": Action {
                     fid: "icons-row-up";
                     text: "Move the row up";
