@@ -65,6 +65,19 @@ fn act(app: &AppRc, action: Action) {
     app.borrow_mut().refresh_focus(false);
 }
 
+/// One test: the mocked clock is shared, so the checks run one after another.
+#[test]
+fn motion() {
+    common::init();
+    let app = &common::app();
+    an_arrow_at_the_end_of_a_row_is_silent(app);
+    the_player_wakes_quickly_and_goes_calm_slowly(app);
+    the_waves_and_the_rain_rest_under_the_screensaver(app);
+    a_notice_leaves_at_its_own_size(app);
+    a_living_room_focus_move_lands_as_one(app);
+    less_movement_keeps_the_fades(app);
+}
+
 // ----- Sounds -----
 
 fn sounds_on(app: &AppRc) {
@@ -80,10 +93,7 @@ fn sounds_on(app: &AppRc) {
 }
 
 /// A move sound means the focus moved: at the end of a row the press is silent.
-#[test]
-fn an_arrow_at_the_end_of_a_row_is_silent() {
-    common::init();
-    let app = &common::app();
+fn an_arrow_at_the_end_of_a_row_is_silent(app: &AppRc) {
     home(app, "living-room");
     sounds_on(app);
     let played = || app.borrow().sounds.played().len();
@@ -109,10 +119,7 @@ fn an_arrow_at_the_end_of_a_row_is_silent() {
 
 // ----- The player -----
 
-#[test]
-fn the_player_wakes_quickly_and_goes_calm_slowly() {
-    common::init();
-    let app = &common::app();
+fn the_player_wakes_quickly_and_goes_calm_slowly(app: &AppRc) {
     home(app, "living-room");
     app.borrow_mut().open("player", "");
     app.borrow_mut().pump();
@@ -145,10 +152,7 @@ fn the_player_wakes_quickly_and_goes_calm_slowly() {
 
 /// Nothing moves behind the screensaver: Crossbar's waves and Rainy Window's
 /// rain rest while it shows, as the moving backgrounds already do.
-#[test]
-fn the_waves_and_the_rain_rest_under_the_screensaver() {
-    common::init();
-    let app = &common::app();
+fn the_waves_and_the_rain_rest_under_the_screensaver(app: &AppRc) {
     let ui = app.borrow().ui().clone_strong();
     let saver = |on: bool| {
         ui.global::<ScreensaverState>().set_active(on);
@@ -183,13 +187,11 @@ fn the_waves_and_the_rain_rest_under_the_screensaver() {
 
 /// A notice fades out at the size it came in with; it does not shrink to an
 /// empty pill first.
-#[test]
-fn a_notice_leaves_at_its_own_size() {
-    common::init();
-    let app = &common::app();
+fn a_notice_leaves_at_its_own_size(app: &AppRc) {
     for (shell, id) in [("living-room", "LivingRoomScreen::notice"), ("one-row", "OneRowScreen::notice")] {
         home(app, shell);
-        let nav = || app.borrow().ui().global::<Nav>();
+        let ui = app.borrow().ui().clone_strong();
+        let nav = || ui.global::<Nav>();
         nav().set_notice("YouTube did not open.".into());
         common::settle();
         let shown = element(app, id);
@@ -213,6 +215,14 @@ fn a_notice_leaves_at_its_own_size() {
 
 // ----- One focus move, one gesture -----
 
+/// Reads every tile face, as a drawn frame would: a fade starts from a value
+/// that has been seen.
+fn seen(app: &AppRc) {
+    for face in ElementHandle::find_by_element_id(app.borrow().ui(), "Tile::face") {
+        let _ = face.computed_opacity();
+    }
+}
+
 /// The face of the tile at the centre of this item's rectangle.
 fn face_of(app: &AppRc, id: &str) -> ElementHandle {
     let tile = item(app, id);
@@ -226,14 +236,12 @@ fn face_of(app: &AppRc, id: &str) -> ElementHandle {
         .unwrap_or_else(|| panic!("the face of {id}"))
 }
 
-#[test]
-fn a_living_room_focus_move_lands_as_one() {
-    common::init();
-    let app = &common::app();
+fn a_living_room_focus_move_lands_as_one(app: &AppRc) {
     home(app, "living-room");
 
     // The newly focused face brightens on the focus clock, with its growth
     // and shadow, instead of jumping first.
+    seen(app);
     app.borrow_mut().action(Action::Right);
     let to = focused(app);
     let _ = face_of(app, &to).computed_opacity();
@@ -249,12 +257,14 @@ fn a_living_room_focus_move_lands_as_one() {
     let header = || element(app, "LivingRoomScreen::header").computed_opacity();
     assert!(header() > 0.5, "the header shows on the first row");
     app.borrow_mut().action(Action::Down);
+    // The frame after the key: the screen reports where the focused row is.
+    step(0);
     let to = focused(app);
     let y = || item(app, &to).absolute_position().y;
     let _ = (y(), header());
     step(101);
     assert!(header() < 0.01, "after 100 ms the header is gone ({})", header());
-    step(50);
+    step(49);
     let at_150 = y();
     common::settle();
     let rest = y();
@@ -262,6 +272,7 @@ fn a_living_room_focus_move_lands_as_one() {
 
     // Up: the header waits while the rows leave its place, then lands with them.
     app.borrow_mut().action(Action::Up);
+    step(0);
     let _ = header();
     step(40);
     assert!(header() < 0.01, "40 ms in, the header still waits ({})", header());
@@ -271,15 +282,13 @@ fn a_living_room_focus_move_lands_as_one() {
 
 /// "Less movement" stops what slides, not what fades: the rows jump to the
 /// focused row at once, and the focused face still brightens softly.
-#[test]
-fn less_movement_keeps_the_fades() {
-    common::init();
-    let app = &common::app();
+fn less_movement_keeps_the_fades(app: &AppRc) {
     home(app, "living-room");
     app.borrow_mut().set_display(tenfoot_ui::skin::Display { reduce_motion: true, ..common::display(false, 1.0) });
     common::settle();
     app.borrow_mut().refresh_focus(false);
 
+    seen(app);
     app.borrow_mut().action(Action::Right);
     let to = focused(app);
     let _ = face_of(app, &to).computed_opacity();
@@ -289,6 +298,7 @@ fn less_movement_keeps_the_fades() {
     common::settle();
 
     app.borrow_mut().action(Action::Down);
+    step(0);
     let to = focused(app);
     let y = || item(app, &to).absolute_position().y;
     let _ = y();
