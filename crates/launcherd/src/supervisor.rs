@@ -1101,7 +1101,12 @@ impl<D: Desktop> Daemon<D> {
                 self.log("the launcher screen disconnected");
             }
             Incoming::Ui(message) => self.handle_ui(message, now),
-            Incoming::Ctl { request, reply } => {
+            Incoming::Ctl { request, reply, deadline } => {
+                if std::time::Instant::now() >= deadline {
+                    // launcherctl already said it failed: doing it now would surprise.
+                    self.log(format!("launcherctl: {request:?} waited too long and was dropped"));
+                    return;
+                }
                 let response = self.handle_ctl(request, now);
                 let _ = reply.send(response);
             }

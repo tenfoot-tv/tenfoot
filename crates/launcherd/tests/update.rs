@@ -682,12 +682,12 @@ fn an_installer_that_did_not_take_is_reported() {
 fn launcherctl_gets_the_status_with_every_answer() {
     let (mut r, _) = Rig::new("ctl");
     let (tx, rx) = channel();
-    r.d.handle(Incoming::Ctl { request: CtlRequest::Update(UpdateRequest::Status), reply: tx }, r.now);
+    r.d.handle(Incoming::ctl(CtlRequest::Update(UpdateRequest::Status), tx), r.now);
     let response = rx.recv().unwrap();
     assert!(response.ok);
     assert_eq!(response.update.unwrap().current, "0.1.0");
     let (tx, rx) = channel();
-    r.d.handle(Incoming::Ctl { request: CtlRequest::Update(UpdateRequest::Install), reply: tx }, r.now);
+    r.d.handle(Incoming::ctl(CtlRequest::Update(UpdateRequest::Install), tx), r.now);
     let response = rx.recv().unwrap();
     assert!(!response.ok);
     assert!(response.message.unwrap().contains("Check for updates first"));

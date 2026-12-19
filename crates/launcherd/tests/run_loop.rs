@@ -145,7 +145,7 @@ impl Rig {
 
     fn ctl(&mut self, request: CtlRequest) -> CtlResponse {
         let (reply, rx) = channel();
-        self.d.handle(Incoming::Ctl { request, reply }, self.now);
+        self.d.handle(Incoming::ctl(request, reply), self.now);
         rx.recv().unwrap()
     }
 
@@ -234,6 +234,23 @@ fn launch_fullscreen_home_and_back() {
     assert!(r.calls().contains(&Call::Taskbar(false)));
     assert_eq!(r.d.desktop().foreground, Some(UI_WIN));
     assert_eq!(states(&r.drain()).last(), Some(&SessionState::Home));
+}
+
+/// Audit 19 December, #5: a request that waited in the queue past the time
+/// `launcherctl` waits for its answer was already reported as failed; it is
+/// dropped, never carried out late.
+#[test]
+fn a_control_request_that_waited_too_long_is_dropped() {
+    let mut r = Rig::new("ctl-late", &[program("game", FullscreenMode::Auto)], &[]);
+    let (reply, answers) = channel();
+    let deadline = std::time::Instant::now() - std::time::Duration::from_millis(1);
+    let late = Incoming::Ctl { request: CtlRequest::Launch { app_id: "game".into() }, reply, deadline };
+    r.d.handle(late, r.now);
+    assert!(answers.try_recv().is_err(), "nobody waits for the answer any more");
+    assert!(!r.d.desktop().spawned.iter().any(|s| s.app == "game"), "the late launch did not start");
+    assert_eq!(*r.d.state(), State::Home);
+    assert!(r.ctl(CtlRequest::Launch { app_id: "game".into() }).ok, "a request in time still works");
+    assert!(r.d.desktop().spawned.iter().any(|s| s.app == "game"));
 }
 
 #[test]
@@ -1282,7 +1299,7 @@ fn run_loop_handles_messages_and_ends_when_the_pipes_close() {
     let (reply, replies) = channel();
     tx.send(Incoming::UiConnected).unwrap();
     tx.send(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() })).unwrap();
-    tx.send(Incoming::Ctl { request: CtlRequest::Status, reply }).unwrap();
+    tx.send(Incoming::ctl(CtlRequest::Status, reply)).unwrap();
     drop(tx);
     run_loop(&mut d, &rx, &Stepping(std::cell::Cell::new(0)));
     assert_eq!(*d.state(), State::Home);

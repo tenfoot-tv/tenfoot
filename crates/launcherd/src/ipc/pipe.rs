@@ -156,10 +156,12 @@ pub fn serve_ctl(stream: &mut (impl Read + Write), incoming: &Sender<Incoming>) 
 
 fn ask_run_loop(incoming: &Sender<Incoming>, request: CtlRequest) -> CtlResponse {
     let (reply, answer) = mpsc::channel();
-    if incoming.send(Incoming::Ctl { request, reply }).is_err() {
+    if incoming.send(Incoming::ctl(request, reply)).is_err() {
         return failure("the launcher is shutting down".into());
     }
-    answer.recv_timeout(CTL_REPLY_TIMEOUT).unwrap_or_else(|_| failure("the launcher did not answer in time".into()))
+    answer.recv_timeout(CTL_REPLY_TIMEOUT).unwrap_or_else(|_| {
+        failure("the launcher did not answer in time; if it had already started, it may still finish".into())
+    })
 }
 
 fn failure(message: String) -> CtlResponse {
@@ -571,7 +573,7 @@ mod tests {
     fn fake_run_loop(rx: Receiver<Incoming>) -> std::thread::JoinHandle<usize> {
         std::thread::spawn(move || {
             let mut answered = 0;
-            while let Ok(Incoming::Ctl { request, reply }) = rx.recv_timeout(Duration::from_secs(5)) {
+            while let Ok(Incoming::Ctl { request, reply, .. }) = rx.recv_timeout(Duration::from_secs(5)) {
                 answered += 1;
                 let ok = matches!(request, CtlRequest::Status);
                 let _ = reply.send(CtlResponse {

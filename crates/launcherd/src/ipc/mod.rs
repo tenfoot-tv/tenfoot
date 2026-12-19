@@ -5,6 +5,7 @@
 pub mod pipe;
 
 use std::sync::mpsc::Sender;
+use std::time::Instant;
 
 use launcher_core::protocol::{
     Action, ConfigFile, CtlRequest, CtlResponse, DaemonMessage, MAX_LINE_BYTES, RawPress, UiMessage,
@@ -23,6 +24,9 @@ pub enum Incoming {
     Ctl {
         request: CtlRequest,
         reply: Sender<CtlResponse>,
+        /// When `launcherctl` stops waiting for the answer: a request still
+        /// queued then is dropped, never carried out late.
+        deadline: Instant,
     },
     /// A remote, keyboard or gamepad action from the input layer.
     Input(Action),
@@ -40,6 +44,13 @@ pub enum Incoming {
     /// The updater's check job: download progress and the result (added on
     /// slint-rebuild; `crate::update`).
     Update(crate::update::UpdateEvent),
+}
+
+impl Incoming {
+    /// A `launcherctl` request, which waits [`pipe::CTL_REPLY_TIMEOUT`] for its answer.
+    pub fn ctl(request: CtlRequest, reply: Sender<CtlResponse>) -> Incoming {
+        Incoming::Ctl { request, reply, deadline: Instant::now() + pipe::CTL_REPLY_TIMEOUT }
+    }
 }
 
 /// What a background job hands back to the run loop.

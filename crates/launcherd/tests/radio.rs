@@ -184,7 +184,7 @@ fn the_players_mpv_is_not_an_app() {
     let mut r = Rig::new("not-an-app");
     r.play("aaaa-1");
     let (reply, status) = channel();
-    r.d.handle(Incoming::Ctl { request: CtlRequest::Status, reply }, 0);
+    r.d.handle(Incoming::ctl(CtlRequest::Status, reply), 0);
     assert!(status.recv().unwrap().status.unwrap().running.is_empty());
     assert!(r.d.desktop().windows().iter().all(|w| w.process != MPV));
     assert_eq!(*r.d.state(), State::Home);

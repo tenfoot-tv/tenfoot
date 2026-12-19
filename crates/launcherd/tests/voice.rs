@@ -209,7 +209,7 @@ fn voice_listens_only_while_someone_talks() {
     assert_eq!(pump(&mut r, &done, |s| *s == VoiceState::Idle).last(), Some(&VoiceState::Idle));
     r.ui(UiMessage::Voice(VoiceRequest::Start));
     let (reply, rx) = channel();
-    r.d.handle(Incoming::Ctl { request: CtlRequest::Launch { app_id: "kodi".into() }, reply }, r.now);
+    r.d.handle(Incoming::ctl(CtlRequest::Launch { app_id: "kodi".into() }, reply), r.now);
     assert!(rx.recv().unwrap().ok);
     r.now += 500;
     r.d.tick(r.now);

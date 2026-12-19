@@ -104,7 +104,7 @@ impl Rig {
 
     fn ctl(&mut self, request: CtlRequest) {
         let (reply, rx) = channel();
-        self.d.handle(Incoming::Ctl { request, reply }, self.now);
+        self.d.handle(Incoming::ctl(request, reply), self.now);
         let _ = rx.recv();
     }
 
