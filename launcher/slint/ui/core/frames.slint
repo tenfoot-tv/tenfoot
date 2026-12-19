@@ -62,6 +62,8 @@ component Rail inherits Rectangle {
                     alignment: center;
                     Glyph {
                         kind: e.glyph;
+                        // As tall as its label's letters (a copied look keeps its own).
+                        size: ControlTokens.copy-look ? Tokens.glyph-size : ControlTokens.rail-font;
                         ink: entry.here ? Tokens.color-on-selected : Tokens.color-text-muted;
                     }
                 }

@@ -31,10 +31,10 @@
 //   its options, and the keyboard choice in General, Screen.
 
 import { Tokens } from "../../tokens.slint";
-import { Actions, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StepperRow, TaskFrame, TextRow, ToggleRow } from "../../core/controls.slint";
+import { Actions, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StatusRow, StepperRow, TaskFrame, TextBox, TextRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
 import { SettingsFrame, SettingsButton, Note, SupportCode, SupportRow } from "controls.slint";
-import { Label, TopEdge } from "../../core/widgets.slint";
+import { Label, TopEdge, RowDivider } from "../../core/widgets.slint";
 import { VoiceSettings, VoiceView } from "voice.slint";
 import { UpdatesState, UpdatesView, WhatsNewView } from "updates.slint";
 import { ComputerState, ComputerView } from "computer.slint";
@@ -105,6 +105,8 @@ export global SettingsState {
 
     // ----- General: weather -----
     in property <string> weather-now: "No place chosen yet.";
+    // The place alone ("" = none chosen), for the "Now showing" row.
+    in property <string> weather-place;
     in property <string> unit: "fahrenheit";
     in property <string> town;
     in property <string> weather-status;
@@ -195,6 +197,11 @@ component ShellPanel inherits Section {
     }
     if SettingsState.shell == "off" && SettingsState.checked: VerticalLayout {
         spacing: SettingsTokens.gap-s;
+        // In the section's panel: the rows' padding.
+        padding-left: ControlTokens.grouped ? ControlTokens.pad-x : 0;
+        padding-right: self.padding-left;
+        padding-top: ControlTokens.grouped ? ControlTokens.row-pad-y : 0;
+        padding-bottom: self.padding-top;
         for c in SettingsState.checks: HorizontalLayout {
             spacing: SettingsTokens.gap-m;
             VerticalLayout {
@@ -249,6 +256,117 @@ component ScreenModeRow inherits ChoiceRow {
     fid-prefix: "general-screen";
     choices: SettingsState.screen-modes;
     value: SettingsState.screen-mode;
+}
+
+// Town or city: its name, the field and Find this place on one line, the
+// field and the button under the name on a narrow screen or with large
+// text; what the search found under them.
+component TownRow inherits Rectangle {
+    property <length> need: name-probe.preferred-width + ControlTokens.field-width + find-probe.preferred-width + 2 * ControlTokens.gap-l + 2 * ControlTokens.pad-x;
+    property <bool> one-line: !Tokens.large-text && root.width >= root.need;
+    border-radius: Tokens.radius-card;
+    background: ControlTokens.grouped ? transparent : Tokens.color-row;
+    border-width: Tokens.outline;
+    border-color: Tokens.color-text;
+    // Its width never depends on how it is arranged (that depends on the width).
+    min-width: 2 * ControlTokens.pad-x;
+    preferred-width: root.need;
+    VerticalLayout {
+        padding-left: ControlTokens.pad-x;
+        padding-right: ControlTokens.pad-x;
+        padding-top: ControlTokens.row-pad-y;
+        padding-bottom: ControlTokens.row-pad-y;
+        spacing: ControlTokens.gap-s;
+        if root.one-line: HorizontalLayout {
+            spacing: ControlTokens.gap-l;
+            Label {
+                horizontal-stretch: 1;
+                text: "Town or city";
+                font-size: Tokens.font-size-label;
+                font-weight: Tokens.font-weight-strong;
+                color: Tokens.color-text-muted;
+                vertical-alignment: center;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                TextBox {
+                    fid: "general-weather-name";
+                    name: "Town or city";
+                    value: SettingsState.town;
+                    placeholder: "For example, Leeds";
+                    min-width: ControlTokens.field-width;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                PlainButton {
+                    fid: "general-weather-find";
+                    text: "Find this place";
+                }
+            }
+        }
+        if !root.one-line: TextRow {
+            fid: "general-weather-name";
+            text: "Town or city";
+            value: SettingsState.town;
+            placeholder: "For example, Leeds";
+        }
+        if !root.one-line: HorizontalLayout {
+            alignment: start;
+            PlainButton {
+                fid: "general-weather-find";
+                text: "Find this place";
+            }
+        }
+        StatusLine {
+            text: SettingsState.weather-status;
+            in-row: true;
+        }
+    }
+
+    if !ControlTokens.grouped: TopEdge {
+        x: 0;
+        y: 0;
+        width: parent.width;
+    }
+    RowDivider {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        visible: ControlTokens.grouped && root.y > 0;
+    }
+
+    // The name and the button on one line (never drawn).
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 0;
+        height: 0;
+        visible: false;
+        name-probe := Text {
+            text: "Town or city";
+            font-family: Tokens.font-body;
+            font-size: Tokens.font-size-label;
+            font-weight: Tokens.font-weight-strong;
+            accessible-role: none;
+        }
+
+        find-probe := HorizontalLayout {
+            padding-left: Tokens.space-l;
+            padding-right: Tokens.space-l;
+            Text {
+                text: "Find this place";
+                font-family: Tokens.font-body;
+                font-size: Tokens.font-size-label;
+                font-weight: Tokens.font-weight-strong;
+                accessible-role: none;
+            }
+        }
+    }
 }
 
 export component SettingsScreen inherits Rectangle {
@@ -536,21 +654,32 @@ export component SettingsScreen inherits Rectangle {
 
         if root.view == "general" && GlassNav.shows("general-weather"): Section {
             title: "Weather";
-            StatusLine {
+            // Tenfoot's own looks: three rows alike (owner, 19 December
+            // 2026): the place shown, the unit beside its name, the town.
+            if !ControlTokens.copy-look: StatusRow {
+                text: "Now showing";
+                Label {
+                    text: SettingsState.weather-place == "" ? "No place chosen yet." : SettingsState.weather-place;
+                    font-size: Tokens.font-size-body;
+                    color: Tokens.color-text-muted;
+                }
+            }
+            if ControlTokens.copy-look: StatusLine {
                 text: SettingsState.weather-now;
             }
-
             ChoiceRow {
                 text: "Temperature";
                 fid-prefix: "general-unit";
                 choices: SettingsState.units;
                 value: SettingsState.unit;
+                beside: !ControlTokens.copy-look;
             }
 
+            if !ControlTokens.copy-look: TownRow { }
             // One task, one card (layout review, 18 December 2026): the
             // field, its button and what the search found, on the surface
-            // the Temperature row uses.
-            if !Tokens.glass: Rectangle {
+            // the Temperature row uses (a copied look keeps it).
+            if !Tokens.glass && ControlTokens.copy-look: Rectangle {
                 border-radius: Tokens.radius-card;
                 background: Tokens.color-row;
                 border-width: Tokens.outline;

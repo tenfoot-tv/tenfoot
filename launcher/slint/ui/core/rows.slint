@@ -3,7 +3,7 @@
 
 import { Tokens } from "../tokens.slint";
 import { Focusable, TextField } from "focus.slint";
-import { Label, TopEdge, CheckMark } from "widgets.slint";
+import { Label, TopEdge, CheckMark, RowDivider } from "widgets.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
 import { GlassField, GlassRow, RowFace } from "glass/parts.slint";
 import { ChoiceData, ControlTokens, Glyph, StatusLine, ValueText } from "basics.slint";
@@ -40,8 +40,8 @@ export component PushRow inherits Focusable {
     }
     if !Tokens.glass: Rectangle {
         border-radius: Tokens.radius-card;
-        background: root.disabled ? transparent : root.row-face;
-        border-width: root.disabled ? Tokens.hairline : 0;
+        background: root.disabled || (ControlTokens.grouped && !root.filled-in) ? transparent : root.row-face;
+        border-width: root.disabled && !ControlTokens.grouped ? Tokens.hairline : 0;
         border-color: Tokens.color-hairline;
         HorizontalLayout {
             padding-left: ControlTokens.pad-x;
@@ -110,10 +110,16 @@ export component PushRow inherits Focusable {
             }
         }
 
-        if !root.disabled: TopEdge {
+        if !root.disabled && !ControlTokens.grouped: TopEdge {
             x: 0;
             y: 0;
             width: parent.width;
+        }
+        RowDivider {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            visible: ControlTokens.grouped && root.y > 0;
         }
     }
 }
@@ -141,7 +147,7 @@ export component ToggleRow inherits Focusable {
     }
     if !Tokens.glass: Rectangle {
         border-radius: Tokens.radius-card;
-        background: root.row-face;
+        background: ControlTokens.grouped && !root.filled-in ? transparent : root.row-face;
         HorizontalLayout {
             padding-left: ControlTokens.pad-x;
             padding-right: ControlTokens.pad-x;
@@ -209,10 +215,16 @@ export component ToggleRow inherits Focusable {
             }
         }
 
-        TopEdge {
+        if !ControlTokens.grouped: TopEdge {
             x: 0;
             y: 0;
             width: parent.width;
+        }
+        RowDivider {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            visible: ControlTokens.grouped && root.y > 0;
         }
     }
 }
@@ -291,6 +303,8 @@ component ChoiceProbe inherits HorizontalLayout {
 // under the other (long option names, or large text in a narrow column).
 // `columns` > 0: in a grid of at most that many columns (more options than
 // fit on one line). `bare`: no row surface (the options sit on the page).
+// `beside`: the label on the left and the options on the right, on one line
+// while they fit (above that, as usual: the options under the label).
 // Options are never squeezed: when they do not fit side by side (or in
 // `columns` columns) at their natural width, they wrap into as many columns
 // as the widest option allows, down to one under the other.
@@ -305,6 +319,7 @@ export component ChoiceRow inherits Rectangle {
     in property <bool> stack;
     in property <int> columns: 0;
     in property <bool> bare;
+    in property <bool> beside;
     property <length> pad-x: root.bare ? 0 : ControlTokens.pad-x;
     // The room for the options; all of them on one line, and the widest one,
     // at their natural width (the probes below).
@@ -314,8 +329,9 @@ export component ChoiceRow inherits Rectangle {
     property <int> grid-columns: root.columns > 0 ? min(root.columns, root.fitting) : root.fitting;
     property <bool> stacked: root.stack || ControlTokens.stacked || root.grid-columns <= 1;
     property <bool> in-line: !root.stacked && root.columns <= 0 && root.one-line-fits;
+    property <bool> side-by-side: root.beside && root.in-line && name-probe.preferred-width + ControlTokens.gap-l + in-line-probe.preferred-width <= root.room + Tokens.clip-tolerance;
     border-radius: Tokens.radius-card;
-    background: root.bare ? transparent : Tokens.color-row;
+    background: root.bare || ControlTokens.grouped ? transparent : Tokens.color-row;
     border-width: root.bare ? 0 : Tokens.outline;
     border-color: Tokens.color-text;
     // The row's width never depends on how its options are arranged (that
@@ -347,14 +363,50 @@ export component ChoiceRow inherits Rectangle {
             padding-top: root.bare ? 0 : ControlTokens.row-pad-y;
             padding-bottom: self.padding-top;
             spacing: ControlTokens.gap-s;
+            if root.side-by-side: HorizontalLayout {
+                spacing: ControlTokens.gap-l;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: Tokens.space-xs;
+                    Label {
+                        text: root.text;
+                        font-size: Tokens.font-size-label;
+                        font-weight: Tokens.font-weight-strong;
+                        color: Tokens.color-text-muted;
+                    }
+
+                    if root.hint != "": Label {
+                        text: root.hint;
+                        font-size: Tokens.font-size-body;
+                        color: Tokens.color-text-muted;
+                        max-width: Tokens.text-measure;
+                        prose: true;
+                    }
+                }
+
+                HorizontalLayout {
+                    horizontal-stretch: 0;
+                    spacing: ControlTokens.gap-m;
+                    for c in root.choices: VerticalLayout {
+                        alignment: center;
+                        ChoiceOption {
+                            fid: root.fid-prefix + "-" + c.value;
+                            text: c.label;
+                            chosen: c.value == root.value;
+                            disabled: c.disabled;
+                        }
+                    }
+                }
+            }
             // No label: the section header above already names it.
-            if root.text != "": Label {
+            if root.text != "" && !root.side-by-side: Label {
                 text: root.text;
                 font-size: Tokens.font-size-label;
                 font-weight: Tokens.font-weight-strong;
                 color: Tokens.color-text-muted;
             }
-            if root.hint != "": Label {
+            if root.hint != "" && !root.side-by-side: Label {
                 text: root.hint;
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
@@ -372,7 +424,7 @@ export component ChoiceRow inherits Rectangle {
                     disabled: c.disabled;
                 }
             }
-            if root.in-line: HorizontalLayout {
+            if root.in-line && !root.side-by-side: HorizontalLayout {
                 spacing: ControlTokens.gap-m;
                 alignment: start;
                 for c in root.choices: ChoiceOption {
@@ -414,6 +466,15 @@ export component ChoiceRow inherits Rectangle {
             }
         }
 
+        // The label on one line, for `beside`.
+        name-probe := Text {
+            text: root.text;
+            font-family: Tokens.font-body;
+            font-size: Tokens.font-size-label;
+            font-weight: Tokens.font-weight-strong;
+            accessible-role: none;
+        }
+
         widest-probe := VerticalLayout {
             for c in root.choices: ChoiceProbe {
                 text: c.label;
@@ -422,10 +483,16 @@ export component ChoiceRow inherits Rectangle {
         }
     }
 
-    if !root.bare: TopEdge {
+    if !root.bare && !ControlTokens.grouped: TopEdge {
         x: 0;
         y: 0;
         width: parent.width;
+    }
+    RowDivider {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        visible: ControlTokens.grouped && !root.bare && root.y > 0;
     }
 }
 
@@ -487,7 +554,7 @@ export component StepperRow inherits Rectangle {
     in property <string> more-text: "More";
     property <bool> under: Tokens.large-text;
     border-radius: Tokens.radius-card;
-    background: Tokens.color-row;
+    background: ControlTokens.grouped ? transparent : Tokens.color-row;
     border-width: Tokens.outline;
     border-color: Tokens.color-text;
     VerticalLayout {
@@ -575,10 +642,16 @@ export component StepperRow inherits Rectangle {
         }
     }
 
-    TopEdge {
+    if !ControlTokens.grouped: TopEdge {
         x: 0;
         y: 0;
         width: parent.width;
+    }
+    RowDivider {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        visible: ControlTokens.grouped && root.y > 0;
     }
 }
 
