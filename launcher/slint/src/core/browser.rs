@@ -305,9 +305,14 @@ impl FileBrowser {
             BrowseWant::Folder => "No folders inside this one.",
             BrowseWant::Media => "No videos, music or pictures in this folder.",
         };
+        let path = match &folder.path {
+            Some(p) if !self.waiting() => p.as_str(),
+            _ => "",
+        };
         BrowserData {
             loaded: true,
             place: place.into(),
+            path: path.into(),
             note: note.into(),
             up: self.parent().is_some(),
             entries: ModelRc::from(self.rows.clone()),
