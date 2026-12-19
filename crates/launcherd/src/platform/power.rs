@@ -33,8 +33,7 @@ fn sleep() -> Result<(), String> {
         return Err(std::io::Error::last_os_error().to_string());
     }
     let result = (|| {
-        let mut requested = TOKEN_PRIVILEGES::default();
-        requested.PrivilegeCount = 1;
+        let mut requested = TOKEN_PRIVILEGES { PrivilegeCount: 1, ..Default::default() };
         requested.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
         // SAFETY: Windows supplies the terminated privilege name. The output LUID lives in the one-entry buffer.
         if unsafe { LookupPrivilegeValueW(std::ptr::null(), SE_SHUTDOWN_NAME, &mut requested.Privileges[0].Luid) } == 0

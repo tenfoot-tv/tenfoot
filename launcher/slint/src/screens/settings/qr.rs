@@ -75,8 +75,8 @@ pub fn matrix(address: &str) -> Option<Vec<bool>> {
         }
     }
     let format = |i: usize| Some((0x77c4usize >> i) & 1 != 0);
-    for i in 0..=5 {
-        cells[i][8] = format(i);
+    for (i, row) in cells.iter_mut().take(6).enumerate() {
+        row[8] = format(i);
     }
     cells[7][8] = format(6);
     cells[8][8] = format(7);
