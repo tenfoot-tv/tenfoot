@@ -16,7 +16,7 @@ pub const STEPS: [(&str, &str); 11] = [
     ("welcome", "Welcome"),
     ("codeAsks", "What asks for the code"),
     ("textSize", "Text size"),
-    ("system", "Check this computer"),
+    ("system", "Check this PC"),
     ("input", "Test your buttons"),
     ("weather", "Weather"),
     ("apps", "Choose apps"),

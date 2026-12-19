@@ -431,7 +431,7 @@ impl Ctx<'_> {
                 "setup" => self.open_guarded(Guarded::Setup, "setup"),
                 "addApp" => self.open_guarded(Guarded::AddingApps, "add-app"),
                 "addRow" => self.open_icons(icons::ADD_ROW_VIEW),
-                _ => self.notice("This is not built yet."),
+                _ => self.notice("This tile cannot open anything. Remove it in Settings, Tiles."),
             },
         }
     }

@@ -212,7 +212,7 @@ fn a_password_is_typed_then_sent(app: &AppRc) {
     let before = wifi_sent(app).len();
     act(app, Action::Ok);
     assert_eq!(wifi_sent(app).len(), before);
-    assert_eq!(state_message(app).0, "The TV is already connected to Upstairs.");
+    assert_eq!(state_message(app).0, "This PC is already connected to Upstairs.");
 }
 
 fn a_wrong_password_says_so(app: &AppRc) {
@@ -241,18 +241,35 @@ fn a_saved_network_joins_without_a_password(app: &AppRc) {
     assert_eq!(state_message(app).0, "Connected to Home-5G.");
 }
 
-/// Offline mode has a settings code (1234, as Settings): Forget asks for it.
+/// Forget asks first (the password must be typed again to rejoin), the
+/// focus on Keep it; then, offline mode having a settings code (1234, as
+/// Settings), it asks for the code.
 fn forgetting_asks_for_the_code(app: &AppRc) {
     open_network(app);
     focus(app, "network-forget-0");
-    act(app, Action::Ok);
     let view = || app.borrow().ui().global::<NetworkState>().get_view().to_string();
+    let before = wifi_sent(app).len();
+    act(app, Action::Ok);
+    assert_eq!((view().as_str(), focused(app).as_str()), ("forget", "network-forget-no"), "the safe answer");
+    assert!(has_label(app, "Forget Home-5G?"), "the question names the network");
+    act(app, Action::Ok);
+    assert_eq!((view().as_str(), focused(app).as_str()), ("list", "network-forget-0"), "Keep it goes back");
+    act(app, Action::Ok);
+    act(app, Action::Back);
+    assert_eq!((view().as_str(), focused(app).as_str()), ("list", "network-forget-0"), "Back keeps it too");
+    assert_eq!(app.borrow().current_screen(), "network");
+    assert_eq!(wifi_sent(app).len(), before, "nothing was forgotten");
+    act(app, Action::Ok);
+    focus(app, "network-forget-yes");
+    act(app, Action::Ok);
     assert_eq!(view(), "code");
     assert_eq!(focused(app), "network-code-1");
     // Back leaves the code and comes back to Forget.
     act(app, Action::Back);
     assert_eq!((view().as_str(), focused(app).as_str()), ("list", "network-forget-0"));
     assert_eq!(app.borrow().current_screen(), "network");
+    act(app, Action::Ok);
+    focus(app, "network-forget-yes");
     act(app, Action::Ok);
     let before = wifi_sent(app).len();
     for d in [Action::Digit1, Action::Digit2, Action::Digit3, Action::Digit5] {
@@ -267,7 +284,7 @@ fn forgetting_asks_for_the_code(app: &AppRc) {
     }
     assert_eq!(view(), "list");
     assert_eq!(wifi_sent(app).last(), Some(&WifiRequest::Forget { ssid: "Home-5G".into() }));
-    assert_eq!(state_message(app).0, "The TV has forgotten Home-5G.");
+    assert_eq!(state_message(app).0, "This PC has forgotten Home-5G.");
     assert_eq!(headline(app), "Connected by cable", "forgetting the joined network leaves Wi-Fi");
 }
 
@@ -288,7 +305,7 @@ fn no_wifi_says_so_plainly(app: &AppRc) {
     assert_eq!(wifi_sent(app).len(), before, "no scan without Wi-Fi");
     assert!(!app.borrow().ui().global::<NetworkState>().get_has_adapter());
     assert!(row_names(app).is_empty());
-    assert!(has_label(app, "This TV has no Wi-Fi, so it can only connect with a network cable."));
+    assert!(has_label(app, "This PC has no Wi-Fi, so it can only connect with a network cable."));
     assert!(!app.borrow().items().iter().any(|i| i.id == "network-scan"), "no Scan button");
     receive_status(app, status(ConnectionKind::Wired, true, true));
 }

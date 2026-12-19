@@ -408,7 +408,7 @@ pub fn sample_folder(want: BrowseWant, path: Option<&str>) -> Folder {
                 None => Folder {
                     entries: vec![
                         entry("Start menu", start, EntryKind::Folder),
-                        entry("This computer (C:)", r"C:\", EntryKind::Drive),
+                        entry("This PC (C:)", r"C:\", EntryKind::Drive),
                     ],
                     ..Folder::default()
                 },
@@ -460,7 +460,7 @@ pub fn sample_folder(want: BrowseWant, path: Option<&str>) -> Folder {
                     own("Music", Place::Music),
                     own("Pictures", Place::Pictures),
                     own("Downloads", Place::Downloads),
-                    entry("This computer (C:)", r"C:\", EntryKind::Drive),
+                    entry("This PC (C:)", r"C:\", EntryKind::Drive),
                     entry("Media (D:)", r"D:\", EntryKind::Drive),
                     usb(),
                 ],

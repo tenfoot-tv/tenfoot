@@ -3,7 +3,8 @@
 // screen, then lists the sections. Rust (src/screens/settings) holds the
 // state; this file only draws it.
 //
-// Views (SettingsState.view): "code", "list", "general", "widgets", "code-asks",
+// Views (SettingsState.view): "code", "list", "general", "close-tenfoot" (the
+// question before Close Tenfoot), "widgets", "code-asks",
 // "voice" (voice.slint), "updates" and "whats-new" (updates.slint), "computer"
 // (computer.slint).
 // Focus ids (as in React):
@@ -16,6 +17,7 @@
 //            "widgets-place-<widget>-<slot>"
 //   code-asks: "settings-back", "asks-<settings|adding-apps|wifi-changes|look|on-startup>",
 //            "code-new", "code-remove"
+//   close-tenfoot: "general-exit-yes", "general-exit-no"
 //   general: "settings-back", "general-autolaunch", "general-signin", "general-exit",
 //            "general-text-<smaller|bigger>", "general-lite", "general-motion", "general-sounds", "general-music-folder",
 //            "general-unit-<celsius|fahrenheit>", "general-weather-name",
@@ -29,7 +31,7 @@
 //   its options, and the keyboard choice in General, Screen.
 
 import { Tokens } from "../../tokens.slint";
-import { ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StepperRow, TaskFrame, TextRow, ToggleRow } from "../../core/controls.slint";
+import { Actions, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StepperRow, TaskFrame, TextRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
 import { SettingsFrame, SettingsButton, Note, SupportCode, SupportRow } from "controls.slint";
 import { Label } from "../../core/widgets.slint";
@@ -163,7 +165,7 @@ component ShellPanel inherits Section {
         text: "This choice appears after a week of everyday use.";
     }
     if SettingsState.shell == "pending": StatusLine {
-        text: "Keep these changes? If you do nothing, the computer goes back to normal in " + SettingsState.seconds-left + " seconds.";
+        text: "Keep these changes? If you do nothing, this PC goes back to normal in " + SettingsState.seconds-left + " seconds.";
         waiting: true;
     }
     if SettingsState.shell == "pending": SettingsButton {
@@ -183,11 +185,11 @@ component ShellPanel inherits Section {
         hint: "The desktop comes back the next time you sign in.";
     }
     if SettingsState.shell == "off": NoteRow {
-        text: "Shows only the TV screen for this account, without the Windows desktop. First, check that this computer is ready.";
+        text: "Shows only the TV screen for this account, without the Windows desktop. First, check that this PC is ready.";
     }
     if SettingsState.shell == "off": SettingsButton {
         fid: "general-shell-check";
-        text: "Check this computer";
+        text: "Check this PC";
     }
     if SettingsState.shell == "off" && SettingsState.checked: VerticalLayout {
         spacing: SettingsTokens.gap-s;
@@ -274,7 +276,7 @@ export component SettingsScreen inherits Rectangle {
         { fid: "settings-code", text: "Settings code", hint: "What asks for the 4-digit code, and changing or removing it.", value: SettingsState.code-set ? "Set" : "Not set" },
         { fid: "settings-voice", text: "Voice", hint: "Speak instead of typing. The speech model and the microphone.", value: VoiceSettings.enabled ? "On" : "Off" },
         { fid: "settings-updates", text: "Updates", hint: "New versions of Tenfoot, and going back to the one before.", value: UpdatesState.current },
-        { fid: "settings-computer", text: "This computer", hint: "Browsers, players and helpers Tenfoot uses. Add what is missing." },
+        { fid: "settings-computer", text: "This PC", hint: "Browsers, players and helpers Tenfoot uses. Add what is missing." },
         { fid: "settings-setup", text: "Set up again", hint: "Go through the first-time steps once more." },
         { fid: "settings-about", text: "About Tenfoot", hint: "Tenfoot is free and open source.", words: true },
         { fid: "settings-close", text: "Back to home", hint: "Close Settings." },
@@ -321,8 +323,31 @@ export component SettingsScreen inherits Rectangle {
         }
     }
 
-    if root.view != "code": SettingsFrame {
-        title: root.view == "general" ? "General" : root.view == "widgets" ? "Home screen widgets" : root.view == "code-asks" ? "Settings code" : root.view == "voice" ? "Voice" : root.view == "updates" ? "Updates" : root.view == "whats-new" ? "What's new" : root.view == "computer" ? "This computer" : "Settings";
+    // ----- Close Tenfoot: asked first; a remote cannot open it again -----
+    if root.view == "close-tenfoot": TaskFrame {
+        eyebrow: "Settings";
+        title: "Close Tenfoot?";
+        Label {
+            text: "You will need a keyboard or mouse and the Start menu to open it again.";
+            font-size: Tokens.font-size-body;
+            color: Tokens.color-text-muted;
+        }
+
+        Actions {
+            PlainButton {
+                fid: "general-exit-yes";
+                text: "Close Tenfoot";
+            }
+
+            PlainButton {
+                fid: "general-exit-no";
+                text: "Keep Tenfoot open";
+            }
+        }
+    }
+
+    if root.view != "code" && root.view != "close-tenfoot": SettingsFrame {
+        title: root.view == "general" ? "General" : root.view == "widgets" ? "Home screen widgets" : root.view == "code-asks" ? "Settings code" : root.view == "voice" ? "Voice" : root.view == "updates" ? "Updates" : root.view == "whats-new" ? "What's new" : root.view == "computer" ? "This PC" : "Settings";
         back: root.section;
         rail-current: root.view == "general" ? "general" : root.view == "widgets" ? "widgets" : root.view == "code-asks" ? "code" : root.view == "voice" ? "voice" : root.view == "updates" || root.view == "whats-new" ? "updates" : "";
         overview: root.view == "list";
@@ -445,7 +470,7 @@ export component SettingsScreen inherits Rectangle {
 
             PushRow {
                 fid: "settings-computer";
-                text: "This computer";
+                text: "This PC";
                 hint: "Browsers, players and helpers Tenfoot uses; add what is missing";
             }
         }
@@ -484,8 +509,8 @@ export component SettingsScreen inherits Rectangle {
             title: "Starting up";
             ToggleRow {
                 fid: "general-autolaunch";
-                text: "Open the TV screen when the computer starts";
-                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : "Waiting for the launcher service…";
+                text: "Open the TV screen when this PC starts";
+                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : "Waiting for Tenfoot's helper…";
                 on: SettingsState.autolaunch-on;
                 disabled: !SettingsState.autolaunch-known;
             }
@@ -704,7 +729,7 @@ export component SettingsScreen inherits Rectangle {
             ToggleRow {
                 fid: "widgets-now-playing";
                 text: "Show what's playing";
-                hint: "The song or video playing on this computer, with its buttons, on the home screen.";
+                hint: "The song or video playing on this PC, with its buttons, on the home screen.";
                 on: SettingsState.show-now-playing;
             }
         }

@@ -4,7 +4,7 @@
 // {request}`) and fills IconsState from the replies; this file only draws it.
 //
 // Views (IconsState.view): "tiles", "menu", "bundled", "crop", "colour",
-// "remove", "move" (to another row), "remove-row", "row" (one row from the list of rows).
+// "remove", "move" (to another row), "remove-row", "row" (one row from the list of rows), "close-app" (the close question).
 // Focus ids (as in React): "settings-back" (the page's Back: one view back, the
 // only Back; no Back inside the lists), "icons-tile-<app id>",
 // "icons-bundled", "icons-file", "icons-program", "icons-colour", "icons-reset",
@@ -13,7 +13,7 @@
 // "icons-right", "icons-up-part", "icons-down-part", "icons-use",
 // "icons-colour-auto", "icons-colour-<swatch token>". Rows your way: "icons-move-left",
 // "icons-move-right", "icons-move", "icons-to-row-<index>", "icons-to-new-row",
-// "icons-row-up", "icons-row-down", "icons-remove-row", "icons-remove-row-yes|no",
+// "icons-row-up", "icons-row-down", "icons-remove-row", "icons-remove-row-yes|no", "icons-close-yes|no",
 // "icons-row-order-own", "icons-row-order-used". The list of rows: "icons-recent"
 // (the Recently used row's switch), "icons-rows-<index>", "icons-add-row". An app's
 // tile: "icons-keep-open" (stays open behind home), "icons-close" (while it does).
@@ -264,7 +264,7 @@ export component IconsScreen inherits SettingsFrame {
     property <int> tile-columns: IconsState.tiles.length > 0 ? max(1, IconsState.tiles[0].items.length) : 1;
 
     Section {
-        title: IconsState.view == "tiles" ? "Your tiles" : IconsState.view == "menu" || IconsState.view == "remove" ? IconsState.tile.name : IconsState.view == "move" ? "Move " + IconsState.tile.name : IconsState.view == "remove-row" || IconsState.view == "row" ? "The row “" + IconsState.row-title + "”" : IconsState.view == "colour" ? "Tile color for " + IconsState.tile.name : IconsState.view == "browser" ? "Browser for " + IconsState.tile.name : "Picture for " + IconsState.tile.name;
+        title: IconsState.view == "tiles" ? "Your tiles" : IconsState.view == "menu" || IconsState.view == "remove" || IconsState.view == "close-app" ? IconsState.tile.name : IconsState.view == "move" ? "Move " + IconsState.tile.name : IconsState.view == "remove-row" || IconsState.view == "row" ? "The row “" + IconsState.row-title + "”" : IconsState.view == "colour" ? "Tile color for " + IconsState.tile.name : IconsState.view == "browser" ? "Browser for " + IconsState.tile.name : "Picture for " + IconsState.tile.name;
         spacing: SettingsTokens.gap-m;
 
         if IconsState.view == "tiles": NoteRow {
@@ -566,6 +566,36 @@ export component IconsScreen inherits SettingsFrame {
                 Action {
                     fid: "icons-remove-row-no";
                     text: "Keep it";
+                }
+            }
+        }
+
+        // ----- Close the app kept in the background: asked once -----
+        if IconsState.view == "close-app": HorizontalLayout {
+            spacing: SettingsTokens.gap-xl;
+            alignment: start;
+            Current {
+                caption: IconsState.tile.name;
+                TilePicture {
+                    tile: IconsState.tile;
+                    large: true;
+                }
+            }
+
+            ActionList {
+                Hint {
+                    text: "Close " + IconsState.tile.name + "? Anything not saved in it is lost.";
+                }
+
+                Action {
+                    fid: "icons-close-yes";
+                    text: "Close " + IconsState.tile.name;
+                    main: true;
+                }
+
+                Action {
+                    fid: "icons-close-no";
+                    text: "Keep it open";
                 }
             }
         }

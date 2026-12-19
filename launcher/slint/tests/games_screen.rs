@@ -122,8 +122,21 @@ fn a_game_kept_open_says_so_and_can_be_closed(app: &AppRc) {
     assert_eq!(cards.iter().map(|c| c.open).collect::<Vec<_>>()[..3], [false, true, false]);
     assert!(common::focus(app, "games-card-1"));
     act(app, Action::Menu);
+    let close = UiMessage::CloseApp { app_id: id.clone() };
+    let view = |app: &AppRc| app.borrow().ui().global::<GamesState>().get_view().to_string();
+    // Close asks first; the focus starts on Keep playing, and Keep playing
+    // and Back both leave the game running.
     choose(app, "games-close");
-    assert!(app.borrow().sent().contains(&UiMessage::CloseApp { app_id: id }));
+    assert_eq!((view(app), focused(app)), ("close".into(), "games-close-no".into()), "the safe answer");
+    act(app, Action::Ok);
+    assert_eq!((view(app), focused(app)), ("game".into(), "games-close".into()), "Keep playing goes back to Close");
+    act(app, Action::Ok);
+    act(app, Action::Back);
+    assert_eq!((view(app), focused(app)), ("game".into(), "games-close".into()), "Back keeps it running too");
+    assert!(!app.borrow().sent().contains(&close), "nothing was closed");
+    act(app, Action::Ok);
+    choose(app, "games-close-yes");
+    assert!(app.borrow().sent().contains(&close));
     assert_eq!(focused(app), "games-card-1");
     receive(app, DaemonMessage::Running { app_ids: vec![], background: vec![] });
 }
@@ -209,7 +222,7 @@ fn games_pictures() {
     for home in ["living-room", "blue-bar", "pop-sticker", "discover-rail"] {
         common::set_under(home);
         for (scale, tag) in [(1.0, ""), (2.0, "-2x")] {
-            for (view, name) in [("", "wall"), ("game", "game"), ("choose", "choose")] {
+            for (view, name) in [("", "wall"), ("game", "game"), ("close", "close"), ("choose", "choose")] {
                 common::show(&app, "games", view, common::display(false, scale));
                 if view.is_empty() {
                     act(&app, Action::Right);

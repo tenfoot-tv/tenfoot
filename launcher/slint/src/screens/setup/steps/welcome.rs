@@ -157,7 +157,7 @@ impl Step for Welcome {
 
     fn show(&self, s: &Show) {
         s.state.set_intro(strings(&[
-            "Welcome to Tenfoot. A few short steps get this TV ready.".into(),
+            "Welcome to Tenfoot. A few short steps get this PC ready.".into(),
             "You can skip any step and come back to it later.".into(),
         ]));
         let phase = match self.phase {

@@ -12,9 +12,13 @@
 //!   keyboard of this screen's own. Back on the keyboard keeps what was typed
 //!   for the next try.
 //!
+//! - Forget asks first ("forget"): to join again the password must be typed
+//!   with a remote. The focus starts on Keep it.
+//!
 //! Views: "" (the list, after a scan), and for the contract test and the
-//! screenshots "password" (the keyboard for a new secured network), "code"
-//! (the code before forgetting) and "no-adapter" (a PC without Wi-Fi).
+//! screenshots "password" (the keyboard for a new secured network), "forget"
+//! (the question before forgetting), "code" (the code before forgetting) and
+//! "no-adapter" (a PC without Wi-Fi).
 
 use std::rc::Rc;
 
@@ -27,13 +31,17 @@ use super::{Ctx, Guarded, Screen, TextMode, TextRequest};
 use crate::core::input::digit_of;
 use crate::{NetRow, NetworkState, icons};
 
-pub const VIEWS: &[&str] = &["", "password", "code", "no-adapter"];
+pub const VIEWS: &[&str] = &["", "password", FORGET, "code", "no-adapter"];
 
 const CODE_LENGTH: usize = 4;
 /// The `Ctx::request_text` key of the password.
 const PASSWORD: &str = "password";
 /// The Back handler of the code view.
 const CODE: &str = "code";
+/// The question before forgetting (its view and Back handler), and its answers.
+const FORGET: &str = "forget";
+const FORGET_YES: &str = "network-forget-yes";
+const FORGET_NO: &str = "network-forget-no";
 /// The secured network the "password" view opens the keyboard for (sample data).
 const SAMPLE_NEW_NETWORK: &str = "Upstairs";
 const SAMPLE_KNOWN_NETWORK: &str = "Home-5G";
@@ -82,6 +90,8 @@ struct Network {
     asking: Option<Change>,
     typed: String,
     code_message: String,
+    /// The network the forget question is about.
+    forgetting: Option<String>,
     /// The "no-adapter" view's stand-in status.
     sample_status: Option<NetworkStatus>,
 }
@@ -204,7 +214,7 @@ impl Network {
     fn choose(&mut self, ctx: &mut Ctx, index: usize) {
         let Some(n) = self.networks.get(index).cloned() else { return };
         if n.connected {
-            self.message = Some((format!("The TV is already connected to {}.", n.ssid), false));
+            self.message = Some((format!("This PC is already connected to {}.", n.ssid), false));
             self.show(ctx);
             return;
         }
@@ -246,8 +256,31 @@ impl Network {
         self.show(ctx);
     }
 
-    fn start_forget(&mut self, ctx: &mut Ctx, index: usize) {
+    /// Forget on a saved network: asks first, the focus on Keep it.
+    fn ask_forget(&mut self, ctx: &mut Ctx, index: usize) {
         let Some(ssid) = self.networks.get(index).map(|n| n.ssid.clone()) else { return };
+        state(ctx).set_forget_ssid(ssid.as_str().into());
+        self.forgetting = Some(ssid);
+        state(ctx).set_view(FORGET.into());
+        ctx.push_back(FORGET);
+        ctx.focus_item(FORGET_NO);
+    }
+
+    /// Leaves the question: back to the list, on the network's Forget.
+    fn leave_forget(&mut self, ctx: &mut Ctx) -> Option<String> {
+        let ssid = self.forgetting.take();
+        ctx.pop_back(FORGET);
+        state(ctx).set_view("list".into());
+        self.show(ctx);
+        match ssid.as_ref().and_then(|s| self.networks.iter().position(|n| n.ssid == *s)) {
+            Some(i) => ctx.focus_item(&format!("network-forget-{i}")),
+            None => ctx.focus_item("network-back"),
+        }
+        ssid
+    }
+
+    /// Forget, answered yes: the code first when the gate asks for it.
+    fn start_forget(&mut self, ctx: &mut Ctx, ssid: String) {
         if !ctx.needs_code(Guarded::WifiChanges) {
             self.forget(ctx, &ssid);
             return;
@@ -350,7 +383,18 @@ impl Screen for Network {
                     known: true,
                     connected: false,
                 }];
-                self.start_forget(ctx, 0);
+                self.ask_code(ctx, Change::Forget(SAMPLE_KNOWN_NETWORK.into()));
+            }
+            FORGET => {
+                self.networks = vec![WifiNetwork {
+                    ssid: SAMPLE_KNOWN_NETWORK.into(),
+                    signal: 82,
+                    secure: true,
+                    known: true,
+                    connected: false,
+                }];
+                self.show(ctx);
+                self.ask_forget(ctx, 0);
             }
             _ => ctx.focus_item("network-back"),
         }
@@ -358,6 +402,7 @@ impl Screen for Network {
 
     fn leave(&mut self, _ctx: &mut Ctx) {
         self.asking = None;
+        self.forgetting = None;
         self.typed.clear();
     }
 
@@ -371,6 +416,14 @@ impl Screen for Network {
             "network-back" => ctx.close(),
             "network-scan" => self.scan(ctx),
             "network-code-cancel" => self.leave_code(ctx),
+            FORGET_NO => {
+                self.leave_forget(ctx);
+            }
+            FORGET_YES => {
+                if let Some(ssid) = self.leave_forget(ctx) {
+                    self.start_forget(ctx, ssid);
+                }
+            }
             "network-code-delete" => {
                 self.typed.pop();
                 self.show(ctx);
@@ -379,7 +432,7 @@ impl Screen for Network {
                 if let Some(i) = Self::index_after(item, "network-row-") {
                     self.choose(ctx, i);
                 } else if let Some(i) = Self::index_after(item, "network-forget-") {
-                    self.start_forget(ctx, i);
+                    self.ask_forget(ctx, i);
                 }
             }
         }
@@ -388,6 +441,8 @@ impl Screen for Network {
     fn back(&mut self, ctx: &mut Ctx, key: &str) {
         if key == CODE {
             self.leave_code(ctx);
+        } else if key == FORGET {
+            self.leave_forget(ctx);
         }
     }
 

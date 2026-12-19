@@ -111,7 +111,7 @@ impl Step for System {
 
     fn show(&self, s: &Show) {
         s.state.set_intro(strings(&[
-            "Tenfoot checks that this computer has what it needs. Anything missing can be added here.".into(),
+            "Tenfoot checks that this PC has what it needs. Anything missing can be added here.".into(),
         ]));
         if self.c.failed() {
             s.state.set_extra_id("system-retry".into());

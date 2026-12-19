@@ -600,7 +600,7 @@ impl OfflineLink {
                     n.known = false;
                     n.connected = false;
                 }
-                self.answer(result(true, format!("The TV has forgotten {ssid}.")));
+                self.answer(result(true, format!("This PC has forgotten {ssid}.")));
             }
             WifiRequest::Disconnect => {
                 let left = self.wifi.iter().find(|n| n.connected).map(|n| n.ssid.clone());
@@ -608,8 +608,8 @@ impl OfflineLink {
                     n.connected = false;
                 }
                 let message = match left {
-                    Some(ssid) => format!("The TV has left {ssid}."),
-                    None => "The TV is not on Wi-Fi.".into(),
+                    Some(ssid) => format!("This PC has left {ssid}."),
+                    None => "This PC is not on Wi-Fi.".into(),
                 };
                 self.answer(result(true, message));
             }

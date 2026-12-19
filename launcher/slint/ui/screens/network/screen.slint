@@ -4,10 +4,12 @@
 // settings code when one is set). Rust (src/screens/network) holds the
 // state; this file only draws it.
 //
-// Views (NetworkState.view): "list", "code". A TV without Wi-Fi shows a card
-// instead of the list (`has-adapter` false).
+// Views (NetworkState.view): "list", "forget" (asked before forgetting),
+// "code". A PC without Wi-Fi shows a card instead of the list (`has-adapter`
+// false).
 // Focus ids:
 //   list: "network-back", "network-scan", "network-row-<i>", "network-forget-<i>"
+//   forget: "network-forget-yes", "network-forget-no"
 //   code: "network-code-0" ... "network-code-9", "network-code-cancel", "network-code-delete"
 
 import { Tokens } from "../../tokens.slint";
@@ -49,6 +51,8 @@ export global NetworkState {
     // The message is a problem (warning colour).
     in property <bool> message-warning;
     in property <image> lock-icon;
+    // The network the forget question is about.
+    in property <string> forget-ssid;
     // The code before forgetting a network.
     in property <string> code-title;
     in property <int> code-typed;
@@ -167,6 +171,29 @@ component NetworkRow inherits Focusable {
 export component NetworkScreen inherits Rectangle {
     background: Tokens.color-page;
 
+    // ----- Forget: asked first (its password must be typed again to rejoin) -----
+    if NetworkState.view == "forget": TaskFrame {
+        eyebrow: "Network";
+        title: "Forget " + NetworkState.forget-ssid + "?";
+        Label {
+            text: "To join it again you will need to type its password.";
+            font-size: Tokens.font-size-body;
+            color: Tokens.color-text-muted;
+        }
+
+        Actions {
+            PlainButton {
+                fid: "network-forget-yes";
+                text: "Forget " + NetworkState.forget-ssid;
+            }
+
+            PlainButton {
+                fid: "network-forget-no";
+                text: "Keep it";
+            }
+        }
+    }
+
     // ----- The code before forgetting -----
     if NetworkState.view == "code": TaskFrame {
         eyebrow: "Network";
@@ -206,7 +233,7 @@ export component NetworkScreen inherits Rectangle {
                 }
 
                 Label {
-                    text: "This TV has no Wi-Fi, so it can only connect with a network cable.";
+                    text: "This PC has no Wi-Fi, so it can only connect with a network cable.";
                     font-size: Tokens.font-size-label;
                     font-weight: Tokens.font-weight-strong;
                     accessible-role: text;
@@ -214,7 +241,7 @@ export component NetworkScreen inherits Rectangle {
                 }
 
                 Label {
-                    text: "To use Wi-Fi, plug a USB Wi-Fi adapter into the computer, then open this screen again.";
+                    text: "To use Wi-Fi, plug a USB Wi-Fi adapter into this PC, then open this screen again.";
                     font-size: Tokens.font-size-body;
                     color: Tokens.color-text-muted;
                 }

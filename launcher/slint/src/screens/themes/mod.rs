@@ -65,8 +65,8 @@ const CHANGED_SAFE: &str = "Colors changed. They are used once safe mode ends.";
 const UNDONE: &str = "Your colors are back to how they were.";
 /// A new picture saves the look in use: it waits for a colour change in flight.
 const WAIT: &str = "One moment: your color change is still being saved.";
-/// The link to Tenfoot's service dropped while a change waited: it was lost.
-const LOST: &str = "That change was not made: Tenfoot lost touch with its service. Try again.";
+/// The link to Tenfoot's helper dropped while a change waited: it was lost.
+const LOST: &str = "That change was not made: Tenfoot's helper did not answer. Try again.";
 const NEW_LOOK: &str = "The new look is in use, with its own colors, settings and widgets.";
 
 /// The look's own settings: "themes-opt-<option>-<value>".

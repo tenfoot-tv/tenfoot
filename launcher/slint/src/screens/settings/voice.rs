@@ -28,7 +28,7 @@ fn shown(status: Option<&VoiceStatus>) -> Shown {
     let Some(v) = status else {
         return Shown {
             model: "missing",
-            model_line: "Waiting for the launcher service…".into(),
+            model_line: "Waiting for Tenfoot's helper…".into(),
             model_button: String::new(),
             microphones: Vec::new(),
             microphone: AUTOMATIC.into(),

@@ -218,7 +218,7 @@ impl<D: Desktop> Daemon<D> {
             return Err(message);
         };
         let Some(downloads) = services.downloads.clone() else {
-            let message = "Tenfoot has no folder for downloads on this computer.".to_string();
+            let message = "Tenfoot has no folder for downloads on this PC.".to_string();
             self.update.state = UpdateState::Failed { message: message.clone() };
             return Err(message);
         };
@@ -426,7 +426,7 @@ impl<D: Desktop> Daemon<D> {
         let services = self.services.update.clone();
         let previous = services.install_dir.as_deref().and_then(|d| previous_version(d, services.current));
         let Some((version, installer)) = previous else {
-            return Err("No earlier version is kept on this TV.".into());
+            return Err("No earlier version is kept on this PC.".into());
         };
         if *self.session.state() != State::Home || !self.no_app_open() {
             return Err("Close the app first, then go back to the previous version.".into());

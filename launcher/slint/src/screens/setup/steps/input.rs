@@ -279,7 +279,11 @@ impl Step for Input {
             // A failed list says why (code-quality review #5); only a list
             // that worked and found nothing says nothing was found.
             let found = parse(result);
-            self.error = found.as_ref().err().map(|e| format!("The remotes and controllers could not be listed: {e}"));
+            // The reason goes to the log: from the sofa it means nothing.
+            self.error = found.as_ref().err().map(|e| {
+                eprintln!("The remotes and controllers could not be listed: {e}");
+                "The remotes and controllers could not be listed. Unplug the receiver, plug it back in, then choose Look for devices again.".to_string()
+            });
             self.devices = Some(found.unwrap_or_default());
             if first && let Some(d) = self.devices.iter().flatten().next() {
                 w.soft_focus(&format!("test-{}", d.id));

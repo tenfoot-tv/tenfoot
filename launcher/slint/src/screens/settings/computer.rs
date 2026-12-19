@@ -106,7 +106,9 @@ impl Computer {
                 let result = if *ok {
                     Ok(result.clone().unwrap_or(serde_json::Value::Null))
                 } else {
-                    Err(message.clone().unwrap_or_else(|| "The launcher service said no.".into()))
+                    Err(message
+                        .clone()
+                        .unwrap_or_else(|| "Tenfoot's helper could not do that. Try again, or restart the PC.".into()))
                 };
                 self.answered(ctx, &request, result);
             }

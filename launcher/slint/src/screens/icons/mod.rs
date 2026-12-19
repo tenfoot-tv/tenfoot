@@ -38,7 +38,7 @@ use crate::data::TileAction;
 use crate::{IconsState, PictureData, PictureRow, SwatchData, SwatchRow, TileData, TileRow, Tokens};
 
 pub const VIEWS: &[&str] =
-    &["", "menu", "bundled", "browse", "crop", "colour", "remove", "move", "remove-row", "row", "browser"];
+    &["", "menu", "bundled", "browse", "crop", "colour", "remove", "move", "remove-row", "row", "browser", "close-app"];
 
 /// `tile=<app id>/<row id>`: one tile's menu, from a home screen.
 pub const TILE_VIEW: &str = "tile=";
@@ -54,6 +54,9 @@ const MOVE: &str = "icons-move";
 const RECENT: &str = "icons-recent";
 /// The menu of a tile whose app is kept open in the background.
 const CLOSE: &str = "icons-close";
+/// Its question's answers: close it, or keep it open (the safe one, focused).
+const CLOSE_YES: &str = "icons-close-yes";
+const CLOSE_NO: &str = "icons-close-no";
 const ROWS_ITEM: &str = "icons-rows-";
 const ADD_ROW: &str = "icons-add-row";
 
@@ -107,6 +110,9 @@ enum View {
     RemoveRow,
     /// Which browser a website tile opens in.
     Browser,
+    /// Close the tile's app kept in the background: asked once (what was
+    /// not saved in it is lost).
+    CloseApp,
     /// One row chosen in Settings > Tiles' list of rows (also an empty one).
     Row,
 }
@@ -124,6 +130,7 @@ impl View {
             View::RemoveRow => "remove-row",
             View::Row => "row",
             View::Browser => "browser",
+            View::CloseApp => "close-app",
         }
     }
 
@@ -481,6 +488,7 @@ impl Icons {
                 ctx.focus_item(&first);
             }
             View::RemoveRow => ctx.focus_item("icons-remove-row-no"),
+            View::CloseApp => ctx.focus_item(CLOSE_NO),
             View::Row => ctx.focus_item(RENAME_ROW),
             View::Browser => {
                 let chosen = self.web_browser.and_then(|b| self.web_browsers.iter().position(|c| *c == b)).unwrap_or(0);
@@ -569,6 +577,7 @@ impl Icons {
             "remove-row" => self.go(ctx, View::RemoveRow),
             "row" => self.open_row(ctx, 0),
             "browser" => self.go(ctx, View::Browser),
+            "close-app" => self.go(ctx, View::CloseApp),
             _ => {}
         }
     }
@@ -651,7 +660,12 @@ impl Screen for Icons {
             "icons-browser" => self.go(ctx, View::Browser),
             "icons-ads" => self.toggle_ads(ctx),
             "icons-keep-open" => self.toggle_keep_open(ctx),
-            CLOSE => self.close_app(ctx, app_id),
+            CLOSE => self.go(ctx, View::CloseApp),
+            CLOSE_NO => self.keep_app_open(ctx),
+            CLOSE_YES => {
+                self.keep_app_open(ctx);
+                self.close_app(ctx, app_id);
+            }
             NEW_ROW => self.new_row_name(ctx),
             "icons-remove" => self.go(ctx, View::Remove),
             "icons-remove-no" => self.go(ctx, View::Menu),
@@ -744,6 +758,8 @@ impl Screen for Icons {
         }
         if self.view == View::Menu {
             self.leave_menu(ctx);
+        } else if self.view == View::CloseApp {
+            self.keep_app_open(ctx);
         } else if self.view == View::Row && self.from_home {
             ctx.close();
         } else if self.view == View::Row {
