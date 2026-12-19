@@ -4,6 +4,13 @@
 
 The Slint UI is the product and is merged into `main`. Still open before a release: the test-machine run, the screen-reader checks.
 
+- **Review fixes, batch 1 (18 December).** Errors say what to do; closing a game, an app or Tenfoot and forgetting a
+  network ask first. A held arrow moves at the gamepad's pace (`KeyPace` in `src/core/input.rs`, 400 ms then 120 ms;
+  the keyboard always uses these defaults, not input.json); OK, Back, Home, Menu and Play act once per press; a
+  resting mouse no longer scrolls the rows (`Focus.resting`). Colour checks cover every pair the screens draw
+  (`PAIRS` in `crates/core/src/theme/contrast.rs`). **Needs device test:** a real remote's repeat rate, a slow OK
+  press, a mouse resting on a lower row, a finger tap. Known: a mouse move Slint sends right after a wheel turn can
+  still take the focus.
 - **Screensaver (built 18 December, needs device test).** `ui/core/screensaver/screensaver.slint` over the whole window; the minutes count in Slint and restart on every key (`wake`), only on the home screen with no app in front; `App::action` swallows the key that ends it, and its own touch area swallows the click. Only the card's place moves; with movement off it jumps once a second. The moving background rests under it.
 - **Moving background (built 18 December, needs device test).** `ui/core/moving/layer.slint` sits over each home screen's own picture; `src/app/moving.rs` says what moves and draws Dream or Canyon from the visualizer's scene. The rain is Rainy Window's layers, shared. The vibing cat is the logo's cat cut at the neck (`cat-head.svg`, `cat-body.svg`) in 8-bit glasses (`cat-glasses.svg`) before the logo's yellow screen; only the head's place moves, down on each beat the daemon hears, a slow nod alone. Only on the home screen with no app in front, never in Lite mode or with movement off, asleep after five minutes without a key; the daemon listens only while a visualizer moves. `tests/moving.rs` checks it and runs the owner's stress test (300 rounds of fast keys, switching, apps and the visualizer opened and closed). The CPU cost of a visualizer behind Home on the Wyse is not measured yet (plan amendment: measured first, else "for stronger PCs").
 - **Dream in the visualizer (built 18 December).** `screens/visualiser/dream.rs`, the 16 December version (no flicker

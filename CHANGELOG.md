@@ -7,6 +7,13 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 
 ## Unreleased
 
+- Closing a game, an app or Tenfoot, and forgetting a Wi-Fi network, now ask first; the safe choice is chosen.
+- Error messages say what to do next, and the weather has "Try again".
+- Holding an arrow moves at a steady pace instead of racing ahead; OK and Back act once per press.
+- A mouse resting on the screen no longer scrolls the rows.
+- The visualizer has ‹ › arrows to change its speed with a mouse or a finger.
+- Estuary's menu no longer covers the apps, and Blue Bar's and Estuary's text is easier to read.
+- Some colour sets have slightly darker panels so every letter stays readable.
 - A new home screen, Estuary: the modern media-centre look, with your rows in a dark menu with big icons and the chosen row's apps as square cards beside it. Charcoal and green colours too.
 - Keep an app open when you go Home, so its music or video can go on and it opens again at once. Press Menu on an app and turn on "Keep open when I go Home"; Close is in the same menu. Two apps can stay open this way.
 - Music has its own screen: what's playing, internet radio by kind or by name, your favorite stations, and a place for your own music. Open it in Settings, or under a row called Music on Blue Bar.
