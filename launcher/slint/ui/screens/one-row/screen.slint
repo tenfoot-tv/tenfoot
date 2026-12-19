@@ -222,7 +222,7 @@ export component OneRowScreen inherits Rectangle {
             Glide {
                 to-x: root.inset;
                 to-y: root.low-shift;
-                duration: Tokens.motion-screen;
+                duration: Tokens.motion-focus;
                 width: root.width - 2 * root.inset;
                 height: root.height;
                 for rd[r] in OneRowState.rows: Shelf {
@@ -260,7 +260,7 @@ export component OneRowScreen inherits Rectangle {
     if !OneRowState.apps-bottom: Glide {
         to-x: inset;
         to-y: column-top - shift;
-        duration: Tokens.motion-screen;
+        duration: Tokens.motion-focus;
         width: parent.width - 2 * inset;
         height: column.preferred-height;
         column := VerticalLayout {

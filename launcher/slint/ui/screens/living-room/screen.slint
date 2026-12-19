@@ -911,7 +911,7 @@ export component LivingRoomScreen inherits Rectangle {
             Glide {
                 to-x: root.inset;
                 to-y: root.low-shift;
-                duration: Tokens.motion-screen;
+                duration: Tokens.motion-focus;
                 width: root.width - 2 * root.inset;
                 height: root.height;
                 for rd[r] in LivingRoomState.rows: Dock {
@@ -949,7 +949,7 @@ export component LivingRoomScreen inherits Rectangle {
     if !LivingRoomState.apps-bottom: Glide {
         to-x: inset;
         to-y: column-top - shift;
-        duration: Tokens.motion-screen;
+        duration: Tokens.motion-focus;
         width: parent.width - 2 * inset;
         height: column.preferred-height;
         column := VerticalLayout {
