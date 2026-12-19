@@ -200,7 +200,7 @@ pub struct NoAppScan;
 
 impl AppScan for NoAppScan {
     fn installed(&self) -> (Vec<InstalledApp>, Option<String>) {
-        (Vec::new(), Some("Tenfoot cannot list the apps on this computer yet.".into()))
+        (Vec::new(), Some("Tenfoot cannot list the apps on this PC yet.".into()))
     }
     fn find_program(&self, _: &[String]) -> Option<String> {
         None

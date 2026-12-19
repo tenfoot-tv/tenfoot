@@ -446,7 +446,7 @@ pub fn prepare_wallpaper(paths: &ConfigPaths, file: &Path) -> Result<PreparedWal
     use std::io::Read;
     let text = file.to_string_lossy();
     if text.starts_with(r"\\") || text.starts_with("//") {
-        return Err("Choose a picture on this computer or a USB stick, not on the network.".into());
+        return Err("Choose a picture on this PC or a USB stick, not on the network.".into());
     }
     let ext = file.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
     let ext = match ext.as_str() {

@@ -9,6 +9,9 @@ use crate::SetupChoice;
 use crate::screens::setup::progress::Progress;
 use crate::screens::setup::wiz::{Wiz, model, parse, strings};
 
+/// "Try again" after the list of countries did not load.
+const RETRY: &str = "weather-retry";
+
 fn place_id(p: &Place) -> String {
     format!("place-{}-{}", p.name, p.region)
 }
@@ -27,7 +30,10 @@ impl Step for Weather {
     }
 
     fn select(&mut self, w: &mut Wiz, item: &str) {
-        if item == "weather-countries" {
+        if item == RETRY {
+            self.error = None;
+            w.request(SetupRequest::WeatherCountries);
+        } else if item == "weather-countries" {
             self.country = None;
         } else if let Some(code) = item.strip_prefix("country-") {
             if let Some(c) = self.countries.iter().flatten().find(|c| c.code == code).cloned() {
@@ -53,7 +59,12 @@ impl Step for Weather {
                     }
                     self.countries = Some(list);
                 }
-                Err(_) => self.error = Some("The list of countries did not load.".into()),
+                Err(_) => {
+                    self.error = Some(
+                        "The list of countries did not load. Check the internet connection, then choose Try again."
+                            .into(),
+                    )
+                }
             },
             SetupRequest::WeatherPlaces { country, .. } => {
                 if self.country.as_ref().is_none_or(|c| &c.code != country) {
@@ -114,6 +125,11 @@ impl Step for Weather {
                     })
                     .collect();
                 s.state.set_choices(model(choices));
+                // The countries did not come: ask again.
+                if self.countries.is_none() && self.error.is_some() {
+                    s.state.set_extra_id(RETRY.into());
+                    s.state.set_extra_text("Try again".into());
+                }
             }
             Some(country) => {
                 s.state.set_heading(format!("Choose your town in {}", country.name).into());

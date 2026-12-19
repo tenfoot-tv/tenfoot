@@ -56,6 +56,9 @@ const TICK: u64 = u64::MAX - 2;
 /// Back handlers.
 const CAPTURE: &str = "capture";
 const CONFIRM: &str = "confirm";
+/// The devices were not listed: what to do (the reason goes to the log).
+const DEVICES_NOT_LISTED: &str =
+    "The remotes and controllers could not be listed. Unplug the receiver, plug it back in, then open Buttons again.";
 
 pub fn make() -> Box<dyn Screen> {
     Box::new(Buttons::default())
@@ -603,7 +606,9 @@ impl Screen for Buttons {
                 match found {
                     Ok(devices) => self.devices = devices,
                     Err(e) => {
-                        self.message = Some((format!("The remotes and controllers could not be listed: {e}"), true));
+                        // The reason goes to the log: from the sofa it means nothing.
+                        eprintln!("The remotes and controllers could not be listed: {e}");
+                        self.message = Some((DEVICES_NOT_LISTED.into(), true));
                     }
                 }
                 self.refresh(ctx);

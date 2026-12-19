@@ -5,6 +5,7 @@
 // Focus ids: "games-back", "games-choose" (the header's action);
 //   the wall:   "games-card-<i>", "games-get" without a store
 //   one game:   "games-play", "games-close" while it is open, "games-hide"
+//   closing:    "games-close-yes", "games-close-no" (the question before Close)
 //   the choice: "games-show-<i>"
 
 import { Tokens } from "../../tokens.slint";
@@ -144,7 +145,7 @@ export component GamesScreen inherits Rectangle {
     page := ConsoleFrame {
         width: root.width;
         height: root.height;
-        title: GamesState.view == "game" ? GamesState.name : GamesState.view == "choose" ? "Choose games" : "Games";
+        title: GamesState.view == "game" || GamesState.view == "close" ? GamesState.name : GamesState.view == "choose" ? "Choose games" : "Games";
         crumb: "Games";
         heading: GamesState.view == "" ? GamesState.heading : self.title;
         explains: GamesState.view != "";
@@ -186,6 +187,26 @@ export component GamesScreen inherits Rectangle {
                 fid: "games-hide";
                 text: "Take off this screen";
                 hint: "The game stays installed. Choose games brings it back.";
+                push: false;
+            }
+        }
+        // Closing a game asks first: what was not saved in it is lost.
+        if GamesState.view == "close": VerticalLayout {
+            spacing: Tokens.space-s;
+            alignment: start;
+            NoteRow {
+                text: "Close " + GamesState.name + "? Anything not saved in the game is lost.";
+            }
+
+            PushRow {
+                fid: "games-close-yes";
+                text: "Close " + GamesState.name;
+                push: false;
+            }
+
+            PushRow {
+                fid: "games-close-no";
+                text: "Keep playing";
                 push: false;
             }
         }

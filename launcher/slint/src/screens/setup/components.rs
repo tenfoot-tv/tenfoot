@@ -241,7 +241,7 @@ impl Components {
     pub fn lines(&self) -> Vec<SetupLine> {
         let mut lines = Vec::new();
         if self.items.is_none() && self.error.is_none() {
-            lines.push(line("Checking this computer…", NORMAL));
+            lines.push(line("Checking this PC…", NORMAL));
         }
         if let Some(e) = &self.error {
             lines.push(line(e.clone(), WARNING));

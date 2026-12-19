@@ -80,7 +80,7 @@ struct Shown {
     busy: bool,
 }
 
-const WAITING_FOR_SERVICE: &str = "Waiting for the launcher service…";
+const WAITING_FOR_SERVICE: &str = "Waiting for Tenfoot's helper…";
 
 fn shown(status: Option<&UpdateStatus>) -> Shown {
     let mut s = Shown {

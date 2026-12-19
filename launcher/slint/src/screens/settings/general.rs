@@ -27,6 +27,20 @@ impl Settings {
         ctx.focus_item("settings-back");
     }
 
+    /// Close Tenfoot asks first, the focus on Keep Tenfoot open.
+    pub(super) fn ask_close(&mut self, ctx: &mut Ctx) {
+        self.show(ctx, CLOSE_ASK);
+        ctx.push_back(CLOSE_ASK);
+        ctx.focus_item(CLOSE_NO);
+    }
+
+    /// Back to General from the question, on Close Tenfoot.
+    pub(super) fn keep_open(&mut self, ctx: &mut Ctx) {
+        ctx.pop_back(CLOSE_ASK);
+        self.show(ctx, GENERAL);
+        ctx.focus_item("general-exit");
+    }
+
     pub(super) fn leave_general(&mut self, ctx: &mut Ctx) {
         self.countdown = None;
         ctx.pop_back(GENERAL);
@@ -122,8 +136,8 @@ impl Settings {
         s.set_autolaunch_known(self.autolaunch.is_some());
         s.set_autolaunch_on(self.autolaunch.as_ref().is_some_and(|a| a.enabled));
         let sign_in = match self.autolaunch.as_ref().and_then(|a| a.auto_sign_in) {
-            Some(true) => "This computer signs in by itself.",
-            Some(false) => "This computer still asks for a password when it starts.",
+            Some(true) => "This PC signs in by itself.",
+            Some(false) => "This PC still asks for a password when it starts.",
             None => "",
         };
         s.set_sign_in(sign_in.into());
@@ -236,7 +250,12 @@ impl Settings {
                 ctx.send(UiMessage::Autolaunch(request));
             }
             "general-signin" => ctx.send(UiMessage::Autolaunch(AutolaunchRequest::OpenSignInSettings)),
-            "general-exit" => ctx.send(UiMessage::ExitToDesktop),
+            "general-exit" => self.ask_close(ctx),
+            CLOSE_NO => self.keep_open(ctx),
+            CLOSE_YES => {
+                self.keep_open(ctx);
+                ctx.send(UiMessage::ExitToDesktop);
+            }
             "general-desktop" => ctx.send(UiMessage::GoToDesktop),
             "general-screen-sharedPc" => ctx.send(UiMessage::ScreenMode { mode: ScreenMode::SharedPc }),
             "general-screen-tvBox" => ctx.send(UiMessage::ScreenMode { mode: ScreenMode::TvBox }),

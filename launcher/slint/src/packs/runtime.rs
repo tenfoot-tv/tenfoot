@@ -299,7 +299,7 @@ fn frame() {
         }
     });
     if too_slow {
-        fall_back("its frames were too slow for this TV");
+        fall_back("its frames were too slow for this PC");
         return;
     }
     place_ring();

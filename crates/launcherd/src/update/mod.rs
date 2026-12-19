@@ -249,7 +249,7 @@ impl UpdateError {
             UpdateError::Incomplete | UpdateError::Interrupted(_) => {
                 "The download stopped before the end. Tenfoot will try again later.".into()
             }
-            UpdateError::Disk(_) => "The update could not be saved on this TV. Is the disk full?".into(),
+            UpdateError::Disk(_) => "The update could not be saved on this PC. Is the disk full?".into(),
             UpdateError::NoKey => {
                 "This copy of Tenfoot was built without the release key, so it cannot update itself.".into()
             }
@@ -601,7 +601,7 @@ pub struct NoInstaller;
 
 impl RunInstaller for NoInstaller {
     fn run(&self, _: &Path, _: &Path) -> Result<(), String> {
-        Err("Tenfoot cannot install updates on this computer.".into())
+        Err("Tenfoot cannot install updates on this PC.".into())
     }
 }
 

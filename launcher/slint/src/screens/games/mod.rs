@@ -3,7 +3,8 @@
 //! "Choose games" says which show. Stores are only read: nothing signs in.
 //!
 //! Views: "" the wall, "choose" which games show, and for the tests and
-//! pictures "game", the first game's choices.
+//! pictures "game", the first game's choices, and "close", the question
+//! before an open game is closed (what was not saved in it is lost).
 
 use std::rc::Rc;
 
@@ -14,11 +15,15 @@ use super::{Ctx, Screen};
 use crate::core::pictures;
 use crate::{GameCard, GameChoice, GamesState};
 
-pub const VIEWS: &[&str] = &["", "choose", "game"];
+pub const VIEWS: &[&str] = &["", "choose", "game", CLOSE];
 const BACK: &str = "games";
 const IN_VIEW: &str = "games-view";
 const CARD: &str = "games-card-";
 const SHOW: &str = "games-show-";
+/// The close question's view and its answers (the safe one is focused).
+const CLOSE: &str = "close";
+const CLOSE_YES: &str = "games-close-yes";
+const CLOSE_NO: &str = "games-close-no";
 /// Covers are in memory only this far from the focus: a wall of hundreds
 /// stays light.
 const NEAR: usize = 30;
@@ -153,10 +158,20 @@ impl Games {
         self.show_view(ctx);
         let first = match view {
             "game" => "games-play",
+            CLOSE => CLOSE_NO,
             _ if self.all().is_empty() => "games-back",
             _ => "games-show-0",
         };
         ctx.focus_item(first);
+    }
+
+    /// From the close question back to the game's choices, on Close while
+    /// the game is still open.
+    fn back_to_game(&mut self, ctx: &mut Ctx) {
+        self.view = "game".into();
+        self.show_view(ctx);
+        let open = ctx.ui.global::<GamesState>().get_open();
+        ctx.focus_item(if open { "games-close" } else { "games-play" });
     }
 
     fn back_to_wall(&mut self, ctx: &mut Ctx, focus: &str) {
@@ -223,7 +238,9 @@ impl Screen for Games {
                 ctx.open("add-app", "");
             }
             ("games-play", Some(id)) => self.ask(ctx, GamesRequest::Open { id }),
-            ("games-close", Some(app_id)) => {
+            ("games-close", Some(_)) => self.go(ctx, CLOSE),
+            (CLOSE_NO, _) => self.back_to_game(ctx),
+            (CLOSE_YES, Some(app_id)) => {
                 ctx.send(UiMessage::CloseApp { app_id });
                 let at = format!("{CARD}{}", self.at);
                 self.back_to_wall(ctx, &at);
@@ -261,6 +278,9 @@ impl Screen for Games {
         if key != IN_VIEW {
             return ctx.close();
         }
+        if self.view == CLOSE {
+            return self.back_to_game(ctx);
+        }
         let to = if self.view == "game" { format!("{CARD}{}", self.at) } else { "games-choose".into() };
         self.back_to_wall(ctx, &to);
     }
@@ -273,7 +293,7 @@ impl Screen for Games {
             DaemonMessage::Games { reply: GamesReply::List { stores, games } } => {
                 self.stores = stores.clone();
                 self.games = Some(games.clone());
-                if self.view == "game" && self.game.is_none() {
+                if (self.view == "game" || self.view == CLOSE) && self.game.is_none() {
                     self.game = self.id_at(0);
                 }
                 self.show(ctx);
@@ -281,6 +301,7 @@ impl Screen for Games {
                     let first = match self.view.as_str() {
                         "" => self.first(),
                         "game" => "games-play".into(),
+                        CLOSE => CLOSE_NO.into(),
                         _ if games.is_empty() => "games-back".into(),
                         _ => "games-show-0".into(),
                     };
@@ -288,7 +309,13 @@ impl Screen for Games {
                 }
             }
             // "Still open" comes and goes.
-            DaemonMessage::Running { .. } => self.show(ctx),
+            DaemonMessage::Running { .. } => {
+                self.show(ctx);
+                // The game ended by itself while its close question was open.
+                if self.view == CLOSE && !ctx.ui.global::<GamesState>().get_open() {
+                    self.back_to_game(ctx);
+                }
+            }
             _ => {}
         }
     }

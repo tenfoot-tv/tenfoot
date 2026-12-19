@@ -368,7 +368,7 @@ impl Step for SignIn {
 
     fn timer(&mut self, w: &mut Wiz, tag: u64) {
         if self.opened.as_ref().is_some_and(|o| o.round == tag) {
-            self.opened_done(w, Err("The app did not come back.".into()));
+            self.opened_done(w, Err("Sign-in was not checked: the app did not come back. Press Home in the app, then try again.".into()));
         }
     }
 

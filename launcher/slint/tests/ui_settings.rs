@@ -628,8 +628,23 @@ fn close_tenfoot_from_general() {
     common::settle();
     focus(&app, "general-exit");
     assert_eq!(focused(&app), "general-exit", "the Close Tenfoot button is reachable");
+    let view = || app.borrow().ui().global::<SettingsState>().get_view().to_string();
+    let exits = || sent(&app).iter().filter(|m| matches!(m, UiMessage::ExitToDesktop)).count();
+    // It asks first (a remote cannot open Tenfoot again), the focus on the
+    // safe answer; Keep Tenfoot open and Back close nothing.
     act(&app, Action::Ok);
-    assert!(sent(&app).iter().any(|m| matches!(m, UiMessage::ExitToDesktop)), "OK asks the daemon to close Tenfoot");
+    assert_eq!((view(), focused(&app)), ("close-tenfoot".into(), "general-exit-no".into()), "the safe answer");
+    act(&app, Action::Ok);
+    assert_eq!((view(), focused(&app)), ("general".into(), "general-exit".into()), "Keep Tenfoot open goes back");
+    act(&app, Action::Ok);
+    act(&app, Action::Back);
+    assert_eq!((view(), focused(&app)), ("general".into(), "general-exit".into()), "Back keeps it open too");
+    assert_eq!(app.borrow().current_screen(), "settings");
+    assert_eq!(exits(), 0, "nothing was closed");
+    act(&app, Action::Ok);
+    focus(&app, "general-exit-yes");
+    act(&app, Action::Ok);
+    assert_eq!(exits(), 1, "Close Tenfoot asks the daemon to close Tenfoot");
 }
 
 // ----- Shared PC or TV box, and going to the desktop (Saturday list items 1 and 3) -----

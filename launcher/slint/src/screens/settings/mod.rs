@@ -17,7 +17,8 @@
 //! code and removing it always ask. Whether anything asks is never decided
 //! here: `Ctx::needs_code` (the gate in `launcher_core::admin`) decides.
 //!
-//! Views: "code", "list", "general" ("exit": the same, at Close Tenfoot), "widgets", "code-asks", "voice"
+//! Views: "code", "list", "general" ("exit": the same, at Close Tenfoot;
+//! "close-tenfoot": the question Close Tenfoot asks first), "widgets", "code-asks", "voice"
 //! (`voice.rs`), "updates" (`updates.rs`), "computer" (`computer.rs`). The start ("")
 //! asks for the code when the gate says Settings asks; "code-then-<screen>"
 //! opens that screen once the code is right (the home screen's Themes, Add
@@ -61,6 +62,7 @@ pub const VIEWS: &[&str] = &[
     "list",
     "general",
     "exit",
+    CLOSE_ASK,
     "widgets",
     CODE_ASKS,
     voice::VIEW,
@@ -77,6 +79,11 @@ const FULLSCREEN_MODES: [&str; 4] = ["auto", "sendF11", "maximiseOnly", "off"];
 const GENERAL: &str = "general";
 /// General at "Close Tenfoot": a home screen's power button.
 const EXIT: &str = "exit";
+/// Close Tenfoot asks first (a remote cannot open it again): the view, its
+/// Back handler, and its answers (the safe one is focused).
+const CLOSE_ASK: &str = "close-tenfoot";
+const CLOSE_YES: &str = "general-exit-yes";
+const CLOSE_NO: &str = "general-exit-no";
 /// "About Tenfoot" in the glass look's list: the words show while it is focused.
 const ABOUT: &str = "settings-about";
 const WIDGETS_VIEW: &str = "widgets";
@@ -386,6 +393,10 @@ impl Screen for Settings {
                 self.open_general(ctx);
                 ctx.focus_item("general-exit");
             }
+            CLOSE_ASK => {
+                self.open_general(ctx);
+                self.ask_close(ctx);
+            }
             WIDGETS_VIEW => self.open_widgets(ctx),
             CODE_ASKS => self.open_section(ctx),
             voice::VIEW => self.open_voice(ctx),
@@ -466,6 +477,7 @@ impl Screen for Settings {
 
     fn back(&mut self, ctx: &mut Ctx, key: &str) {
         match key {
+            CLOSE_ASK => self.keep_open(ctx),
             GENERAL => self.leave_general(ctx),
             WIDGETS_VIEW => self.leave_widgets(ctx),
             CODE_ASKS => self.leave_section(ctx),

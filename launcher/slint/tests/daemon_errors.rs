@@ -27,6 +27,7 @@ fn daemon_errors() {
     setup_input_says_why();
     setup_apps_says_why();
     setup_jellyfin_says_why();
+    setup_weather_offers_try_again();
     setup_never_saves_over_progress_it_did_not_get();
     setup_loading_never_holds_the_screen();
 }
@@ -81,7 +82,8 @@ fn buttons_say_why_no_device_is_listed() {
     let s = a.ui().global::<ButtonsState>();
     assert_eq!(
         s.get_message().as_str(),
-        "The remotes and controllers could not be listed: the input helper did not start."
+        "The remotes and controllers could not be listed. Unplug the receiver, plug it back in, then open Buttons again.",
+        "what to do; the raw reason goes to the log, not the screen"
     );
     assert!(s.get_message_warning(), "shown as a problem");
 }
@@ -139,9 +141,13 @@ fn setup_input_says_why() {
     let id = request_id(&r, |q| matches!(q, SetupRequest::InputDevices));
     fail(&r, id, "the input helper did not start.");
     assert!(
-        shows(&r, "The remotes and controllers could not be listed: the input helper did not start."),
-        "the reason is shown"
+        shows(
+            &r,
+            "The remotes and controllers could not be listed. Unplug the receiver, plug it back in, then choose Look for devices again."
+        ),
+        "what to do is shown"
     );
+    assert!(!shows(&r, "the input helper did not start"), "the raw reason goes to the log, not the screen");
     assert!(!shows(&r, "No remote, controller or mouse was found."), "not 'nothing found'");
 }
 
@@ -173,6 +179,23 @@ fn setup_jellyfin_says_why() {
         "the reason is shown"
     );
     assert!(!shows(&r, "No Jellyfin server answered"), "not 'none answered'");
+}
+
+/// The countries that did not load say what to do, and Try again asks again.
+fn setup_weather_offers_try_again() {
+    let r = rig();
+    show(&r, "setup", "weather");
+    let countries = |q: &SetupRequest| matches!(q, SetupRequest::WeatherCountries);
+    let id = request_id(&r, countries);
+    let asked = sent_count(&r, countries);
+    fail(&r, id, "the weather service did not answer.");
+    assert!(shows(&r, "The list of countries did not load. Check the internet connection, then choose Try again."));
+    assert!(!shows(&r, "the weather service did not answer"), "the raw reason is not shown");
+    assert!(r.app.borrow_mut().focus("weather-retry"), "Try again can take the focus");
+    r.settled();
+    act(&r, Action::Ok);
+    assert_eq!(sent_count(&r, countries), asked + 1, "the countries are asked for again");
+    assert!(!shows(&r, "The list of countries did not load."), "the problem goes while it asks");
 }
 
 fn act(r: &Rig, action: Action) {

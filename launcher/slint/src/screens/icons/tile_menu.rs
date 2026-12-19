@@ -51,6 +51,15 @@ impl Icons {
         self.send_pending(ctx, UiMessage::SetAppKeepOpen { app_id, on }, pending);
     }
 
+    /// Back to the menu from the close question, the focus on Close while
+    /// the app is still open.
+    pub(super) fn keep_app_open(&mut self, ctx: &mut Ctx) {
+        self.go(ctx, View::Menu);
+        if self.show_still_open(ctx) {
+            ctx.focus_item(CLOSE);
+        }
+    }
+
     pub(super) fn close_app(&mut self, ctx: &mut Ctx, app_id: String) {
         self.set_status(ctx, &format!("Closing {}…", self.tile_name(ctx)), false);
         self.closing = Some(app_id.clone());
@@ -61,6 +70,10 @@ impl Icons {
     /// to the first item; a close that was asked for is said once it is done.
     pub(super) fn running_changed(&mut self, ctx: &mut Ctx, app_ids: &[String]) {
         let open = self.show_still_open(ctx);
+        // The app ended by itself while its close question was open.
+        if !open && self.view == View::CloseApp {
+            self.go(ctx, View::Menu);
+        }
         if !open && self.on_close && self.view == View::Menu {
             self.on_close = false;
             ctx.focus_item(RENAME_TILE);

@@ -73,9 +73,9 @@ pub fn tidy(networks: Vec<WifiNetwork>) -> Vec<WifiNetwork> {
 /// The plain sentence for a failed request about `ssid`.
 pub fn error_message(error: &WifiError, ssid: &str) -> String {
     match error {
-        WifiError::NoAdapter => "This TV has no Wi-Fi. Use a network cable.".into(),
-        WifiError::ServiceMissing => "Wi-Fi is not set up in Windows on this TV.".into(),
-        WifiError::RadioOff => "Wi-Fi is switched off on this TV. Turn it on in Windows, then scan again.".into(),
+        WifiError::NoAdapter => "This PC has no Wi-Fi. Use a network cable.".into(),
+        WifiError::ServiceMissing => "Wi-Fi is not set up in Windows on this PC.".into(),
+        WifiError::RadioOff => "Wi-Fi is switched off on this PC. Turn it on in Windows, then scan again.".into(),
         WifiError::NotFound => sentences::wifi_out_of_reach(ssid),
         WifiError::NeedsPassword => sentences::wifi_needs_password(ssid),
         WifiError::WrongPassword => sentences::wifi_wrong_password(),
@@ -111,13 +111,13 @@ pub fn handle(control: &dyn NetworkControl, request: &WifiRequest) -> Vec<Daemon
             }
         }
         WifiRequest::Forget { ssid } => match control.forget(ssid) {
-            Ok(()) => vec![result(true, format!("The TV has forgotten {ssid}.")), status(), list(control.networks())],
+            Ok(()) => vec![result(true, format!("This PC has forgotten {ssid}.")), status(), list(control.networks())],
             Err(e) => vec![result(false, error_message(&e, ssid))],
         },
         WifiRequest::Disconnect => {
             let was = control.status().ssid.unwrap_or_else(|| "Wi-Fi".into());
             match control.disconnect() {
-                Ok(()) => vec![result(true, format!("The TV has left {was}.")), status(), list(control.networks())],
+                Ok(()) => vec![result(true, format!("This PC has left {was}.")), status(), list(control.networks())],
                 Err(e) => vec![result(false, error_message(&e, &was))],
             }
         }
@@ -164,7 +164,7 @@ mod tests {
 
         let m = handle(&NoNetworkControl, &WifiRequest::Scan);
         assert!(matches!(&m[0], DaemonMessage::WifiNetworks { networks } if networks.is_empty()));
-        assert_eq!(results(&m), [(false, "This TV has no Wi-Fi. Use a network cable.".to_string())]);
+        assert_eq!(results(&m), [(false, "This PC has no Wi-Fi. Use a network cable.".to_string())]);
     }
 
     #[test]
@@ -202,14 +202,14 @@ mod tests {
         assert_eq!(status.kind, ConnectionKind::Wifi);
         assert_eq!(status.ssid.as_deref(), Some("Home-5G"));
         let m = handle(&fake, &WifiRequest::Disconnect);
-        assert_eq!(results(&m), [(true, "The TV has left Home-5G.".to_string())]);
+        assert_eq!(results(&m), [(true, "This PC has left Home-5G.".to_string())]);
     }
 
     #[test]
     fn forget_and_its_failures() {
         let fake = FakeNetwork::sample();
         let m = handle(&fake, &WifiRequest::Forget { ssid: "Home-5G".into() });
-        assert_eq!(results(&m), [(true, "The TV has forgotten Home-5G.".to_string())]);
+        assert_eq!(results(&m), [(true, "This PC has forgotten Home-5G.".to_string())]);
         let m = handle(&fake, &WifiRequest::Forget { ssid: "Home-5G".into() });
         assert!(!results(&m)[0].0);
         // Without the saved profile it now needs a password.

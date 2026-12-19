@@ -272,7 +272,7 @@ fn declaration(part: &mut PartStyle, sel: &str, name: &str, value: &[Tok], pack:
             part.set_shadow = true;
         }
         n if n.starts_with("outline") || n.starts_with("--focus") || n == "focus-ring" => {
-            return Err(format!("{sel} {{ {n} }}: the focus ring is drawn by the launcher and cannot be changed"));
+            return Err(format!("{sel} {{ {n} }}: the focus ring is drawn by Tenfoot and cannot be changed"));
         }
         n => return Err(format!("{n} is not one of the properties a pack may set (layout stays with the shell)")),
     }
@@ -432,7 +432,7 @@ mod tests {
         let problems = parse(css, &dir()).err().expect("refused");
         let all = problems.join("\n");
         for needle in [
-            "focus ring is drawn by the launcher",
+            "focus ring is drawn by Tenfoot",
             "display is not one of the properties",
             "box-shadow may only name a prepared picture",
             "too small to read",

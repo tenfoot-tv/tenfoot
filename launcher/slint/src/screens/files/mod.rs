@@ -400,7 +400,9 @@ impl Files {
                         state.set_picture(image);
                         state.set_has_picture(true);
                     }
-                    None => state.set_picture_said("This picture could not be shown.".into()),
+                    None => state.set_picture_said(
+                        "This picture could not be shown. It may be damaged. Left and Right show the others.".into(),
+                    ),
                 }
             }
             FilesReply::Failed { path, message } if shown.as_ref() == Some(path) => {

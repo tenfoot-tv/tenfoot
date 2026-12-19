@@ -109,10 +109,10 @@ impl Step for Startup {
     }
 
     fn show(&self, s: &Show) {
-        s.state.set_intro(strings(&["Choose what happens when the computer is switched on.".into()]));
+        s.state.set_intro(strings(&["Choose what happens when this PC is switched on.".into()]));
         let enabled = self.status.as_ref().is_some_and(|st| st.enabled);
         let mut auto = row("Start Tenfoot by itself");
-        auto.about = "Tenfoot opens on its own when the computer starts. Recommended.".into();
+        auto.about = "Tenfoot opens on its own when this PC starts. Recommended.".into();
         auto.state = if self.status.is_none() {
             "Checking…"
         } else if enabled {

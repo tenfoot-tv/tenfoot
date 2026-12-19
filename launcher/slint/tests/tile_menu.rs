@@ -512,10 +512,24 @@ fn close_an_app_in_the_background(app: &AppRc, replies: &Replies) {
     menu_on_stremio(app);
     assert!(has_close(app));
     assert_eq!(focused(app), "icons-close");
+    // Close asks first: what was not saved in the app is lost. The focus
+    // starts on the safe answer; Keep it open and Back close nothing.
+    let sent_before = app.borrow().sent().len();
+    act(app, Action::Ok);
+    assert_eq!((view(app), focused(app)), ("close-app".into(), "icons-close-no".into()), "the safe answer");
+    act(app, Action::Ok);
+    assert_eq!((view(app), focused(app)), ("menu".into(), "icons-close".into()), "Keep it open goes back to Close");
+    act(app, Action::Ok);
+    assert_eq!(view(app), "close-app");
+    act(app, Action::Back);
+    assert_eq!((view(app), focused(app)), ("menu".into(), "icons-close".into()), "Back keeps it open too");
+    assert_eq!(app.borrow().sent().len(), sent_before, "nothing was closed");
     // Nothing answers yet: the menu says it is closing.
     replies.push("closeApp", vec![]);
     act(app, Action::Ok);
+    press(app, "icons-close-yes");
     assert_eq!(last_sent(app), Some(UiMessage::CloseApp { app_id: "stremio".into() }));
+    assert_eq!(view(app), "menu");
     assert_eq!(status(app), ("Closing Stremio…".into(), false));
     running(&["stremio"], &[]);
     assert!(!has_close(app), "closing: no second Close");

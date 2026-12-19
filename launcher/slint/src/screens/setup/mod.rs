@@ -372,7 +372,7 @@ impl Setup {
             View::Loading => {
                 state.set_view("loading".into());
                 if self.load_unanswered {
-                    let said = "Tenfoot's service is not answering yet, so your earlier answers are not loaded. Setup keeps trying.";
+                    let said = "Tenfoot's helper is not answering yet, so your earlier answers are not loaded. Setup keeps trying.";
                     banners.push(steps::line(said, steps::WARNING));
                 } else {
                     banners.push(steps::line("Loading…", steps::NORMAL));
@@ -667,7 +667,9 @@ impl Screen for Setup {
                 let result = if *ok {
                     Ok(result.clone().unwrap_or(Value::Null))
                 } else {
-                    Err(message.clone().unwrap_or_else(|| "Something went wrong.".into()))
+                    Err(message
+                        .clone()
+                        .unwrap_or_else(|| "Setup could not finish this step. Try again, or skip it for now.".into()))
                 };
                 self.reply(ctx, *id, result);
             }
