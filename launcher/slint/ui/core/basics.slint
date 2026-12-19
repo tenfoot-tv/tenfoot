@@ -318,9 +318,13 @@ export component StatusLine inherits HorizontalLayout {
 
 // Quiet words that explain (never a control): an info glyph and body text on
 // the surface, no top edge. Replaces a paragraph floating between rows.
+// It takes the width it is given; in a HorizontalLayout with `alignment:
+// start` (NoteLine) it ends where its text ends. `measure`: the longest line
+// (the reading measure unless a note is meant to fit on one line).
 export component NoteRow inherits Rectangle {
     in property <string> text;
     in property <string> glyph: "info";
+    in property <length> measure: Tokens.text-measure;
     border-radius: Tokens.radius-card;
     background: ControlTokens.grouped ? transparent : Tokens.color-row;
     border-width: Tokens.outline;
@@ -333,13 +337,18 @@ export component NoteRow inherits Rectangle {
         padding-top: ControlTokens.row-pad-y;
         padding-bottom: ControlTokens.row-pad-y;
         spacing: Tokens.space-m;
+        // The glyph sits on the first line: centred in one line's height.
         if !Tokens.glass: VerticalLayout {
             alignment: start;
             horizontal-stretch: 0;
-            Glyph {
-                kind: root.glyph;
-                size: ControlTokens.note-glyph;
-                ink: Tokens.color-text-muted;
+            Rectangle {
+                height: max(ControlTokens.note-glyph, Tokens.font-size-body * Tokens.wrap-leading);
+                width: ControlTokens.note-glyph;
+                Glyph {
+                    kind: root.glyph;
+                    size: ControlTokens.note-glyph;
+                    ink: Tokens.color-text-muted;
+                }
             }
         }
 
@@ -357,7 +366,7 @@ export component NoteRow inherits Rectangle {
                 text: root.text;
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
-                max-width: Tokens.text-measure;
+                max-width: root.measure;
                 prose: true;
             }
         }
@@ -368,6 +377,21 @@ export component NoteRow inherits Rectangle {
         y: 0;
         width: parent.width;
         visible: ControlTokens.grouped && root.y > 0;
+    }
+}
+
+// A NoteRow whose card ends where its text ends (a note over rows or
+// fields of another width, so it has no long empty right side).
+export component NoteLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> glyph: "info";
+    in property <length> measure: Tokens.text-measure;
+    // The glass look's notes are whole rows.
+    alignment: Tokens.glass ? stretch : start;
+    NoteRow {
+        text: root.text;
+        glyph: root.glyph;
+        measure: root.measure;
     }
 }
 

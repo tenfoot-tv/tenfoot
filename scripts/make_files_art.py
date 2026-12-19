@@ -4,8 +4,10 @@ ui/core/picker/picker.slint): what kind of thing a row is.
 
 Original artwork, made by this script and nothing else: every shape is a path
 below. Two sets, both SVG:
-- line-<kind>.svg  thin white lines on a 24-unit grid; the row's colour goes
-                   over them (the Files screen, and the picker of most looks)
+- line-<kind>.svg  thin white lines on a 24-unit grid, drawn like the
+                   controls' glyphs (Glyph: the same stroke share, outlines
+                   only); the row's colour goes over them (the Files screen,
+                   and the picker of most looks)
 - art-<kind>.svg   the same things lit and in colour on a 128-unit grid (the
                    glass look's picker: its rows and its preview)
 
@@ -21,16 +23,16 @@ LINES = {
     "up": "M12 20V5M5.5 11.5L12 5L18.5 11.5",
     "video": "M4 4.5H20A1.5 1.5 0 0 1 21.5 6V18A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V6A1.5 1.5 0 0 1 4 4.5Z|M10 8.7V15.3L15.6 12Z",
     "music": "M9 17.5V5.5L20 3V15.5|M9 17.5A3 2.5 0 1 1 3 17.5A3 2.5 0 1 1 9 17.5Z|M20 15.5A3 2.5 0 1 1 14 15.5A3 2.5 0 1 1 20 15.5Z",
-    "picture": "M2.5 4.5H21.5V19.5H2.5Z|M5 17L9.5 10.5L12.5 14.5L14.5 12.3L19 17Z|M16 8.5A1.4 1.4 0 1 1 18.8 8.5A1.4 1.4 0 1 1 16 8.5Z",
+    "picture": "M3.5 5H20.5V19H3.5ZM3.5 16L9 10.5L13 14.5L15.5 12L20.5 17M17.5 8.75A1.5 1.5 0 1 1 14.5 8.75A1.5 1.5 0 1 1 17.5 8.75Z",
     "program": "M2.5 4.5H21.5V19.5H2.5ZM2.5 8.8H21.5|M4.6 6.2H6.1V7.2H4.6ZM7.2 6.2H8.7V7.2H7.2Z",
-    "drive": "M4 8H20A1.5 1.5 0 0 1 21.5 9.5V14.5A1.5 1.5 0 0 1 20 16H4A1.5 1.5 0 0 1 2.5 14.5V9.5A1.5 1.5 0 0 1 4 8Z|M16.8 12A1 1 0 1 1 18.8 12A1 1 0 1 1 16.8 12Z",
+    "drive": "M2.5 13.5L5.6 6A1.5 1.5 0 0 1 7 5H17A1.5 1.5 0 0 1 18.4 6L21.5 13.5V18A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18ZM2.5 13.5H21.5|M5.6 16.5A1 1 0 1 1 7.6 16.5A1 1 0 1 1 5.6 16.5ZM8.9 16.5A1 1 0 1 1 10.9 16.5A1 1 0 1 1 8.9 16.5Z",
     "usb": "M8.5 9H15.5V20A1.5 1.5 0 0 1 14 21.5H10A1.5 1.5 0 0 1 8.5 20ZM9.7 9V2.8H14.3V9|M11 5H11.9V6.6H11ZM12.6 5H13.5V6.6H12.6Z",
 }
 
 
 def line(d):
     outline, *filled = d.split("|")
-    parts = f'<path d="{outline}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    parts = f'<path d="{outline}" fill="none" stroke="#fff" stroke-width="1.92" stroke-linejoin="round" stroke-linecap="round"/>'
     parts += "".join(f'<path d="{f}" fill="#fff"/>' for f in filled)
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{parts}</svg>\n'
 
