@@ -370,6 +370,15 @@ export component OneRowScreen inherits Rectangle {
     // so screen readers announce new text; it fades in.
     notice := Rectangle {
         property <bool> open: Nav.notice != "";
+        // The last message stays while the box fades out, so it leaves at
+        // the size it came in with; once gone, the box is empty again.
+        property <string> said: Nav.notice;
+        property <string> now: Nav.notice;
+        changed now => {
+            if self.now != "" {
+                self.said = self.now;
+            }
+        }
         width: min(LivingRoomTokens.notice-max-width, notice-row.preferred-width);
         height: notice-row.preferred-height;
         x: (parent.width - self.width) / 2;
@@ -402,7 +411,7 @@ export component OneRowScreen inherits Rectangle {
             }
 
             Label {
-                text: Nav.notice;
+                text: notice.opacity > 0 ? notice.said : "";
                 vertical-alignment: center;
                 font-size: Tokens.font-size-body;
                 font-weight: Tokens.font-weight-strong;
