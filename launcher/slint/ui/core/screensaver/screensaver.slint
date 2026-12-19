@@ -69,8 +69,8 @@ export component Screensaver inherits Rectangle {
     changed on => {
         if root.on {
             // Away from the corners, going down and right.
-            root.at-x = root.room-x * 0.3;
-            root.at-y = root.room-y * 0.2;
+            root.at-x = root.room-x * ScreensaverTokens.start-x;
+            root.at-y = root.room-y * ScreensaverTokens.start-y;
             root.dx = 1;
             root.dy = 1;
         }
@@ -120,11 +120,11 @@ export component Screensaver inherits Rectangle {
         border-radius: ScreensaverTokens.card-radius;
         background: ScreensaverTokens.colors[root.hue];
         HorizontalLayout {
-            padding: parent.height * 0.14;
-            spacing: parent.height * 0.08;
+            padding: parent.height * ScreensaverTokens.card-pad;
+            spacing: parent.height * ScreensaverTokens.card-gap;
             alignment: center;
             Image {
-                width: self.height * 380 / 370;
+                width: self.height * ScreensaverTokens.cat-aspect;
                 source: @image-url("../moving/cat.svg");
                 accessible-role: none;
             }
@@ -132,7 +132,7 @@ export component Screensaver inherits Rectangle {
             Text {
                 text: "tenfoot";
                 vertical-alignment: center;
-                font-size: parent.height * 0.38;
+                font-size: parent.height * ScreensaverTokens.word-share;
                 font-family: ScreensaverTokens.word-family;
                 font-weight: ScreensaverTokens.word-weight;
                 color: ScreensaverTokens.ink;
