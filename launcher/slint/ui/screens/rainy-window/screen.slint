@@ -114,7 +114,7 @@ component DockTile inherits Focusable {
             opacity: root.on ? Tokens.shadow-opacity-focused : 0;
             accessible-role: none;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }
@@ -135,7 +135,7 @@ component DockTile inherits Focusable {
             border-color: RainyWindowTokens.focus-edge;
             opacity: root.on ? 1 : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }

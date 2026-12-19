@@ -491,7 +491,7 @@ component Tile inherits Focusable {
             image-fit: fill;
             opacity: active ? Tokens.shadow-opacity-focused : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }
@@ -501,7 +501,7 @@ component Tile inherits Focusable {
             // clock, so the whole lift arrives together.
             opacity: active && cssf.set-opacity ? cssf.opacity : css.set-opacity ? css.opacity : active ? 1 : Tokens.unfocused-opacity;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
             border-radius: face-radius;
@@ -516,7 +516,7 @@ component Tile inherits Focusable {
                 // Only when the core draws no wash (the default style draws one).
                 opacity: active && Tokens.focus-brighten == 0 ? 1 : 0;
                 animate opacity {
-                    duration: Tokens.motion-focus;
+                    duration: Tokens.motion-fade;
                     easing: MotionTokens.ease;
                 }
             }
@@ -819,7 +819,7 @@ component Dock inherits Rectangle {
             colorize: Tokens.color-surface-strong;
             opacity: root.slide > Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch - root.slide < Tokens.fade-height) ? 1 : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }
@@ -831,7 +831,7 @@ component Dock inherits Rectangle {
             colorize: Tokens.color-surface-strong;
             opacity: root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance && !(root.is-active && root.active-col * root.pitch + root.tile-w - root.slide > root.view-w - Tokens.fade-height) ? 1 : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }
@@ -1116,7 +1116,7 @@ export component LivingRoomScreen inherits Rectangle {
         background: Tokens.color-surface-strong;
         opacity: self.open ? 1 : 0;
         animate opacity {
-            duration: Tokens.motion-screen;
+            duration: Tokens.motion-fade-screen;
             easing: MotionTokens.ease;
         }
         accessible-role: text;

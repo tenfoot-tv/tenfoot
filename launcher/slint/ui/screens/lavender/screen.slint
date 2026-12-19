@@ -97,7 +97,7 @@ component Word inherits Focusable {
             background: Tokens.color-selected;
             opacity: root.on ? 1 : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }
@@ -403,7 +403,7 @@ component PlayerButton inherits Focusable {
             background: Tokens.color-on-selected;
             opacity: root.on ? 1 : 0;
             animate opacity {
-                duration: Tokens.motion-focus;
+                duration: Tokens.motion-fade;
                 easing: MotionTokens.ease;
             }
         }

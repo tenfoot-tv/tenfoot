@@ -2,7 +2,8 @@
 //! 18 December 2026): an arrow at the end of a row is silent, the player wakes
 //! quickly and goes calm slowly, nothing moves behind the screensaver, a
 //! notice leaves at its own size, and a Living Room focus move lands as one
-//! gesture (the face, the rows and the header on the focus clock). The clock
+//! gesture (the face, the rows and the header on the focus clock); "Less
+//! movement" stops the slides but keeps the fades. The clock
 //! is mocked, so the checks read the screen part-way through a move.
 //!
 //!   cargo test -p tenfoot-ui --test motion
@@ -266,4 +267,33 @@ fn a_living_room_focus_move_lands_as_one() {
     assert!(header() < 0.01, "40 ms in, the header still waits ({})", header());
     step(111);
     assert!(header() > 0.5, "at 150 ms it is back ({})", header());
+}
+
+/// "Less movement" stops what slides, not what fades: the rows jump to the
+/// focused row at once, and the focused face still brightens softly.
+#[test]
+fn less_movement_keeps_the_fades() {
+    common::init();
+    let app = &common::app();
+    home(app, "living-room");
+    app.borrow_mut().set_display(tenfoot_ui::skin::Display { reduce_motion: true, ..common::display(false, 1.0) });
+    common::settle();
+    app.borrow_mut().refresh_focus(false);
+
+    app.borrow_mut().action(Action::Right);
+    let to = focused(app);
+    let _ = face_of(app, &to).computed_opacity();
+    step(50);
+    let mid = face_of(app, &to).computed_opacity();
+    assert!(mid < 0.995, "the face still fades in ({mid})");
+    common::settle();
+
+    app.borrow_mut().action(Action::Down);
+    let to = focused(app);
+    let y = || item(app, &to).absolute_position().y;
+    let _ = y();
+    step(1);
+    let at_once = y();
+    common::settle();
+    assert!((at_once - y()).abs() < 0.5, "the rows jump at once ({at_once}, {})", y());
 }
