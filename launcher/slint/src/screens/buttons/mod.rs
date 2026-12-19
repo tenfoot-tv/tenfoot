@@ -186,30 +186,30 @@ impl Buttons {
             s.set_countdown(if counting { self.left.to_string().into() } else { "".into() });
         }
         if let Some(c) = &self.confirm {
-            let (text, yes, no) = match c {
+            let (title, text, yes, no) = match c {
                 Confirm::Assign { button, to, device, .. } => {
                     let now =
                         self.file.map().action_of(device, &button.parse().unwrap_or(Button::Key { vk: 0, mods: 0 }));
                     let now = now.map(action_name).unwrap_or_default();
+                    let to = action_name(*to);
                     (
+                        format!("Use the {} for {to} instead?", button_words(button)),
                         format!(
-                            "The {} does {now} now. Use it for {} instead? Then it no longer does {now}.",
-                            button_words(button),
-                            action_name(*to)
+                            "The {} does {now} now. If you use it for {to}, it no longer does {now}.",
+                            button_words(button)
                         ),
-                        format!("Use it for {}", action_name(*to)),
+                        format!("Use it for {to}"),
                         format!("Keep it for {now}"),
                     )
                 }
                 Confirm::Reset { .. } => (
-                    format!(
-                        "Make the buttons of the {} work as they came? Your changes to them are undone.",
-                        self.device_name().to_lowercase()
-                    ),
+                    format!("Make the buttons of the {} work as they came?", self.device_name().to_lowercase()),
+                    "Your changes to them are undone.".into(),
                     "Reset".into(),
                     "Keep these buttons".into(),
                 ),
             };
+            s.set_confirm_title(title.into());
             s.set_confirm_text(text.into());
             s.set_yes_text(yes.into());
             s.set_no_text(no.into());

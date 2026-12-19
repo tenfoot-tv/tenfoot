@@ -125,8 +125,8 @@ fn detail(n: &WifiNetwork) -> &'static str {
     match (n.connected, n.known, n.secure) {
         (true, _, _) => "Connected",
         (false, true, _) => "Saved. Choose it to connect.",
-        (false, false, true) => "Needs a password",
-        (false, false, false) => "Open network, no password",
+        (false, false, true) => "Needs a password.",
+        (false, false, false) => "Open network, no password.",
     }
 }
 
@@ -181,6 +181,7 @@ impl Network {
         } else {
             Vec::new()
         };
+        s.set_any_known(rows.iter().any(|r| r.known));
         s.set_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
         let (message, warning) = match (&self.waiting, &self.message) {
             (Waiting::Connect(ssid), _) => (format!("Connecting to {ssid}…"), false),
@@ -193,8 +194,8 @@ impl Network {
         s.set_code_typed(self.typed.len() as i32);
         s.set_code_message(self.code_message.as_str().into());
         let title = match &self.asking {
-            Some(Change::Forget(ssid)) => format!("Type the 4-digit settings code to forget {ssid}."),
-            Some(Change::Join(ssid)) => format!("Type the 4-digit settings code to join {ssid}."),
+            Some(Change::Forget(ssid)) => format!("Type the settings code to forget {ssid}"),
+            Some(Change::Join(ssid)) => format!("Type the settings code to join {ssid}"),
             None => String::new(),
         };
         s.set_code_title(title.into());

@@ -51,11 +51,20 @@ export global ControlTokens {
     // look, a flat look (its rows are lines on the page already) or the
     // sticker look (each row is a sticker of its own), nor on the file picker
     // drawn over Settings (its rows are not in a section's panel).
-    out property <bool> grouped: Nav.screen == "settings" && !Nav.picker-open && !copy-look && !Tokens.style.flat && Tokens.outline == 0;
+    // Settings' own pages and the two it opens as screens (Network,
+    // Buttons) share the look (owner, 19 December 2026).
+    out property <bool> grouped: (Nav.screen == "settings" || Nav.screen == "network" || Nav.screen == "buttons") && !Nav.picker-open && !copy-look && !Tokens.style.flat && Tokens.outline == 0;
+    // In a grouped panel a row's title stands out from its grey description
+    // by colour and size, not boldness: white and regular. Its words run
+    // the panel's full width, and what sits on the right (a value, a switch)
+    // sits at the right end.
+    out property <int> title-weight: grouped ? Tokens.font-weight-regular : Tokens.font-weight-strong;
+    out property <length> measure: grouped ? 96 * Tokens.rem : Tokens.text-measure;
     // The widest a value preview gets before it wraps.
     out property <length> value-max: 26 * Tokens.rem * max(1, Tokens.text-scale);
     // The note row's glyph and a status chip's dots.
-    out property <length> note-glyph: max(Tokens.glyph-size, Tokens.font-size-body);
+    // (Grouped: as tall as a line of its words, so it reads at their size.)
+    out property <length> note-glyph: grouped ? Tokens.font-size-body * Tokens.line-height : max(Tokens.glyph-size, Tokens.font-size-body);
     out property <length> dots-pad-x: Tokens.space-s;
     out property <length> dots-pad-y: Tokens.space-xs * 0.5;
 
@@ -139,12 +148,14 @@ export component Glyph inherits Path {
     in property <string> kind;
     in property <length> size: Tokens.glyph-size;
     in property <color> ink: Tokens.color-text-muted;
+    // The line's width (a big glyph can keep a small one's thin line).
+    in property <length> line: root.size * Tokens.glyph-stroke-share;
     width: root.size;
     height: root.size;
     viewbox-width: 24;
     viewbox-height: 24;
     stroke: root.ink;
-    stroke-width: root.size * Tokens.glyph-stroke-share;
+    stroke-width: root.line;
     stroke-line-cap: round;
     stroke-line-join: round;
     fill: transparent;
@@ -196,7 +207,8 @@ export component Section inherits VerticalLayout {
     if root.title != "" && !(Tokens.glass && GlassNav.group != ""): HorizontalLayout {
         spacing: Tokens.space-m;
         padding-left: Tokens.glass ? GlassTokens.row-pad-left : 0;
-        padding-bottom: Tokens.space-xs;
+        // Grouped: the title a little closer to its panel.
+        padding-bottom: ControlTokens.grouped ? 0 : Tokens.space-xs;
         SectionHeader {
             text: root.title;
             horizontal-stretch: 0;
@@ -357,7 +369,7 @@ export component NoteRow inherits Rectangle {
                 text: root.text;
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
                 prose: true;
             }
         }
@@ -390,7 +402,7 @@ export component StatusRow inherits Rectangle {
         if root.text != "": Label {
             text: root.text;
             font-size: Tokens.font-size-label;
-            font-weight: Tokens.font-weight-strong;
+            font-weight: ControlTokens.title-weight;
             color: Tokens.color-text;
         }
         @children

@@ -183,7 +183,7 @@ fn opening_scans_and_lists_strongest_first(app: &AppRc) {
     assert_eq!(row_names(app), ["Home-5G", "Upstairs", "Cafe-Guest", "Neighbour-2.4"]);
     assert!(!app.borrow().ui().global::<NetworkState>().get_scanning());
     assert!(has_label(app, "Connected by cable. The internet works."));
-    assert!(has_label(app, "Upstairs, fair signal. Needs a password"));
+    assert!(has_label(app, "Upstairs, fair signal. Needs a password."));
     focus(app, "network-scan");
     act(app, Action::Ok);
     assert_eq!(wifi_sent(app).last(), Some(&WifiRequest::Scan), "Scan again");

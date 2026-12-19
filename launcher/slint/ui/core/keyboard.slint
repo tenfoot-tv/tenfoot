@@ -124,12 +124,15 @@ component Key inherits Focusable {
     Rectangle {
         border-radius: Tokens.radius-control;
         background: root.filled && !root.filled-in ? Tokens.color-selected : root.chip-face;
+        // Letters and digits in the text colour and the display face (a plain
+        // 0, as on the code pad); the word keys quieter.
         Label {
             text: root.key.label;
             wrap: no-wrap;
+            font-family: root.key.word ? Tokens.font-body : Tokens.font-display;
             font-size: root.key.word ? Tokens.font-size-label : Tokens.font-size-title;
             font-weight: Tokens.font-weight-strong;
-            color: root.filled && !root.filled-in ? Tokens.color-on-selected : root.name-ink;
+            color: root.filled && !root.filled-in ? Tokens.color-on-selected : root.key.word ? root.name-ink : root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -220,6 +223,23 @@ export component OnScreenKeyboard inherits Rectangle {
                         font-size: Tokens.font-size-label;
                         color: Tokens.color-text;
                         wrap: char-wrap;
+                        accessible-role: none;
+                    }
+                    // Where the letters go: a still line after the text (on
+                    // one line; a longer text wraps and shows its end).
+                    if line-probe.preferred-width + Tokens.focus-inner-width <= parent.width: Rectangle {
+                        x: Keyboard.shown == "" ? 0 : line-probe.preferred-width;
+                        y: (one-line.preferred-height - self.height) / 2;
+                        width: Tokens.focus-inner-width;
+                        height: Tokens.font-size-label * 1.1;
+                        background: Tokens.color-text;
+                    }
+                    line-probe := Text {
+                        text: Keyboard.shown;
+                        visible: false;
+                        font-family: Tokens.font-body;
+                        font-size: Tokens.font-size-label;
+                        wrap: no-wrap;
                         accessible-role: none;
                     }
                 }

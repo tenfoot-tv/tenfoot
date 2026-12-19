@@ -33,6 +33,7 @@ export component PushRow inherits Focusable {
     own-mark: Tokens.glass;
     radius: Tokens.radius-card;
     property <bool> value-under: ControlTokens.stacked && root.value != "";
+    property <color> title-ink: ControlTokens.grouped && !root.filled-in && root.enabled ? Tokens.color-text : root.name-ink;
     if Tokens.glass: RowFace {
         text: root.text;
         value: root.value;
@@ -62,21 +63,21 @@ export component PushRow inherits Focusable {
             // one glance (layout review, 18 December 2026).
             VerticalLayout {
                 horizontal-stretch: 1;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
                 spacing: Tokens.space-xs;
                 alignment: center;
                 Label {
                     text: root.text;
                     font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
-                    color: root.name-ink;
+                    font-weight: ControlTokens.title-weight;
+                    color: root.title-ink;
                 }
 
                 if root.hint != "": Label {
                     text: root.hint;
                     font-size: Tokens.font-size-body;
                     color: root.word-ink;
-                    max-width: Tokens.text-measure;
+                    max-width: ControlTokens.measure;
                     prose: true;
                 }
                 if root.value-under: Label {
@@ -97,8 +98,9 @@ export component PushRow inherits Focusable {
                     color: root.word-ink;
                 }
             }
+            // (Grouped: the words fill the row, so the value sits by the chevron.)
             Rectangle {
-                horizontal-stretch: 1;
+                horizontal-stretch: ControlTokens.grouped ? 0 : 1;
             }
             if root.push: VerticalLayout {
                 alignment: center;
@@ -139,6 +141,7 @@ export component ToggleRow inherits Focusable {
     checkable: true;
     checked: on;
     radius: Tokens.radius-card;
+    property <color> title-ink: ControlTokens.grouped && !root.filled-in && root.enabled ? Tokens.color-text : root.name-ink;
     if Tokens.glass: RowFace {
         text: root.text;
         light: true;
@@ -159,19 +162,19 @@ export component ToggleRow inherits Focusable {
                 spacing: ControlTokens.gap-xs;
                 alignment: center;
                 horizontal-stretch: 1;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
                 Label {
                     text: root.text;
                     font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
-                    color: root.name-ink;
+                    font-weight: ControlTokens.title-weight;
+                    color: root.title-ink;
                 }
 
                 if root.hint != "" && !root.disabled: Label {
                     text: root.hint;
                     font-size: Tokens.font-size-body;
                     color: root.word-ink;
-                    max-width: Tokens.text-measure;
+                    max-width: ControlTokens.measure;
                     prose: true;
                 }
                 if root.hint != "" && root.disabled: StatusLine {
@@ -210,8 +213,9 @@ export component ToggleRow inherits Focusable {
                     }
                 }
             }
+            // (Grouped: the words fill the row, so the switch sits at its end.)
             Rectangle {
-                horizontal-stretch: 1;
+                horizontal-stretch: ControlTokens.grouped ? 0 : 1;
             }
         }
 
@@ -244,7 +248,9 @@ export component ChoiceOption inherits Focusable {
     Rectangle {
         border-radius: Tokens.radius-control;
         background: root.chosen && !root.filled-in ? Tokens.color-selected : root.disabled && !root.chosen ? transparent : root.chip-face;
-        border-width: root.disabled && !root.chosen ? Tokens.hairline : 0;
+        // Grouped: every option wears the same thin edge, so an unchosen
+        // one reads as a choice and not as a faint shape.
+        border-width: (root.disabled && !root.chosen) || ControlTokens.grouped ? Tokens.hairline : 0;
         border-color: Tokens.color-hairline;
         HorizontalLayout {
             padding-left: ControlTokens.pad-x;
@@ -372,15 +378,15 @@ export component ChoiceRow inherits Rectangle {
                     Label {
                         text: root.text;
                         font-size: Tokens.font-size-label;
-                        font-weight: Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        font-weight: ControlTokens.title-weight;
+                        color: ControlTokens.grouped ? Tokens.color-text : Tokens.color-text-muted;
                     }
 
                     if root.hint != "": Label {
                         text: root.hint;
                         font-size: Tokens.font-size-body;
                         color: Tokens.color-text-muted;
-                        max-width: Tokens.text-measure;
+                        max-width: ControlTokens.measure;
                         prose: true;
                     }
                 }
@@ -403,14 +409,14 @@ export component ChoiceRow inherits Rectangle {
             if root.text != "" && !root.side-by-side: Label {
                 text: root.text;
                 font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
-                color: Tokens.color-text-muted;
+                font-weight: ControlTokens.title-weight;
+                color: ControlTokens.grouped ? Tokens.color-text : Tokens.color-text-muted;
             }
             if root.hint != "" && !root.side-by-side: Label {
                 text: root.hint;
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
-                max-width: Tokens.text-measure;
+                max-width: ControlTokens.measure;
                 prose: true;
             }
             if !root.stacked && !root.in-line: GridLayout {
@@ -471,7 +477,7 @@ export component ChoiceRow inherits Rectangle {
             text: root.text;
             font-family: Tokens.font-body;
             font-size: Tokens.font-size-label;
-            font-weight: Tokens.font-weight-strong;
+            font-weight: ControlTokens.title-weight;
             accessible-role: none;
         }
 
@@ -589,8 +595,8 @@ export component StepperRow inherits Rectangle {
                     Label {
                         text: root.text;
                         font-size: Tokens.font-size-label;
-                        font-weight: Tokens.font-weight-strong;
-                        color: Tokens.color-text-muted;
+                        font-weight: ControlTokens.title-weight;
+                        color: ControlTokens.grouped ? Tokens.color-text : Tokens.color-text-muted;
                     }
 
                     if root.value != "": Label {
@@ -724,8 +730,8 @@ export component TextRow inherits VerticalLayout {
     if !Tokens.glass: Label {
         text: root.text;
         font-size: Tokens.font-size-label;
-        font-weight: Tokens.font-weight-strong;
-        color: Tokens.color-text-muted;
+        font-weight: ControlTokens.title-weight;
+        color: ControlTokens.grouped ? Tokens.color-text : Tokens.color-text-muted;
     }
 
     if !Tokens.glass: TextBox {
