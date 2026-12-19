@@ -284,7 +284,7 @@ export component ActButton inherits VerticalLayout {
         primary: root.act.primary;
         disabled: root.act.disabled;
         pressed: root.act.pressed;
-        on-card: true;
+        on-card: !ControlTokens.grouped;
     }
     if root.act.choice: ChoiceCard {
         choice: {
