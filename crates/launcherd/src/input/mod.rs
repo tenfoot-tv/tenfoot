@@ -25,6 +25,7 @@
 //! game's there) is kept for a later per-tile choice;
 //! the run loop does not use it.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
@@ -198,6 +199,8 @@ pub struct InputRouter {
     /// its repeats are not new presses, and its release ends listening
     /// whatever modifiers are down by then.
     voice_key: Option<(u16, Millis)>,
+    /// Keys held now and their last down, to tell Windows' repeats from presses.
+    keys_down: BTreeMap<u16, Millis>,
     /// The last keyboard event, to tell a quiet keyboard (when stuck
     /// modifiers are checked) from a combination being typed.
     last_key: Millis,
@@ -263,6 +266,7 @@ impl InputRouter {
             hid_held: Vec::new(),
             back_held: None,
             voice_key: None,
+            keys_down: BTreeMap::new(),
             last_key: 0,
         }
     }
@@ -275,6 +279,7 @@ impl InputRouter {
             test_prev: self.test_prev,
             hid_held: std::mem::take(&mut self.hid_held),
             voice_key: self.voice_key,
+            keys_down: std::mem::take(&mut self.keys_down),
             last_key: self.last_key,
             ..InputRouter::new(map)
         };
@@ -347,9 +352,15 @@ impl InputRouter {
             self.win_alone = false;
         }
         let holds = self.map.hold_for_home && ctx != Context::Game;
+        let mut repeat = false;
         let (actions, key) = match event {
             RawEvent::Key { vk, down } => {
                 self.last_key = now;
+                if modifier_bit(vk).is_none() {
+                    // A down long after the last is a new press (a lost release).
+                    let last = if down { self.keys_down.insert(vk, now) } else { self.keys_down.remove(&vk) };
+                    repeat = down && last.is_some_and(|t| now.saturating_sub(t) < REPEAT_GAP_MS);
+                }
                 if let Some(bit) = modifier_bit(vk) {
                     let was_down = self.mods & bit != 0;
                     if down {
@@ -460,7 +471,12 @@ impl InputRouter {
                 out.push(Routed::AdminMenu);
             } else {
                 let ui_does = key.is_some_and(|(vk, mods)| self.map.ui_does(vk, mods, action));
-                out.push(Routed::Action { action, forward: !ui_does });
+                // What the daemon sends for the window acts once per press, as the window does.
+                let once =
+                    matches!(action, Action::Ok | Action::Back | Action::Menu | Action::PlayPause | Action::Stop);
+                if ui_does || !(repeat && once) {
+                    out.push(Routed::Action { action, forward: !ui_does });
+                }
             }
         }
         out
@@ -681,6 +697,34 @@ mod tests {
 
     fn act(action: Action, forward: bool) -> Vec<Routed> {
         vec![Routed::Action { action, forward }]
+    }
+
+    /// The window never gets a remote's Back key (VK_BROWSER_BACK), Browser
+    /// Home, Play/Pause or Stop (Slint's winit backend has no names for them),
+    /// so the daemon sends them, once per press: a held key's repeats do not
+    /// step out of several screens or toggle the music back and forth.
+    #[test]
+    fn keys_the_window_never_gets_are_sent_once_per_press() {
+        let up = |vk| RawEvent::Key { vk, down: false };
+        let mut r = InputRouter::new(InputMap::default());
+        for (vk, action) in [
+            (vk::BROWSER_BACK, Action::Back),
+            (vk::PLAY_PAUSE, Action::PlayPause),
+            (vk::MEDIA_STOP, Action::Stop),
+            (vk::APPS, Action::Menu),
+        ] {
+            assert_eq!(r.handle(key(vk), Context::Home, 10_000), act(action, true), "{action:?}");
+            for t in [10_500, 10_533, 10_566] {
+                assert!(r.handle(key(vk), Context::Home, t).is_empty(), "{action:?} repeat at {t} ms");
+            }
+            r.handle(up(vk), Context::Home, 10_600);
+            assert_eq!(r.handle(key(vk), Context::Home, 10_700), act(action, true), "{action:?} again");
+            r.handle(up(vk), Context::Home, 10_800);
+        }
+        assert_eq!(r.handle(key(vk::BROWSER_HOME), Context::Home, 20_000), act(Action::Home, true));
+        // Moves still repeat; fast-forward too.
+        assert_eq!(r.handle(key(vk::NEXT_TRACK), Context::Home, 30_000), act(Action::FastForward, true));
+        assert_eq!(r.handle(key(vk::NEXT_TRACK), Context::Home, 30_500), act(Action::FastForward, true));
     }
 
     #[test]

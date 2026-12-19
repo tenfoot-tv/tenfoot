@@ -427,7 +427,9 @@ fn locked_key(vk: u16, mods: u8) -> Option<Action> {
 /// Keys the launcher's own window reads itself while it is in front
 /// (`launcher/slint/src/core/input.rs`): the daemon must not send them again.
 /// The Menu key (Apps) is not one: the window has no action for it, so the
-/// daemon sends Menu (audit 19 December, #7).
+/// daemon sends Menu (audit 19 December, #7). Nor are a remote's Back key
+/// (Browser Back), Browser Home, Play/Pause and Stop: Slint's winit backend
+/// has no names for them, so the window never gets them.
 fn ui_reads_key(vk: u16, mods: u8) -> bool {
     mods == 0
         && (matches!(
@@ -440,13 +442,9 @@ fn ui_reads_key(vk: u16, mods: u8) -> bool {
                 | vk::SPACE
                 | vk::ESCAPE
                 | vk::BACKSPACE
-                | vk::BROWSER_BACK
                 | vk::HOME
-                | vk::BROWSER_HOME
                 | vk::PAGE_UP
                 | vk::PAGE_DOWN
-                | vk::PLAY_PAUSE
-                | vk::MEDIA_STOP
         ) || (vk::DIGIT_0..vk::DIGIT_0 + 10).contains(&vk)
             || (vk::NUMPAD_0..vk::NUMPAD_0 + 10).contains(&vk))
 }
@@ -1249,6 +1247,15 @@ mod tests {
         assert!(!m.ui_does(vk::VOLUME_UP, 0, Action::VolumeUp), "volume is the daemon's");
         assert_eq!(m.key(vk::APPS, 0), Some(Action::Menu));
         assert!(!m.ui_does(vk::APPS, 0, Action::Menu), "the window has no Menu key: the daemon sends it");
+        for (key, action) in [
+            (vk::BROWSER_BACK, Action::Back),
+            (vk::BROWSER_HOME, Action::Home),
+            (vk::PLAY_PAUSE, Action::PlayPause),
+            (vk::MEDIA_STOP, Action::Stop),
+        ] {
+            assert_eq!(m.key(key, 0), Some(action));
+            assert!(!m.ui_does(key, 0, action), "the window never gets key {key}: the daemon sends it");
+        }
         assert_eq!(m.key(vk::ENTER, WIN | ALT), Some(Action::Home));
 
         // A controller entry for a slot that does not exist changes nothing.
