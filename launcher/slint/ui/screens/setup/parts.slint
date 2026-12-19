@@ -5,7 +5,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { ControlTokens, TextRow } from "../../core/controls.slint";
-import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
+import { Label, TopEdge, CheckMark, RowDivider } from "../../core/widgets.slint";
 import { SetupTokens } from "tokens.slint";
 import { SetupAct, SetupLine, SetupRowData, SetupChoice, SetupState } from "state.slint";
 import { MiniHome, PreviewLook } from "../themes/preview.slint";
@@ -301,7 +301,8 @@ export component AddressField inherits VerticalLayout {
 export component SetupRow inherits Rectangle {
     in property <SetupRowData> data;
     border-radius: Tokens.radius-card;
-    background: Tokens.color-surface;
+    // In Settings (This PC) the rows share their section's panel.
+    background: ControlTokens.grouped ? transparent : Tokens.color-surface;
     HorizontalLayout {
         padding-left: SetupTokens.row-pad-x;
         padding-right: SetupTokens.row-pad-x;
@@ -316,7 +317,7 @@ export component SetupRow inherits Rectangle {
             Label {
                 text: root.data.name;
                 font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
+                font-weight: ControlTokens.title-weight;
             }
 
             if root.data.about != "": Label {
@@ -372,11 +373,18 @@ export component SetupRow inherits Rectangle {
             }
         }
     }
+
+    RowDivider {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        visible: ControlTokens.grouped && root.y > 0;
+    }
 }
 
 export component RowList inherits VerticalLayout {
     in property <[SetupRowData]> rows;
-    spacing: SetupTokens.row-gap;
+    spacing: ControlTokens.grouped ? 0 : SetupTokens.row-gap;
     for r in root.rows: SetupRow {
         data: r;
     }
