@@ -1916,3 +1916,6 @@ that compares with opening Helium.
   (`crates/launcherd/src/media.rs`). A small visualizer strip under the song is a later, optional extra: the
   levels already exist (about 30 a second), it runs only while the page is open and music plays, and it stops
   when the phone's screen goes off.
+- Owner, same day, later: Tenfoot's settings changed from the phone (switches, choices, the weather town typed on the
+  phone), after the first version of the phone page. The phone asks for the settings code first, the same as the TV,
+  so it never gets round the family lock.
