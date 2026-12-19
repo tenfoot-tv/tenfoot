@@ -7,8 +7,8 @@
 #![allow(dead_code, reason = "each test binary uses part of the harness")]
 
 pub mod appearance;
-pub mod seven;
 pub mod checks;
+pub mod seven;
 
 use std::time::Duration;
 

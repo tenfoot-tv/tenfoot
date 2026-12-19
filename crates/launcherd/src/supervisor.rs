@@ -1760,17 +1760,22 @@ impl<D: Desktop> Daemon<D> {
         }
     }
 
+    /// A timer or wake event goes all the way Home, even over a browser popup.
+    /// Normal Home on the remote still dismisses the popup first.
+    fn return_to_home(&mut self, now: Millis) {
+        if self.aside() {
+            self.come_back(now);
+        }
+        self.home_pressed(now);
+        self.send(DaemonMessage::Input { action: Action::Home });
+    }
+
     // ----- the 500 ms step ------------------------------------------------------
 
     /// One pass of the loop: snapshot, exits, timeouts, watchdog, fullscreen.
     pub fn tick(&mut self, now: Millis) {
         if self.desk.woke() && self.config.home_after_wake {
-            if self.aside() {
-                self.come_back(now);
-            }
-            self.home_pressed(now);
-            self.send(DaemonMessage::Input { action: Action::Home });
-            self.raise_ui();
+            self.return_to_home(now);
         }
         for _ in 0..16 {
             match self.phone.as_ref().and_then(phone::Remote::poll) {

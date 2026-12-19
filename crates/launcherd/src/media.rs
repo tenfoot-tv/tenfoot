@@ -99,6 +99,8 @@ pub enum MediaCommand {
     AtHome(bool),
     /// A player button.
     Control(MediaRequest),
+    /// A timer the viewer set must work even with the Now playing card hidden.
+    StopForSleep,
     /// Windows said something changed (or the poll is due).
     Changed,
 }
@@ -274,6 +276,12 @@ impl Worker {
                 self.at_home = home;
                 // Coming home with only the poll: look now, not in 5 s.
                 (home && !was && self.on && !self.events).then(|| self.refresh()).flatten()
+            }
+            MediaCommand::StopForSleep => {
+                if let Err(why) = self.sessions.control(MediaRequest::Stop) {
+                    self.log.push(format!("sleep timer: could not stop playback ({why})"));
+                }
+                None
             }
             MediaCommand::Control(request) => {
                 if !self.on {
@@ -661,6 +669,16 @@ mod tests {
         assert_eq!(fake.counts(), (0, 0, 0, 0), "no watch, no read, no picture");
         assert!(fake.controls().is_empty());
         assert_eq!(w.poll_every(), None);
+    }
+
+    #[test]
+    fn sleep_stops_playback_without_enabling_the_card() {
+        let (fake, mut worker, _) = rig("sleep");
+        fake.set(Some(song("Song", PlaybackState::Playing)), None);
+        worker.handle(MediaCommand::StopForSleep);
+        assert_eq!(fake.controls(), [MediaRequest::Stop]);
+        assert!(!fake.watching());
+        assert_eq!(worker.poll_every(), None);
     }
 
     #[test]
