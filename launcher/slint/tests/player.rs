@@ -10,10 +10,10 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use launcher_core::protocol::Action;
+use launcher_core::protocol::{Action, DaemonMessage};
 use slint::ComponentHandle;
-use tenfoot_ui::PlayerState;
 use tenfoot_ui::app::AppRc;
+use tenfoot_ui::{PlayerState, Tokens};
 
 const PLAY: &str = "player-play";
 
@@ -93,6 +93,61 @@ fn calm_shows_only_the_song_and_the_first_button_wakes_it() {
     act(&app, Action::Left);
     assert_eq!(focused(&app), PLAY, "an arrow only wakes it too");
     assert!(!calm(&app));
+}
+
+/// Both times keep 7:1 on what is drawn behind them, the theme's glow at the
+/// lower right included, on every home screen with Tenfoot's own look, in its
+/// own colours and each of its ready-made sets. The ink is the time's own most distinct pixel; the
+/// fill is the gap between the line and the time.
+#[test]
+fn both_times_keep_their_contrast_over_the_glow() {
+    common::init();
+    let app = common::app();
+    let mut failures = Vec::new();
+    // The copied looks keep their own muted times (Blue Bar, Estuary, Crossbar).
+    let copied = ["pack", "blue-bar", "estuary", "crossbar"];
+    let homes = tenfoot_ui::screens::REGISTRY.iter().filter(|d| d.home && !copied.contains(&d.id)).map(|d| d.id);
+    for home in homes {
+        let sets =
+            std::iter::once(None).chain(launcher_core::theme::presets::presets(home).into_iter().map(|p| Some(p.id)));
+        for set in sets {
+            open(&app, home);
+            let skin = set.map(|id| Box::new(launcher_core::theme::presets::preset_skin(home, id).expect("the set")));
+            app.borrow_mut().receive(DaemonMessage::Skin { shell: home.into(), skin, safe: false });
+            answered(&app);
+            let rem = f64::from(app.borrow().ui().global::<Tokens>().get_rem());
+            let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
+            let (w, h) = (buf.width() as usize, buf.height() as usize);
+            let px = |x: f64, y: f64| {
+                let p = buf.as_slice()[(y as usize).min(h - 1) * w + (x as usize).min(w - 1)];
+                [p.r, p.g, p.b]
+            };
+            // PlayerTokens: side 4.8, track-bottom 12.5, track 0.3, times-gap
+            // 0.7, times 1.3 rem (text scale 1).
+            let (side, line) = (4.8 * rem, h as f64 - 12.5 * rem);
+            let (top, bottom) = (line + 1.0 * rem, line + 1.0 * rem + 1.3 * rem * 1.2);
+            for (name, from) in [("elapsed", side), ("length", w as f64 - side - 3.0 * rem)] {
+                let xs: Vec<f64> = (0..30).map(|i| from + f64::from(i) * 0.1 * rem).collect();
+                let fills: Vec<[u8; 3]> = xs.iter().map(|&x| px(x, line + 0.65 * rem)).collect();
+                let mid = fills[fills.len() / 2];
+                let ink = xs
+                    .iter()
+                    .flat_map(|&x| (0..12).map(move |j| (x, top + (bottom - top) * f64::from(j) / 12.0)))
+                    .map(|(x, y)| px(x, y))
+                    .max_by(|a, b| {
+                        common::appearance::contrast(*a, mid).total_cmp(&common::appearance::contrast(*b, mid))
+                    })
+                    .expect("the time");
+                let worst = fills.iter().map(|f| common::appearance::contrast(ink, *f)).fold(f64::MAX, f64::min);
+                if worst < 7.0 {
+                    failures.push(format!("{home} {set:?} {name}: {worst:.2} ({ink:?})"));
+                }
+            }
+            act(&app, Action::Back);
+        }
+        app.borrow_mut().receive(DaemonMessage::Skin { shell: home.into(), skin: None, safe: false });
+    }
+    assert!(failures.is_empty(), "{} failures:\n  {}", failures.len(), failures.join("\n  "));
 }
 
 fn out_dir() -> PathBuf {

@@ -137,3 +137,12 @@ answers (6 December 2026) win over both. Each entry says what changed and why.
   apply, a few at a time with the usual tests and pictures. Blue Bar, Estuary and Crossbar are never polished:
   they stay 1:1 with Kodi and the PS3 ("iconic, not the most gorgeous"); they change only where something the
   original has is missing.
+
+## The system screens' polish (owner, 19 December 2026)
+
+The owner approved every polish sketch of the system screens: Setup, Add an app and the tile menus, Settings' other
+pages, the lock, Wi-Fi, buttons and dialogs, Music and radio, the player, the visualizer controls, the file picker,
+Games and Themes. Built as drawn, within the rules: no text gets smaller than it is now, every Settings page uses the
+General page's one panel per section, and Blue Bar, Estuary and Crossbar keep their own drawing. Items marked "Idea"
+in the sketches (the radio's Drift button and "Broadcasting from", the code boxes filling with dots, plain words for
+"From winget") go to the backlog, not into this batch.

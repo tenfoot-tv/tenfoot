@@ -11,7 +11,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
-import { ConsoleFrame, NoteRow, PushRow, StatusLine, ToggleRow } from "../../core/controls.slint";
+import { ConsoleFrame, NoteRow, PushRow, SectionHeader, StatusLine, ToggleRow } from "../../core/controls.slint";
 import { GamesTokens } from "tokens.slint";
 
 export struct GameCard {
@@ -117,22 +117,26 @@ component Wall inherits VerticalLayout {
                 height: root.card-w * GamesTokens.shape;
             }
 
-            // Where a look fills the focused row, the focused name is filled.
-            if item.game.has-cover: Rectangle {
-                height: name.preferred-height;
-                border-radius: Tokens.radius-control;
-                background: cover.filled-in ? Tokens.color-lit : transparent;
-                name := VerticalLayout {
-                    padding-left: cover.filled-in ? GamesTokens.name-pad : 0;
-                    padding-right: self.padding-left;
-                    padding-top: GamesTokens.name-pad-y;
-                    padding-bottom: self.padding-top;
-                    Label {
-                        text: item.game.name;
-                        font-size: GamesTokens.name;
-                        color: cover.filled-in ? Tokens.color-on-lit : Tokens.color-text;
-                        max-lines: 1;
-                        full-text-elsewhere: true;
+            // Where a look fills the focused row, the focused name is filled:
+            // a pill that hugs the name (the words keep their place).
+            if item.game.has-cover: HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    horizontal-stretch: 0;
+                    border-radius: Tokens.radius-control;
+                    background: cover.filled-in ? Tokens.color-lit : transparent;
+                    VerticalLayout {
+                        padding-left: Tokens.glass ? (cover.filled-in ? GamesTokens.name-pad : 0) : GamesTokens.name-pad;
+                        padding-right: self.padding-left;
+                        padding-top: GamesTokens.name-pad-y;
+                        padding-bottom: self.padding-top;
+                        Label {
+                            text: item.game.name;
+                            font-size: GamesTokens.name;
+                            color: cover.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                            max-lines: GamesTokens.name-lines;
+                            full-text-elsewhere: true;
+                        }
                     }
                 }
             }
@@ -173,18 +177,21 @@ export component GamesScreen inherits Rectangle {
             alignment: start;
             PushRow {
                 fid: "games-play";
+                glyph: "play";
                 text: GamesState.open ? "Go back to the game" : "Play";
                 push: false;
             }
 
             if GamesState.open: PushRow {
                 fid: "games-close";
+                glyph: "close";
                 text: "Close the game";
                 hint: "Save in the game first: what was not saved is lost.";
                 push: false;
             }
             PushRow {
                 fid: "games-hide";
+                glyph: "hidden";
                 text: "Take off this screen";
                 hint: "The game stays installed. Choose games brings it back.";
                 push: false;
@@ -194,18 +201,37 @@ export component GamesScreen inherits Rectangle {
         if GamesState.view == "close": VerticalLayout {
             spacing: Tokens.space-s;
             alignment: start;
-            NoteRow {
+            // The question as a heading, what it costs under it.
+            if !Tokens.glass: VerticalLayout {
+                spacing: Tokens.space-xs;
+                padding-bottom: Tokens.space-s;
+                accessible-role: AccessibleRole.text;
+                accessible-label: "Close " + GamesState.name + "? Anything not saved in the game is lost.";
+                SectionHeader {
+                    text: "Close " + GamesState.name + "?";
+                    accessible-role: none;
+                }
+                Label {
+                    text: "Anything not saved in the game is lost.";
+                    font-size: Tokens.font-size-body;
+                    color: Tokens.color-text-muted;
+                    accessible-role: none;
+                }
+            }
+            if Tokens.glass: NoteRow {
                 text: "Close " + GamesState.name + "? Anything not saved in the game is lost.";
             }
 
             PushRow {
                 fid: "games-close-yes";
+                glyph: "close";
                 text: "Close " + GamesState.name;
                 push: false;
             }
 
             PushRow {
                 fid: "games-close-no";
+                glyph: "play";
                 text: "Keep playing";
                 push: false;
             }
@@ -215,12 +241,15 @@ export component GamesScreen inherits Rectangle {
             alignment: start;
             NoteRow {
                 text: GamesState.stores;
+                bare: true;
+                glyph: Tokens.glass ? "info" : "";
             }
 
             for game[i] in GamesState.choices: ToggleRow {
                 fid: "games-show-" + i;
                 text: game.name;
                 on: game.on;
+                switch-at-end: true;
             }
         }
     }

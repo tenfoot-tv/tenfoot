@@ -97,6 +97,51 @@ export component Label {
     }
 }
 
+// A Label that wraps into lines of about the same length (no word alone on
+// its last line): `room` is the width it has; it takes as few lines as that
+// needs and makes each about as long as the others. `room` 0: a plain Label.
+export component EvenLabel {
+    in property <string> text;
+    in property <length> room;
+    in property <length> font-size: Tokens.font-size-body;
+    in property <string> font-family: Tokens.font-body;
+    in property <int> font-weight: Tokens.font-weight-regular;
+    in property <color> color: Tokens.color-text;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
+    in property <bool> prose;
+    property <length> one-line: one.preferred-width;
+    property <int> lines: root.room > 0 ? max(1, ceil(root.one-line / root.room)) : 1;
+    // A little over an even share, so word breaks do not add a line.
+    max-width: root.lines > 1 ? min(root.room, root.one-line / root.lines * 1.12) : root.room > 0 ? root.room : 999 * Tokens.rem;
+    min-width: shown.min-width;
+    min-height: shown.min-height;
+    preferred-width: shown.preferred-width;
+    preferred-height: shown.preferred-height;
+    shown := Label {
+        width: parent.width;
+        height: parent.height;
+        text: root.text;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        font-weight: root.font-weight;
+        color: root.color;
+        horizontal-alignment: root.horizontal-alignment;
+        prose: root.prose;
+    }
+
+    one := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: root.text;
+        font-size: root.font-size;
+        font-family: root.font-family;
+        font-weight: root.font-weight;
+        wrap: no-wrap;
+        accessible-role: none;
+    }
+}
+
 // Text that changes but keeps one width: as wide as `probe-text` (a sample
 // of its widest form, such as `HomeData.time-probe`) or its own text,
 // whichever is wider, so what sits beside it never shifts.

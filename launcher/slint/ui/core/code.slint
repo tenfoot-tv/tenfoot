@@ -3,7 +3,7 @@
 
 import { Tokens } from "../tokens.slint";
 import { Focusable } from "focus.slint";
-import { Label, TopEdge } from "widgets.slint";
+import { EvenLabel, Label, TopEdge } from "widgets.slint";
 import { ControlTokens, StatusLine } from "basics.slint";
 import { GlassTokens } from "glass/tokens.slint";
 
@@ -151,11 +151,16 @@ export component CodeEntry inherits HorizontalLayout {
         alignment: start;
         // The hint, or after a wrong code the warning in its place.
         VerticalLayout {
-            if root.hint != "" && root.message == "": Label {
-                text: root.hint;
-                font-size: Tokens.font-size-body;
-                color: Tokens.color-text-muted;
-                horizontal-alignment: center;
+            // In even lines, so no word sits alone under the others.
+            if root.hint != "" && root.message == "": HorizontalLayout {
+                alignment: center;
+                EvenLabel {
+                    text: root.hint;
+                    room: ControlTokens.card-width - 2 * ControlTokens.card-pad;
+                    font-size: Tokens.font-size-body;
+                    color: Tokens.color-text-muted;
+                    horizontal-alignment: center;
+                }
             }
             StatusLine {
                 text: root.message;

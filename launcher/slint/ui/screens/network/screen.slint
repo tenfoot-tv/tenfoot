@@ -14,7 +14,7 @@
 
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
-import { Label, TopEdge } from "../../core/widgets.slint";
+import { Label, RowDivider, TopEdge } from "../../core/widgets.slint";
 import { Actions, CodeEntry, ConsoleFrame, ControlTokens, GlassMark, GlassTokens, Glyph, NoteRow, PlainButton, Rails, Section, StateChip, StatusLine, TaskFrame } from "../../core/controls.slint";
 import { NetworkTokens } from "tokens.slint";
 
@@ -46,6 +46,9 @@ export global NetworkState {
     in property <bool> has-adapter: true;
     in property <bool> scanning;
     in property <[NetRow]> rows;
+    // A saved network is in the list (its row has Forget): the others keep
+    // that room, so every lock sits in one column.
+    in property <bool> any-known;
     // The last result or what is happening ("Connecting to Home-5G…").
     in property <string> message;
     // The message is a problem (warning colour).
@@ -141,8 +144,8 @@ component NetworkRow inherits Focusable {
             Label {
                 text: root.net.ssid;
                 font-size: Tokens.font-size-label;
-                font-weight: Tokens.font-weight-strong;
-                color: root.name-ink;
+                font-weight: ControlTokens.title-weight;
+                color: ControlTokens.grouped && !root.filled-in ? Tokens.color-text : root.name-ink;
             }
 
             if !root.net.connected: Label {
@@ -221,6 +224,7 @@ export component NetworkScreen inherits Rectangle {
                 Glyph {
                     kind: "cable";
                     size: NetworkTokens.empty-glyph;
+                    line: NetworkTokens.empty-line;
                     ink: NetworkState.status-warning ? Tokens.color-warning : Tokens.color-text-muted;
                 }
             }
@@ -232,12 +236,13 @@ export component NetworkScreen inherits Rectangle {
                 StatusLine {
                     text: NetworkState.subline;
                     warning: NetworkState.status-warning;
+                    in-row: true;
                 }
 
                 Label {
                     text: "This PC has no Wi-Fi, so it can only connect with a network cable.";
-                    font-size: Tokens.font-size-label;
-                    font-weight: Tokens.font-weight-strong;
+                    font-size: NetworkTokens.lead-font;
+                    prose: true;
                     accessible-role: text;
                     accessible-label: self.text;
                 }
@@ -273,7 +278,7 @@ export component NetworkScreen inherits Rectangle {
             // The connection now.
             Rectangle {
                 border-radius: Tokens.radius-card;
-                background: Tokens.color-row;
+                background: ControlTokens.grouped ? transparent : Tokens.color-row;
                 accessible-role: text;
                 accessible-label: NetworkState.headline + ". " + NetworkState.subline;
                 HorizontalLayout {
@@ -312,7 +317,7 @@ export component NetworkScreen inherits Rectangle {
                     }
                 }
 
-                TopEdge {
+                if !ControlTokens.grouped: TopEdge {
                     x: 0;
                     y: 0;
                     width: parent.width;
@@ -336,9 +341,11 @@ export component NetworkScreen inherits Rectangle {
             }
             // Each network on a row card; a saved one has Forget inside it,
             // on the right (its own button, said with the network's name).
+            // Grouped: the rows share the section's panel, a thin line
+            // between them.
             for row[i] in NetworkState.rows: Rectangle {
                 border-radius: Tokens.radius-card;
-                background: Tokens.color-row;
+                background: ControlTokens.grouped ? transparent : Tokens.color-row;
                 if Tokens.glass: GlassMark {
                     width: parent.width;
                     height: parent.height;
@@ -361,12 +368,30 @@ export component NetworkScreen inherits Rectangle {
                             label: "Forget " + row.ssid;
                         }
                     }
+                    // Forget's room on the other rows (never drawn, never
+                    // focused), so the locks line up.
+                    if !row.known && NetworkState.any-known && !Tokens.glass: VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 0;
+                        padding-right: NetworkTokens.pad-y;
+                        PlainButton {
+                            text: "Forget";
+                            visible: false;
+                            accessible-role: none;
+                        }
+                    }
                 }
 
-                TopEdge {
+                if !ControlTokens.grouped: TopEdge {
                     x: 0;
                     y: 0;
                     width: parent.width;
+                }
+                RowDivider {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    visible: ControlTokens.grouped && parent.y > 0;
                 }
             }
         }

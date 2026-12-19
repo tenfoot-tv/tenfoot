@@ -20,6 +20,10 @@ export global MusicTokens {
     out property <length> mark: 1.5 * Tokens.rem * root.ts;
     // The most the detail may take of its line.
     out property <length> detail-w: Tokens.glass ? 0.45 * GlassTokens.rows-w : 26 * Tokens.rem;
+    // A song's length, in a column of its own at the right edge.
+    out property <length> length-w: 4.5 * Tokens.font-size-body;
+    // The room an action row ("Find more stations") keeps from the list.
+    out property <length> apart: Tokens.space-m;
     out property <duration> second-long: 1s;
     out property <int> second-ms: 1000;
 }

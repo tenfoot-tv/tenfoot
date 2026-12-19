@@ -64,7 +64,7 @@ fn shown(status: Option<&VoiceStatus>) -> Shown {
     Shown {
         model,
         model_line,
-        model_button: format!("Voice: download the speech model, {size}"),
+        model_button: format!("Download the speech model, {size}"),
         microphones,
         microphone,
         microphone_line,
@@ -146,7 +146,7 @@ mod tests {
     fn the_download_says_its_size() {
         let s = shown(Some(&status()));
         assert_eq!(s.model, "missing");
-        assert_eq!(s.model_button, "Voice: download the speech model, about 60 MB");
+        assert_eq!(s.model_button, "Download the speech model, about 60 MB");
         assert!(s.model_line.contains("about 60 MB"));
     }
 

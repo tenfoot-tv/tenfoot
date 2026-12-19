@@ -363,7 +363,9 @@ export global Tokens {
     // ----- Core: the on-screen keyboard (core/keyboard.slint) -----
     // The key grid: 24 half-key units across, five rows.
     out property <length> keyboard-width: 88 * rem;
-    out property <length> keyboard-half: keyboard-width / 24;
+    // (Each key is a gap narrower than its share: the last one in a row ends
+    // right under the field's right edge.)
+    out property <length> keyboard-half: (keyboard-width + keyboard-gap) / 24;
     out property <length> keyboard-gap: 0.6 * rem;
     out property <length> keyboard-key-height: max(4.2 * rem, font-size-title * 1.6);
     // The least a key shrinks to when the keyboard would not fit (2x text):

@@ -11,7 +11,9 @@ export global ButtonsTokens {
     out property <length> gap: Tokens.space-m;
     out property <length> gap-s: Tokens.space-s;
     // The drawn remote on the capture card.
-    out property <length> capture-glyph: 6 * Tokens.rem * min(1.5, max(1, Tokens.text-scale));
+    out property <length> capture-glyph: 4 * Tokens.rem * min(1.5, max(1, Tokens.text-scale));
+    // Its line, as thin for its size as the side list's icons look.
+    out property <length> capture-line: capture-glyph * Tokens.glyph-stroke-share * 0.6;
     // The listening panel edge.
     out property <length> listen-border: Tokens.focus-inner-width;
 }
