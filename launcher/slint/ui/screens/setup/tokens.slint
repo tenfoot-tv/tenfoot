@@ -28,7 +28,7 @@ export global SetupTokens {
     out property <length> choice-gap: 0.3 * Tokens.rem;
     out property <length> pad-key-size: 5.4 * Tokens.rem;
     // The pad's keys grow wider with the text, so "Delete" and "Clear" fit.
-    out property <length> pad-key-width: 6.8 * Tokens.rem * max(1, Tokens.text-scale);
+    out property <length> pad-key-width: max(6.8 * Tokens.rem, 5 * Tokens.rem * Tokens.text-scale);
     out property <length> code-dot: 1.4 * Tokens.rem;
     // A slot of the code beside the pad: a little larger than a code
     // screen's, so the digits can be counted from the sofa.
@@ -50,6 +50,10 @@ export global SetupTokens {
     // The gap between the strip and the step's title, and between the
     // title and what follows it.
     out property <length> title-top: 1.2 * Tokens.rem;
+    // The step's title: the display size, a step above the in-step
+    // headings; with large text only a little above them, so the scrolling
+    // body keeps its room.
+    out property <length> title-size: Tokens.large-text ? 1.25 * Tokens.font-size-title : Tokens.font-size-display;
     out property <length> strip-height: 0.3 * Tokens.rem;
     out property <length> strip-gap: 0.3 * Tokens.rem;
     out property <length> text-side-min: 18 * Tokens.rem;
