@@ -346,22 +346,23 @@ fn fast_presses_end_where_slow_presses_end() {
     use slint::platform::Key;
     use tenfoot_ui::core::input::KeyPress;
     common::init();
-    let presses: Vec<(Key, u64)> = "U8 D6 R10 PU2 R2 PD14 D2 PU18 PD15 U14 PU2 L16 L0 L11 D18 PU16 L20 PD2 D19 PU13 PD4 L7 L1 R8 \
+    let presses: Vec<(Key, u64)> =
+        "U8 D6 R10 PU2 R2 PD14 D2 PU18 PD15 U14 PU2 L16 L0 L11 D18 PU16 L20 PD2 D19 PU13 PD4 L7 L1 R8 \
          PD12 PD10 R3 U1 PD20 L1 U18 R8 L18 D5 PD15 PD12 PU13 PD8 PU3 U15 PD19 L12 U1 U7 U9 PD11 R17 PD5 R8 PU13"
-        .split_whitespace()
-        .map(|p| {
-            let (key, gap) = p.split_at(p.find(|c: char| c.is_ascii_digit()).expect("a gap"));
-            let key = match key {
-                "U" => Key::UpArrow,
-                "D" => Key::DownArrow,
-                "L" => Key::LeftArrow,
-                "R" => Key::RightArrow,
-                "PU" => Key::PageUp,
-                _ => Key::PageDown,
-            };
-            (key, gap.parse().expect("ms"))
-        })
-        .collect();
+            .split_whitespace()
+            .map(|p| {
+                let (key, gap) = p.split_at(p.find(|c: char| c.is_ascii_digit()).expect("a gap"));
+                let key = match key {
+                    "U" => Key::UpArrow,
+                    "D" => Key::DownArrow,
+                    "L" => Key::LeftArrow,
+                    "R" => Key::RightArrow,
+                    "PU" => Key::PageUp,
+                    _ => Key::PageDown,
+                };
+                (key, gap.parse().expect("ms"))
+            })
+            .collect();
     let rig_at = || {
         let rig = random::Rig::new(2, Options::default());
         {
