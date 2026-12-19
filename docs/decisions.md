@@ -126,3 +126,9 @@ answers (6 December 2026) win over both. Each entry says what changed and why.
   Estuary designs (rule 8 wins over the original look there). Estuary moves on Kodi's own curve. From now
   on, a review's fixes are shown to the owner before any is applied. Body text goes up from 23 px at 1080p
   toward Apple TV's 29 px (owner: "whatever is going to fix it"), as its own batch with pictures.
+- **No "you are here" check marks (owner, 19 December 2026).** The page or section you are on is shown by its
+  highlight alone; a check mark beside it (Settings → General) is removed wherever it marks the current page. A
+  check mark stays where it marks the chosen option among several (°C/°F, the chosen look or theme), because it
+  shows the choice while the focus is elsewhere. The same day the owner approved the polish from the sketches
+  of the settings code screen (centred, white digits, no empty band) and of Settings (rows grouped in one panel
+  with dividers, the Weather group laid out like the rest, sidebar icons sized to their labels).
