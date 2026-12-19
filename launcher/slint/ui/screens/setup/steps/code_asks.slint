@@ -16,7 +16,8 @@ export component CodeAsksBody inherits VerticalLayout {
     }
 
     if SetupState.asks-locked: HorizontalLayout {
-        alignment: start;
+        // The pad on the page's right edge, as on step 1.
+        alignment: space-between;
         spacing: SetupTokens.gap-large;
         VerticalLayout {
             min-width: SetupTokens.text-side-min;

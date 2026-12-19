@@ -11,7 +11,8 @@ import { BodyText, StepHeading, SetupStatusLine, StatusLines, SetupButton } from
 
 export component WelcomeBody inherits HorizontalLayout {
     property <bool> saved: SetupState.code-phase == "saved";
-    alignment: start;
+    // The pad on the page's right edge.
+    alignment: space-between;
     spacing: SetupTokens.gap-large;
     // The words wrap; the pad keeps the width its words need ("Delete" in
     // the widest face), so the text side gives way, not the keys. The

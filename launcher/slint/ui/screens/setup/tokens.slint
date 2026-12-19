@@ -28,7 +28,7 @@ export global SetupTokens {
     out property <length> choice-gap: 0.3 * Tokens.rem;
     out property <length> pad-key-size: 5.4 * Tokens.rem;
     // The pad's keys grow wider with the text, so "Delete" and "Clear" fit.
-    out property <length> pad-key-width: self.pad-key-size * max(1, Tokens.text-scale);
+    out property <length> pad-key-width: 6.8 * Tokens.rem * max(1, Tokens.text-scale);
     out property <length> code-dot: 1.4 * Tokens.rem;
     // A slot of the code beside the pad: a little larger than a code
     // screen's, so the digits can be counted from the sofa.
@@ -61,7 +61,7 @@ export global SetupTokens {
     out property <length> row-action-width: 18 * Tokens.rem;
     out property <length> bullet-width: 1.6 * Tokens.rem;
     // The column of step numbers in the list of steps ("10" fits).
-    out property <length> number-width: 1.6 * Tokens.font-size-label;
+    out property <length> number-width: 1.3 * Tokens.font-size-label;
     // Focus ring width + offset + inner ring, with a margin: the room the
     // scrolling body keeps around items so the ring is never cut off.
     out property <length> ring-room: 0.9 * Tokens.rem;

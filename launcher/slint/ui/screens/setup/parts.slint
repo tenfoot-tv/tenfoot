@@ -60,6 +60,9 @@ export component SetupButton inherits Focusable {
     in property <bool> centered;
     in property <length> min-w: SetupTokens.button-min-width;
     in property <length> min-h: SetupTokens.button-min-height;
+    // On a card of the same colour (a row's actions): a hairline edge, so
+    // the button still reads as one.
+    in property <bool> on-card;
     label: root.text;
     checkable: root.pressed;
     checked: root.pressed;
@@ -69,6 +72,8 @@ export component SetupButton inherits Focusable {
         min-height: root.min-h;
         border-radius: Tokens.radius-control;
         background: root.pressed && !root.filled-in ? Tokens.color-selected : root.chip-face;
+        border-width: root.on-card && !root.pressed ? Tokens.hairline : 0;
+        border-color: Tokens.color-hairline;
         HorizontalLayout {
             padding-left: root.centered ? SetupTokens.button-pad-y : SetupTokens.button-pad-x;
             padding-right: self.padding-left;
@@ -146,7 +151,7 @@ export component ChoiceCard inherits Focusable {
             padding-right: self.padding-left;
             padding-top: root.top-preview ? SetupTokens.preview-inset : root.choice.detail != "" ? SetupTokens.row-pad-y : SetupTokens.button-pad-y;
             padding-bottom: root.top-preview ? SetupTokens.preview-inset : root.choice.detail != "" ? SetupTokens.row-pad-y : SetupTokens.button-pad-y;
-            spacing: SetupTokens.gap;
+            spacing: root.choice.number != "" ? SetupTokens.row-gap : SetupTokens.gap;
             // A step's number: its own quiet column in the clock's face, so
             // the names line up (and 10 has no slashed 0).
             if root.choice.number != "": Label {
@@ -155,7 +160,7 @@ export component ChoiceCard inherits Focusable {
                 font-family: Tokens.font-display;
                 font-size: Tokens.font-size-label;
                 color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text-muted;
-                vertical-alignment: center;
+                vertical-alignment: top;
                 accessible-role: none;
             }
             if root.side: VerticalLayout {
@@ -279,6 +284,7 @@ export component ActButton inherits VerticalLayout {
         primary: root.act.primary;
         disabled: root.act.disabled;
         pressed: root.act.pressed;
+        on-card: true;
     }
     if root.act.choice: ChoiceCard {
         choice: {
@@ -386,6 +392,7 @@ export component SetupRow inherits Rectangle {
                     primary: a.primary;
                     disabled: a.disabled;
                     pressed: a.pressed;
+                    on-card: true;
                 }
             }
         }
