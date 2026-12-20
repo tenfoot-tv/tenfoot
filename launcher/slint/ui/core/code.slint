@@ -14,14 +14,17 @@ component CodeKey inherits Focusable {
     label: text;
     radius: Tokens.radius-control;
     min-height: ControlTokens.key-height;
+    property <length> pad: Tokens.glass ? GlassTokens.row-pad-y : ControlTokens.key-pad;
+    // The width its word needs, with the key's own room round it.
+    out property <length> fit-width: word.preferred-width + 2 * self.pad;
     Rectangle {
         border-radius: Tokens.radius-control;
         background: !Tokens.glass ? root.chip-face : root.has-focus ? Tokens.color-selected : GlassTokens.key;
         border-width: Tokens.glass ? GlassTokens.line : 0;
         border-color: GlassTokens.key-edge;
         HorizontalLayout {
-            padding: Tokens.glass ? GlassTokens.row-pad-y : ControlTokens.key-pad;
-            Label {
+            padding: root.pad;
+            word := Label {
                 text: root.text;
                 wrap: no-wrap;
                 font-family: root.word ? Tokens.font-body : Tokens.font-display;
@@ -116,7 +119,7 @@ export component NumberPad inherits GridLayout {
         row: i < 9 ? floor(i / 3) : 3;
         col: i < 9 ? mod(i, 3) : root.left-key != "" ? i - 9 : i - 8;
         horizontal-stretch: 0;
-        preferred-width: root.key-width;
+        min-width: max(root.key-width, self.fit-width);
         min-height: root.key-height;
         fid: root.fid-prefix + "-" + self.key;
         text: self.key == root.left-key ? root.left-text : self.key == "delete" ? "Delete" : self.key;
