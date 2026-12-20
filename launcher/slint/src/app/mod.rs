@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use i_slint_backend_testing::ElementHandle;
 use launcher_core::config::ConfigPaths;
 use launcher_core::files::{MediaKind, media_kind};
 use launcher_core::protocol::{
@@ -1048,8 +1049,11 @@ impl App {
             }
             return;
         }
-        let window = self.ui.window();
-        let height = window.size().to_logical(window.scale_factor()).height;
+        let (top, height) = self.scroll_room();
+        // The header of a list screen stays put: nothing to scroll for it.
+        if item.rect.y + item.rect.height <= top {
+            return;
+        }
         // Room for the continuation cue: the next row peeks out of the fade.
         let margin = self.ui.global::<Tokens>().get_scroll_margin();
         let focus = self.ui.global::<Focus>();
@@ -1057,8 +1061,8 @@ impl App {
         let bottom = item.rect.y + item.rect.height;
         let next = if bottom > height - margin {
             scroll + bottom - (height - margin)
-        } else if item.rect.y < margin {
-            (scroll - (margin - item.rect.y)).max(0.0)
+        } else if item.rect.y < top + margin {
+            (scroll - (top + margin - item.rect.y)).max(0.0)
         } else {
             scroll
         };
@@ -1068,6 +1072,21 @@ impl App {
             let items = self.look();
             self.core.set_items(items);
         }
+    }
+
+    /// Where the scrolling part of the screen starts and ends, in window
+    /// coordinates: under a list screen's fixed header (ConsoleFrame), else
+    /// the whole window.
+    fn scroll_room(&self) -> (f32, f32) {
+        let window = self.ui.window();
+        let height = window.size().to_logical(window.scale_factor()).height;
+        if self.ui.global::<Tokens>().get_glass() {
+            return (0.0, height);
+        }
+        ElementHandle::find_by_element_id(&self.ui, "ConsoleFrame::view").next().map_or((0.0, height), |view| {
+            let top = view.absolute_position().y;
+            (top, top + view.size().height)
+        })
     }
 
     fn reset_scroll(&self) {
