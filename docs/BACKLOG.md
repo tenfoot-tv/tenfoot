@@ -248,3 +248,10 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - Browsers in Settings, This computer: version and an Update button. Helium's own version can't be judged as
   too old today, and its updater (it has one) must not pop up over the TV: needs a check.
 - The Debian appliance and everything under it.
+- Ideas from the system-screen polish sketches (owner approved the sketches, 19 December; these
+  were marked "Idea:", not built): the radio's Drift button and a "Broadcasting from" line; code boxes
+  that fill with dots as digits are typed; "From winget" said in plain words; Add an app keeps Back on
+  screen when its list scrolls; a shorter "Add Helium" label; Now playing opens on "Find a radio
+  station" when nothing plays; the visualizer's arrows only while focused; Setup's "Ready"/"Missing"
+  words, a "Chosen country" line and a dashed "Add your own" card; "Readable" offered only for colours
+  that are not; a mark on the empty preview tile; the slashed 0 in "Step 10 of 11" (Lexend's digits).

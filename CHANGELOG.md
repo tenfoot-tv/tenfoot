@@ -7,6 +7,9 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 
 ## Unreleased
 
+- Every system screen got a tidy-up: Settings is one calm panel per page (Network and Buttons too), Setup has the same header on every step and a progress line, and the final check shows what is ready and what is left side by side.
+- Every code (Settings code, forgetting Wi-Fi, Setup) uses one phone-style number pad.
+- The player's times sit beside the progress line and are easier to read.
 - Closing a game, an app or Tenfoot, and forgetting a Wi-Fi network, now ask first; the safe choice is chosen.
 - Error messages say what to do next, and the weather has "Try again".
 - Holding an arrow moves at a steady pace instead of racing ahead; OK and Back act once per press.

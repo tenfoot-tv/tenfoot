@@ -98,7 +98,7 @@ fn calm_shows_only_the_song_and_the_first_button_wakes_it() {
 /// Both times keep 7:1 on what is drawn behind them, the theme's glow at the
 /// lower right included, on every home screen with Tenfoot's own look, in its
 /// own colours and each of its ready-made sets. The ink is the time's own most distinct pixel; the
-/// fill is the gap between the line and the time.
+/// fill is what is drawn just above and below it.
 #[test]
 fn both_times_keep_their_contrast_over_the_glow() {
     common::init();
@@ -122,13 +122,16 @@ fn both_times_keep_their_contrast_over_the_glow() {
                 let p = buf.as_slice()[(y as usize).min(h - 1) * w + (x as usize).min(w - 1)];
                 [p.r, p.g, p.b]
             };
-            // PlayerTokens: side 4.8, track-bottom 12.5, track 0.3, times-gap
-            // 0.7, times 1.3 rem (text scale 1).
-            let (side, line) = (4.8 * rem, h as f64 - 12.5 * rem);
-            let (top, bottom) = (line + 1.0 * rem, line + 1.0 * rem + 1.3 * rem * 1.2);
-            for (name, from) in [("elapsed", side), ("length", w as f64 - side - 3.0 * rem)] {
-                let xs: Vec<f64> = (0..30).map(|i| from + f64::from(i) * 0.1 * rem).collect();
-                let fills: Vec<[u8; 3]> = xs.iter().map(|&x| px(x, line + 0.65 * rem)).collect();
+            // PlayerTokens: side 4.8, track-bottom 12.5, track 0.3, times
+            // 1.3 rem (text scale 1). The times sit beside the line, centred
+            // on it; the fill is drawn just above and below them.
+            let (side, centre) = (4.8 * rem, h as f64 - 12.5 * rem + 0.15 * rem);
+            let half = 1.3 * rem * 1.2 / 2.0;
+            let (top, bottom) = (centre - half, centre + half);
+            for (name, from) in [("elapsed", side), ("length", w as f64 - side - 2.5 * rem)] {
+                let xs: Vec<f64> = (0..25).map(|i| from + f64::from(i) * 0.1 * rem).collect();
+                let fills: Vec<[u8; 3]> =
+                    xs.iter().flat_map(|&x| [px(x, top - 0.4 * rem), px(x, bottom + 0.4 * rem)]).collect();
                 let mid = fills[fills.len() / 2];
                 let ink = xs
                     .iter()

@@ -4,6 +4,13 @@
 
 The Slint UI is the product and is merged into `main`. Still open before a release: the test-machine run, the screen-reader checks.
 
+- **System screens polished (19 December, owner approved every sketch).** Music, the player, the visualizer's
+  controls, Files, Games, Themes, Settings (one grouped panel, also on Network and Buttons), Add an app, the tile
+  menu and Setup follow the approved sketches. One shared phone-style number pad (`NumberPad` in
+  `ui/core/code.slint`) for every code; a key is at least as wide as its word. A setting's value sits at the right
+  of its row and goes under its name with large text; in Blue Bar a long value is shortened first. The player's
+  times sit beside the line in the text colour (7:1 over the glow; the copied looks keep their own muted times).
+  "Less movement" keeps fades. **Needs device test:** the pad with a real remote, the large-text layouts on a TV.
 - **Review fixes, batch 1 (18 December).** Errors say what to do; closing a game, an app or Tenfoot and forgetting a
   network ask first. A held arrow moves at the gamepad's pace (`KeyPace` in `src/core/input.rs`, 400 ms then 120 ms;
   the keyboard always uses these defaults, not input.json); OK, Back, Home, Menu and Play act once per press; a

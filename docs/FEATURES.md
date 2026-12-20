@@ -59,6 +59,7 @@ test. What is not built is in `docs/BACKLOG.md`.
 |---|---|---|
 | Setup wizard | `launcher/slint/src/screens/setup`, `crates/launcherd/src/setup.rs` | `launcher/slint/tests/random` |
 | Settings code (parental lock, kids) | `crates/core/src/admin.rs`, `launcher/slint/src/screens/settings/code.rs` | `launcher/slint/tests/settings_code.rs` |
+| One number pad for every code (phone layout, keys fit their word) | `launcher/slint/ui/core/code.slint` (`NumberPad`) | `launcher/slint/tests/settings_code.rs`, `tests/sizes.rs` |
 | Wi-Fi and network | `launcher/slint/src/screens/network`, `crates/launcherd/src/network.rs` | `launcher/slint/tests/network.rs` |
 | Asks before closing a game, an app or Tenfoot, or forgetting a Wi-Fi network; focus starts on the safe choice | `launcher/slint/src/screens/icons/tile_menu.rs`, `launcher/slint/src/screens/games`, `launcher/slint/src/screens/network`, `launcher/slint/src/screens/settings` | `launcher/slint/tests/tile_menu.rs`, `launcher/slint/tests/games_screen.rs`, `launcher/slint/tests/network.rs`, `launcher/slint/tests/ui_settings.rs` |
 | A held arrow moves at the gamepad's pace (400 ms, then every 120 ms); OK, Back, Home, Menu and Play act once per press; rows stay put under a resting mouse | `launcher/slint/src/core/input.rs`, `launcher/slint/ui/core/focus.slint` | `launcher/slint/tests/held_keys.rs`, `launcher/slint/tests/contract_keys.rs` |

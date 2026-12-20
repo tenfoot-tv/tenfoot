@@ -197,9 +197,10 @@ component Action inherits Focusable {
     radius: Tokens.radius-card;
     own-mark: Tokens.glass;
     horizontal-stretch: 1;
+    // The copied glass look keeps its own one-line row ("Browser: Automatic
+    // (recommended)"), which wraps when the window is narrow.
     if Tokens.glass: RowFace {
-        text: root.text;
-        value: root.value;
+        text: root.value == "" ? root.text : root.text + ": " + root.value;
         light: root.choice || root.pressed;
         on: root.pressed;
         lit: root.has-focus;
