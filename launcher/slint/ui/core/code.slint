@@ -109,12 +109,14 @@ export component NumberPad inherits GridLayout {
         text: self.key == root.left-key ? root.left-text : self.key == "delete" ? "Delete" : self.key;
         word: self.key == root.left-key || self.key == "delete";
     }
-    // Keys of one given width.
+    // Keys of the given width; a key whose word needs more (Delete
+    // at large text, a narrow window) widens its column.
     for i in root.key-width > 0 ? root.keys.length : 0: CodeKey {
         property <string> key: root.keys[i];
         row: i < 9 ? floor(i / 3) : 3;
         col: i < 9 ? mod(i, 3) : root.left-key != "" ? i - 9 : i - 8;
-        width: root.key-width;
+        horizontal-stretch: 0;
+        preferred-width: root.key-width;
         min-height: root.key-height;
         fid: root.fid-prefix + "-" + self.key;
         text: self.key == root.left-key ? root.left-text : self.key == "delete" ? "Delete" : self.key;
