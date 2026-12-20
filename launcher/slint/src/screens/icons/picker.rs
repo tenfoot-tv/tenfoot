@@ -50,8 +50,7 @@ impl Icons {
                 image: image.clone(),
             })
             .collect();
-        let rows = rows_of(items, per_row(Self::text_scale(ctx), 6));
-        state(ctx).set_bundled(model(rows.into_iter().map(|items| PictureRow { items: model(items) }).collect()));
+        state(ctx).set_pictures(model(items));
     }
 
     /// The label colour with the better contrast, as the daemon picks it.

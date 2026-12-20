@@ -24,7 +24,7 @@ import { Label, CheckMark, TopEdge } from "../../core/widgets.slint";
 import { TileData } from "../../core/data.slint";
 import { AppPicture } from "../../core/placeholder/placeholder.slint";
 import { SettingsFrame, SettingsButton, PanelTitle, Note, Strong } from "../settings/controls.slint";
-import { ControlTokens, NoteLine, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
+import { ControlTokens, NoteRow, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
 import { RowFace } from "../../core/glass/parts.slint";
 import { SettingsTokens } from "../settings/tokens.slint";
 import { IconsTokens } from "tokens.slint";
@@ -39,10 +39,6 @@ export struct PictureData {
     name: string,
     label: string,
     image: image,
-}
-
-export struct PictureRow {
-    items: [PictureData],
 }
 
 export struct SwatchData {
@@ -95,7 +91,8 @@ export global IconsState {
     in property <bool> keep-open;
     in property <bool> still-open;
 
-    in property <[PictureRow]> bundled;
+    // Our pictures, in order (the screen lays them out in columns).
+    in property <[PictureData]> pictures;
 
 
     // The crop preview.
@@ -341,7 +338,10 @@ export component IconsScreen inherits SettingsFrame {
         title: IconsState.view == "tiles" ? "Your tiles" : IconsState.view == "menu" || IconsState.view == "remove" || IconsState.view == "close-app" ? IconsState.tile.name : IconsState.view == "move" ? "Move " + IconsState.tile.name : IconsState.view == "remove-row" || IconsState.view == "row" ? "The row “" + IconsState.row-title + "”" : IconsState.view == "colour" ? "Tile color for " + IconsState.tile.name : IconsState.view == "browser" ? "Browser for " + IconsState.tile.name : "Picture for " + IconsState.tile.name;
         spacing: SettingsTokens.gap-m;
 
-        if IconsState.view == "tiles": NoteLine {
+        // As wide as the tiles under it, like the notes on General, Voice
+        // and Buttons.
+        if IconsState.view == "tiles": NoteRow {
+            measure: ControlTokens.panel-measure;
             text: "Choose a tile to rename it, change its picture or color, or remove it from the home screen. On the home screen, the Menu button does the same for the tile in focus.";
         }
 
@@ -705,33 +705,68 @@ export component IconsScreen inherits SettingsFrame {
                 text: "Pick a picture. It is saved straight away.";
             }
 
-            VerticalLayout {
-                padding: SettingsTokens.gap-s;
-                spacing: SettingsTokens.gap-l;
-                for row in IconsState.bundled: HorizontalLayout {
-                    spacing: SettingsTokens.gap-l;
-                    alignment: start;
-                    for p in row.items: picture-cell := GridChoice {
-                        fid: "icons-bundled-" + p.name;
-                        label: p.label;
-                        Centre {
-                            Rectangle {
-                                width: IconsTokens.tile;
-                                height: self.width;
-                                border-radius: Tokens.radius-tile;
-                                clip: true;
-                                Image {
-                                    width: parent.width;
-                                    height: parent.height;
-                                    source: p.image;
-                                }
+            // One width for every card, wide enough for the longest name
+            // with room on both sides, so the columns line up row after row;
+            // as many columns as the page has room for.
+            grid := Rectangle {
+                property <length> pad: SettingsTokens.gap-s;
+                property <length> gap: SettingsTokens.gap-l;
+                property <length> cell: max(IconsTokens.choice-min, IconsTokens.tile + 2 * IconsTokens.choice-pad, names.preferred-width + 2 * (IconsTokens.choice-pad + SettingsTokens.gap-m));
+                property <length> cell-height: 2 * IconsTokens.choice-pad + IconsTokens.tile + SettingsTokens.gap-s + line.preferred-height;
+                property <int> columns: max(1, floor((self.width - 2 * self.pad + self.gap) / (self.cell + self.gap)));
+                property <int> rows: ceil(IconsState.pictures.length / self.columns);
+                height: 2 * self.pad + self.rows * self.cell-height + max(0, self.rows - 1) * self.gap;
+
+                // Never drawn: the widest name and the height of one line.
+                names := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: self.preferred-width;
+                    visible: false;
+                    for p in IconsState.pictures: Text {
+                        text: p.label;
+                        font-size: Tokens.font-size-label;
+                        font-weight: Tokens.font-weight-strong;
+                        font-family: Tokens.font-body;
+                        accessible-role: none;
+                    }
+                }
+
+                line := Text {
+                    x: 0;
+                    y: 0;
+                    visible: false;
+                    text: "Settings";
+                    font-size: Tokens.font-size-label;
+                    font-weight: Tokens.font-weight-strong;
+                    font-family: Tokens.font-body;
+                    accessible-role: none;
+                }
+
+                for p[i] in IconsState.pictures: picture-cell := GridChoice {
+                    x: grid.pad + mod(i, grid.columns) * (grid.cell + grid.gap);
+                    y: grid.pad + floor(i / grid.columns) * (grid.cell-height + grid.gap);
+                    width: grid.cell;
+                    height: grid.cell-height;
+                    fid: "icons-bundled-" + p.name;
+                    label: p.label;
+                    Centre {
+                        Rectangle {
+                            width: IconsTokens.tile;
+                            height: self.width;
+                            border-radius: Tokens.radius-tile;
+                            clip: true;
+                            Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: p.image;
                             }
                         }
+                    }
 
-                        ChoiceLabel {
-                            text: p.label;
-                            color: picture-cell.filled-in ? picture-cell.name-ink : Tokens.color-text;
-                        }
+                    ChoiceLabel {
+                        text: p.label;
+                        color: picture-cell.filled-in ? picture-cell.name-ink : Tokens.color-text;
                     }
                 }
             }

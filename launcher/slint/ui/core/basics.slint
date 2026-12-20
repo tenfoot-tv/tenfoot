@@ -59,7 +59,9 @@ export global ControlTokens {
     // the panel's full width, and what sits on the right (a value, a switch)
     // sits at the right end.
     out property <int> title-weight: grouped ? Tokens.font-weight-regular : Tokens.font-weight-strong;
-    out property <length> measure: grouped ? 96 * Tokens.rem : Tokens.text-measure;
+    out property <length> measure: grouped ? self.panel-measure : Tokens.text-measure;
+    // A note as wide as its panel (General's, and the Tiles page's intro).
+    out property <length> panel-measure: 96 * Tokens.rem;
     // The widest a value preview gets before it wraps.
     out property <length> value-max: 26 * Tokens.rem * max(1, Tokens.text-scale);
     // The note row's glyph and a status chip's dots.
