@@ -331,6 +331,13 @@ fn the_wizard_step_asks_for_an_older_code() {
     common::settle();
     let locked = app.borrow().ui().global::<SetupState>().get_asks_locked();
     assert!(locked, "a code from an earlier run is asked for first");
+    // The same pad as step 1: Clear, 0 and Delete at the bottom.
+    let typed = |app: &AppRc| app.borrow().ui().global::<SetupState>().get_code_typed();
+    choose(&app, "asks-code-5");
+    choose(&app, "asks-code-6");
+    assert_eq!(typed(&app), 2);
+    choose(&app, "asks-code-clear");
+    assert_eq!(typed(&app), 0, "Clear empties the boxes");
     type_code(&app, "1234");
     assert!(!app.borrow().ui().global::<SetupState>().get_asks_locked());
     choose(&app, "asks-adding-apps");
