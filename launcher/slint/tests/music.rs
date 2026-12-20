@@ -207,6 +207,24 @@ fn the_song_leaves_and_comes_back_with_any_button() {
     assert!(state(&app, |s| s.get_playing()));
 }
 
+/// Nothing runs when nothing changes (rule 5): with the song line gone and
+/// no time to count, the once-a-second timer rests until a button.
+#[test]
+fn the_second_timer_rests_when_the_line_has_left_and_no_time_shows() {
+    common::init();
+    let app = common::app();
+    app.borrow_mut().open("visualiser", "");
+    answered(&app);
+    app.borrow().ui().global::<VisualiserState>().set_timed(false);
+    frames(&app, 7.5, |_| None);
+    assert!(!state(&app, |s| s.get_line()), "the song leaves");
+    let idle = state(&app, |s| s.get_idle());
+    frames(&app, 5.0, |_| None);
+    assert_eq!(state(&app, |s| s.get_idle()), idle, "no ticks once there is nothing to do");
+    act(&app, Action::Up);
+    assert!(state(&app, |s| s.get_line()), "a button brings the line back");
+}
+
 /// The arrows beside the speed change it, as Left and Right do, so a mouse
 /// or a touch reaches it too (rule 10).
 #[test]
