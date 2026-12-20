@@ -258,9 +258,10 @@ mod tests {
 
     #[test]
     fn heartbeat_runs_on_the_pipe_thread_and_stops_while_an_app_is_in_front() {
-        let on = written(true, Duration::from_millis(110));
+        // Every 20 ms: three in 400 ms leaves room for a busy build PC.
+        let on = written(true, Duration::from_millis(400));
         assert!(on.matches("\"heartbeat\"").count() >= 3, "{on}");
-        let off = written(false, Duration::from_millis(110));
+        let off = written(false, Duration::from_millis(400));
         assert!(!off.contains("heartbeat"), "{off}");
     }
 

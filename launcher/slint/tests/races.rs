@@ -30,6 +30,7 @@ fn races() {
     ok_twice_quickly_starts_one_app();
     ok_on_another_tile_while_one_starts();
     app_exited_before_state_app();
+    a_later_video_never_shows_an_old_name();
     launch_failed_after_state_app();
     the_pipe_drops_mid_launch_and_comes_back();
     ok_with_no_daemon_says_so();
@@ -171,6 +172,27 @@ fn app_exited_before_state_app() {
     settle(&r);
     assert_eq!(focused(&r), TILE, "the tile that ended has the focus");
     ok(&r, "after appExited before app");
+}
+
+/// A video's name is for that video only: after it ends, a video started from
+/// elsewhere (launcherctl) never says the old file's name.
+fn a_later_video_never_shows_an_old_name() {
+    let r = rig();
+    let path = r"C:\Videos\Holiday.mp4".into();
+    r.app.borrow_mut().send(UiMessage::Files(launcher_core::protocol::FilesRequest::Open { path }));
+    assert!(opening(&r).contains("Holiday"), "{}", opening(&r));
+    r.model.borrow_mut().go(SessionState::Launching { app_id: launcher_core::protocol::VIDEO_APP.into() });
+    let m = DaemonMessage::AppExited { app_id: launcher_core::protocol::VIDEO_APP.into(), code: Some(0) };
+    r.model.borrow().say(m);
+    r.model.borrow_mut().go(SessionState::Returning);
+    r.model.borrow_mut().go(SessionState::Home);
+    r.app.borrow_mut().pump();
+    settle(&r);
+    assert_eq!(opening(&r), "", "back home");
+    r.model.borrow_mut().go(SessionState::Launching { app_id: launcher_core::protocol::VIDEO_APP.into() });
+    r.app.borrow_mut().pump();
+    assert!(!opening(&r).contains("Holiday"), "{}", opening(&r));
+    ok(&r, "after a second video");
 }
 
 /// `launchFailed` after `state app`: a plain notice, and back on the tile.

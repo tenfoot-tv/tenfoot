@@ -320,7 +320,7 @@ export component PlayerScreen inherits Rectangle {
                 }
                 VerticalLayout {
                     alignment: center;
-                    Focusable {
+                    play := Focusable {
                         fid: "player-play";
                         label: (PlayerState.playing ? "Pause: " : "Play: ") + PlayerState.spoken;
                         enabled: PlayerState.can-play;
@@ -328,8 +328,17 @@ export component PlayerScreen inherits Rectangle {
                         height: PlayerTokens.play;
                         radius: self.width / 2;
                         Rectangle {
-                            border-radius: self.width / 2;
-                            background: Tokens.color-text;
+                            // Focused, the white face steps in from the white ring, so a dark band
+                            // shows between them and the ring reads as a ring from across the room.
+                            property <length> inset: play.has-focus ? Tokens.focus-ring-width : 0;
+                            Rectangle {
+                                x: parent.inset;
+                                y: parent.inset;
+                                width: parent.width - 2 * parent.inset;
+                                height: parent.height - 2 * parent.inset;
+                                border-radius: self.width / 2;
+                                background: Tokens.color-text;
+                            }
                             Icon {
                                 commands: PlayerState.playing ? TransportGlyphs.pause : TransportGlyphs.play;
                                 filled: true;

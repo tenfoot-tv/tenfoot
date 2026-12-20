@@ -536,7 +536,7 @@ export component CrossbarScreen inherits Rectangle {
 
     Timer {
         interval: CrossbarTokens.second;
-        running: NowPlaying.shown && NowPlaying.playing && NowPlaying.progress >= 0;
+        running: NowPlaying.shown && NowPlaying.playing && NowPlaying.progress >= 0 && NowPlaying.progress < 1;
         triggered => {
             NowPlaying.since-ms += CrossbarTokens.second-ms;
         }

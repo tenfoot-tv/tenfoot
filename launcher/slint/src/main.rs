@@ -48,7 +48,7 @@ use std::rc::Rc;
 
 use slint::ComponentHandle;
 use tenfoot_ui::app::{App, Options};
-use tenfoot_ui::link::{DaemonLink, Inbox, offline::OfflineLink, pipe::PipeLink};
+use tenfoot_ui::link::{DaemonLink, Inbox, NoDaemonLink, offline::OfflineLink, pipe::PipeLink};
 use tenfoot_ui::skin::Display;
 use tenfoot_ui::{AppWindow, app, platform, skin};
 
@@ -252,6 +252,7 @@ fn run(
         slint::CloseRequestResponse::HideWindow
     });
     let inbox: Inbox = Rc::new(RefCell::new(VecDeque::new()));
+    let mut no_daemon = false;
     let link: Box<dyn DaemonLink> = if options.offline {
         let d = options.display;
         Box::new(OfflineLink::new(inbox.clone(), d.text_scale, d.reduce_motion, d.lite))
@@ -260,11 +261,16 @@ fn run(
             Ok(link) => Box::new(link),
             Err(e) => {
                 println!("MISSING: the daemon connection ({e})  How to fix: restart Tenfoot");
-                Box::new(OfflineLink::new(inbox.clone(), 1.0, false, false))
+                no_daemon = true;
+                Box::new(NoDaemonLink)
             }
         }
     };
     let app = App::new(ui.clone_strong(), options, link, inbox);
+    if no_daemon {
+        // As when the pipe is lost: OK says the daemon is gone instead of "Opening …".
+        app::link_changed(false);
+    }
     ui.show()?;
     app.borrow_mut().sounds.open();
     app.borrow_mut().start();

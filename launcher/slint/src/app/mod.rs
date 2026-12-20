@@ -1356,6 +1356,10 @@ impl App {
 
     /// Shows "Opening <name>" for this app, or takes it away.
     fn set_opening(&mut self, app_id: Option<&str>) {
+        // The video's name is for that video only: it goes with "Opening ...", or when an app starts.
+        if app_id != Some(VIDEO_APP) {
+            self.video = None;
+        }
         let name = app_id.map(|id| match &self.video {
             Some(video) if id == VIDEO_APP => video.clone(),
             _ => {

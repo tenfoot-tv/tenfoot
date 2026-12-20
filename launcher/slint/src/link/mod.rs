@@ -4,7 +4,9 @@
 //!   launcher/src-tauri/src/bridge.rs (reconnects every second, sends the
 //!   last `ready` again on every new connection);
 //! - `offline::OfflineLink`: answers like a daemon (launcher/ui/src/core/link.ts
-//!   createMockLink) and records what was sent, for tests and screenshots.
+//!   createMockLink) and records what was sent, for tests and screenshots;
+//! - `NoDaemonLink`: a real run whose pipe could not start: nothing answers,
+//!   so the TV says the daemon is gone instead of showing sample answers.
 //!
 //! Messages from the daemon go into the `Inbox`; the app drains it on the UI
 //! thread after every event, so no handler runs inside another.
@@ -30,6 +32,18 @@ pub trait DaemonLink {
     /// Everything sent so far (offline mode only; the pipe keeps nothing).
     fn sent(&self) -> Vec<UiMessage> {
         Vec::new()
+    }
+}
+
+/// Stands in when the pipe could not start in a real run: every message is
+/// dropped and nothing answers (never the offline link's sample answers).
+pub struct NoDaemonLink;
+
+impl DaemonLink for NoDaemonLink {
+    fn send(&mut self, _message: &UiMessage) {}
+    fn set_heartbeat(&mut self, _on: bool) {}
+    fn heartbeat(&self) -> bool {
+        false
     }
 }
 
@@ -74,6 +88,15 @@ impl Lines {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn with_no_daemon_nothing_answers_and_nothing_is_kept() {
+        let mut link = NoDaemonLink;
+        link.send(&UiMessage::Launch { app_id: "news".into() });
+        link.set_heartbeat(true);
+        assert!(!link.heartbeat());
+        assert!(link.sent().is_empty());
+    }
 
     #[test]
     fn lines_split_and_cap() {
