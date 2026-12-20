@@ -1606,6 +1606,33 @@ export component MiniHome inherits Rectangle {
 }
 
 // The framed picture and its caption.
+// The preview's picture: the small copy of the home screen in its frame,
+// `size` wide (16:9).
+export component PreviewPicture inherits Rectangle {
+    in property <PreviewLook> look;
+    in property <[RowData]> rows;
+    in property <length> size: ThemesTokens.preview-width;
+    width: root.size;
+    height: root.size * ThemesTokens.preview-height / ThemesTokens.preview-width;
+    border-radius: Tokens.radius-card;
+    background: Tokens.color-background;
+    clip: true;
+    MiniHome {
+        width: parent.width;
+        height: parent.height;
+        look: root.look;
+        r: ThemesTokens.pv-rem * root.size / ThemesTokens.preview-width;
+        rows: root.rows;
+    }
+    // The frame, drawn over the picture: a hairline, so it never
+    // reads as a second focus ring.
+    Rectangle {
+        border-radius: Tokens.radius-card;
+        border-width: Tokens.hairline;
+        border-color: Tokens.color-hairline;
+    }
+}
+
 export component LivePreview {
     in property <PreviewLook> look;
     in property <string> caption;
@@ -1613,26 +1640,9 @@ export component LivePreview {
     width: ThemesTokens.preview-width;
     VerticalLayout {
         spacing: Tokens.space-s;
-        Rectangle {
-            width: ThemesTokens.preview-width;
-            height: ThemesTokens.preview-height;
-            border-radius: Tokens.radius-card;
-            background: Tokens.color-background;
-            clip: true;
-            MiniHome {
-                width: parent.width;
-                height: parent.height;
-                look: root.look;
-                r: ThemesTokens.pv-rem;
-                rows: root.rows;
-            }
-            // The frame, drawn over the picture: a hairline, so it never
-            // reads as a second focus ring.
-            Rectangle {
-                border-radius: Tokens.radius-card;
-                border-width: Tokens.hairline;
-                border-color: Tokens.color-hairline;
-            }
+        PreviewPicture {
+            look: root.look;
+            rows: root.rows;
         }
 
         Text {
