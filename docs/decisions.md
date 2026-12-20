@@ -146,3 +146,9 @@ Games and Themes. Built as drawn, within the rules: no text gets smaller than it
 General page's one panel per section, and Blue Bar, Estuary and Crossbar keep their own drawing. Items marked "Idea"
 in the sketches (the radio's Drift button and "Broadcasting from", the code boxes filling with dots, plain words for
 "From winget") go to the backlog, not into this batch.
+
+## Pop Sticker's focused tile (owner, 20 December 2026)
+
+Pop Sticker's focused app is the design's large "hero" sticker (16 rem against 11.2 rem for the others), well past
+rule 5's 6 % growth. It stays as designed (the owner left the call to the review, which kept it): a per-screen
+exception to rule 5's growth limit only. The focus move still takes 150 ms.

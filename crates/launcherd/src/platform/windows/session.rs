@@ -649,7 +649,8 @@ mod tests {
         let facts = s.facts();
         assert!(facts.shell_methods.contains(&ShellMethod::WinlogonUser));
         assert!(s.shell(ShellMethod::WinlogonUser).is_ok());
-        assert!(explorer_running(), "this laptop has its desktop");
+        // Explorer may or may not run (a TV PC in shell mode has none): only that asking works.
+        let _ = explorer_running();
         assert!(reg_get(HKEY_CURRENT_USER, r"Software\TV Launcher Test\Missing", "Nothing").unwrap().is_none());
     }
 }

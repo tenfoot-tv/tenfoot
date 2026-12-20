@@ -797,7 +797,7 @@ impl Screen for AddApp {
                 self.message_in_store = false;
                 let by_hand = matches!(self.view, View::Website | View::Program);
                 self.picture_for = app_id.clone().filter(|_| *ok && by_hand);
-                if self.picture_for.is_some() && ctx.screen_id() == "add-app" {
+                if self.picture_for.is_some() && ctx.is_shown() {
                     self.show(ctx);
                     ctx.focus_item("add-picture");
                     return;
@@ -806,13 +806,13 @@ impl Screen for AddApp {
             DaemonMessage::ConfigChanged { .. } => {}
             _ => return,
         }
-        if ctx.screen_id() == "add-app" {
+        if ctx.is_shown() {
             self.show(ctx);
         }
     }
 
     fn data_changed(&mut self, ctx: &mut Ctx) {
-        if ctx.screen_id() == "add-app" {
+        if ctx.is_shown() {
             self.show(ctx);
         }
     }

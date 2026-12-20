@@ -210,9 +210,7 @@ impl Screen for Player {
     }
 
     fn message(&mut self, ctx: &mut Ctx, message: &DaemonMessage) {
-        if matches!(message, DaemonMessage::NowPlaying { .. } | DaemonMessage::Radio { .. })
-            && ctx.ui.global::<crate::Nav>().get_screen() == ID
-        {
+        if matches!(message, DaemonMessage::NowPlaying { .. } | DaemonMessage::Radio { .. }) && ctx.is_shown() {
             self.show(ctx);
         }
     }

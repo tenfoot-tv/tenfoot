@@ -358,7 +358,7 @@ fn music_folder(ctx: &Ctx, reply: &FilesReply) {
             s.set_music_folder(music_folder.as_deref().map(folder_name).unwrap_or_default().into());
             s.set_music_folder_said(music_folder.as_deref().unwrap_or_default().into());
         }
-        FilesReply::Failed { message, .. } if ctx.screen_id() == "settings" && s.get_view() == GENERAL => {
+        FilesReply::Failed { message, .. } if ctx.is_shown() && s.get_view() == GENERAL => {
             s.set_music_folder_said(message.as_str().into());
         }
         _ => {}
@@ -536,7 +536,7 @@ impl Screen for Settings {
                 };
                 self.shell = Some(status.clone());
                 self.show_shell(ctx);
-                let on_general = state(ctx).get_view() == GENERAL && ctx.screen_id() == "settings";
+                let on_general = state(ctx).get_view() == GENERAL && ctx.is_shown();
                 if on_general {
                     self.run_countdown(ctx);
                     if self.deadline.is_some() && !was_pending {

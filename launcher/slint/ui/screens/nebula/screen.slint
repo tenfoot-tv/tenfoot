@@ -397,7 +397,8 @@ component Block inherits HorizontalLayout {
                 width: min(self.preferred-width, root.most);
                 text: root.sub;
                 font-size: NebulaTokens.sub-size;
-                color: Tokens.color-text-muted;
+                // Over the aurora the muted colour falls under 7:1 (measured 6.1-6.4:1).
+                color: Tokens.color-text;
                 accessible-role: none;
             }
         }
@@ -517,7 +518,8 @@ export component NebulaScreen inherits Rectangle {
             if root.under-widget != "network": Words {
                 text: root.under-widget == "date" ? HomeData.date-short : root.under-widget == "clock" ? HomeData.time + (HomeData.period != "" ? " " + HomeData.period : "") : HomeData.temperature + ", " + NebulaState.weather-words;
                 font-size: NebulaTokens.sub-size;
-                color: Tokens.color-text-muted;
+                // Over the aurora the muted colour falls under 7:1 (measured 6.1-6.4:1).
+                color: Tokens.color-text;
             }
         }
     }

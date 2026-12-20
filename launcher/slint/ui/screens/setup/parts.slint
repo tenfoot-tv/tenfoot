@@ -135,7 +135,7 @@ export component ChoiceCard inherits Focusable {
     checkable: choice.mark != "";
     checked: choice.pressed;
     radius: Tokens.radius-card;
-    property <bool> side: root.choice.preview >= 0 && ControlTokens.code-wide;
+    property <bool> side: root.choice.preview >= 0 && Tokens.text-scale > ControlTokens.stack-above-scale;
     // A look's preview over its words, with an even border round it.
     property <bool> top-preview: root.choice.preview >= 0 && !root.side;
     Rectangle {

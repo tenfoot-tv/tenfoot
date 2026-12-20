@@ -498,7 +498,7 @@ impl Screen for Network {
             }
             _ => return,
         }
-        if ctx.screen_id() == "network" {
+        if ctx.is_shown() {
             self.show(ctx);
         }
     }

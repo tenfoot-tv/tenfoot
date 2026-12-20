@@ -94,8 +94,8 @@ export global ControlTokens {
     out property <length> code-marker-height: 3 * Tokens.hairline;
     out property <length> key-pad: Tokens.space-m * compact;
     out property <length> key-height: Tokens.keyboard-key-height;
-    // Side by side (prompt left, keys right) above this text size.
-    out property <bool> code-wide: Tokens.text-scale > stack-above-scale;
+    // Side by side (prompt left, keys right) from this text size: stacked at 1.5x, the card runs off a 16:9 window.
+    out property <bool> code-wide: Tokens.text-scale >= stack-above-scale;
     // A key of the pad beside the slots (2x text): wide enough for "Delete".
     out property <length> wide-key: Tokens.glass ? 4 * GlassTokens.hint-font : 6 * Tokens.rem * Tokens.text-scale;
     out property <length> keypad-width: 96 * Tokens.rem * 0.76 * 0.45 * compact * max(1, Tokens.text-scale);

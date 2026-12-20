@@ -43,6 +43,8 @@ struct LivingRoom {
     rows: Vec<Row>,
     /// The shell's own colours (tokens.slint), kept before a skin overrides them.
     own_colors: Option<[Color; 4]>,
+    /// tokens.slint's sizes, read once before a skin overrides any of them.
+    own_sizes: Option<[f32; 8]>,
 }
 
 fn is_settings_tile(t: &Tile) -> bool {
@@ -205,15 +207,28 @@ impl Screen for LivingRoom {
         let t = ctx.ui.global::<LivingRoomTokens>();
         let skin = &look.skin;
         let rem = |name: &str, default: f32| token_rem(skin, name).unwrap_or(default);
-        // The defaults are tokens.slint's (smaller than React's, at the owner's request).
-        t.set_dock_top_rem(rem("dockTop", 26.0));
-        t.set_dock_inset_rem(rem("dockInset", 3.6));
-        t.set_row_gap_rem(rem("rowGap", 2.0));
-        t.set_tile_gap_rem(rem("tileGap", 1.3));
-        t.set_tile_height_rem(rem("tileHeight", 9.2));
-        t.set_icon_size_rem(rem("iconSize", 4.6));
-        t.set_weather_width_rem(rem("weatherWidth", 25.0));
-        t.set_tile_width_rem(rem("tileWidth", 17.6));
+        // A skin without a size gets tokens.slint's (smaller than React's, at the owner's request).
+        let [dock_top, dock_inset, row_gap, tile_gap, tile_height, icon_size, weather_width, tile_width] =
+            *self.own_sizes.get_or_insert_with(|| {
+                [
+                    t.get_dock_top_rem(),
+                    t.get_dock_inset_rem(),
+                    t.get_row_gap_rem(),
+                    t.get_tile_gap_rem(),
+                    t.get_tile_height_rem(),
+                    t.get_icon_size_rem(),
+                    t.get_weather_width_rem(),
+                    t.get_tile_width_rem(),
+                ]
+            });
+        t.set_dock_top_rem(rem("dockTop", dock_top));
+        t.set_dock_inset_rem(rem("dockInset", dock_inset));
+        t.set_row_gap_rem(rem("rowGap", row_gap));
+        t.set_tile_gap_rem(rem("tileGap", tile_gap));
+        t.set_tile_height_rem(rem("tileHeight", tile_height));
+        t.set_icon_size_rem(rem("iconSize", icon_size));
+        t.set_weather_width_rem(rem("weatherWidth", weather_width));
+        t.set_tile_width_rem(rem("tileWidth", tile_width));
         let own =
             *self.own_colors.get_or_insert_with(|| [t.get_hairline(), t.get_sun(), t.get_rain(), t.get_running()]);
         t.set_hairline(token_color(skin, "hairline").unwrap_or(own[0]));

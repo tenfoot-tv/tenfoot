@@ -619,6 +619,14 @@ pub fn route_event(
     router.handle(event, shared.context(), now).into_iter().all(|r| deliver(r, incoming))
 }
 
+/// What the keyboard hook takes: `(kiosk lock, home keys)`. The Windows key never opens the
+/// Start menu over the launcher, and the kiosk lock swallows Alt+Tab and Alt+F4, except on a
+/// working PC running the daemon for a test (`TV_LAUNCHER_LAPTOP_TEST`), which keeps both.
+#[cfg(any(windows, test))]
+fn hook_keys(kiosk_lock: bool, laptop_test: bool) -> (bool, bool) {
+    (kiosk_lock && !laptop_test, !laptop_test)
+}
+
 /// `supervisor::Hooks::start_input` on Windows.
 #[cfg(windows)]
 pub fn daemon_hook() -> Box<dyn FnOnce(Sender<Incoming>, InputShared)> {
@@ -628,6 +636,7 @@ pub fn daemon_hook() -> Box<dyn FnOnce(Sender<Incoming>, InputShared)> {
         for problem in problems {
             eprintln!("launcherd: input.json not used: {problem}");
         }
+        let laptop_test = std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some();
         let kiosk_lock = paths.as_ref().and_then(|p| p.load_config().ok()).is_some_and(|c| c.kiosk_lock);
         let (tx, rx) = std::sync::mpsc::channel();
         let readers = match windows::InputReaders::start(tx, shared.clone()) {
@@ -643,9 +652,7 @@ pub fn daemon_hook() -> Box<dyn FnOnce(Sender<Incoming>, InputShared)> {
                 crate::supervisor::missing_line("XInput (gamepads)", "Install the DirectX runtime or use the remote.")
             );
         }
-        // The Windows key never opens the Start menu over the launcher, except
-        // on a working PC running the daemon for a test.
-        let home_keys = std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_none();
+        let (kiosk_lock, home_keys) = hook_keys(kiosk_lock, laptop_test);
         readers.set_hook(kiosk_lock, home_keys);
         let started = std::time::Instant::now();
         let spawned = std::thread::Builder::new().name("input-router".into()).spawn(move || {
@@ -689,6 +696,14 @@ fn modifier_bit(code: u16) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_laptop_test_never_locks_the_keyboard() {
+        assert_eq!(hook_keys(true, true), (false, false));
+        assert_eq!(hook_keys(false, true), (false, false));
+        assert_eq!(hook_keys(true, false), (true, true));
+        assert_eq!(hook_keys(false, false), (false, true));
+    }
     use gamepad::bits;
 
     fn key(vk: u16) -> RawEvent {

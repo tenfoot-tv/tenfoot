@@ -491,7 +491,10 @@ component Banner inherits Rectangle {
     Text {
         x: root.text-x;
         y: LavenderTokens.banner-artist-baseline - self.font-metrics.ascent;
+        width: root.width - self.x - LavenderTokens.banner-text-x;
         text: LavenderState.playing-artist;
+        wrap: no-wrap;
+        overflow: elide;
         font-family: LavenderTokens.font;
         font-size: LavenderTokens.banner-artist-size;
         font-weight: LavenderTokens.weight-regular;
@@ -558,10 +561,11 @@ export component LavenderScreen inherits Rectangle {
     property <length> photo-x: self.width * LavenderTokens.photo-left;
     property <length> photo-w: self.width - self.photo-x;
     property <bool> playing: LavenderState.playing-shown;
+    property <length> rows-top: root.playing ? LavenderTokens.rows-top-with-banner : LavenderTokens.rows-top;
     // The bottom line: its items' bottom edge, the same in every state.
     property <length> footer-y: self.height - LavenderTokens.footer-bottom - footer.preferred-height;
     // The rows' window: from the first row's place to above the bottom line.
-    property <length> rows-h: max(LavenderTokens.row-height, root.footer-y - Tokens.space-m - LavenderTokens.rows-top);
+    property <length> rows-h: max(LavenderTokens.row-height, root.footer-y - Tokens.space-m - root.rows-top);
     property <length> active-y;
     property <length> active-h;
     property <length> shift: 0;
@@ -633,7 +637,7 @@ export component LavenderScreen inherits Rectangle {
     // The rows come first in the tree, so Home lands on the first app.
     Rectangle {
         x: root.safe-x;
-        y: LavenderTokens.rows-top;
+        y: root.rows-top;
         width: root.width - 2 * root.safe-x;
         height: root.rows-h;
         clip: true;

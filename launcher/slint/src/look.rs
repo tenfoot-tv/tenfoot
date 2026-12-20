@@ -137,6 +137,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pop_stickers_sky_is_its_token() {
+        let tokens = include_str!("../ui/screens/pop-sticker/tokens.slint");
+        assert!(tokens.contains(&format!("out property <color> sky: {SKY};")), "SKY must match PopStickerTokens.sky");
+    }
+
+    #[test]
     fn every_home_screen_has_its_own_look() {
         for shell in shells() {
             assert_ne!(system_look(&shell.id), SystemLook::Plain, "{}", shell.id);

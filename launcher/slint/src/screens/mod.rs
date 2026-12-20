@@ -476,6 +476,13 @@ impl Ctx<'_> {
     pub fn screen_id(&self) -> &'static str {
         self.screen
     }
+
+    /// The screen this call is for is the one on top: screens hear daemon
+    /// answers and data changes while closed, and redraw only when shown.
+    pub fn is_shown(&self) -> bool {
+        use slint::ComponentHandle as _;
+        self.ui.global::<crate::Nav>().get_screen() == self.screen
+    }
 }
 
 /// A screen. Every method has a default, so a screen implements only what it

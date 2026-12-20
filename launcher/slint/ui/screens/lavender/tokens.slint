@@ -94,6 +94,8 @@ export global LavenderTokens {
     // The now-playing banner (shown only when a now-playing source exists).
     out property <length> banner-top: 8.5 * Tokens.rem;
     out property <length> banner-height: 17.95 * Tokens.rem;
+    // With the banner the rows start below it (at large text the rows sit higher than the banner's end).
+    out property <length> rows-top-with-banner: max(rows-top, banner-top + banner-height + Tokens.space-m);
     out property <length> banner-text-x: 2.3 * Tokens.rem;
     out property <length> banner-source-size: max(Tokens.font-size-label-floor, 1.55 * Tokens.rem * Tokens.text-scale);
     out property <length> banner-title-size: 4.7 * Tokens.rem;

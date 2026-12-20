@@ -24,11 +24,12 @@ use std::path::{Path, PathBuf};
 
 use launcher_core::config::{Config, ConfigPaths, read_json, write_json};
 use launcher_core::protocol::{
-    AutolaunchRequest, AutolaunchStatus, CheckItem, DaemonMessage, ShellMethod, ShellModeRequest, ShellModeStatus,
+    AutolaunchMethod, AutolaunchRequest, AutolaunchStatus, CheckItem, DaemonMessage, ShellMethod, ShellModeRequest,
+    ShellModeStatus,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::platform::SessionControl;
+use crate::platform::{SessionControl, SystemFacts};
 use crate::state::Millis;
 use crate::supervisor::SessionReply;
 
@@ -355,6 +356,37 @@ impl SessionManager {
     }
 }
 
+/// `TV_LAUNCHER_LAPTOP_TEST`: reads this computer's autolaunch and shell state, but every change
+/// (the Run key, the scheduled task, the Winlogon shell, the sign-in settings window) is refused,
+/// so a working PC running the daemon for a test keeps its start-up and its desktop (CLAUDE.md).
+pub struct LaptopTestSession<C: SessionControl>(pub C);
+
+const LAPTOP_TEST_REFUSAL: &str = "the laptop test changes nothing on this PC (TV_LAUNCHER_LAPTOP_TEST is set)";
+
+impl<C: SessionControl> SessionControl for LaptopTestSession<C> {
+    fn autolaunch(&self) -> AutolaunchStatus {
+        self.0.autolaunch()
+    }
+    fn enable_autolaunch(&mut self, _daemon: &Path) -> Result<AutolaunchMethod, String> {
+        Err(LAPTOP_TEST_REFUSAL.into())
+    }
+    fn disable_autolaunch(&mut self) -> Result<(), String> {
+        Err(LAPTOP_TEST_REFUSAL.into())
+    }
+    fn open_sign_in_settings(&mut self) -> Result<(), String> {
+        Err(LAPTOP_TEST_REFUSAL.into())
+    }
+    fn facts(&self) -> SystemFacts {
+        self.0.facts()
+    }
+    fn shell(&self, method: ShellMethod) -> Result<Option<String>, String> {
+        self.0.shell(method)
+    }
+    fn set_shell(&mut self, _method: ShellMethod, _command: Option<&str>) -> Result<(), String> {
+        Err(LAPTOP_TEST_REFUSAL.into())
+    }
+}
+
 /// The run loop's handler for features B and D (`supervisor::SessionHandler`).
 pub struct DaemonSession<C: SessionControl> {
     ctl: C,
@@ -457,7 +489,13 @@ pub fn daemon_handler() -> Box<dyn crate::supervisor::SessionHandler> {
     let ctl = WindowsSession::default();
     let daemon = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("launcherd.exe"));
     let as_shell = !matches!(current_shell(&ctl), ShellModeStatus::Off) && !explorer_running();
-    Box::new(DaemonSession::new(ctl, daemon, ConfigPaths::from_env(), as_shell, Box::new(start_explorer)))
+    let paths = ConfigPaths::from_env();
+    if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
+        eprintln!("launcherd: laptop test mode: autolaunch and shell mode are read, never changed");
+        let never_start = Box::new(|| Err(LAPTOP_TEST_REFUSAL.to_string()));
+        return Box::new(DaemonSession::new(LaptopTestSession(ctl), daemon, paths, false, never_start));
+    }
+    Box::new(DaemonSession::new(ctl, daemon, paths, as_shell, Box::new(start_explorer)))
 }
 
 fn seconds_left(deadline: Millis, now: Millis) -> u32 {
@@ -549,7 +587,6 @@ pub fn self_check(ctl: &dyn SessionControl) -> Vec<CheckItem> {
 mod tests {
     use super::*;
     use crate::platform::fake::session::FakeSession;
-    use launcher_core::protocol::AutolaunchMethod;
 
     const DAEMON: &str = r"C:\TV\launcherd.exe";
 
@@ -568,6 +605,24 @@ mod tests {
             DaemonMessage::ShellMode { status } => Some(status.clone()),
             _ => None,
         })
+    }
+
+    #[test]
+    fn the_laptop_test_reads_this_computer_but_changes_nothing() {
+        let mut ctl = LaptopTestSession(FakeSession { winlogon_shell: Some("old".into()), ..FakeSession::default() });
+        assert!(ctl.enable_autolaunch(Path::new(DAEMON)).is_err());
+        assert!(ctl.disable_autolaunch().is_err());
+        assert!(ctl.open_sign_in_settings().is_err());
+        assert!(ctl.set_shell(ShellMethod::WinlogonUser, Some(DAEMON)).is_err());
+        assert!(ctl.set_shell(ShellMethod::WinlogonUser, None).is_err());
+        assert!(!ctl.autolaunch().enabled);
+        assert_eq!(ctl.0.opened_sign_in_settings, 0);
+        assert_eq!(ctl.shell(ShellMethod::WinlogonUser), Ok(Some("old".into())));
+        assert_eq!(ctl.facts().shell_methods, FakeSession::default().facts.shell_methods);
+
+        let out = manager().handle(AutolaunchRequest::Enable.into(), &mut ctl, 0);
+        assert!(out.error.is_some(), "the TV is told the change was refused");
+        assert!(!ctl.0.autolaunch.enabled);
     }
 
     #[test]

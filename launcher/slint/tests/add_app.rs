@@ -451,6 +451,19 @@ fn back_and_home(app: &AppRc) {
     app.borrow_mut().action(Action::Home);
     common::settle();
     assert_eq!(app.borrow().current_screen(), app.borrow().home_screen(), "Home goes home");
+    // A late "added" answer while the library is closed leaves the home screen and its focus alone.
+    let before = focused(app);
+    let pictured = || app.borrow().ui().global::<AddAppState>().get_picture_for().to_string();
+    let pictured_before = pictured();
+    app.borrow_mut().receive(DaemonMessage::AppAdded {
+        ok: true,
+        message: "Added.".into(),
+        app_id: Some("late-app".into()),
+    });
+    common::settle();
+    assert_eq!(app.borrow().current_screen(), app.borrow().home_screen());
+    assert_eq!(focused(app), before, "a closed screen never moves the focus");
+    assert_eq!(pictured(), pictured_before, "a closed screen is not redrawn");
 }
 
 // ----- Pictures -----
