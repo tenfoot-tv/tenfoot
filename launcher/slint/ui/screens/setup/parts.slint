@@ -58,6 +58,9 @@ export component SetupButton inherits Focusable {
     enabled: !root.disabled;
     in property <bool> pressed;
     in property <bool> centered;
+    // The word sits in the middle when the button is wider than it (the
+    // footer's actions, kept at their least width), with the usual padding.
+    in property <bool> center-word;
     in property <length> min-w: SetupTokens.button-min-width;
     in property <length> min-h: SetupTokens.button-min-height;
     // On a card of the same colour (a row's actions): a hairline edge, so
@@ -80,7 +83,7 @@ export component SetupButton inherits Focusable {
             padding-top: SetupTokens.button-pad-y;
             padding-bottom: SetupTokens.button-pad-y;
             spacing: Tokens.space-s;
-            alignment: root.centered ? center : start;
+            alignment: root.centered || root.center-word ? center : start;
             if root.pressed: VerticalLayout {
                 alignment: center;
                 CheckMark {

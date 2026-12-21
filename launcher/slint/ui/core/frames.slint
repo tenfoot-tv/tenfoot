@@ -185,56 +185,73 @@ export component ConsoleFrame inherits Rectangle {
         action-text: root.action-text;
     }
 
+    // The header (Back, the title, the action) stays put at the top, as in
+    // Setup; a thin line under it marks where the rows start, and the rows
+    // slide under it. The glass look has its own header (GlassChrome).
+    head := VerticalLayout {
+        x: root.rail-width;
+        y: 0;
+        width: root.width - root.rail-width;
+        height: self.preferred-height;
+        padding-top: Tokens.glass ? 0 : ControlTokens.pane-pad-top;
+        padding-left: Tokens.glass ? 0 : ControlTokens.pane-pad-x;
+        padding-right: self.padding-left;
+        spacing: Tokens.glass ? 0 : ControlTokens.section-gap / 2;
+        if !Tokens.glass: HorizontalLayout {
+            spacing: Tokens.space-l;
+            if root.back: VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                PlainButton {
+                    fid: root.back-fid;
+                    text: root.back-text;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.title;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                font-family: Tokens.font-display;
+                font-size: Tokens.font-size-display;
+                font-weight: Tokens.font-weight-title;
+                color: Tokens.color-text;
+            }
+
+            if root.action-fid != "": VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                PlainButton {
+                    fid: root.action-fid;
+                    text: root.action-text;
+                    disabled: root.action-disabled;
+                }
+            }
+        }
+        if !Tokens.glass: Rectangle {
+            height: Tokens.hairline;
+            background: Tokens.color-hairline;
+        }
+    }
+
     view := Area {
         part: Tokens.glass ? "main" : "";
         x: !Tokens.glass ? root.rail-width : root.glass-x + (root.overview ? GlassTokens.picture-x + GlassTokens.about-pad : GlassTokens.rows-x);
-        y: !Tokens.glass ? 0 : root.overview ? GlassTokens.picture-y : GlassTokens.rows-y;
+        y: !Tokens.glass ? head.height : root.overview ? GlassTokens.picture-y : GlassTokens.rows-y;
         width: !Tokens.glass ? root.width - root.rail-width : root.overview ? GlassTokens.picture-w - 2 * GlassTokens.about-pad : GlassTokens.rows-w;
-        height: !Tokens.glass ? root.height : root.glass-more - self.y + (root.overview ? GlassTokens.box-bottom - GlassTokens.box-h : root.explains ? GlassTokens.hint-line-y - GlassTokens.rows-end : GlassTokens.rows-bottom);
+        height: !Tokens.glass ? root.height - head.height : root.glass-more - self.y + (root.overview ? GlassTokens.box-bottom - GlassTokens.box-h : root.explains ? GlassTokens.hint-line-y - GlassTokens.rows-end : GlassTokens.rows-bottom);
 
         pane := VerticalLayout {
             x: 0;
             y: -Focus.scroll-y;
             width: view.width;
             height: max(view.height, self.preferred-height);
-            padding-top: Tokens.glass ? GlassTokens.rows-top : ControlTokens.pane-pad-top;
+            padding-top: Tokens.glass ? GlassTokens.rows-top : ControlTokens.section-gap / 2;
             padding-bottom: Tokens.glass ? GlassTokens.rows-top : ControlTokens.pane-pad-bottom;
             padding-left: Tokens.glass ? 0 : ControlTokens.pane-pad-x;
             padding-right: Tokens.glass ? 0 : ControlTokens.pane-pad-x;
             spacing: ControlTokens.section-gap;
             alignment: start;
-            if !Tokens.glass: HorizontalLayout {
-                spacing: Tokens.space-l;
-                if root.back: VerticalLayout {
-                    alignment: center;
-                    horizontal-stretch: 0;
-                    PlainButton {
-                        fid: root.back-fid;
-                        text: root.back-text;
-                    }
-                }
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.title;
-                    vertical-alignment: center;
-                    wrap: word-wrap;
-                    font-family: Tokens.font-display;
-                    font-size: Tokens.font-size-display;
-                    font-weight: Tokens.font-weight-title;
-                    color: Tokens.color-text;
-                }
-
-                if root.action-fid != "": VerticalLayout {
-                    alignment: center;
-                    horizontal-stretch: 0;
-                    PlainButton {
-                        fid: root.action-fid;
-                        text: root.action-text;
-                        disabled: root.action-disabled;
-                    }
-                }
-            }
-
             @children
         }
     }
@@ -255,14 +272,7 @@ export component ConsoleFrame inherits Rectangle {
         current: root.rail-current;
     }
 
-    // What scrolled away above peeks out of a fade too.
-    if Focus.scroll-y > Tokens.clip-tolerance && !Tokens.glass: ScrollFadeUp {
-        x: root.rail-width;
-        y: 0;
-        width: root.width - root.rail-width;
-        height: Tokens.fade-height;
-    }
-    if pane.preferred-height - Focus.scroll-y > root.height + Tokens.clip-tolerance && !Tokens.glass: ScrollFade {
+    if pane.preferred-height - Focus.scroll-y > view.height + Tokens.clip-tolerance && !Tokens.glass: ScrollFade {
         x: root.rail-width;
         y: root.height - self.height;
         width: root.width - root.rail-width;

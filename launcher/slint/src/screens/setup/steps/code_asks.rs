@@ -76,6 +76,8 @@ impl Step for CodeAsksStep {
     fn select(&mut self, w: &mut Wiz, item: &str) {
         if item == "asks-code-delete" {
             self.typed.pop();
+        } else if item == "asks-code-clear" {
+            self.typed.clear();
         } else if let Some(d) =
             item.strip_prefix("asks-code-").and_then(|k| k.chars().next()).filter(char::is_ascii_digit)
         {

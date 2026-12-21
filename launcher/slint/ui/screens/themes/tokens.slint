@@ -35,6 +35,9 @@ export global ThemesTokens {
     out property <length> tag-pad-x: 0.65 * Tokens.rem;
     // At large text a card is a row: its picture takes this share of it.
     out property <float> side-picture-share: 0.38;
+    // ... but never wider than this, so a full-width list row keeps the
+    // picture at the size it has beside the preview.
+    out property <length> side-picture-max: 12.8 * Tokens.rem;
 
     // ----- Colour editor (React: chips 2.4rem, swatches 3.6rem) -----
     out property <length> chip-size: 2 * Tokens.rem;
@@ -56,6 +59,9 @@ export global ThemesTokens {
     out property <length> preview-height: self.preview-width * 9 / 16;
     // The preview draws the home screen at this rem: a 1920-pixel home is 96 rem wide.
     out property <length> pv-rem: self.preview-width / 96;
+    // At large text the preview sits above the list, a little smaller, with
+    // its caption beside it, so the list gets the page's whole width.
+    out property <length> preview-width-above: 25.5 * Tokens.rem;
     // How far the preview stays from the top of the screen while the page scrolls.
     out property <length> preview-top: 2 * Tokens.rem;
 

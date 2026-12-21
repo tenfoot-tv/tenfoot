@@ -41,6 +41,9 @@ export component CodeAsksBody inherits VerticalLayout {
         NumberPad {
             horizontal-stretch: 0;
             fid-prefix: "asks-code";
+            // The phone's layout, as on step 1: Clear, 0 and Delete.
+            left-key: "clear";
+            left-text: "Clear";
             key-width: SetupTokens.pad-key-width;
             key-height: SetupTokens.pad-key-size;
         }

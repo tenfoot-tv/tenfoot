@@ -35,7 +35,7 @@ use slint::{Color, ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffe
 
 use super::{Ctx, Screen, TextMode, TextRequest};
 use crate::data::TileAction;
-use crate::{IconsState, PictureData, PictureRow, SwatchData, SwatchRow, TileData, TileRow, Tokens};
+use crate::{IconsState, PictureData, SwatchData, SwatchRow, TileData, TileRow, Tokens};
 
 pub const VIEWS: &[&str] =
     &["", "menu", "bundled", "browse", "crop", "colour", "remove", "move", "remove-row", "row", "browser", "close-app"];

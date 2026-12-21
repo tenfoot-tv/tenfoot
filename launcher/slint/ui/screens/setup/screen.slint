@@ -86,7 +86,7 @@ export component SetupScreen inherits Rectangle {
 
             // The step strip: a mark per step. The steps before this one are
             // light, this one is a longer mark in the text colour, the later
-            // ones dim (the count above says it in words).
+            // ones a dimmer grey (the count above says it in words).
             // The list of steps has no strip: its room is kept, so the
             // title, the introduction and the first button sit where they
             // sit on every step.
@@ -100,7 +100,7 @@ export component SetupScreen inherits Rectangle {
                     width: i == SetupState.step-number - 1 ? SetupTokens.strip-mark-current : SetupTokens.strip-mark;
                     height: SetupTokens.strip-height;
                     border-radius: self.height / 2;
-                    background: i == SetupState.step-number - 1 ? Tokens.color-text : i < SetupState.step-number ? Tokens.color-text-muted : Tokens.color-surface-strong;
+                    background: i == SetupState.step-number - 1 ? Tokens.color-text : i < SetupState.step-number ? Tokens.color-text-muted : SetupTokens.strip-later;
                 }
             }
             // The title stands clear of the strip and is a size above the
@@ -117,9 +117,15 @@ export component SetupScreen inherits Rectangle {
         }
 
         body := Rectangle {
+            // While the step scrolls, its body sits on one dark panel with
+            // a thin edge, and the fades take the panel's colour, so they
+            // never lie as flat bands across the picture behind.
+            property <bool> panel: inner.preferred-height > self.height + Tokens.clip-tolerance;
             vertical-stretch: 1;
             min-height: 0;
             clip: true;
+            border-radius: self.panel ? Tokens.radius-dock : 0;
+            background: self.panel ? Tokens.color-background : transparent;
             inner := VerticalLayout {
                 x: 0;
                 y: -SetupState.scroll;
@@ -154,9 +160,19 @@ export component SetupScreen inherits Rectangle {
             }
 
             // More lies above: what scrolled away peeks out of a fade.
-            if SetupState.scroll > Tokens.clip-tolerance: ScrollFadeUp {
+            // On the panel its top edge is solid for half the ring's room,
+            // so no half-cut word peeks there (a focused item keeps its
+            // ring below it).
+            if SetupState.scroll > Tokens.clip-tolerance && body.panel: Rectangle {
                 x: 0;
                 y: 0;
+                width: parent.width;
+                height: SetupTokens.ring-room / 2;
+                background: Tokens.color-background;
+            }
+            if SetupState.scroll > Tokens.clip-tolerance: ScrollFadeUp {
+                x: 0;
+                y: body.panel ? SetupTokens.ring-room / 2 : 0;
                 width: parent.width;
                 height: Tokens.fade-height;
             }
@@ -166,6 +182,12 @@ export component SetupScreen inherits Rectangle {
                 y: parent.height - self.height;
                 width: parent.width;
                 height: Tokens.fade-height;
+            }
+            // The panel's thin edge, over the fades.
+            if body.panel: Rectangle {
+                border-radius: Tokens.radius-dock;
+                border-width: Tokens.hairline;
+                border-color: Tokens.color-hairline;
             }
         }
 
@@ -186,10 +208,12 @@ export component SetupScreen inherits Rectangle {
                 spacing: SetupTokens.gap;
                 if SetupState.offer-continue: SetupButton {
                     fid: "loading-continue";
+                    center-word: true;
                     text: "Continue without earlier answers";
                 }
                 SetupButton {
                     fid: "overview-leave";
+                    center-word: true;
                     text: "Leave setup for now";
                 }
             }
@@ -201,16 +225,19 @@ export component SetupScreen inherits Rectangle {
                 alignment: end;
                 if SetupState.show-next: SetupButton {
                     fid: SetupState.step-id + "-next";
+                    center-word: true;
                     text: SetupState.next-label;
                     primary: true;
                 }
                 SetupButton {
                     fid: SetupState.step-id + "-skip";
+                    center-word: true;
                     text: "Skip this step";
                 }
 
                 if SetupState.show-back: SetupButton {
                     fid: SetupState.step-id + "-back";
+                    center-word: true;
                     text: "Go back";
                 }
             }

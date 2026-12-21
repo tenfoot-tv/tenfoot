@@ -17,7 +17,7 @@ import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
 import { ChoiceData, ChoiceRow, GlassMark, Glyph, GlassTokens, NoteRow, ScreenFrame, Section, StatusLine, StepperRow, TextBox } from "../../core/controls.slint";
 import { Nav } from "../../core/data.slint";
 import { ThemesTokens } from "tokens.slint";
-import { LivePreview, MiniHome, PreviewLook } from "preview.slint";
+import { LivePreview, MiniHome, PreviewLook, PreviewPicture } from "preview.slint";
 import { RowData } from "../../core/data.slint";
 
 export { ThemesTokens, PreviewLook }
@@ -210,13 +210,18 @@ component LookPicture inherits Rectangle {
 
 // A look: its picture, its name (and "In use") and what it is like. With
 // `side-width` (large text) the card is a row of a one-column list, the
-// picture beside the words and "In use" under the name (redesign §3.5).
+// picture beside the words and "In use" beside the name, or under it when
+// both do not fit on one line (redesign §3.5).
 component LookCard inherits Focusable {
     in property <ShellCard> card;
     in property <length> side-width;
     property <bool> side: root.side-width > 0;
     // The name and "In use" fit side by side (the name on one line).
     property <bool> tag-beside: name-probe.preferred-width + Tokens.space-s + tag-probe.width <= ThemesTokens.card-width - 2 * ThemesTokens.card-pad;
+    // In the list: the picture's width, and "In use" beside the name while
+    // both fit on one line beside the picture.
+    property <length> side-picture: min(root.side-width * ThemesTokens.side-picture-share, ThemesTokens.side-picture-max);
+    property <bool> side-tag-beside: name-probe.preferred-width + Tokens.space-s + tag-probe.width <= root.side-width - root.side-picture - 2 * ThemesTokens.card-pad - Tokens.space-s;
     label: card.in-use ? card.name + ", in use. " + card.description : card.name + ". " + card.description;
     checkable: true;
     checked: card.in-use;
@@ -290,7 +295,7 @@ component LookCard inherits Focusable {
                     alignment: start;
                     horizontal-stretch: 0;
                     LookPicture {
-                        width: root.side-width * ThemesTokens.side-picture-share;
+                        width: root.side-picture;
                         height: self.width * 9 / 16;
                         card: root.card;
                     }
@@ -300,15 +305,24 @@ component LookCard inherits Focusable {
                     horizontal-stretch: 1;
                     spacing: Tokens.space-xs;
                     alignment: start;
-                    Label {
-                        text: root.card.name;
-                        font-family: Tokens.font-display;
-                        font-size: Tokens.font-size-title;
-                        font-weight: Tokens.font-weight-display-regular;
-                        color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                    HorizontalLayout {
+                        spacing: Tokens.space-s;
+                        alignment: start;
+                        Label {
+                            text: root.card.name;
+                            font-family: Tokens.font-display;
+                            font-size: Tokens.font-size-title;
+                            font-weight: Tokens.font-weight-display-regular;
+                            color: root.filled-in ? Tokens.color-on-lit : Tokens.color-text;
+                        }
+                        if root.card.in-use && root.side-tag-beside: VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            InUseTag { }
+                        }
                     }
 
-                    if root.card.in-use: HorizontalLayout {
+                    if root.card.in-use && !root.side-tag-beside: HorizontalLayout {
                         alignment: start;
                         InUseTag { }
                     }
@@ -476,7 +490,10 @@ component ThemesPage inherits ScreenFrame {
     // A notice that is not one of this screen's own lines shows under the header.
     property <string> other-notice: Nav.notice == ThemesState.share-status || Nav.notice == ThemesState.files-status || Nav.notice == ThemesState.status || Nav.notice == ThemesState.export-status ? "" : Nav.notice;
     // The controls column's width (from the frame, not the layout: no loop).
-    property <length> controls-w: Tokens.glass ? root.glass-width : root.width - 2 * max(Tokens.space-xxl, (root.width - root.column-width) / 2) - 2 * ThemesTokens.section-pad - ThemesTokens.column-gap - ThemesTokens.preview-width;
+    // At large text the preview moves above the list (redesign audit, 20
+    // December), so the list gets the whole column.
+    property <bool> preview-above: Tokens.large-text && !Tokens.glass;
+    property <length> controls-w: Tokens.glass ? root.glass-width : root.width - 2 * max(Tokens.space-xxl, (root.width - root.column-width) / 2) - 2 * ThemesTokens.section-pad - (root.preview-above ? 0 : ThemesTokens.column-gap + ThemesTokens.preview-width);
     // Look cards a row.
     // Look cards a row; at large text one, as a list (redesign §3.5).
     property <int> card-columns: Tokens.large-text ? 1 : max(1, floor((root.controls-w + ThemesTokens.row-gap) / (ThemesTokens.card-width + ThemesTokens.row-gap)));
@@ -554,6 +571,27 @@ component ThemesPage inherits ScreenFrame {
                     font-family: Tokens.font-body;
                     font-size: Tokens.font-size-body;
                     color: Tokens.color-text;
+                }
+            }
+
+            if root.preview-above: HorizontalLayout {
+                spacing: ThemesTokens.column-gap;
+                alignment: start;
+                PreviewPicture {
+                    size: ThemesTokens.preview-width-above;
+                    look: ThemesState.preview;
+                    rows: ThemesState.pv-rows;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: ThemesState.caption;
+                        wrap: word-wrap;
+                        font-family: Tokens.font-body;
+                        font-size: Tokens.font-size-body;
+                        color: Tokens.color-text-muted;
+                    }
                 }
             }
 
@@ -939,17 +977,13 @@ component ThemesPage inherits ScreenFrame {
                 title: "Theme code files";
             }
 
+            // Plain words, not the Windows path (jargon from the sofa); the
+            // path is said by "Look in the folder again", for whoever wants
+            // to drop a file in it.
             Label {
-                text: "Put a theme code file (.txt) in this folder, or save one there from another TV:";
+                text: "Put a theme code file (.txt) in Tenfoot’s theme-code folder, or save one there from another TV.";
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;
-            }
-
-            Label {
-                text: ThemesState.codes-folder;
-                wrap: char-wrap;
-                font-size: Tokens.font-size-body;
-                font-weight: Tokens.font-weight-strong;
             }
 
             // Above the files, so it shows while one of them has the focus.
@@ -978,13 +1012,14 @@ component ThemesPage inherits ScreenFrame {
                     fid: "themes-files-again";
                     glyph: "refresh";
                     text: "Look in the folder again";
+                    description: ThemesState.codes-folder == "" ? "" : "The folder on this PC: " + ThemesState.codes-folder;
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
             }
         }
 
         // The preview stays in view while the controls scroll (React: sticky).
-        if !Tokens.glass: pane := Rectangle {
+        if !Tokens.glass && !root.preview-above: pane := Rectangle {
             width: ThemesTokens.preview-width;
             preview := LivePreview {
                 x: 0;

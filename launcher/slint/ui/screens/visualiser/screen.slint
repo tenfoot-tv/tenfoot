@@ -360,9 +360,11 @@ export component VisualiserScreen inherits Rectangle {
         height: VisualTokens.key;
     }
 
+    // Only while it has something to do (rule 5): a time to count, or the
+    // song line to put away. A button brings the line back and starts it.
     Timer {
         interval: VisualTokens.second-long;
-        running: VisualiserState.playing;
+        running: VisualiserState.playing && (VisualiserState.timed || VisualiserState.line);
         triggered => {
             if VisualiserState.timed {
                 NowPlaying.since-ms += VisualTokens.second-ms;
