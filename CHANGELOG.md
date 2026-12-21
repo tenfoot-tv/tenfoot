@@ -7,6 +7,9 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 
 ## Unreleased
 
+- A tile's picture can now be an app logo: Menu on a tile, App logos, and type a name. About 3,300 logos come with Tenfoot, so they work without internet.
+- "Find a picture online" searches a free picture library for a word you type. Tenfoot asks once first; nothing is sent before you say OK.
+- Every home screen has "Themed icons": all app icons in the look's color, or in a color you pick. Pictures you chose yourself keep theirs.
 - Every system screen got a tidy-up: Settings is one calm panel per page (Network and Buttons too), Setup has the same header on every step and a progress line, and the final check shows what is ready and what is left side by side.
 - Every code (Settings code, forgetting Wi-Fi, Setup) uses one phone-style number pad.
 - The player's times sit beside the progress line and are easier to read.

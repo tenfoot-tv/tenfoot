@@ -129,6 +129,10 @@ null = USB}, visualizer: {enabled}}`, **help** `{repo}`), `apps/`, `rows.json`, 
 - *Added on slint-rebuild (7 December 2026):* `config.json` **shellSkins** (`{<shell id>: <skin name>}`) and
   **shellOptions** (`{<shell id>: {<option id>: <value>}}`): each shell keeps its own look, settings and
   widgets; switching shells restores them. Absent = the shells' defaults.
+  *Owner, 20 December 2026 (themed icons):* a shell option may name a `default` value and say `color: true`,
+  which also allows a `#rrggbb` value (lower case). Every home screen but Estuary, Crossbar and the guide offers
+  `themed-icons` (`on`, `off`; off) and `icon-color` (`look`, or a colour); Blue Bar keeps its `icon-colors`
+  (`real`, `theme`) and gets `icon-color`.
 - *Added on slint-rebuild, owner's request (7 December 2026):* `config.json` **codeAsks**, what the
   settings code protects: `{settings: true, addingApps: true, wifiChanges: true, look: true, onStartup:
   false}` (`launcher_core::admin::CodeAsks`; a missing field or object reads its default). With no
@@ -182,7 +186,7 @@ JSON lines, `type` tag, camelCase. Pipes `\\.\pipe\tv-launcher-ui` and `\\.\pipe
 | `theme {action: resetShell{shell} / exportFile / codeFiles / importFile{file}}` | *added on slint-rebuild (7 December 2026).* `resetShell` clears that shell's skin, settings and widgets; `exportFile` saves the code to `<config>/theme-codes`; `codeFiles` lists the `.txt` files there (newest first, at most 20, each at most 16 KB; path-like names refused); answered by `themeCodeFiles`, `skin` or `themeError` |
 | `theme {action: wallpaper, file?}` | *11 December 2026 (Saturday item 10).* The person's own picture as the background: the daemon checks `file` is a JPG, PNG or WebP picture of at most 40 MB that decodes, copies it into `<config>/wallpapers/<slug>.<ext>`, and saves the active skin with `wallpaper.ref: "user:<slug>.<ext>"`, `accent: auto` and the accent taken from the picture. No `file`: back to the look's own picture and accent. Answered like `save` (`skin`) or `themeError`. Theme codes never carry a `user:` picture. |
 | `shellSettings {shell, options}` | *added on slint-rebuild (7 December 2026).* A shell's own settings; saved to `shellOptions`, answered by `shellSettings` |
-| `icons {request}` | feature A; `request.action`: describe, browse, preview, set, reset, refresh, background; answered by `icons {reply}` (`reply.kind`: tile, folder, preview, done, failed). Refresh and preview run off the run loop; changes also send `configChanged {what: apps}` |
+| `icons {request}` | feature A; `request.action`: describe, browse, preview, set, reset, refresh, background; answered by `icons {reply}` (`reply.kind`: tile, folder, preview, done, failed). Refresh and preview run off the run loop; changes also send `configChanged {what: apps}`. *Added by the owner, 20 December 2026 (tile pictures):* `request.action` also `search {query}` (Iconify, only after the OK; answered by `found {query, icons: [{id, name, svg}], reachable}`, `reachable` false when Iconify cannot be reached) and `allowOnline` (saves `config.json` **onlinePictures**, default false; answered `done`). A `pick` is also `logo {name, ink, plate}` (an app logo from Simple Icons, shipped as `resources/logos/simple-icons.tsv.gz`) and `online {id, ink, plate}` (`<set>:<name>` of a set that needs no attribution); both are rendered by the daemon in `ink` on `plate`. The `tile` answer carries `onlinePictures`. An `IconRef` `cached` picture carries `themable: true` when it is not the person's own (a program's, a logo or an online picture): only those take Themed icons |
 | `display {textScale?, reduceMotion?, lite?}` | only the fields given change; answered by `display` |
 | `weather {action: search{name, country?} / set{place} / unit{unit}}` | search answered by `weatherPlaces` |
 | `setup {id, request}` | the wizard; `request.kind` below; answered by `setupReply {id}` |
