@@ -256,18 +256,27 @@ pub fn set_bundled(app: &mut AppEntry, name: &str, store: &IconStore) -> Result<
 }
 
 /// A picture (PNG, JPG, ICO, SVG) cropped and fitted as the owner chose in the preview.
+/// A picture the person chose themselves: never recoloured (Themed icons).
 pub fn set_picture(app: &mut AppEntry, bytes: &[u8], crop: &Crop, store: &IconStore) -> Result<(), String> {
-    set_decoded(app, &picture::decode(bytes)?, crop, store)
+    set_decoded(app, &picture::decode(bytes)?, crop, store, false)
 }
 
-/// An already decoded picture (from a file or a program), cropped and fitted.
-pub fn set_decoded(app: &mut AppEntry, decoded: &RgbaImage, crop: &Crop, store: &IconStore) -> Result<(), String> {
+/// An already decoded picture (from a file, a program, an app logo or the
+/// internet), cropped and fitted. `themable`: a look may recolour it (not a
+/// picture from a folder or USB stick).
+pub fn set_decoded(
+    app: &mut AppEntry,
+    decoded: &RgbaImage,
+    crop: &Crop,
+    store: &IconStore,
+    themable: bool,
+) -> Result<(), String> {
     let icon = picture::crop_and_fit(decoded, crop, ICON_SIZE);
     if picture::is_blank(&icon) {
         return Err("the picture is empty".into());
     }
     let file = store.save(Shelf::Custom, &app.id, &icon)?;
-    app.icon.custom = Some(IconRef::Cached { file });
+    app.icon.custom = Some(IconRef::Cached { file, themable });
     Ok(())
 }
 
@@ -281,7 +290,7 @@ pub fn set_from_program(
     let picture = extractor.extract(exe)?;
     let icon = picture::to_icon(&picture);
     let file = store.save(Shelf::Custom, &app.id, &icon)?;
-    app.icon.custom = Some(IconRef::Cached { file });
+    app.icon.custom = Some(IconRef::Cached { file, themable: true });
     Ok(())
 }
 
@@ -339,7 +348,7 @@ pub fn tile_look(app: &AppEntry, store: &IconStore, bundled: Option<&BundledSet>
             let dominant = set.render(name).ok().and_then(|pic| dominant_color(&pic));
             Some((path, dominant))
         }),
-        Some(IconRef::Cached { file }) => store.path_of(file).filter(|p| p.is_file()).map(|path| {
+        Some(IconRef::Cached { file, .. }) => store.path_of(file).filter(|p| p.is_file()).map(|path| {
             let dominant = store.load(file).ok().and_then(|pic| dominant_color(&pic));
             (path, dominant)
         }),
@@ -545,19 +554,27 @@ mod tests {
         let mut app = site("photos", "https://p.example");
         let fill = Crop { mode: picture::FitMode::Fill, ..Crop::default() };
         set_picture(&mut app, &png_of(&two_colour(300, 100)), &fill, &store).unwrap();
-        let Some(IconRef::Cached { file }) = app.icon.custom.clone() else { panic!("{:?}", app.icon) };
+        let Some(IconRef::Cached { file, themable: false }) = app.icon.custom.clone() else { panic!("{:?}", app.icon) };
         assert!(file.starts_with("custom/photos-"));
         let saved = store.load(&file).unwrap();
         assert_eq!(saved.dimensions(), (ICON_SIZE, ICON_SIZE));
         assert!(saved.pixels().all(|p| p.0[3] == 255));
 
         assert!(set_picture(&mut app, b"not a picture", &fill, &store).is_err());
-        assert_eq!(app.icon.custom, Some(IconRef::Cached { file: file.clone() }), "a failed choice changes nothing");
+        assert_eq!(
+            app.icon.custom,
+            Some(IconRef::Cached { file: file.clone(), themable: false }),
+            "a failed choice changes nothing"
+        );
         assert!(set_bundled(&mut app, "brand-logo", &store).is_err());
 
         let exe = FakeExe(Ok(RgbaImage::from_pixel(48, 48, Rgba([9, 9, 9, 255]))));
         set_from_program(&mut app, Path::new("C:/x.exe"), &exe, &store).unwrap();
         assert!(!store.path_of(&file).unwrap().exists(), "the earlier owner picture is replaced");
+        assert!(
+            matches!(app.icon.custom, Some(IconRef::Cached { themable: true, .. })),
+            "a program's icon may take a look's colours"
+        );
 
         reset(&mut app, &store);
         assert_eq!(app.icon.custom, None);

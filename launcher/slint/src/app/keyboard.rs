@@ -36,6 +36,7 @@ impl App {
         k.set_open(self.keyboard.is_open());
         let title = self.keyboard.request().map(|r| r.title.clone()).unwrap_or_default();
         k.set_title(title.into());
+        k.set_docked(self.keyboard.request().is_some_and(|r| r.mode == crate::screens::TextMode::Search));
         k.set_shown(self.keyboard.shown().into());
         k.set_spoken(self.keyboard.spoken().into());
         let keys: Vec<KeyData> = self
@@ -84,6 +85,7 @@ impl App {
                 if let Some(d) = digit_of(other) {
                     self.keyboard.type_char(char::from(b'0' + d));
                     self.publish_keyboard();
+                    self.typed_live();
                 }
             }
         }
@@ -101,6 +103,7 @@ impl App {
             }
             keyboard::Outcome::None => {
                 self.publish_keyboard();
+                self.typed_live();
                 self.refresh_focus(false);
                 // A page switch: the focus stays at about the same place.
                 if self.keyboard.find(&id).is_none()
@@ -110,6 +113,19 @@ impl App {
                     self.focus_moved();
                 }
             }
+        }
+    }
+
+    /// A search field shows its results while the person types
+    /// (`TextMode::Search`): the screen that asked hears every change.
+    pub(super) fn typed_live(&mut self) {
+        let Some(request) = self.keyboard.request() else { return };
+        if request.mode != crate::screens::TextMode::Search {
+            return;
+        }
+        let (key, text) = (request.key.clone(), self.keyboard.text().to_string());
+        if let Some(owner) = self.keyboard_owner {
+            self.run_screen(owner, |s, ctx| s.text_entered(ctx, &key, &text, false));
         }
     }
 

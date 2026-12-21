@@ -21,7 +21,7 @@ use super::living_room::add_app_tile;
 use super::{Ctx, Screen, now_playing};
 use crate::SplitState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, rows_model};
+use crate::data::{Row, home_rows_model};
 
 pub const ADD_APP: &str = "split-add-app";
 pub const SETTINGS: &str = "split-settings";
@@ -79,7 +79,7 @@ impl Split {
         // words at the bottom.
         self.rows = shown_rows(&ctx.shared.rows);
         let state = ctx.ui.global::<SplitState>();
-        state.set_rows(rows_model(ctx.ui, &self.rows));
+        state.set_rows(home_rows_model(ctx, "split", &self.rows));
         state.set_empty(self.rows.is_empty());
         if let Some(w) = &ctx.shared.weather {
             state.set_weather_label(format!("Weather in {}", w.place).into());

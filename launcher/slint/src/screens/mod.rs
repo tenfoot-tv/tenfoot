@@ -240,6 +240,25 @@ impl Shared {
             .unwrap_or_default()
     }
 
+    /// The colour this home screen's themed icons are drawn in, when the
+    /// person picked one (Icon color; owner, 20 December 2026).
+    pub fn icon_colour(&self, shell: &str) -> Option<slint::Color> {
+        launcher_core::config::shell_option_colour(&self.shell_option(shell, "icon-color"))
+            .map(|c| crate::skin::color(&c))
+    }
+
+    /// The tones a home screen draws its app icons in: `None` unless Themed
+    /// icons is on (Blue Bar: "Icon colors", Theme color). The Icon color the
+    /// person picked, else the look's `accent`. Worked out once per colour
+    /// (`data::rows_model_in` keeps the pictures for the last tones).
+    pub fn icon_tones(&self, shell: &str, accent: slint::Color) -> Option<launcher_core::icons::tint::Tones> {
+        let on = match shell {
+            crate::screens::blue_bar::ID => self.shell_option(shell, "icon-colors") == "theme",
+            _ => self.shell_option(shell, "themed-icons") == "on",
+        };
+        on.then(|| crate::data::tones_of(self.icon_colour(shell).unwrap_or(accent)))
+    }
+
     /// What decides whether something asks for the settings code now
     /// (`launcher_core::admin::Gate`; the only place that decides it).
     pub fn gate(&self) -> Gate {

@@ -530,9 +530,13 @@ impl App {
     /// that is gone leaves the focus to the screen's own rule.
     fn follow_app(&mut self, kept: Option<(String, String)>) {
         let Some((was, app)) = kept else { return };
-        let Some(now) = self.shared.home_rows().iter().enumerate().find_map(|(r, row)| {
-            row.tiles.iter().position(|t| t.id == app).map(|c| format!("tile-{r}-{c}"))
-        }) else {
+        let Some(now) = self
+            .shared
+            .home_rows()
+            .iter()
+            .enumerate()
+            .find_map(|(r, row)| row.tiles.iter().position(|t| t.id == app).map(|c| format!("tile-{r}-{c}")))
+        else {
             return;
         };
         if now != was {
@@ -911,6 +915,7 @@ impl App {
                 self.keyboard.type_char(c);
             }
             self.publish_keyboard();
+            self.typed_live();
             return true;
         }
         // A focused field takes the keys in place (asking for its text first).

@@ -23,7 +23,7 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::SplitHorizonState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model};
 
 pub const ID: &str = "split-horizon";
 pub const MINIMAL_ID: &str = "horizon-minimal";
@@ -129,7 +129,7 @@ impl SplitHorizon {
             most_used: false,
         };
         let state = ctx.ui.global::<SplitHorizonState>();
-        let tiles = rows_model(ctx.ui, std::slice::from_ref(&row));
+        let tiles = home_rows_model(ctx, self.id, std::slice::from_ref(&row));
         state.set_tiles(tiles.row_data(0).map(|r| r.tiles).unwrap_or_default());
         let symbols: Vec<i32> = self.apps.iter().map(|(t, _)| symbol(&t.name)).collect();
         state.set_symbols(ModelRc::new(VecModel::from(symbols)));

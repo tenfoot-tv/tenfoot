@@ -23,7 +23,7 @@ use super::discover_rail::rail_icon;
 use super::living_room::shown_rows;
 use super::{Ctx, Screen, now_playing};
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, TileAction, rows_model};
+use crate::data::{Row, TileAction, home_rows_model};
 use crate::{NebulaEntry, NebulaState, NebulaTile};
 
 pub const ID: &str = "nebula";
@@ -152,7 +152,7 @@ impl Nebula {
     fn show_tiles(&self, ctx: &Ctx) {
         let state = ctx.ui.global::<NebulaState>();
         let Some(row) = self.rows.get(self.chosen) else { return };
-        let model = rows_model(ctx.ui, std::slice::from_ref(row));
+        let model = home_rows_model(ctx, ID, std::slice::from_ref(row));
         let data = model.row_data(0).map(|d| d.tiles).unwrap_or_default();
         let tiles: Vec<NebulaTile> = row
             .tiles

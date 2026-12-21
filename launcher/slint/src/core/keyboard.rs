@@ -23,6 +23,10 @@ pub enum TextMode {
     Password,
     /// A web or server address (no Show toggle; the same keys).
     Address,
+    /// A search whose results update while typing (App logos, Find a
+    /// picture online): the same keys, drawn at the bottom of the screen so
+    /// the results stay in sight above them.
+    Search,
 }
 
 /// A screen's request for text (`Ctx::request_text`).

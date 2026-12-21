@@ -31,6 +31,7 @@ mod tests;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use launcher_core::config::shell_option_colour;
 use launcher_core::icons::requests::BrowseWant;
 use launcher_core::protocol::{ConfigFile, DaemonMessage, ThemeRequest, UiMessage};
 use launcher_core::skin::{ColorRoles, SkinV1};
@@ -71,8 +72,13 @@ const NEW_LOOK: &str = "The new look is in use, with its own colors, settings an
 
 /// The look's own settings: "themes-opt-<option>-<value>".
 const OPTION: &str = "themes-opt-";
+/// A colour of its own for an option (the Icon color): "themes-optswatch-<option>-<1..24>".
+const OPTION_SWATCH: &str = "themes-optswatch-";
 /// A ready-made colour set: "themes-preset-<id>".
 const PRESET: &str = "themes-preset-";
+/// Themed icons' colour (`shell.json`), and its choice "A color you pick".
+const ICON_COLOUR: &str = "icon-color";
+const OWN_COLOUR: &str = "own";
 /// A theme code file: "themes-file-<index>".
 const FILE: &str = "themes-file-";
 const OWN_PICTURE: &str = "themes-own-picture";
@@ -366,18 +372,35 @@ impl Themes {
         ctx.shared.shell_skins.get(shell).cloned().or_else(|| default_skin(shell))
     }
 
-    /// The active look's own settings, with the value in use.
+    /// The active look's own settings, with the value in use. The Icon color
+    /// shows only while Themed icons is on; a colour picked shows as "A color
+    /// you pick" with the colour editor's swatches under it.
     fn show_options(&self, ctx: &Ctx, shell: &str) {
         let state = ctx.ui.global::<ThemesState>();
+        let themed = ctx.shared.icon_tones(shell, slint::Color::default()).is_some();
+        let swatches = ctx.ui.global::<Tokens>().get_swatches();
         let rows: Vec<ShellOptionRow> = find_shell(shell)
             .map(|info| {
                 info.options
                     .iter()
-                    .map(|o| ShellOptionRow {
+                    .filter(|o| o.id != ICON_COLOUR || themed)
+                    .map(|o| (o, ctx.shared.shell_option(shell, &o.id)))
+                    .map(|(o, value)| {
+                        let picked = o.color.then(|| shell_option_colour(&value)).flatten();
+                        let value = if picked.is_some() { OWN_COLOUR.to_string() } else { value };
+                        let chosen = picked.and_then(|c| {
+                            let (r, g, b) = c.rgb();
+                            swatches.iter().position(|s| (s.red(), s.green(), s.blue()) == (r, g, b))
+                        });
+                        (o, value, chosen)
+                    })
+                    .map(|(o, value, chosen)| ShellOptionRow {
+                        swatches: o.color && value == OWN_COLOUR,
+                        swatch_chosen: chosen.map_or(-1, |i| i as i32),
                         id: o.id.as_str().into(),
                         name: o.name.as_str().into(),
                         hint: o.hint.as_str().into(),
-                        value: ctx.shared.shell_option(shell, &o.id).into(),
+                        value: value.into(),
                         choices: ModelRc::new(VecModel::from(
                             o.choices
                                 .iter()
@@ -406,11 +429,42 @@ impl Themes {
         }) else {
             return;
         };
-        let mut options = info.resolve_options(ctx.shared.shell_options.get(&shell));
-        options.insert(option.id.clone(), value.0);
-        ctx.send(UiMessage::ShellSettings { shell, options });
+        // A colour of its own starts as the colour in use, so nothing jumps
+        // before a swatch is chosen.
+        let stored = if option.color && value.0 == OWN_COLOUR {
+            let now =
+                ctx.shared.icon_colour(&shell).unwrap_or_else(|| ctx.ui.global::<Tokens>().get_skin_color_accent());
+            format!("#{:02x}{:02x}{:02x}", now.red(), now.green(), now.blue())
+        } else {
+            value.0
+        };
         let text = format!("Saved. {}: {}.", option.name, value.1);
-        ctx.ui.global::<ThemesState>().set_options_status(text.into());
+        self.store_option(ctx, &shell, &option.id, stored, text);
+    }
+
+    /// OK on "themes-optswatch-<option>-<n>": that swatch is the option's colour.
+    fn choose_option_swatch(&mut self, ctx: &mut Ctx, rest: &str) {
+        let shell = self.active(ctx).shell;
+        let Some(info) = find_shell(&shell) else { return };
+        let Some((option, n)) = info.options.iter().filter(|o| o.color).find_map(|o| {
+            let n = rest.strip_prefix(o.id.as_str())?.strip_prefix('-')?.parse::<usize>().ok()?;
+            Some((o, n))
+        }) else {
+            return;
+        };
+        let Some(c) = ctx.ui.global::<Tokens>().get_swatches().row_data(n.wrapping_sub(1)) else { return };
+        let hex = format!("#{:02x}{:02x}{:02x}", c.red(), c.green(), c.blue());
+        let text = format!("Saved. {}: color {n}.", option.name);
+        self.store_option(ctx, &shell, &option.id.clone(), hex, text);
+    }
+
+    /// Sends one shell option with the others as they are, and says so.
+    fn store_option(&mut self, ctx: &mut Ctx, shell: &str, id: &str, value: String, said: String) {
+        let Some(info) = find_shell(shell) else { return };
+        let mut options = info.resolve_options(ctx.shared.shell_options.get(shell));
+        options.insert(id.to_string(), value);
+        ctx.send(UiMessage::ShellSettings { shell: shell.to_string(), options });
+        ctx.ui.global::<ThemesState>().set_options_status(said.into());
     }
 
     fn show_files(&self, ctx: &Ctx) {
@@ -633,14 +687,15 @@ pub(crate) fn preview_tiles(ui: &AppWindow, shared: &Shared) {
         .collect();
     let state = ui.global::<ThemesState>();
     state.set_pv_rows(data::rows_model(ui, &rows));
-    // Blue Bar can draw the icons in its own colour.
-    let accent = match &shared.look {
-        Some(look) if look.skin.shell == blue_bar::ID => Some(color(&look.skin.colors.accent)),
-        _ => launcher_core::theme::default_skin(blue_bar::ID).map(|s| color(&s.colors.accent)),
+    // The look in use can draw the icons in its own colours (Themed icons).
+    let (shell, accent) = match &shared.look {
+        Some(look) => (look.skin.shell.clone(), Some(color(&look.skin.colors.accent))),
+        None => (shared.home.clone(), default_skin(&shared.home).map(|s| color(&s.colors.accent))),
     };
-    let tones = accent.and_then(|a| blue_bar::icon_tones(shared, a));
+    let tones = accent.and_then(|a| shared.icon_tones(&shell, a));
     let icons = ui.global::<PreviewIcons>();
     icons.set_toned(tones.is_some());
+    icons.set_shell(shell.as_str().into());
     icons.set_rows(if tones.is_some() { data::rows_model_in(ui, &rows, tones) } else { Default::default() });
 }
 
@@ -840,6 +895,8 @@ impl Screen for Themes {
             _ => {
                 if let Some(rest) = item.strip_prefix(OPTION) {
                     self.choose_option(ctx, rest);
+                } else if let Some(rest) = item.strip_prefix(OPTION_SWATCH) {
+                    self.choose_option_swatch(ctx, rest);
                 } else if let Some(file) = item.strip_prefix(FILE).and_then(|n| n.parse::<usize>().ok()) {
                     if let Some(name) = self.files.get(file).cloned() {
                         self.files_say(ctx, &format!("Reading “{name}”…"), false);

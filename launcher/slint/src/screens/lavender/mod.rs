@@ -20,7 +20,7 @@ use super::{Ctx, Screen, now_playing};
 use crate::LavenderState;
 use crate::core::walk;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model};
 
 pub const ADD_APP: &str = "lavender-add-app";
 pub const SETTINGS: &str = "lavender-settings";
@@ -98,7 +98,7 @@ impl Lavender {
     fn show(&mut self, ctx: &mut Ctx) {
         self.rows = shown_rows(&ctx.shared.home_rows());
         let state = ctx.ui.global::<LavenderState>();
-        state.set_rows(rows_model(ctx.ui, &self.rows));
+        state.set_rows(home_rows_model(ctx, "lavender", &self.rows));
         state.set_empty(self.rows.is_empty());
         if let Some(w) = &ctx.shared.weather {
             state.set_weather_label(format!("Weather in {}", w.place).into());

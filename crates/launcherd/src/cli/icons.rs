@@ -159,7 +159,7 @@ fn parse_crop(flags: &[String]) -> Result<Crop, String> {
 fn describe_custom(app: &AppEntry) -> String {
     match &app.icon.custom {
         Some(launcher_core::apps::IconRef::Bundled { name }) => format!("bundled:{name}"),
-        Some(launcher_core::apps::IconRef::Cached { file }) => format!("icons/{file}"),
+        Some(launcher_core::apps::IconRef::Cached { file, .. }) => format!("icons/{file}"),
         None => "automatic".into(),
     }
 }
@@ -230,7 +230,7 @@ mod tests {
         std::fs::write(&picture, r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><rect width="4" height="2" fill="#3366cc"/></svg>"##).unwrap();
         let line = format!("set news {} --fill --zoom 1.5", picture.display());
         run_with(&args(&line), &env).unwrap();
-        let Some(IconRef::Cached { file }) = app(&paths).icon.custom else { panic!() };
+        let Some(IconRef::Cached { file, .. }) = app(&paths).icon.custom else { panic!() };
         assert!(IconStore::new(&paths).path_of(&file).unwrap().is_file());
         assert!(run_with(&args(&format!("set news {} --zoom", picture.display())), &env).is_err());
         assert!(run_with(&args("set news C:/no/such/picture.png"), &env).is_err());

@@ -12,6 +12,15 @@ impl Icons {
         self.keep_open = None;
         self.show_keep_open(ctx);
         self.closing = None;
+        self.logo_query.clear();
+        self.online_query.clear();
+        self.found.clear();
+        self.online_state = find::OnlineState::Idle;
+        let count = self.logo_count();
+        state(ctx).set_logo_count(count.into());
+        state(ctx).set_bundled_count(format!("{} pictures", BUNDLED.len()).into());
+        state(ctx).set_tile_colour("Automatic".into());
+        self.show_online_choice(ctx);
         self.go(ctx, View::Menu);
         if self.show_still_open(ctx) {
             ctx.focus_item(CLOSE);

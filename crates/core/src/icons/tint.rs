@@ -216,6 +216,26 @@ mod tests {
         assert!(ACCENTS[1..].iter().all(|a| !Tones::of(*a).is_blue()));
     }
 
+    proptest::proptest! {
+        /// Any colour the person picks for themed icons (owner, 20 December
+        /// 2026) keeps every icon readable on its plate (CLAUDE.md rule 8):
+        /// the light drawing reaches the text floor, 7 to 1 (it is 11 or more
+        /// for every hue). The middle tone, for an icon's darker details, only
+        /// stays apart from the plate (1.4 at worst, in violet; 2.3 in the
+        /// classic blue), as it always has on Blue Bar.
+        #[test]
+        fn any_icon_colour_keeps_icons_readable(r in 0u8..=255, g in 0u8..=255, b in 0u8..=255) {
+            let tones = Tones::of([r, g, b]);
+            let plate = tones.plate();
+            let l = |p: [u8; 3]| luminance(p.map(|c| f32::from(c) / 255.0)) + 0.05;
+            let bright = tones.tone(0.26, 1.0).map(byte);
+            proptest::prop_assert!(l(bright) / l(plate) > 7.0, "{:?}: {}", [r, g, b], l(bright) / l(plate));
+            let middle = tones.tone(0.88, 0.6).map(byte);
+            proptest::prop_assert!(l(middle) / l(plate) > 1.4, "{:?}: {}", [r, g, b], l(middle) / l(plate));
+            proptest::prop_assert_eq!(tones, Tones::of([r, g, b]), "the same colour, the same tones (one cache entry)");
+        }
+    }
+
     #[test]
     fn empty_pictures_are_no_problem() {
         let tones = Tones::of(ACCENTS[0]);

@@ -10,6 +10,20 @@
       "choices": [["show", "Shown"], ["hide", "Hidden"]]
     },
     {
+      "id": "themed-icons",
+      "name": "Themed icons",
+      "hint": "Draws every app icon in this look's colors. Pictures you chose yourself keep theirs.",
+      "choices": [["on", "On"], ["off", "Off"]],
+      "default": "off"
+    },
+    {
+      "id": "icon-color",
+      "name": "Icon color",
+      "hint": "The color the themed icons are drawn in: this look's own, or one you pick.",
+      "choices": [["look", "The look's color"], ["own", "A color you pick"]],
+      "color": true
+    },
+    {
       "id": "apps-place",
       "name": "Where the apps sit",
       "hint": "In the middle with the next row below, or at the bottom with more rows stacked above.",

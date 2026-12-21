@@ -42,4 +42,17 @@ export global IconsTokens {
 
     // The swatch's hairline edge (keeps a swatch close to the button colour visible).
     out property <length> swatch-edge: Tokens.hairline;
+
+    // App logos and pictures found online (owner, 20 December 2026): every
+    // logo in white on a dark plate, so each reads the same from across the
+    // room (19 to 1), whatever its brand colour. A tile chosen from them
+    // keeps these two colours.
+    out property <color> logo-ink: #ffffff;
+    out property <color> logo-plate: #171a2b;
+    // The logo's square: larger than Tenfoot's pictures, so word logos read.
+    out property <length> logo: 1.2 * tile;
+    // One result: as wide for every logo, so the grid lines up and a long
+    // name wraps under its logo (a word as long as "Crunchyroll" fits whole;
+    // the screen lets a longer one break inside, rather than cut it off).
+    out property <length> logo-cell: max(choice-min, logo + 2 * choice-pad, 7.5 * Tokens.font-size-label);
 }

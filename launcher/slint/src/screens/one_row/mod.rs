@@ -19,7 +19,7 @@ use super::living_room::{self, fallback_rows};
 use super::{Ctx, Screen, now_playing};
 use crate::OneRowState;
 use crate::core::widgets::Layout;
-use crate::data::{Row, TileAction, rows_model};
+use crate::data::{Row, TileAction, home_rows_model};
 
 pub const ID: &str = "one-row";
 pub const SETTINGS: &str = "one-row-settings";
@@ -78,7 +78,7 @@ impl OneRow {
     fn show(&mut self, ctx: &mut Ctx) {
         self.rows = shown_rows(&ctx.shared.home_rows());
         let state = ctx.ui.global::<OneRowState>();
-        state.set_rows(rows_model(ctx.ui, &self.rows));
+        state.set_rows(home_rows_model(ctx, ID, &self.rows));
         state.set_empty(living_room::is_empty_home(&self.rows));
         // The weather card's credit and label are the Living Room's (it keeps them up to date).
         let layout = Layout::resolve(&living_room::SLOTS, ctx.shared.home_widgets.get(ID).map(Vec::as_slice));

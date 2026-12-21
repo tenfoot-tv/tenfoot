@@ -32,6 +32,9 @@ pub enum TileIcon {
     Symbol(String),
     /// A picture file (the icon cache).
     Picture(std::path::PathBuf),
+    /// A picture the person chose from a folder or USB stick (the icon
+    /// cache): drawn as it is, never in a look's colours (Themed icons).
+    OwnPicture(std::path::PathBuf),
 }
 
 /// A tile's colours: the app's own, or the skin's surface and text.
@@ -271,12 +274,14 @@ pub fn build_rows(apps: &[AppEntry], rows: &[launcher_core::apps::Row], icons_di
 
 fn app_tile(app: &AppEntry, icons_dir: &Path) -> Tile {
     let resolved = app.icon.resolved.as_ref();
-    let picture = |file: &str| {
+    let found = |file: &str| {
         let path = icons_dir.join(file.trim_start_matches('/'));
-        (safe_relative(file) && path.is_file()).then_some(TileIcon::Picture(path))
+        (safe_relative(file) && path.is_file()).then_some(path)
     };
+    let picture = |file: &str| found(file).map(TileIcon::Picture);
     let icon = match &app.icon.custom {
-        Some(IconRef::Cached { file }) => picture(file),
+        Some(IconRef::Cached { file, themable: true }) => picture(file),
+        Some(IconRef::Cached { file, themable: false }) => found(file).map(TileIcon::OwnPicture),
         // The bundled set is the icons screen's; until it is drawn, a monogram.
         Some(_) => None,
         None => resolved.and_then(|r| picture(&r.file)),
@@ -441,8 +446,12 @@ fn sample_color(ui: &AppWindow, c: SampleColor) -> Color {
 }
 
 /// The same tile in a theme's colour: its picture in the tones, a tile with
-/// letters or a symbol on their plate.
+/// letters or a symbol on their plate. A picture the person chose themselves
+/// stays as it is (owner, 20 December 2026).
 fn toned(t: &Tile, data: TileData, tones: &Tones) -> TileData {
+    if matches!(t.icon, TileIcon::OwnPicture(_)) {
+        return data;
+    }
     let [r, g, b] = tones.plate();
     let plate = Color::from_rgb_u8(r, g, b);
     let picture = if let TileIcon::Picture(path) = &t.icon { toned_picture(path, tones) } else { None };
@@ -481,7 +490,7 @@ pub(crate) fn slint_image(picture: &launcher_core::icons::RgbaImage) -> Image {
 }
 
 /// A colour's tones.
-pub(crate) fn tones_of(accent: Color) -> Tones {
+pub fn tones_of(accent: Color) -> Tones {
     Tones::of([accent.red(), accent.green(), accent.blue()])
 }
 
@@ -498,7 +507,7 @@ fn tile_data(ui: &AppWindow, t: &Tile) -> TileData {
     let (kind, letters, icon) = match &t.icon {
         TileIcon::Monogram(l) => (0, l.clone(), Image::default()),
         TileIcon::Symbol(name) => (1, String::new(), icons::symbol(name).map(|s| icons::image(&s)).unwrap_or_default()),
-        TileIcon::Picture(path) => match Image::load_from_path(path) {
+        TileIcon::Picture(path) | TileIcon::OwnPicture(path) => match Image::load_from_path(path) {
             Ok(img) => {
                 visible = visible_box_of(path);
                 (2, String::new(), img)
@@ -595,6 +604,13 @@ pub fn show_rows(ui: &AppWindow, rows: &[Row]) {
 /// A Slint model of these rows (a shell filters them first).
 pub fn rows_model(ui: &AppWindow, rows: &[Row]) -> ModelRc<RowData> {
     rows_model_in(ui, rows, None)
+}
+
+/// The rows as the home screen `shell` draws them: its app icons in the
+/// look's colours when its Themed icons is on (owner, 20 December 2026).
+pub fn home_rows_model(ctx: &crate::screens::Ctx, shell: &str, rows: &[Row]) -> ModelRc<RowData> {
+    let accent = ctx.ui.global::<Tokens>().get_skin_color_accent();
+    rows_model_in(ctx.ui, rows, ctx.shared.icon_tones(shell, accent))
 }
 
 /// The same with every icon in a theme's colour, when there are `tones`.

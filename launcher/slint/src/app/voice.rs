@@ -77,6 +77,7 @@ impl App {
             }
             text.chars().for_each(|c| self.keyboard.type_char(c));
             self.publish_keyboard();
+            self.typed_live();
             return "Typed in. Press Done when it is right.".into();
         }
         if self.typing_here() || self.focused_text_field() {

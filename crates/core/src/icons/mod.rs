@@ -10,6 +10,9 @@
 //! - `color`: the dominant colour, the contrast-checked tile colours and the
 //!   monogram fallback.
 //! - `bundled`: the bundled icon set in `resources/icons`.
+//! - `logos`: App logos, Simple Icons packed in `resources/logos` (offline).
+//! - `iconify`: Find a picture online, Iconify's free search (only sets that
+//!   need no credit line; the daemon downloads, after the person said OK).
 //! - `store`: the icon cache, `icons/auto/` and `icons/custom/`.
 //! - `resolve`: runs the order for one tile and the owner's "Change icon" choices.
 //! - `requests`: the settings screen's `icons` messages and their answers.
@@ -22,6 +25,8 @@ pub mod bundled;
 pub mod color;
 pub mod discover;
 pub mod fetch;
+pub mod iconify;
+pub mod logos;
 pub mod picture;
 pub mod requests;
 pub mod resolve;

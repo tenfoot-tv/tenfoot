@@ -87,6 +87,10 @@ pub struct Config {
     pub show_now_playing: bool,
     /// Interface sounds (owner, 14 December 2026). Off by default.
     pub ui_sounds: bool,
+    /// Find a picture online (owner, 20 December 2026): the person said OK
+    /// once to the words they type going to Iconify. Off until then; nothing
+    /// is sent before.
+    pub online_pictures: bool,
     /// Shared PC or TV box (Saturday list item 1, owner 9 December 2026).
     /// `None`: not chosen yet (a config from before 0.1.5); Tenfoot then
     /// behaves as Shared PC ([`Config::screen_mode`]).
@@ -128,6 +132,14 @@ pub fn shell_option_id_ok(id: &str) -> bool {
     widget_id_ok(id)
 }
 
+/// A colour a shell option takes besides its choices (`ShellOption::color`,
+/// the Icon color; owner, 20 December 2026): `#rrggbb`, lower case.
+pub fn shell_option_colour(value: &str) -> Option<crate::skin::HexColor> {
+    let hex = value.strip_prefix('#')?;
+    let ok = hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    ok.then(|| crate::skin::HexColor::parse(value)).flatten()
+}
+
 /// `shellOptions` as the daemon stores it: ids and values checked, at most
 /// [`MAX_WIDGET_SHELLS`] shells of at most 16 options; empty shells dropped.
 /// Whether an option exists is the shell's business (`ShellInfo::resolve_options`).
@@ -136,8 +148,11 @@ pub fn clean_shell_options(options: ShellOptions) -> ShellOptions {
         .into_iter()
         .filter(|(shell, _)| widget_id_ok(shell))
         .map(|(shell, list)| {
-            let list: BTreeMap<String, String> =
-                list.into_iter().filter(|(k, v)| widget_id_ok(k) && widget_id_ok(v)).take(MAX_WIDGETS).collect();
+            let list: BTreeMap<String, String> = list
+                .into_iter()
+                .filter(|(k, v)| widget_id_ok(k) && (widget_id_ok(v) || shell_option_colour(v).is_some()))
+                .take(MAX_WIDGETS)
+                .collect();
             (shell, list)
         })
         .filter(|(_, list)| !list.is_empty())
@@ -343,6 +358,7 @@ impl Default for Config {
             updates: UpdateSettings::default(),
             show_now_playing: false,
             ui_sounds: false,
+            online_pictures: false,
             screen_mode: None,
             music_folder: None,
             hidden_games: Default::default(),
