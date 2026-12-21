@@ -97,4 +97,12 @@ export global GuideTokens {
     out property <length> peek: 1.5 * Tokens.rem;
     // Room for the focus ring outside a clipped window.
     out property <length> spill: Tokens.focus-gap + Tokens.focus-width + Tokens.focus-inner;
+    // A list longer than its window ends at its last whole line, with a
+    // small down arrow under it while more lines follow.
+    out property <length> more-arrow: 2 * Tokens.rem * Tokens.text-scale;
+    out property <length> more-gap: 0.25 * Tokens.rem;
+    // The chevron's strokes fill the middle of its box (rows 9 to 16 of 24):
+    // only that part needs room under the list.
+    out property <float> more-ink-top: 0.375;
+    out property <length> more-room: 2 * root.more-gap + 0.3 * root.more-arrow;
 }

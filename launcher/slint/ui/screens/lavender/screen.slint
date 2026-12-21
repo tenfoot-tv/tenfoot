@@ -27,8 +27,9 @@
 import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
+import { Glyph } from "../../core/basics.slint";
 import { HomeData, Nav, NowPlaying, RowData } from "../../core/data.slint";
-import { ScrollFadeLeft, ScrollFadeRight } from "../../core/controls.slint";
+import { ScrollFadeLeft } from "../../core/controls.slint";
 import { NoArt } from "../../core/now-playing/card.slint";
 import { LavenderTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
@@ -83,10 +84,14 @@ component Word inherits Focusable {
     property <length> text-w: min(LavenderTokens.name-max, probe.preferred-width + Tokens.clip-tolerance);
     property <length> bold-w: min(LavenderTokens.name-max, bold-probe.preferred-width + Tokens.clip-tolerance);
     property <length> pad-x: LavenderTokens.item-pad-x;
+    // Drawn or not (a name the row's edge would cut waits, still reachable
+    // by the remote: only its picture goes, not the item).
+    in property <bool> shown: true;
     radius: Tokens.radius-tile;
     label: root.text;
 
     Rectangle {
+        opacity: root.shown ? 1 : 0;
         min-width: root.text-w + 2 * root.pad-x;
         preferred-width: self.min-width;
         min-height: max(LavenderTokens.item-height, plain.preferred-height + 2 * LavenderTokens.item-pad-y);
@@ -274,6 +279,9 @@ component Row inherits Rectangle {
     property <length> active-w;
     property <length> slide: 0;
     property <length> most: max(0, root.strip-w - root.view-w + LavenderTokens.spill);
+    // More apps past the right edge: the arrow's room at the row's end.
+    property <bool> more-right: root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance;
+    property <length> arrow-room: LavenderTokens.more-arrow + LavenderTokens.more-gap;
     height: max(LavenderTokens.row-height, title.preferred-height + 2 * Tokens.space-m, strip.preferred-height + 2 * LavenderTokens.item-pad-y);
 
     function fit() {
@@ -339,6 +347,9 @@ component Row inherits Rectangle {
                     text: t.name;
                     label: (i == 0 ? root.row-data.title + ": " : "") + (t.running ? t.name + ", still open" : t.name);
                     property <bool> mine: root.is-active && root.active-col == i;
+                    // Only a whole name shows (the focused one always is):
+                    // one the right edge would cut waits until the row slides.
+                    shown: self.mine || !root.more-right || self.x + self.width - LavenderTokens.item-pad-x - root.slide <= root.view-w - root.arrow-room;
                     function report() {
                         if self.mine {
                             root.active-x = self.x;
@@ -370,12 +381,11 @@ component Row inherits Rectangle {
             height: parent.height;
             colorize: Tokens.color-background;
         }
-        if root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance: ScrollFadeRight {
+        if root.more-right: Glyph {
             x: parent.width - self.width;
-            y: 0;
-            width: Tokens.fade-height;
-            height: parent.height;
-            colorize: Tokens.color-background;
+            y: (parent.height - self.height) / 2;
+            size: LavenderTokens.more-arrow;
+            ink: Tokens.color-text-muted;
         }
     }
 

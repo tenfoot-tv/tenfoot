@@ -588,6 +588,20 @@ export component BlueBarScreen inherits Rectangle {
         steady: false;
         width: 300 * root.u;
         height: 60 * root.u;
+        // A word too wide for its place (a long row name) is drawn a little
+        // smaller, as the original fits its labels, never cut short; the
+        // other words keep their size.
+        // (280 of the button's 284 units: a little room for rounding.)
+        property <length> room: 280 * root.u;
+        property <length> size: word-probe.preferred-width > self.room ? max(Tokens.font-size-label-floor, BlueBarTokens.word * self.room / word-probe.preferred-width) : BlueBarTokens.word;
+        word-probe := Text {
+            visible: false;
+            text: w.title;
+            font-family: BlueBarTokens.font;
+            font-size: BlueBarTokens.word;
+            font-weight: BlueBarTokens.bold;
+            accessible-role: none;
+        }
         Rectangle {
             x: 0;
             y: 4 * root.u;
@@ -612,7 +626,7 @@ export component BlueBarScreen inherits Rectangle {
             horizontal-alignment: center;
             vertical-alignment: center;
             font-family: BlueBarTokens.font;
-            font-size: BlueBarTokens.word;
+            font-size: place.size;
             font-weight: BlueBarTokens.bold;
             color: BlueBarTokens.grey;
             accessible-role: none;
@@ -638,7 +652,7 @@ export component BlueBarScreen inherits Rectangle {
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     font-family: BlueBarTokens.font;
-                    font-size: BlueBarTokens.word;
+                    font-size: place.size;
                     font-weight: BlueBarTokens.bold;
                     color: BlueBarTokens.grey;
                 }
@@ -651,7 +665,7 @@ export component BlueBarScreen inherits Rectangle {
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     font-family: BlueBarTokens.font;
-                    font-size: BlueBarTokens.word;
+                    font-size: place.size;
                     font-weight: BlueBarTokens.bold;
                     color: BlueBarTokens.blue;
                     accessible-role: none;

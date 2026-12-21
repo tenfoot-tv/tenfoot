@@ -258,8 +258,7 @@ export component SplitHorizonScreen inherits Rectangle {
     property <string> line-widget: SplitHorizonState.slot-line == "weather" && !HomeData.has-weather ? "" : SplitHorizonState.slot-line;
     property <length> head-bottom: max(line.y + line.height, clock.y + clock.height, settings.y + settings.height);
 
-    // The names under the tiles: one line at the normal text size, two at
-    // larger ones.
+    // The names under the tiles: room for two lines at every text size.
     property <length> name-h: name-probe.preferred-height * SplitHorizonTokens.name-lines;
     // No larger than a line of a five-across tile holds a whole long word
     // at (the largest text sizes), so only a word too long for any tile breaks.

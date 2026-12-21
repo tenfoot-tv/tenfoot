@@ -57,11 +57,11 @@ export global SplitHorizonTokens {
     // weather line.
     out property <length> head-gap: 2.4 * Tokens.rem;
     // The name under a tile, 24 px below it: regular in the muted colour,
-    // bold in the text colour on the focused tile. One line at the normal
-    // text size; two at larger sizes.
+    // bold in the text colour on the focused tile. Two lines at every text
+    // size, so a long name ("The Roku Channel") wraps instead of being cut.
     out property <length> name-size: max(Tokens.font-size-label-floor, 2.2 * Tokens.rem * Tokens.text-scale);
     out property <length> name-gap: 1.2 * Tokens.rem;
-    out property <int> name-lines: Tokens.text-scale > 1.1 ? 2 : 1;
+    out property <int> name-lines: 2;
 
     // The focused tile's warm glow (tile-glow.png, drawn once, so nothing
     // blurs at run time; a nine-slice picture whose corners keep the 40 px

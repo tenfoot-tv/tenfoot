@@ -24,6 +24,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
+import { Glyph } from "../../core/basics.slint";
 import { HomeData, NowPlaying } from "../../core/data.slint";
 import { NoArt } from "../../core/now-playing/card.slint";
 import { GuideTokens } from "tokens.slint";
@@ -396,6 +397,17 @@ export component GuideScreen inherits Rectangle {
     property <length> grid-top: root.playing ? root.banner-y + GuideTokens.banner-height + GuideTokens.grid-gap : root.banner-y;
     property <length> grid-h: max(GuideTokens.line-height, root.footer-y - root.spill - root.grid-top);
     property <length> line-h: GuideTokens.line-height;
+    // A list longer than its window keeps room under it for the arrow, and
+    // the window ends at its last whole line (view-h: where lines may show).
+    property <bool> overflows: column.preferred-height + 2 * root.spill > root.grid-h;
+    property <length> view-h: root.overflows ? max(root.line-h, root.grid-h - GuideTokens.more-room) : root.grid-h;
+    property <bool> more-below: root.shift + root.view-h < column.preferred-height - Tokens.clip-tolerance;
+    // The first line not wholly in the window (-1: none) and its top.
+    property <int> low-line: -1;
+    property <length> low-top: 0;
+    // Where the cover over the lines past the window starts, in the clip
+    // window's coordinates (never over the focused line's ring).
+    property <length> low-cover: !root.more-below ? root.grid-h + root.spill : root.low-line < 0 || root.low-line >= root.line-count ? root.view-h + root.spill : min(root.view-h, max(root.low-top, root.active-y + root.active-h + root.spill) - root.shift) + root.spill;
     property <length> open-h: max(GuideTokens.open-height, GuideTokens.glyph + 2 * GuideTokens.cell-pad-y);
     property <length> heading-h: GuideTokens.heading-pad-top + heading-probe.preferred-height + GuideTokens.heading-pad-bottom;
     property <length> name-w: min(GuideTokens.name-column, (root.width - 2 * root.safe-x) / 2);
@@ -423,6 +435,10 @@ export component GuideScreen inherits Rectangle {
             root.cut-line = -1;
             root.cut-bottom = 0;
         }
+        if root.low-line >= root.line-count {
+            root.low-line = -1;
+            root.low-top = 0;
+        }
     }
     changed cut-cover => {
         GuideState.top-cover = root.cut-cover;
@@ -434,7 +450,7 @@ export component GuideScreen inherits Rectangle {
         GuideState.heading-hidden = root.heading-hidden;
         root.short = root.too-wide;
     }
-    property <length> margin: min(root.spill + GuideTokens.peek, max(root.spill, (root.grid-h - root.active-h) / 2));
+    property <length> margin: min(root.spill + GuideTokens.peek, max(root.spill, (root.view-h - root.active-h) / 2));
     background: Tokens.color-background;
 
     function fit-rows() {
@@ -446,10 +462,10 @@ export component GuideScreen inherits Rectangle {
         if top - root.margin < root.shift {
             root.shift = top - root.margin;
         }
-        if root.active-y + root.active-h + root.margin - root.shift > root.grid-h {
-            root.shift = root.active-y + root.active-h + root.margin - root.grid-h;
+        if root.active-y + root.active-h + root.margin - root.shift > root.view-h {
+            root.shift = root.active-y + root.active-h + root.margin - root.view-h;
         }
-        root.shift = max(0, min(root.shift, column.preferred-height + 2 * root.spill - root.grid-h));
+        root.shift = max(0, min(root.shift, column.preferred-height + 2 * root.spill - root.view-h));
     }
     changed active-y => {
         fit-rows();
@@ -460,7 +476,7 @@ export component GuideScreen inherits Rectangle {
     changed section-top => {
         fit-rows();
     }
-    changed grid-h => {
+    changed view-h => {
         fit-rows();
     }
 
@@ -571,7 +587,17 @@ export component GuideScreen inherits Rectangle {
                             root.cut-line = -1;
                             root.cut-bottom = 0;
                         }
+                        if self.low {
+                            root.low-line = i;
+                            root.low-top = self.y;
+                        } else if root.low-line == i {
+                            root.low-line = -1;
+                            root.low-top = 0;
+                        }
                     }
+                    // The first line past the window's bottom edge (the edge
+                    // in it, or in the gap above it): hidden whole.
+                    property <bool> low: self.y + self.height > root.shift + root.view-h && self.y - GuideTokens.line-gap <= root.shift + root.view-h;
                     init => {
                         report();
                         report-cut();
@@ -580,6 +606,9 @@ export component GuideScreen inherits Rectangle {
                         report();
                     }
                     changed cut => {
+                        report-cut();
+                    }
+                    changed low => {
                         report-cut();
                     }
                     changed y => {
@@ -693,6 +722,22 @@ export component GuideScreen inherits Rectangle {
             y: 0;
             height: root.cut-cover;
             background: Tokens.color-background;
+        }
+
+        // The same at the bottom: the window ends at its last whole line,
+        // and a down arrow says more lines follow (Down scrolls to them).
+        Rectangle {
+            y: root.low-cover;
+            height: max(0, parent.height - self.y);
+            background: Tokens.color-background;
+        }
+
+        if root.more-below: Glyph {
+            x: root.spill + GuideTokens.heading-x;
+            y: root.low-cover + GuideTokens.more-gap - GuideTokens.more-ink-top * self.height;
+            kind: "down";
+            size: GuideTokens.more-arrow;
+            ink: Tokens.color-text-muted;
         }
 
         if GuideState.empty: Label {
