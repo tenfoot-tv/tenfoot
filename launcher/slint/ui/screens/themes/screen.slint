@@ -51,6 +51,10 @@ export struct ShellOptionRow {
     hint: string,
     value: string,
     choices: [ChoiceData],
+    // A colour to pick under the choices (the Icon color's "A color you
+    // pick"), from the colour editor's swatches; the one in use (0-based) or -1.
+    swatches: bool,
+    swatch-chosen: int,
 }
 
 export global ThemesState {
@@ -399,9 +403,11 @@ component RoleButton inherits Focusable {
 component Swatch inherits Focusable {
     in property <int> index;
     in property <color> colour;
+    // The swatch in use (0-based): the role's colour, or the Icon color's.
+    in property <int> chosen: ThemesState.swatch-chosen;
     label: "Color " + (index + 1);
     checkable: true;
-    checked: ThemesState.swatch-chosen == index;
+    checked: root.chosen == index;
     width: ThemesTokens.swatch-size;
     height: ThemesTokens.swatch-size;
     radius: Tokens.radius-tile;
@@ -634,14 +640,33 @@ component ThemesPage inherits ScreenFrame {
                 title: ThemesState.shell-name + " settings";
             }
 
-            for o in ThemesState.options: ChoiceRow {
-                text: o.name;
-                hint: o.hint;
-                fid-prefix: "themes-opt-" + o.id;
-                choices: o.choices;
-                value: o.value;
-                stack: Tokens.large-text;
-                fill-stack: true;
+            for o in ThemesState.options: VerticalLayout {
+                spacing: ThemesTokens.row-gap;
+                ChoiceRow {
+                    text: o.name;
+                    hint: o.hint;
+                    fid-prefix: "themes-opt-" + o.id;
+                    choices: o.choices;
+                    value: o.value;
+                    stack: Tokens.large-text;
+                    fill-stack: true;
+                }
+
+                // The colour editor's swatches, for a colour of its own.
+                if o.swatches: VerticalLayout {
+                    spacing: ThemesTokens.grid-gap;
+                    alignment: start;
+                    for r in Tokens.swatches.length / ThemesTokens.swatch-columns: HorizontalLayout {
+                        spacing: ThemesTokens.grid-gap;
+                        alignment: start;
+                        for c in ThemesTokens.swatch-columns: Swatch {
+                            fid: "themes-optswatch-" + o.id + "-" + (r * ThemesTokens.swatch-columns + c + 1);
+                            index: r * ThemesTokens.swatch-columns + c;
+                            colour: Tokens.swatches[r * ThemesTokens.swatch-columns + c];
+                            chosen: o.swatch-chosen;
+                        }
+                    }
+                }
             }
 
             if ThemesState.options.length > 0: Status {

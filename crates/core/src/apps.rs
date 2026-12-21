@@ -173,8 +173,17 @@ pub enum IconRef {
     /// A name from the bundled icon set.
     Bundled { name: String },
     /// A picture imported from a folder, a USB stick or a program's .exe,
-    /// already cropped and copied into the icon cache (relative path, `/`).
-    Cached { file: String },
+    /// or an app logo or a picture found online, already cropped and copied
+    /// into the icon cache (relative path, `/`).
+    Cached {
+        file: String,
+        /// The picture may take a look's colours (Themed icons): a program's
+        /// icon, an app logo or a picture found online. A picture the person
+        /// chose from a folder or USB stick never does (absent: false; owner,
+        /// 20 December 2026).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        themable: bool,
+    },
 }
 
 /// The result of automatic icon discovery.
@@ -763,7 +772,7 @@ mod tests {
     #[test]
     fn round_trips_every_field() {
         let mut app = website();
-        app.icon.custom = Some(IconRef::Cached { file: "custom/youtube.png".into() });
+        app.icon.custom = Some(IconRef::Cached { file: "custom/youtube.png".into(), themable: false });
         app.icon.resolved = Some(ResolvedIcon {
             source: IconSource::Manifest,
             file: "auto/youtube.png".into(),
@@ -905,5 +914,19 @@ mod tests {
         let on = serde_json::to_string(&app).unwrap();
         assert!(on.contains(r#""keepOpen":true"#) && on.contains(r#""startHidden":true"#), "{on}");
         assert_eq!(serde_json::from_str::<AppEntry>(&on).unwrap(), app);
+    }
+
+    /// Themed icons (owner, 20 December 2026): an older cached picture is
+    /// the person's own and is never recoloured; the flag is written only
+    /// when it is set.
+    #[test]
+    fn a_cached_picture_is_the_persons_own_unless_marked() {
+        let old: IconRef = serde_json::from_str(r#"{"from":"cached","file":"custom/a.png"}"#).unwrap();
+        assert_eq!(old, IconRef::Cached { file: "custom/a.png".into(), themable: false });
+        assert_eq!(serde_json::to_string(&old).unwrap(), r#"{"from":"cached","file":"custom/a.png"}"#);
+        let logo = IconRef::Cached { file: "custom/a.png".into(), themable: true };
+        let text = serde_json::to_string(&logo).unwrap();
+        assert!(text.contains(r#""themable":true"#), "{text}");
+        assert_eq!(serde_json::from_str::<IconRef>(&text).unwrap(), logo);
     }
 }

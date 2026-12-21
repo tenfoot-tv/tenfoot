@@ -54,10 +54,12 @@ export struct PreviewLook {
     backdrop: image,
 }
 
-// The same tiles with their icons in Blue Bar's colour, when the person chose
-// that (src/screens/themes/mod.rs fills it).
+// The same tiles with their icons in the look's colours, when the person
+// turned Themed icons on for the look in use, `shell` (src/screens/themes/mod.rs
+// fills it).
 export global PreviewIcons {
     in property <bool> toned;
+    in property <string> shell;
     in property <[RowData]> rows;
 }
 
@@ -1498,13 +1500,15 @@ export component MiniHome inherits Rectangle {
     in property <float> user-scale: Tokens.user-text-scale;
     in property <[RowData]> rows;
     clip: true;
+    // The tiles with their icons in the look's colours (Themed icons on).
+    property <[RowData]> shown-rows: PreviewIcons.toned && PreviewIcons.shell == look.shell ? PreviewIcons.rows : root.rows;
     if look.shell == "living-room": MiniLivingRoom {
         width: parent.width;
         height: parent.height;
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "one-row": MiniLivingRoom {
         width: parent.width;
@@ -1512,7 +1516,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
         one-row: true;
     }
     if look.shell == "lavender": MiniLavender {
@@ -1521,7 +1525,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "guide": MiniGuide {
         width: parent.width;
@@ -1529,7 +1533,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "split": MiniSplit {
         width: parent.width;
@@ -1537,7 +1541,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "pop-sticker": MiniPopSticker {
         width: parent.width;
@@ -1545,7 +1549,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "rainy-window": MiniRainyWindow {
         width: parent.width;
@@ -1553,7 +1557,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "split-horizon" || look.shell == "horizon-minimal": MiniSplitHorizon {
         width: parent.width;
@@ -1562,7 +1566,7 @@ export component MiniHome inherits Rectangle {
         r: root.r;
         minimal: look.shell == "horizon-minimal";
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "discover-rail": MiniDiscoverRail {
         width: parent.width;
@@ -1570,7 +1574,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "crossbar": MiniCrossbar {
         width: parent.width;
@@ -1586,7 +1590,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: root.rows;
+        rows: root.shown-rows;
     }
     if look.shell == "blue-bar": MiniBlueBar {
         width: parent.width;
@@ -1594,7 +1598,7 @@ export component MiniHome inherits Rectangle {
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
-        rows: PreviewIcons.toned ? PreviewIcons.rows : root.rows;
+        rows: root.shown-rows;
     }
     if look.shell != "living-room" && look.shell != "lavender" && look.shell != "one-row" && look.shell != "guide" && look.shell != "split" && look.shell != "pop-sticker" && look.shell != "rainy-window" && look.shell != "split-horizon" && look.shell != "horizon-minimal" && look.shell != "discover-rail" && look.shell != "crossbar" && look.shell != "nebula" && look.shell != "blue-bar": MiniFallback {
         width: parent.width;

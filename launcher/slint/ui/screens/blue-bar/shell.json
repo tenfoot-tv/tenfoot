@@ -10,6 +10,13 @@
       "choices": [["real", "Real"], ["theme", "Theme color"]]
     },
     {
+      "id": "icon-color",
+      "name": "Icon color",
+      "hint": "The color the themed icons are drawn in: this look's own, or one you pick.",
+      "choices": [["look", "The look's color"], ["own", "A color you pick"]],
+      "color": true
+    },
+    {
       "id": "visualiser",
       "name": "Visualizer",
       "hint": "The moving picture for music. Off takes its button away.",

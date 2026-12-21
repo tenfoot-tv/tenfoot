@@ -22,7 +22,7 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::RainyWindowState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model};
 
 pub const ID: &str = "rainy-window";
 pub const SETTINGS: &str = "rainy-window-settings";
@@ -87,7 +87,7 @@ impl RainyWindow {
             most_used: false,
         };
         let state = ctx.ui.global::<RainyWindowState>();
-        let tiles = rows_model(ctx.ui, std::slice::from_ref(&row));
+        let tiles = home_rows_model(ctx, ID, std::slice::from_ref(&row));
         state.set_tiles(tiles.row_data(0).map(|r| r.tiles).unwrap_or_default());
         if let Some(w) = &ctx.shared.weather {
             state.set_weather_label(format!("Weather in {}", w.place).into());

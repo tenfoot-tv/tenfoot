@@ -63,7 +63,7 @@ fn accent(ctx: &Ctx) -> Color {
 /// The tones for the icons, when the person chose icons in the theme's
 /// colour (Themes, "Icon colors").
 pub(crate) fn icon_tones(shared: &Shared, accent: Color) -> Option<Tones> {
-    (shared.shell_option(ID, "icon-colors") == "theme").then(|| tones_of(accent))
+    shared.icon_tones(ID, accent)
 }
 
 /// The backdrop in the accent's colour; `None`: the blue one as it is. Half

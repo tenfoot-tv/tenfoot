@@ -189,7 +189,7 @@ pub fn build_rows(apps: &[AppEntry], rows: &[launcher_core::apps::Row]) -> Vec<U
 fn app_tile(app: &AppEntry) -> UiTile {
     let resolved = app.icon.resolved.as_ref();
     let icon = match &app.icon.custom {
-        Some(IconRef::Cached { file }) if safe_relative(file) => image(file),
+        Some(IconRef::Cached { file, .. }) if safe_relative(file) => image(file),
         // The bundled set is the icons agent's; until it is served, a monogram.
         Some(_) => monogram(&app.name),
         None => match resolved {

@@ -23,7 +23,7 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::PopStickerState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model};
 
 pub const ID: &str = "pop-sticker";
 pub const SETTINGS: &str = "pop-sticker-settings";
@@ -120,7 +120,7 @@ impl PopSticker {
             most_used: false,
         };
         let state = ctx.ui.global::<PopStickerState>();
-        let tiles = rows_model(ctx.ui, std::slice::from_ref(&row));
+        let tiles = home_rows_model(ctx, ID, std::slice::from_ref(&row));
         let tiles = tiles.row_data(0).map(|r| r.tiles).unwrap_or_default();
         state.set_tiles(tiles);
         let kinds: Vec<SharedString> = self.apps.iter().map(|p| p.row_title.as_str().into()).collect();

@@ -13,7 +13,7 @@ use slint::{Color, ComponentHandle};
 
 use super::{Ctx, Screen, now_playing};
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, TileColors, TileIcon, rows_model};
+use crate::data::{Row, Tile, TileAction, TileColors, TileIcon, home_rows_model};
 use crate::skin::{Look, token_color, token_rem};
 use crate::{LivingRoomState, LivingRoomTokens};
 
@@ -131,7 +131,7 @@ impl LivingRoom {
     fn show(&mut self, ctx: &mut Ctx) {
         self.rows = shown_rows(&ctx.shared.home_rows());
         let state = ctx.ui.global::<LivingRoomState>();
-        state.set_rows(rows_model(ctx.ui, &self.rows));
+        state.set_rows(home_rows_model(ctx, "living-room", &self.rows));
         state.set_empty(is_empty_home(&self.rows));
         if let Some(w) = &ctx.shared.weather {
             state.set_credit(credit(w).into());

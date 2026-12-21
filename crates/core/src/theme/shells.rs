@@ -120,17 +120,29 @@ pub struct ShellOption {
     /// One line on what it does.
     #[serde(default)]
     pub hint: String,
-    /// `[value, label]`; the first is the default.
+    /// `[value, label]`; the first is the default unless `default` names another.
     pub choices: Vec<(String, String)>,
+    /// The default when it is not the first choice (Themed icons shows On
+    /// before Off, and is off).
+    #[serde(default)]
+    pub default: Option<String>,
+    /// Also takes a colour, `#rrggbb` (the Icon color: the look's colour or
+    /// one the person picks; owner, 20 December 2026).
+    #[serde(default)]
+    pub color: bool,
 }
 
 impl ShellOption {
     pub fn default_value(&self) -> &str {
-        self.choices.first().map_or("", |(v, _)| v.as_str())
+        match &self.default {
+            Some(d) if self.choices.iter().any(|(v, _)| v == d) => d,
+            _ => self.choices.first().map_or("", |(v, _)| v.as_str()),
+        }
     }
 
     pub fn allows(&self, value: &str) -> bool {
         self.choices.iter().any(|(v, _)| v == value)
+            || (self.color && crate::config::shell_option_colour(value).is_some())
     }
 }
 
@@ -326,6 +338,45 @@ mod tests {
         assert!(lavender.check_options(&stored).is_err());
         let default = BTreeMap::from([("name".to_string(), name.default_value().to_string())]);
         assert_eq!(lavender.check_options(&default), Ok(BTreeMap::new()));
+    }
+
+    /// Themed icons (owner, 20 December 2026): every look with app icons of
+    /// its own offers them, off by default, with an Icon color that is the
+    /// look's colour or one picked; Blue Bar keeps its own "Icon colors";
+    /// Estuary and Crossbar (1:1 copies) and Guide (no app icons) offer neither.
+    #[test]
+    fn themed_icons_are_offered_where_they_apply() {
+        for shell in shells() {
+            let themed = shell.option("themed-icons");
+            let colour = shell.option("icon-color");
+            match shell.id.as_str() {
+                // Copies of their originals, and Guide, which draws no app icons.
+                "estuary" | "crossbar" | "guide" => assert!(themed.is_none() && colour.is_none(), "{}", shell.id),
+                "blue-bar" => {
+                    assert!(themed.is_none() && shell.option("icon-colors").is_some());
+                    assert!(colour.is_some());
+                }
+                _ => {
+                    let themed = themed.unwrap_or_else(|| panic!("{} offers themed icons", shell.id));
+                    assert_eq!(themed.default_value(), "off", "{}", shell.id);
+                    assert!(themed.allows("on") && !themed.color, "{}", shell.id);
+                    assert!(colour.is_some(), "{}", shell.id);
+                }
+            }
+            if let Some(colour) = colour {
+                assert_eq!(colour.default_value(), "look", "{}", shell.id);
+                assert!(colour.color && colour.allows("#ffc266") && colour.allows("own"));
+                assert!(!colour.allows("#FFC266") && !colour.allows("#ffc2") && !colour.allows("red"));
+                let stored = BTreeMap::from([("icon-color".to_string(), "#5fe0a0".to_string())]);
+                assert_eq!(shell.resolve_options(Some(&stored))["icon-color"], "#5fe0a0");
+                assert_eq!(shell.check_options(&stored).map(|k| k.len()), Ok(1));
+            }
+        }
+        let kept = crate::config::clean_shell_options(BTreeMap::from([(
+            "living-room".to_string(),
+            BTreeMap::from([("icon-color".to_string(), "#5fe0a0".to_string()), ("x".into(), "#5FE0A0".into())]),
+        )]));
+        assert_eq!(kept["living-room"].len(), 1, "a colour is stored, in lower case only");
     }
 
     #[test]

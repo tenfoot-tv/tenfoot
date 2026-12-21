@@ -32,7 +32,7 @@ use super::living_room::shown_rows;
 use super::{Ctx, Screen, now_playing};
 use crate::core::walk;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model};
 use crate::{DiscoverCard, DiscoverEntry, DiscoverRailState};
 
 pub const ID: &str = "discover-rail";
@@ -227,7 +227,7 @@ impl DiscoverRail {
     /// The cards of row `r` for the page.
     fn cards(&self, ctx: &Ctx, r: usize) -> Vec<DiscoverCard> {
         let Some(row) = self.rows.get(r) else { return Vec::new() };
-        let model = rows_model(ctx.ui, std::slice::from_ref(row));
+        let model = home_rows_model(ctx, ID, std::slice::from_ref(row));
         let data = model.row_data(0).map(|d| d.tiles).unwrap_or_default();
         let playing = ctx.ui.global::<crate::NowPlaying>();
         let (title, artist) = (playing.get_title().to_string(), playing.get_artist().to_string());
