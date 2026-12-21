@@ -6,6 +6,8 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Mutex, OnceLock};
 
 use launcher_core::apps::BrowserChoice;
 use launcher_core::browsers::BrowserKind;
@@ -23,7 +25,7 @@ use launcher_core::theme::{self, SkinSource};
 use launcher_core::{admin, weather};
 
 use super::{Daemon, Desktop, SelfTest, State};
-use crate::ipc::JobDone;
+use crate::ipc::{Incoming, JobDone};
 use crate::media::MediaCommand;
 use crate::state::Millis;
 
@@ -95,6 +97,46 @@ fn icons_done(handled: icon_requests::Handled) -> JobDone {
     }
 }
 
+type QueuedWork = Box<dyn FnOnce() + Send>;
+
+/// The icons' own thread: changes to an app's picture or colors run there one
+/// at a time.
+fn icon_queue() -> &'static Mutex<Sender<QueuedWork>> {
+    static QUEUE: OnceLock<Mutex<Sender<QueuedWork>>> = OnceLock::new();
+    QUEUE.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<QueuedWork>();
+        let _ = std::thread::Builder::new().name("job-icons-in-turn".into()).spawn(move || {
+            for work in rx {
+                work();
+            }
+        });
+        Mutex::new(tx)
+    })
+}
+
+/// Whether a request may save an app file (everything but looking and searching).
+fn writes_apps(request: &IconsRequest) -> bool {
+    !matches!(
+        request,
+        IconsRequest::Browse { .. }
+            | IconsRequest::Preview { .. }
+            | IconsRequest::Search { .. }
+            | IconsRequest::AllowOnline
+    )
+}
+
+/// A tile's reply carries the browsers this PC offers and the online answer.
+fn fill_tile_reply(done: &mut JobDone, choices: Vec<BrowserChoice>, online_ok: bool) {
+    for m in &mut done.messages {
+        if let DaemonMessage::Icons { reply: IconsReply::Tile { browser, browsers, online_pictures, .. } } = m {
+            if browser.is_some() {
+                browsers.clone_from(&choices);
+            }
+            *online_pictures = online_ok;
+        }
+    }
+}
+
 impl<D: Desktop> Daemon<D> {
     // ----- feature A ---------------------------------------------------------------
 
@@ -117,19 +159,38 @@ impl<D: Desktop> Daemon<D> {
             IconsRequest::Refresh { .. } | IconsRequest::Preview { .. } | IconsRequest::Search { .. }
         ) || downloads(&request, online_ok)
             || draws_a_logo(&request);
-        if slow {
+        if writes_apps(&request) {
+            // One after another, in the order asked: a logo still being drawn
+            // never saves its older copy of the app over a color chosen since,
+            // and two quick picks never delete each other's picture.
+            let browsers = self.browser_choices();
+            self.in_turn(move || {
+                let mut done = icons_done(run_icons(&paths, &request, online_ok));
+                fill_tile_reply(&mut done, browsers, online_ok);
+                done
+            });
+        } else if slow {
             self.job("icons", move |_| icons_done(run_icons(&paths, &request, online_ok)));
         } else {
             let mut done = icons_done(run_icons(&paths, &request, online_ok));
-            for m in &mut done.messages {
-                if let DaemonMessage::Icons { reply: IconsReply::Tile { browser, browsers, online_pictures, .. } } = m {
-                    if browser.is_some() {
-                        *browsers = self.browser_choices();
-                    }
-                    *online_pictures = online_ok;
-                }
-            }
+            fill_tile_reply(&mut done, self.browser_choices(), online_ok);
             self.job_done(done);
+        }
+    }
+
+    /// Runs `work` on the icons' own thread, after every earlier piece of work
+    /// there (or straight away when the daemon runs without job threads).
+    fn in_turn(&mut self, work: impl FnOnce() -> JobDone + Send + 'static) {
+        let Some(jobs) = self.services.jobs.clone() else {
+            let done = work();
+            return self.job_done(done);
+        };
+        let queued: QueuedWork = Box::new(move || {
+            let _ = jobs.send(Incoming::JobDone(work()));
+        });
+        let sent = icon_queue().lock().map(|q| q.send(queued).is_ok()).unwrap_or(false);
+        if !sent {
+            self.notice("Tenfoot could not change this picture. Try again.".to_string());
         }
     }
 
