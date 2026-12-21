@@ -25,6 +25,7 @@
 import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focusable, Glide } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
+import { Glyph } from "../../core/basics.slint";
 import { HomeData, NowPlaying, TileData } from "../../core/data.slint";
 import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
 import { LivingRoomTokens } from "../living-room/tokens.slint";
@@ -176,12 +177,16 @@ component Card inherits Focusable {
     in property <DiscoverCard> card;
     in property <bool> big;
     in property <length> art-h;
+    // Drawn or not (a card the screen's edge would cut waits, still
+    // reachable by the remote: only its picture goes, not the item).
+    in property <bool> shown: true;
     property <length> pad: root.big ? DiscoverRailTokens.big-pad : DiscoverRailTokens.small-pad;
     fid: root.card.fid;
     label: root.card.label;
     radius: DiscoverRailTokens.card-radius;
 
     Rectangle {
+        opacity: root.shown ? 1 : 0;
         Image {
             x: -DiscoverRailTokens.glow-room;
             y: -DiscoverRailTokens.glow-room;
@@ -527,7 +532,7 @@ export component DiscoverRailScreen inherits Rectangle {
     property <string> corner-widget: DiscoverRailState.slot-corner == "weather" && !HomeData.has-weather ? "" : DiscoverRailState.slot-corner;
 
     // ----- The page -----
-    property <length> rail-w: DiscoverRailTokens.rail-w;
+    property <length> rail-w: clamp(rail-names.preferred-width + 2 * DiscoverRailTokens.rail-pad-x + 2 * DiscoverRailTokens.rail-item-pad-x + DiscoverRailTokens.rail-icon + DiscoverRailTokens.rail-icon-gap + Tokens.hairline, DiscoverRailTokens.rail-w, max(DiscoverRailTokens.rail-w, min(DiscoverRailTokens.rail-most * max(1, Tokens.text-scale), root.width * 0.4)));
     property <length> x0: root.rail-w + DiscoverRailTokens.page-x;
     property <length> view-w: root.width - root.x0 - DiscoverRailTokens.page-x;
     property <length> head-bottom: max(clock.y + clock.height, corner.y + corner.height, line.y + line.height);
@@ -659,6 +664,8 @@ export component DiscoverRailScreen inherits Rectangle {
             width: root.big-w;
             height: root.big-h;
             Card {
+                // Only whole cards show at the right edge (the focused one always is).
+                shown: i == DiscoverRailState.big-active || i * root.big-pitch - root.big-slide + root.big-w <= root.view-w + Tokens.clip-tolerance;
                 width: parent.width;
                 height: parent.height;
                 card: c;
@@ -678,6 +685,7 @@ export component DiscoverRailScreen inherits Rectangle {
                 width: root.small-w;
                 height: root.small-h;
                 Card {
+                    shown: i == DiscoverRailState.small-active || i * root.small-pitch - root.small-slide + root.small-w <= root.view-w + Tokens.clip-tolerance;
                     width: parent.width;
                     height: parent.height;
                     card: c;
@@ -686,6 +694,20 @@ export component DiscoverRailScreen inherits Rectangle {
                 }
             }
         }
+    }
+
+    // More cards past the right edge: an arrow in the margin beside the row.
+    if root.nb * root.big-pitch - root.gap - root.big-slide > root.view-w + Tokens.clip-tolerance: Glyph {
+        x: root.x0 + root.view-w + (DiscoverRailTokens.page-x - self.width) / 2;
+        y: root.big-y + (root.big-h - self.height) / 2;
+        size: DiscoverRailTokens.more-arrow;
+        ink: Tokens.color-text-muted;
+    }
+    if root.two && root.ns * root.small-pitch - root.gap - root.small-slide > root.view-w + Tokens.clip-tolerance: Glyph {
+        x: root.x0 + root.view-w + (DiscoverRailTokens.page-x - self.width) / 2;
+        y: root.small-y + (root.small-h - self.height) / 2;
+        size: DiscoverRailTokens.more-arrow;
+        ink: Tokens.color-text-muted;
     }
 
     // The headings, on the page's background so a slid card never shows
@@ -820,6 +842,27 @@ export component DiscoverRailScreen inherits Rectangle {
         icon: HomeData.gear-icon;
         chosen: false;
         item-h: root.item-h;
+    }
+
+    // Never drawn: the rail's names, for its width.
+    rail-names := VerticalLayout {
+        visible: false;
+        width: 0;
+        height: 0;
+        for e in DiscoverRailState.rail: Text {
+            text: e.title;
+            font-family: DiscoverRailTokens.font-body;
+            font-size: DiscoverRailTokens.label-lg;
+            font-weight: DiscoverRailTokens.weight-medium;
+            accessible-role: none;
+        }
+        Text {
+            text: "Settings";
+            font-family: DiscoverRailTokens.font-body;
+            font-size: DiscoverRailTokens.label-lg;
+            font-weight: DiscoverRailTokens.weight-medium;
+            accessible-role: none;
+        }
     }
 
     // ----- Probes: how tall a line of each kind is -----

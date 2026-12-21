@@ -116,9 +116,14 @@ pub(crate) fn rail_icon(title: &str) -> i32 {
     }
 }
 
-/// "1 app", "5 apps".
+/// "1 app", "5 apps"; nothing for none.
 fn count(n: usize) -> String {
-    if n == 1 { "1 app".to_string() } else { format!("{n} apps") }
+    match n {
+        // No apps: no count ("Make it yours" holds settings, not apps).
+        0 => String::new(),
+        1 => "1 app".to_string(),
+        _ => format!("{n} apps"),
+    }
 }
 
 /// The app that plays: the first whose name is where it plays ("Spotify").
@@ -572,6 +577,7 @@ mod tests {
 
     #[test]
     fn counts_and_the_playing_app() {
+        assert_eq!(count(0), "", "a row of settings has no count");
         assert_eq!(count(1), "1 app");
         assert_eq!(count(4), "4 apps");
         let rows = shown_rows(&sample_rows());

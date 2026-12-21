@@ -42,6 +42,9 @@ export global DiscoverRailTokens {
     // 288 px wide (wider with larger text), a shade darker than the page,
     // a faint line on its right.
     out property <length> rail-w: 14.4 * Tokens.rem * clamp(root.ts, 1, 1.5);
+    // Wider still when its longest name needs it ("Make it yours" at the
+    // largest text), up to this much times the text size (and 40 % of the screen).
+    out property <length> rail-most: 14.4 * Tokens.rem;
     out property <color> shade: #000000;
     out property <float> rail-shade: 0.85;
     out property <float> rail-alpha: 0.9;
@@ -143,6 +146,9 @@ export global DiscoverRailTokens {
     out property <length> cap-pad-y: 0.2 * Tokens.rem;
     out property <length> cap-radius: 0.3 * Tokens.rem;
     out property <length> cap-arrow: 1.1 * Tokens.rem * root.ts;
+    // More cards past the right edge: only whole cards show, and a small
+    // arrow beside the row, in the page's margin, says more follow.
+    out property <length> more-arrow: min(root.page-x, 1.5 * Tokens.rem * root.ts);
     out property <image> key-left: @image-url("key-left.svg");
     out property <image> key-right: @image-url("key-right.svg");
     out property <image> key-up: @image-url("key-up.svg");
