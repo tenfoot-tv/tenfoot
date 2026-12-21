@@ -168,7 +168,9 @@ fn the_row_is_five_tall_tiles_across() {
     assert!((x4 + w4 - (1920.0 - 100.0)).abs() < 1.0, "the fifth at the right margin: {}", x4 + w4);
     assert!((x1 - (100.0 + rest + 64.0)).abs() < 1.0, "64 px apart: {x1}");
     assert_eq!(y1, y4, "one line");
-    assert!(y1 > 1080.0 * 0.4 && y1 + h < 1080.0 * 0.9, "in the lower half, names under it: {y1}");
+    // (The names have room for two lines at every size, so the row sits a
+    // line higher than the design's one-line names put it.)
+    assert!(y1 > 1080.0 * 0.38 && y1 + h < 1080.0 * 0.9, "in the lower half, names under it: {y1}");
     assert!((w0 / w - 1.05).abs() < 0.01, "the focused tile grows 5 %: {}", w0 / w);
     assert!((x0 + w0 / 2.0 - (100.0 + rest / 2.0)).abs() < 1.0, "around its middle");
 }
