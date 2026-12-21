@@ -164,9 +164,10 @@ fn names_of(reply: &[u8]) -> Result<Vec<String>, String> {
 /// A drawing that only draws: no scripts, no pictures from elsewhere, no
 /// links outside itself.
 fn safe_body(body: &str) -> bool {
-    let lower = body.to_ascii_lowercase();
+    // Without spaces, so `href = "..."` or `< image` can't slip past the words below.
+    let lower: String = body.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
     body.len() <= MAX_BODY
-        && !["<script", "<image", "<foreignobject", "<iframe", "javascript:", "url(http", "url(file", "<style"]
+        && !["<script", "<image", "<feimage", "<foreignobject", "<iframe", "javascript:", "url(", "<style", "@import"]
             .iter()
             .any(|bad| lower.contains(bad))
         && lower.match_indices("href=").all(|(at, _)| lower[at + 5..].trim_start_matches(['"', '\'']).starts_with('#'))
@@ -333,6 +334,9 @@ mod tests {
         assert!(!safe_body(r#"<use href="http://x/a.svg#a"/>"#));
         assert!(!safe_body(r#"<image xlink:href="data:x"/>"#));
         assert!(!safe_body(r#"<script>alert(1)</script>"#));
+        assert!(!safe_body(r#"<use href = "\\host\x.svg#a"/>"#));
+        assert!(!safe_body(r#"<filter><feImage href="c:/secret.png"/></filter>"#));
+        assert!(!safe_body(r#"<path fill="url( file:///c:/x )"/>"#));
         assert!(!safe_body(&"a".repeat(MAX_BODY + 1)));
     }
 

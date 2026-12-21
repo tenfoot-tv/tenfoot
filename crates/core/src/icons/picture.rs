@@ -87,8 +87,17 @@ pub fn decode(bytes: &[u8]) -> Result<RgbaImage, String> {
 /// Draws an SVG so that its longer side is `size` pixels, centred on a square.
 pub fn render_svg(bytes: &[u8], size: u32) -> Result<RgbaImage, String> {
     use resvg::{tiny_skia, usvg};
-    let tree = usvg::Tree::from_data(bytes, &usvg::Options::default())
-        .map_err(|e| format!("the SVG picture could not be read ({e})"))?;
+    // A drawing only draws: a picture it points at elsewhere (a file, a share
+    // on the network) is never opened; one carried inside it still shows.
+    let options = usvg::Options {
+        image_href_resolver: usvg::ImageHrefResolver {
+            resolve_string: Box::new(|_, _| None),
+            ..usvg::ImageHrefResolver::default()
+        },
+        ..usvg::Options::default()
+    };
+    let tree =
+        usvg::Tree::from_data(bytes, &options).map_err(|e| format!("the SVG picture could not be read ({e})"))?;
     let (w, h) = (tree.size().width(), tree.size().height());
     if !(w > 0.0 && h > 0.0) {
         return Err("the SVG picture has no size".into());
@@ -339,6 +348,23 @@ pub(crate) mod tests {
 
     pub(crate) fn png_of(picture: &RgbaImage) -> Vec<u8> {
         encode_png(picture)
+    }
+
+    #[test]
+    fn an_svg_never_opens_a_picture_it_points_at() {
+        let dir = std::env::temp_dir().join(format!("tenfoot-svg-href-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("red.png");
+        std::fs::write(&file, png_of(&two_colour(8, 8))).unwrap();
+        let href = file.to_string_lossy().replace('\\', "/");
+        let svg = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 8 8"><image width="8" height="8" xlink:href="{href}"/></svg>"#
+        );
+        let drawn = render_svg(svg.as_bytes(), 16).expect("the drawing still reads");
+        assert!(drawn.pixels().all(|p| p[3] == 0), "the file the drawing points at is not drawn");
+        let inside = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="red"/></svg>"#;
+        assert!(render_svg(inside.as_bytes(), 16).unwrap().pixels().any(|p| p[3] == 255), "its own shapes still draw");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

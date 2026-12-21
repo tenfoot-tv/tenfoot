@@ -1089,7 +1089,13 @@ export component IconsScreen inherits SettingsFrame {
                 accessible-live-region: polite;
             }
 
-            VerticalLayout {
+            colours := VerticalLayout {
+                // The cards shrink a little where a row of them would run past
+                // the page's edge (the largest text in a narrow page).
+                property <int> columns: IconsState.swatches.length > 0 ? max(1, IconsState.swatches[0].items.length) : 1;
+                property <length> card: min(IconsTokens.colour-card, (self.width - 2 * SettingsTokens.gap-s - (self.columns - 1) * SettingsTokens.gap-l) / self.columns);
+                horizontal-stretch: 1;
+                min-width: IconsTokens.choice-min + 2 * SettingsTokens.gap-s;
                 padding: SettingsTokens.gap-s;
                 spacing: SettingsTokens.gap-l;
                 for row in IconsState.swatches: HorizontalLayout {
@@ -1097,7 +1103,7 @@ export component IconsScreen inherits SettingsFrame {
                     alignment: start;
                     for s in row.items: colour-cell := GridChoice {
                         fid: "icons-colour-" + s.token;
-                        width: IconsTokens.colour-card;
+                        width: colours.card;
                         label: s.label + ", " + s.note;
                         pressed: s.chosen;
                         checkable: true;

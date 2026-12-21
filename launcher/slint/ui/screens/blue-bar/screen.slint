@@ -480,7 +480,9 @@ export component BlueBarScreen inherits Rectangle {
     // and the shelf with its title (and the title's plate) steps up to stay
     // clear of them (at 1x nothing moves).
     property <length> song-h: 3 * (root.name-h + 5 * root.u);
-    property <length> shelf-y: min(root.bar-y - 350 * root.u, NowPlaying.shown && Tokens.text-scale > 1 ? root.bar-y - root.song-h - 10 * root.u - root.name-h * BlueBarTokens.plate-reach - root.card-h : root.bar-y - 350 * root.u);
+    // Never above the top edge: at the largest text with music playing the
+    // cards stop 10 below it, which still leaves the song's lines clear.
+    property <length> shelf-y: max(10 * root.u, min(root.bar-y - 350 * root.u, NowPlaying.shown && Tokens.text-scale > 1 ? root.bar-y - root.song-h - 10 * root.u - root.name-h * BlueBarTokens.plate-reach - root.card-h : root.bar-y - 350 * root.u));
 
     // The shelf: five cards, in the middle when there are fewer.
     property <int> cards: BlueBarState.cards.length;
