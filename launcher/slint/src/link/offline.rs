@@ -999,6 +999,10 @@ impl DaemonLink for OfflineLink {
                 };
                 self.answer(DaemonMessage::Icons { reply });
             }
+            UiMessage::FilmPosition { path } => {
+                self.answer(DaemonMessage::FilmPosition { path: path.clone(), seconds: 0 })
+            }
+            UiMessage::ResumeFilm { path, .. } => self.files(&FilesRequest::Open { path: path.clone() }),
             UiMessage::Files(request) => self.files(request),
             _ => {}
         }

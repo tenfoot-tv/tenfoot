@@ -183,10 +183,9 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   own look, with the volume (the on-screen volume bar below). The daemon does the switching (rule 1).
 
 **Seven features from the survey (owner, 18 December; skeletons first: `docs/handoff/seven-features.md`)**
-- Sleep timer; a power menu (sleep, restart, shut down) on every home screen; Home after the PC wakes; phone as
-  keyboard and remote (local network, pairing code); resume a film where it stopped; fit to the TV's edges;
-  back up and restore the setup. Later ideas from the same survey: open one app at start, Tenfoot reading its
-  menus aloud, Bluetooth pairing, other languages, "Who's watching?" profiles.
+- Device checks for the seven features are in `docs/STATUS.md`. The phone remote also needs the owner's OK before release.
+- Later ideas from the same survey include opening one app at start, Tenfoot reading its menus aloud,
+  Bluetooth pairing, other languages and "Who's watching?" profiles.
 - Phone remote, finished (owner, 19 December): a Tenfoot-styled page for phone, tablet and computer; the phone
   keyboard opens by itself when a TV field takes the focus and types live; a Setup step and a Settings entry
   with the large QR; add to the home screen. Plan: `docs/plan-amendments.md`.

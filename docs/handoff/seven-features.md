@@ -87,4 +87,25 @@ says. Read `CLAUDE.md`, `AGENTS.md`, `docs/MAP.md` and `docs/FEATURES.md` first.
 
 ## New messages (for the owner to add to `docs/contracts.md`)
 
-List each one added here, with its fields, when the skeletons are written.
+UI to daemon
+
+- `Power(PowerAction)` with action Sleep, Restart, ShutDown or Close.
+- `SleepTimer { minutes: Option<u32> }` with None to cancel.
+- `HomeAfterWake { on: bool }` changes the preference. Wake itself reuses Home.
+- `SleepScreenOnly { on: bool }` chooses screen power instead of PC sleep.
+- `FilmPosition { path: String }` asks where a video stopped.
+- `ResumeFilm { path: String, seconds: u64 }` opens a checked local video at this position.
+- `Backup { to: String }` and `Restore { from: String }` use folders.
+- `ScreenInset { pixels: u32 }` saves the TV margin.
+- `PhoneRemote { on: bool }` starts or stops pairing.
+
+Daemon to UI
+
+- `SleepTimer { ends_at: Option<u64> }` in Unix seconds, None when off.
+- `SleepScreenOnly { on: bool }` reports the saved choice.
+- `HomeAfterWake { on: bool }` reports the saved preference.
+- `FilmPosition { path: String, seconds: u64 }`, zero for a new film.
+- `ScreenInset { pixels: u32 }` reports the margin on startup and after saving.
+- `BackupResult { ok: bool, message: String }` reports either operation.
+- `PhoneText { text: String }` types in the active Tenfoot text field. Buttons reuse Input.
+- `PhoneRemote { url: String, code: String }` gives the pairing address and four digits.

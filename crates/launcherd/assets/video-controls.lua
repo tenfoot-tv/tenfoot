@@ -11,6 +11,35 @@
 -- Licence: GPL-3.0-or-later, as Tenfoot.
 
 local mp = require "mp"
+-- A forced Home can end mpv before shutdown. Keep a recent checkpoint too.
+local utils = require "mp.utils"
+local script_dir = utils.split_path(mp.get_script_file())
+local checkpoint = utils.join_path(script_dir, "film-stop.json")
+local last_path, last_second, saved_second
+local function remember(finished)
+    local path = mp.get_property("path") or last_path
+    local seconds = mp.get_property_number("time-pos") or last_second
+    if not path or not seconds then return end
+    local duration = mp.get_property_number("duration")
+    if finished or (duration and seconds >= duration - 5) then seconds = 0 end
+    last_path, last_second = path, math.floor(seconds)
+    if saved_second == last_second then return end
+    local file = io.open(checkpoint, "wb")
+    if file then
+        file:write(utils.format_json({path=path, seconds=last_second, date=os.time()}))
+        if file:close() then saved_second = last_second end
+    end
+end
+-- Keep the last valid position for end-file, when time-pos has gone away.
+mp.observe_property("time-pos", "number", function(_, value)
+    if value then
+        last_path = mp.get_property("path") or last_path
+        last_second = math.floor(value)
+    end
+end)
+mp.add_periodic_timer(5, function() remember(false) end)
+mp.register_event("end-file", function(e) remember(e.reason == "eof") end)
+
 local options = require "mp.options"
 
 local o = {

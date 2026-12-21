@@ -41,6 +41,29 @@ impl WinDesktop {
 }
 
 impl WindowSystem for WinDesktop {
+    fn power(&mut self, action: launcher_core::protocol::PowerAction) -> Result<(), String> {
+        crate::platform::power::request(action, self.laptop_test)
+    }
+
+    #[allow(unsafe_code)] // Monitor power broadcast only.
+    fn screen_off(&mut self) -> Result<(), String> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            HWND_BROADCAST, PostMessageW, SC_MONITORPOWER, WM_SYSCOMMAND,
+        };
+        if self.laptop_test || std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
+            eprintln!("Laptop test: screen off");
+            return Ok(());
+        }
+        // SAFETY: a documented broadcast handle and integer-only monitor power request.
+        if unsafe { PostMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER as usize, 2) } == 0 {
+            return Err(std::io::Error::last_os_error().to_string());
+        }
+        Ok(())
+    }
+
+    fn woke(&self) -> bool {
+        !self.laptop_test && super::wake::take()
+    }
     fn windows(&self) -> Vec<watchdog::Window> {
         self.windows.windows()
     }

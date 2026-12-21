@@ -55,6 +55,7 @@ export struct DayData {
 // Which screen is on, and the session (the daemon's `state`).
 export global Nav {
     // The screen on top (an id from src/screens/mod.rs REGISTRY).
+    in property <int> sleep-minutes;
     in property <string> screen;
     // The home screen of the active shell.
     in property <string> home;

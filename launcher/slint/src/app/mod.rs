@@ -1067,7 +1067,9 @@ impl App {
         // the rows (the rail) nothing scrolls.
         let (top, fixed) = self.console_header(item).unwrap_or((0.0, Fixed::No));
         // Room for the continuation cue: the next row peeks out of the fade.
-        let margin = self.ui.global::<Tokens>().get_scroll_margin();
+        let tokens = self.ui.global::<Tokens>();
+        // Focus rectangles are in window coordinates, including the TV inset.
+        let margin = tokens.get_scroll_margin() + tokens.get_screen_inset();
         let focus = self.ui.global::<Focus>();
         let scroll = focus.get_scroll_y();
         let bottom = item.rect.y + item.rect.height;
@@ -1174,7 +1176,7 @@ impl App {
                         self.open(&screen, "");
                         continue;
                     }
-                    if let UiMessage::Files(FilesRequest::Open { path }) = &message
+                    if let UiMessage::Files(FilesRequest::Open { path }) | UiMessage::ResumeFilm { path, .. } = &message
                         && media_kind(path.as_ref()) == Some(MediaKind::Video)
                     {
                         if self.daemon_gone {

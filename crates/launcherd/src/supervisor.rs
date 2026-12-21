@@ -28,9 +28,12 @@ mod background;
 mod boot;
 mod desktop;
 mod files;
+mod films;
 mod games;
+mod phone;
 mod radio;
 mod requests;
+mod sleep_timer;
 mod update;
 mod visualiser;
 mod voice;
@@ -275,6 +278,9 @@ struct UiRun {
 }
 
 pub struct Daemon<D: Desktop> {
+    backup_busy: bool,
+    phone: Option<phone::Remote>,
+    sleep_timer: sleep_timer::SleepTimer,
     desk: D,
     opts: Options,
     session: Session,
@@ -386,6 +392,9 @@ impl<D: Desktop> Daemon<D> {
             ui_pending: None,
             ui_window: None,
             safe_theme: false,
+            backup_busy: false,
+            phone: None,
+            sleep_timer: Default::default(),
             last_heartbeat: None,
             foreign_ui: BTreeMap::new(),
             exit_reported: BTreeSet::new(),
@@ -1097,6 +1106,7 @@ impl<D: Desktop> Daemon<D> {
                 self.send(DaemonMessage::State { state });
             }
             Incoming::UiDisconnected => {
+                self.phone = None;
                 self.visualiser_end();
                 self.log("the launcher screen disconnected");
             }
@@ -1126,6 +1136,75 @@ impl<D: Desktop> Daemon<D> {
         }
     }
 
+    fn backup(&mut self, folder: String, restore: bool) {
+        if self.backup_busy {
+            self.notice("Wait for the current backup to finish.");
+            return;
+        }
+        self.backup_busy = true;
+        let paths = self.opts.paths.clone();
+        if !self.job("backup", move |_| {
+            let path = std::path::Path::new(&folder);
+            let result = if restore {
+                launcher_core::backup::prepare(&paths, path)
+            } else {
+                launcher_core::backup::save(&paths, path)
+            };
+            JobDone { backup: Some((restore, result)), ..JobDone::default() }
+        }) {
+            self.backup_busy = false;
+        }
+    }
+
+    fn backup_done(&mut self, restore: bool, result: std::io::Result<usize>) {
+        self.backup_busy = false;
+        let result =
+            if restore { result.and_then(|n| launcher_core::backup::install(&self.opts.paths, n)) } else { result };
+        let ok = result.is_ok();
+        let message = match result {
+            Ok(_) if restore => "Setup restored.".into(),
+            Ok(n) => format!("Saved {n} files in Tenfoot.zip."),
+            Err(error) => {
+                self.log(format!("Backup: {error}"));
+                if restore && error.kind() == std::io::ErrorKind::NotFound {
+                    "Tenfoot.zip is missing. Plug in the drive or choose another folder.".into()
+                } else if restore && error.kind() == std::io::ErrorKind::Unsupported {
+                    "This backup needs a newer Tenfoot. Update Tenfoot and try again.".into()
+                } else if restore {
+                    "Could not read Tenfoot.zip. Try another backup.".into()
+                } else {
+                    "Could not save Tenfoot.zip. Choose a folder with space to spare.".into()
+                }
+            }
+        };
+        self.send(DaemonMessage::BackupResult { ok, message });
+        if ok && restore {
+            self.reload();
+            self.schedule_ui(self.files.now, 0, false);
+        }
+    }
+
+    fn phone_remote(&mut self, on: bool) {
+        if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
+            self.log(format!("Laptop test: phone remote {on}"));
+            return;
+        }
+        self.phone = None;
+        if on {
+            #[cfg(windows)]
+            if let Some((ip, prefix)) = crate::platform::windows::network::phone_address()
+                && let Some(code) = crate::platform::windows::network::pairing_code()
+                && let Ok((server, url)) = phone::Remote::start(ip, prefix, code.clone())
+            {
+                self.phone = Some(server);
+                self.send(DaemonMessage::PhoneRemote { url, code });
+                return;
+            }
+            self.notice("Could not start the phone remote. Connect to your home network and try again.");
+        }
+        self.send(DaemonMessage::PhoneRemote { url: String::new(), code: String::new() });
+    }
+
     fn handle_ui(&mut self, message: UiMessage, now: Millis) {
         match message {
             UiMessage::Ready { protocol, shell } => {
@@ -1149,6 +1228,12 @@ impl<D: Desktop> Daemon<D> {
                 // stopped must not keep the old song (review 12 December, #7).
                 self.send(DaemonMessage::NowPlaying { session: self.now_playing.clone() });
                 self.radio_ui_ready();
+                self.send(DaemonMessage::SleepScreenOnly { on: self.config.screen_only });
+                self.timer_status(now);
+                self.send(DaemonMessage::HomeAfterWake { on: self.config.home_after_wake });
+                self.send(DaemonMessage::ScreenInset {
+                    pixels: launcher_core::config::screen_inset(self.config.screen_inset),
+                });
                 self.files_ui_ready();
                 let shells = self.shell_settings_message();
                 self.send(shells);
@@ -1249,7 +1334,10 @@ impl<D: Desktop> Daemon<D> {
             }
             UiMessage::Eject { drive } => self.log(format!("eject {drive}: USB drives are not built yet")),
             UiMessage::Update(request) => self.update_request_ui(request, now),
-            UiMessage::ExitToDesktop => {
+            UiMessage::Power(action) if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() => {
+                self.log(format!("Laptop test: would request {action:?}"));
+            }
+            UiMessage::Power(launcher_core::protocol::PowerAction::Close) | UiMessage::ExitToDesktop => {
                 // Settings > General > Close Tenfoot: the window closes, the taskbar
                 // comes back and the daemon ends, with the apps kept open behind it.
                 self.log("closing Tenfoot for this session (the Start menu opens it again)");
@@ -1259,6 +1347,51 @@ impl<D: Desktop> Daemon<D> {
                 self.ui_pending = None;
                 self.exit_requested = true;
             }
+            UiMessage::Power(action) => {
+                if let Err(error) = self.desk.power(action) {
+                    self.log(error);
+                    self.notice("Windows could not do that. Save your work and try again.");
+                }
+            }
+            UiMessage::SleepTimer { minutes } => {
+                self.sleep_timer.set(now, minutes);
+                self.timer_status(now);
+            }
+            UiMessage::HomeAfterWake { on } => {
+                let old = self.config.home_after_wake;
+                self.config.home_after_wake = on;
+                if !self.save_config_and_tell() {
+                    self.config.home_after_wake = old;
+                }
+                self.send(DaemonMessage::HomeAfterWake { on: self.config.home_after_wake });
+            }
+            UiMessage::FilmPosition { path } => {
+                let seconds = films::position(&self.opts.paths, &path).unwrap_or_else(|e| {
+                    self.log(format!("Film history unavailable: {e}"));
+                    0
+                });
+                self.send(DaemonMessage::FilmPosition { path, seconds });
+            }
+            UiMessage::Backup { to } => self.backup(to, false),
+            UiMessage::Restore { from } => self.backup(from, true),
+            UiMessage::ScreenInset { pixels } => {
+                let old = self.config.screen_inset;
+                self.config.screen_inset = launcher_core::config::screen_inset(pixels);
+                if !self.save_config_and_tell() {
+                    self.config.screen_inset = old;
+                }
+                self.send(DaemonMessage::ScreenInset { pixels: self.config.screen_inset });
+            }
+            UiMessage::PhoneRemote { on } => self.phone_remote(on),
+            UiMessage::SleepScreenOnly { on } => {
+                let old = self.config.screen_only;
+                self.config.screen_only = on;
+                if !self.save_config_and_tell() {
+                    self.config.screen_only = old;
+                }
+                self.send(DaemonMessage::SleepScreenOnly { on: self.config.screen_only });
+            }
+            UiMessage::ResumeFilm { path, seconds } => self.check_media(path, seconds),
             UiMessage::GoToDesktop => self.go_to_desktop(now),
             UiMessage::ScreenMode { mode } => self.set_screen_mode(mode),
             UiMessage::Theme(request) => self.theme(request),
@@ -1564,6 +1697,9 @@ impl<D: Desktop> Daemon<D> {
     }
 
     fn job_done(&mut self, done: JobDone) {
+        if let Some((restore, result)) = done.backup {
+            self.backup_done(restore, result);
+        }
         if done.package_done {
             self.package_install = None;
         }
@@ -1632,10 +1768,40 @@ impl<D: Desktop> Daemon<D> {
         }
     }
 
+    /// A timer or wake event goes all the way Home, even over a browser popup.
+    /// Normal Home on the remote still dismisses the popup first.
+    fn return_to_home(&mut self, now: Millis) {
+        if self.aside() {
+            self.come_back(now);
+        }
+        self.home_pressed(now);
+        self.send(DaemonMessage::Input { action: Action::Home });
+    }
+
     // ----- the 500 ms step ------------------------------------------------------
 
     /// One pass of the loop: snapshot, exits, timeouts, watchdog, fullscreen.
     pub fn tick(&mut self, now: Millis) {
+        if self.desk.woke() && self.config.home_after_wake {
+            self.return_to_home(now);
+        }
+        for _ in 0..16 {
+            match self.phone.as_ref().and_then(phone::Remote::poll) {
+                Some(phone::Event::Button(action)) => self.input(action, now),
+                Some(phone::Event::Text(text)) => {
+                    if *self.session.state() == State::Home && !self.aside() {
+                        self.send(DaemonMessage::PhoneText { text });
+                    }
+                }
+                Some(phone::Event::Locked) => {
+                    self.phone_remote(false);
+                    self.notice("Five wrong codes. Turn the phone remote on again for a new code.");
+                }
+                Some(phone::Event::End) => self.phone_remote(false),
+                None => break,
+            }
+        }
+        self.timer_tick(now);
         self.start_ui_if_due(now);
         self.voice_check_front();
         let reply = self.handler.tick(now);

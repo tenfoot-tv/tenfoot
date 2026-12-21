@@ -16,4 +16,5 @@ pub mod processes;
 pub mod scripts;
 pub mod session;
 pub mod sounds;
+pub mod wake;
 pub mod window_list;

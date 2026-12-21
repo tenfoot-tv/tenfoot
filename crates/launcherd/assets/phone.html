@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenfoot remote</title>
+<style>
+body{font:menu;max-width:28rem;margin:auto;padding:1em;color-scheme:light dark;background:Canvas;color:CanvasText}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em}
+button,input{padding:.85em;font:inherit;font-size:1.25rem;min-width:0}
+form{display:flex;margin-top:2rem;gap:.5em}input{flex:1}
+</style>
+<h1>Tenfoot</h1>
+<main>
+<span></span><button aria-label="Up" data-key="up">↑</button><span></span>
+<button aria-label="Left" data-key="left">←</button><button data-key="ok">OK</button><button aria-label="Right" data-key="right">→</button>
+<button data-key="back">Back</button><button aria-label="Down" data-key="down">↓</button><button data-key="home">Home</button>
+</main>
+<form><input aria-label="Text for the TV" maxlength="128" autocomplete="off" placeholder="Text for the TV"><button>Send</button></form>
+<p role="status">Choose a text field on the TV first. Avoid sending passwords.</p>
+<script>
+const note=document.querySelector('p'), input=document.querySelector('input');
+async function send(body){
+ try {
+  const r=await fetch(location.pathname,{method:'POST',headers:{'X-Tenfoot':location.pathname.slice(1)},body});
+  if(!r.ok)throw Error();
+  note.textContent='Sent';
+  if(body.startsWith('text:'))input.value='';
+ }catch{note.textContent='Open Phone remote on the TV and scan again.'}
+}
+document.querySelector('main').onclick=e=>{if(e.target.dataset.key)send(e.target.dataset.key)};
+document.querySelector('form').onsubmit=e=>{e.preventDefault();if(input.value)send('text:'+input.value)};
+</script></html>

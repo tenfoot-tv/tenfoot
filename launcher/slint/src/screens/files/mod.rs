@@ -48,6 +48,7 @@ pub struct Files {
     said: Option<String>,
     /// The next folder is not the person's doing: what was said stays.
     keep_said: bool,
+    film: Option<(String, usize, u64)>,
     viewer: Option<Viewer>,
 }
 
@@ -273,6 +274,10 @@ impl Files {
                 Some(MediaKind::Picture) => self.open_picture(ctx, index),
                 Some(MediaKind::Music) if self.song.as_ref() == Some(&e.path) => self.stop(ctx),
                 // An app is starting: a second OK must not start another.
+                Some(MediaKind::Video) if ctx.shared.launching.is_none() => {
+                    self.film = Some((e.path.clone(), index, 0));
+                    ctx.send(UiMessage::FilmPosition { path: e.path });
+                }
                 Some(_) if ctx.shared.launching.is_none() => {
                     self.said = None;
                     self.show(ctx);
@@ -383,6 +388,17 @@ impl Files {
         }
     }
 
+    fn finish_choice(&mut self, ctx: &mut Ctx, choice: &str) {
+        ctx.ui.global::<FilesState>().set_resume("".into());
+        let Some((path, index, seconds)) = self.film.take() else { return };
+        ctx.focus_item(&format!("{ENTRY}{index}"));
+        match choice {
+            "film-resume" => ctx.send(UiMessage::ResumeFilm { path, seconds }),
+            "film-start" => ctx.send(UiMessage::Files(FilesRequest::Open { path })),
+            _ => {}
+        }
+    }
+
     fn files_reply(&mut self, ctx: &mut Ctx, reply: &FilesReply) {
         let shown = self.viewer.as_ref().and_then(|v| self.folder.entry_at(v.entry)).map(|e| e.path.clone());
         match reply {
@@ -421,6 +437,7 @@ impl Screen for Files {
         let song = self.song.take();
         *self = Files { open: true, view: view.to_owned(), song, ..Files::default() };
         self.folder.set_playing(self.song.as_deref());
+        ctx.ui.global::<FilesState>().set_resume("".into());
         ctx.ui.global::<FilesState>().set_picture_open(false);
         ctx.push_back(BACK);
         let request = self.places.start(BrowseWant::Media);
@@ -435,8 +452,12 @@ impl Screen for Files {
     }
 
     fn select(&mut self, ctx: &mut Ctx, item: &str) {
+        if !item.starts_with("film-") {
+            self.film = None;
+        }
         let index = |prefix: &str| item.strip_prefix(prefix).and_then(|i| i.parse::<usize>().ok());
         match item {
+            "film-resume" | "film-start" | "film-cancel" => self.finish_choice(ctx, item),
             "files-back" => self.step_back(ctx),
             "files-stop" => self.stop(ctx),
             UP if self.above() => {
@@ -483,11 +504,31 @@ impl Screen for Files {
     }
 
     fn back(&mut self, ctx: &mut Ctx, _key: &str) {
+        if self.film.is_some() {
+            return self.finish_choice(ctx, "film-cancel");
+        }
         self.step_back(ctx);
     }
 
     fn message(&mut self, ctx: &mut Ctx, message: &DaemonMessage) {
         match message {
+            DaemonMessage::FilmPosition { path, seconds } if self.open => {
+                let Some((waiting, index, at)) = &mut self.film else { return };
+                if waiting.as_str() != path.as_str()
+                    || *at != 0
+                    || self.folder.entry_at(*index).is_none_or(|e| e.path != *path)
+                {
+                    return;
+                }
+                if *seconds == 0 {
+                    return self.finish_choice(ctx, "film-start");
+                }
+                ctx.ui.global::<Focus>().set_scroll_y(0.0);
+                *at = *seconds;
+                let label = format!("Resume from {}:{:02}", seconds / 60, seconds % 60);
+                ctx.ui.global::<FilesState>().set_resume(label.into());
+                ctx.focus_item("film-resume");
+            }
             DaemonMessage::Files { reply } => self.files_reply(ctx, reply),
             DaemonMessage::Icons { reply: reply @ (IconsReply::Folder { .. } | IconsReply::Failed { .. }) }
                 if self.open =>

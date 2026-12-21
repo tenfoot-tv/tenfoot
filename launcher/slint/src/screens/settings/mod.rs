@@ -17,7 +17,7 @@
 //! code and removing it always ask. Whether anything asks is never decided
 //! here: `Ctx::needs_code` (the gate in `launcher_core::admin`) decides.
 //!
-//! Views: "code", "list", "general" ("exit": the same, at Close Tenfoot;
+//! Views: "code", "list", "general" ("exit": the shared power menu;
 //! "close-tenfoot": the question Close Tenfoot asks first), "widgets", "code-asks", "voice"
 //! (`voice.rs`), "updates" (`updates.rs`), "computer" (`computer.rs`). The start ("")
 //! asks for the code when the gate says Settings asks; "code-then-<screen>"
@@ -27,6 +27,7 @@
 mod code;
 mod computer;
 mod general;
+mod qr;
 mod updates;
 mod voice;
 mod widgets;
@@ -45,6 +46,7 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 
 use launcher_core::admin::CodeAsks;
 use launcher_core::config::{HomeWidgets, OnScreenKeyboard, ScreenMode, snap_text_scale, step_text_scale};
+use launcher_core::protocol::PowerAction;
 use launcher_core::protocol::SetupRequest;
 
 use super::{Ctx, Guarded, Screen, TextMode, TextRequest};
@@ -77,7 +79,7 @@ const SHELL_MODE_AFTER_DAYS: u64 = 7;
 const DAY_SECS: u64 = 24 * 60 * 60;
 const FULLSCREEN_MODES: [&str; 4] = ["auto", "sendF11", "maximiseOnly", "off"];
 const GENERAL: &str = "general";
-/// General at "Close Tenfoot": a home screen's power button.
+/// Shared power menu, including the home power buttons.
 const EXIT: &str = "exit";
 /// Close Tenfoot asks first (a remote cannot open it again): the view, its
 /// Back handler, and its answers (the safe one is focused).
@@ -142,6 +144,10 @@ enum Saving {
 struct Settings {
     /// This computer (`computer.rs`): Setup's component rows, without Skip.
     computer: computer::Computer,
+    power_from_general: bool,
+    backup_folder: Option<(String, bool)>,
+    timer_from_power: bool,
+    pending_power: Option<PowerAction>,
     typed: String,
     code_for: CodeFor,
     code_return: CodeReturn,
@@ -278,8 +284,79 @@ impl Settings {
         }
     }
 
+    fn leave_power(&mut self, ctx: &mut Ctx) {
+        ctx.pop_back("power");
+        self.show(ctx, GENERAL);
+        ctx.focus_item("power-open");
+    }
+
+    fn leave_phone(&mut self, ctx: &mut Ctx) {
+        ctx.pop_back("phone");
+        self.show(ctx, GENERAL);
+        ctx.focus_item("general-phone");
+    }
+
+    fn finish_backup(&mut self, ctx: &mut Ctx, confirm: bool) {
+        let Some((path, restore)) = self.backup_folder.take() else { return };
+        ctx.pop_back("backup");
+        self.show(ctx, GENERAL);
+        ctx.focus_item(if restore { "general-restore" } else { "general-backup" });
+        if confirm {
+            ctx.send(if restore { UiMessage::Restore { from: path } } else { UiMessage::Backup { to: path } });
+        }
+    }
+
+    fn leave_timer(&mut self, ctx: &mut Ctx) {
+        ctx.pop_back("timer");
+        self.show(ctx, if self.timer_from_power { EXIT } else { GENERAL });
+        ctx.focus_item("general-timer");
+    }
+
+    fn power_menu(&mut self, ctx: &mut Ctx) {
+        self.pending_power = None;
+        ctx.ui.global::<crate::Focus>().set_scroll_y(0.0);
+        state(ctx).set_power_choice("".into());
+        state(ctx).set_power_question("".into());
+        self.show(ctx, EXIT);
+        ctx.focus_item("power-cancel");
+    }
+
+    fn power_choice(&mut self, ctx: &mut Ctx, item: &str) {
+        let (action, label, question) = match item {
+            "power-sleep" => (PowerAction::Sleep, "Sleep", "Put this PC to sleep?"),
+            "power-restart" => (PowerAction::Restart, "Restart", "Restart this PC?"),
+            "power-off" => (PowerAction::ShutDown, "Shut down", "Shut down this PC?"),
+            "power-close" => (PowerAction::Close, "Close Tenfoot", "Close Tenfoot?"),
+            "power-confirm" => {
+                if let Some(action) = self.pending_power.take() {
+                    ctx.pop_back("power-confirm");
+                    ctx.close();
+                    ctx.send(UiMessage::Power(action));
+                }
+                return;
+            }
+            "power-cancel" if self.pending_power.is_some() => {
+                ctx.pop_back("power-confirm");
+                self.power_menu(ctx);
+                return;
+            }
+            "power-cancel" if self.power_from_general => return self.leave_power(ctx),
+            "power-cancel" => return ctx.close(),
+            _ => return,
+        };
+        ctx.ui.global::<crate::Focus>().set_scroll_y(0.0);
+        self.pending_power = Some(action);
+        state(ctx).set_power_choice(label.into());
+        state(ctx).set_power_question(question.into());
+        ctx.push_back("power-confirm");
+        ctx.focus_item("power-cancel");
+    }
+
     fn show(&self, ctx: &Ctx, view: &str) {
         let s = state(ctx);
+        if matches!(view, EXIT | "timer" | "phone" | "backup") && s.get_view() != view {
+            ctx.ui.global::<crate::Focus>().set_scroll_y(0.0);
+        }
         s.set_view(view.into());
         s.set_typed(self.typed.len() as i32);
         let prompt = match self.code_for {
@@ -390,8 +467,8 @@ impl Screen for Settings {
             "list" => self.show(ctx, "list"),
             GENERAL => self.open_general(ctx),
             EXIT => {
-                self.open_general(ctx);
-                ctx.focus_item("general-exit");
+                self.power_from_general = false;
+                self.power_menu(ctx);
             }
             CLOSE_ASK => {
                 self.open_general(ctx);
@@ -427,6 +504,8 @@ impl Screen for Settings {
         let view = state(ctx).get_view();
         match item {
             "code-cancel" => self.leave_code(ctx),
+            _ if view == EXIT && item.starts_with("power-") => self.power_choice(ctx, item),
+            "backup-confirm" | "backup-cancel" => self.finish_backup(ctx, item == "backup-confirm"),
             "settings-close" => ctx.close(),
             ABOUT => {}
             "code-delete" => {
@@ -477,6 +556,11 @@ impl Screen for Settings {
 
     fn back(&mut self, ctx: &mut Ctx, key: &str) {
         match key {
+            "power" => self.leave_power(ctx),
+            "phone" => self.leave_phone(ctx),
+            "backup" => self.finish_backup(ctx, false),
+            "timer" => self.leave_timer(ctx),
+            "power-confirm" => self.power_choice(ctx, "power-cancel"),
             CLOSE_ASK => self.keep_open(ctx),
             GENERAL => self.leave_general(ctx),
             WIDGETS_VIEW => self.leave_widgets(ctx),
@@ -500,6 +584,15 @@ impl Screen for Settings {
     }
 
     fn picked(&mut self, ctx: &mut Ctx, key: &str, path: &str) {
+        if matches!(key, "general-backup" | "general-restore") {
+            let restore = key == "general-restore";
+            self.backup_folder = Some((path.to_owned(), restore));
+            state(ctx).set_restore(restore);
+            state(ctx).set_backup_path(path.into());
+            self.show(ctx, "backup");
+            ctx.push_back("backup");
+            ctx.focus_item("backup-cancel");
+        }
         if key == MUSIC_FOLDER {
             let path = Some(path.to_owned());
             ctx.send(UiMessage::Files(FilesRequest::MusicFolder { path }));
@@ -522,6 +615,13 @@ impl Screen for Settings {
     fn message(&mut self, ctx: &mut Ctx, message: &DaemonMessage) {
         self.computer.message(ctx, message);
         match message {
+            DaemonMessage::PhoneRemote { url, code } => {
+                let screen = state(ctx);
+                let cells = if url.is_empty() { vec![] } else { qr::matrix(url).unwrap_or_default() };
+                screen.set_phone_cells(model(cells));
+                screen.set_phone_url(url.as_str().into());
+                screen.set_phone_code(code.as_str().into());
+            }
             DaemonMessage::Autolaunch { status } => {
                 self.autolaunch = Some(status.clone());
                 self.show_autolaunch(ctx);

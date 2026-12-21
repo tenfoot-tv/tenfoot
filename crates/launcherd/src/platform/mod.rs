@@ -22,6 +22,7 @@ use crate::watchdog::{Window, WindowId};
 pub mod fake;
 #[cfg(target_os = "linux")]
 mod linux;
+pub mod power;
 #[cfg(windows)]
 pub mod windows;
 
@@ -38,6 +39,16 @@ pub struct Rect {
 /// daemon does this).
 pub trait WindowSystem {
     /// Visible top-level windows, front to back.
+    /// Test desktops never issue machine commands.
+    fn power(&mut self, _action: launcher_core::protocol::PowerAction) -> Result<(), String> {
+        Err("Power controls are unavailable.".into())
+    }
+    fn screen_off(&mut self) -> Result<(), String> {
+        Err("Screen power is unavailable.".into())
+    }
+    fn woke(&self) -> bool {
+        false
+    }
     fn windows(&self) -> Vec<Window>;
     fn foreground(&self) -> Option<WindowId>;
     /// One rung of the plan §4.3 ladder: try to bring this window to the front.

@@ -6,6 +6,11 @@
 import { Tokens } from "../../tokens.slint";
 
 export global SettingsTokens {
+    out property <color> qr-ink: #000;
+    out property <color> qr-paper: #fff;
+    out property <length> qr-unit: max(2px, floor(support-code / 33px) * 1px);
+    out property <length> pairing-size: max(3 * Tokens.rem, Tokens.font-size-display);
+    out property <length> phone-width: 56 * Tokens.rem;
     // Chrome scale against the React layout (text is not scaled).
     out property <float> compact: 0.82;
 

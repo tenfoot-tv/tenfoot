@@ -179,6 +179,7 @@ pub fn make() -> Box<dyn Screen> {
 
 #[derive(Default)]
 struct Themes {
+    previous_inset: Option<f32>,
     /// The latest colours picked and not yet confirmed by the daemon; `None` =
     /// the look in use. Shown in the editor so quick presses build on each other.
     draft: Option<Draft>,
@@ -813,7 +814,32 @@ impl Screen for Themes {
 
     /// Colours picked are still sent (the person saw them in use); the other
     /// requests' answers are for this screen only and are dropped.
+    fn arrow(&mut self, ctx: &mut Ctx, from: &str, action: launcher_core::protocol::Action) -> Option<String> {
+        use launcher_core::protocol::Action;
+        self.previous_inset?;
+        let tokens = ctx.ui.global::<crate::Tokens>();
+        let direction = if matches!(action, Action::Right | Action::Down) { 1.0 } else { -1.0 };
+        let next = tokens.get_screen_inset() + direction * tokens.get_inset_step();
+        tokens.set_screen_inset(next.clamp(0.0, tokens.get_inset_limit()));
+        Some(from.to_owned())
+    }
+
+    fn back(&mut self, ctx: &mut Ctx, key: &str) {
+        if key == "fit" {
+            if let Some(old) = self.previous_inset.take() {
+                ctx.ui.global::<crate::Tokens>().set_screen_inset(old);
+            }
+            ctx.pop_back("fit");
+            ctx.ui.global::<ThemesState>().set_fitting(false);
+            ctx.focus_item("themes-fit");
+        }
+    }
+
     fn leave(&mut self, ctx: &mut Ctx) {
+        if let Some(old) = self.previous_inset.take() {
+            ctx.ui.global::<crate::Tokens>().set_screen_inset(old);
+        }
+        ctx.ui.global::<ThemesState>().set_fitting(false);
         self.highlighted = None;
         self.queued = None;
         if self.pending != Some(Pending::Save) {
@@ -833,6 +859,21 @@ impl Screen for Themes {
 
     fn select(&mut self, ctx: &mut Ctx, item: &str) {
         match item {
+            "themes-fit" => {
+                self.previous_inset = Some(ctx.ui.global::<crate::Tokens>().get_screen_inset());
+                ctx.ui.global::<crate::Focus>().set_scroll_y(0.0);
+                ctx.ui.global::<ThemesState>().set_fitting(true);
+                ctx.push_back("fit");
+                ctx.focus_item("fit-save");
+                return;
+            }
+            "fit-save" => {
+                self.previous_inset = None;
+                let pixels = ctx.ui.global::<crate::Tokens>().get_screen_inset() as u32;
+                ctx.send(UiMessage::ScreenInset { pixels });
+                self.back(ctx, "fit");
+                return;
+            }
             "themes-back" => {
                 ctx.close();
                 return;

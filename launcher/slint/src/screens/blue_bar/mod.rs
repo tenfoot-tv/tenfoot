@@ -672,7 +672,7 @@ impl Screen for BlueBar {
             Target::Search => self.do_job(ctx, Job::AddApp),
             Target::Star => self.do_job(ctx, Job::Tiles),
             Target::Power => {
-                // "Exit to desktop" is there, behind the settings code.
+                // Power uses the same settings code gate.
                 settings(ctx, "exit");
             }
             Target::Player if item == PLAYER => {

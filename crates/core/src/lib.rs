@@ -6,6 +6,7 @@
 
 pub mod admin;
 pub mod apps;
+pub mod backup;
 pub mod browsers;
 pub mod buttons;
 pub mod catalog;

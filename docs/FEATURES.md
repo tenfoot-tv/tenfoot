@@ -58,6 +58,13 @@ test. What is not built is in `docs/BACKLOG.md`.
 
 | Feature | Code | Test |
 |---|---|---|
+| Power menu with confirmation | `crates/launcherd/src/platform/power.rs` | `launcher/slint/tests/power.rs` |
+| Sleep timer for this PC or just the screen | `crates/launcherd/src/supervisor/sleep_timer.rs` | `launcher/slint/tests/sleep_timer.rs` |
+| Home after wake | `crates/launcherd/src/platform/windows/wake.rs` | `launcher/slint/tests/wake.rs` |
+| Resume a local film or start over | `crates/launcherd/src/supervisor/films.rs` | `launcher/slint/tests/resume_film.rs` |
+| Save and restore a setup | `crates/core/src/backup.rs` | `launcher/slint/tests/backup.rs` |
+| Fit Tenfoot to the TV edges | `launcher/slint/src/screens/themes/mod.rs` | `launcher/slint/tests/fit.rs` |
+| Phone remote and text entry | `crates/launcherd/src/supervisor/phone.rs` | `launcher/slint/tests/phone.rs` |
 | Setup wizard | `launcher/slint/src/screens/setup`, `crates/launcherd/src/setup.rs` | `launcher/slint/tests/random` |
 | Settings code (parental lock, kids) | `crates/core/src/admin.rs`, `launcher/slint/src/screens/settings/code.rs` | `launcher/slint/tests/settings_code.rs` |
 | One number pad for every code (phone layout, keys fit their word) | `launcher/slint/ui/core/code.slint` (`NumberPad`) | `launcher/slint/tests/settings_code.rs`, `tests/sizes.rs` |

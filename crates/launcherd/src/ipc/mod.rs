@@ -66,6 +66,7 @@ pub struct JobDone {
     /// makes the active skin use it (or reports why not).
     pub wallpaper: Option<Result<launcher_core::theme::PreparedWallpaper, String>>,
     /// An install from the Windows app store ended: another may start.
+    pub backup: Option<(bool, std::io::Result<usize>)>,
     pub package_done: bool,
     /// A radio job's result (`supervisor/radio.rs`).
     pub radio: Option<crate::radio::RadioEvent>,

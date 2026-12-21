@@ -358,7 +358,7 @@ impl Screen for Estuary {
                 let Some(tile) = self.rows.get(r).and_then(|row| row.tiles.get(c)).cloned() else { return };
                 ctx.open_tile(&tile);
             }
-            // "Exit to desktop" is there, behind the settings code.
+            // Power uses the same settings code gate.
             Target::Button(0) => settings(ctx, "exit"),
             Target::Button(1) => settings(ctx, ""),
             Target::Button(_) => self.search(ctx),

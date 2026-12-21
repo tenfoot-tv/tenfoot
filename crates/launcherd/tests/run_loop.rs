@@ -206,6 +206,33 @@ fn boots_starts_the_ui_and_goes_home() {
 }
 
 #[test]
+fn wake_while_an_app_is_open_respects_the_setting() {
+    let mut r = Rig::new("wake", &[program("game", FullscreenMode::Auto)], &[]);
+    r.ui(UiMessage::HomeAfterWake { on: false });
+    r.ui(UiMessage::Launch { app_id: "game".into() });
+    let pid = r.app_pid("game");
+    r.wait(1_000);
+    r.d.desktop_mut().open_sized(50, pid, "game.exe", 1024, 768);
+    r.wait(500);
+    r.d.desktop().resumed.set(true);
+    r.tick();
+    assert!(matches!(r.d.state(), State::App { .. }));
+    assert_eq!(r.d.desktop().foreground, Some(50));
+    r.ui(UiMessage::HomeAfterWake { on: true });
+    r.tick();
+    assert!(matches!(r.d.state(), State::App { .. }), "ignore an old wake");
+    r.drain();
+    r.d.desktop().resumed.set(true);
+    r.tick();
+    assert!(matches!(r.d.state(), State::Returning { .. }));
+    assert!(r.calls().contains(&Call::Close(50)));
+    r.wait(CLOSE_GRACE + 1_000);
+    assert_eq!(*r.d.state(), State::Home);
+    assert_eq!(r.d.desktop().foreground, Some(UI_WIN));
+    assert_eq!(r.drain().iter().filter(|m| matches!(m, DaemonMessage::Input { action: Action::Home })).count(), 1);
+}
+
+#[test]
 fn launch_fullscreen_home_and_back() {
     let mut r = Rig::new("cycle", &[program("game", FullscreenMode::Auto)], &[]);
     r.ui(UiMessage::Launch { app_id: "game".into() });

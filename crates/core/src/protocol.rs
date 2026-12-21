@@ -22,10 +22,48 @@ use crate::skin::SkinV1;
 /// Sent in `ready`; the daemon refuses a UI with a different number.
 pub const PROTOCOL_VERSION: u32 = 1;
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "camelCase")]
+pub enum PowerAction {
+    Sleep,
+    Restart,
+    ShutDown,
+    Close,
+}
+
 /// UI to daemon.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum UiMessage {
+    Power(PowerAction),
+    SleepTimer {
+        minutes: Option<u32>,
+    },
+    HomeAfterWake {
+        on: bool,
+    },
+    FilmPosition {
+        path: String,
+    },
+    Backup {
+        to: String,
+    },
+    Restore {
+        from: String,
+    },
+    ScreenInset {
+        pixels: u32,
+    },
+    PhoneRemote {
+        on: bool,
+    },
+    SleepScreenOnly {
+        on: bool,
+    },
+    ResumeFilm {
+        path: String,
+        seconds: u64,
+    },
     /// The UI has drawn its first frame.
     #[serde(rename_all = "camelCase")]
     Ready {
@@ -362,6 +400,34 @@ pub enum WeatherRequest {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum DaemonMessage {
+    PhoneText {
+        text: String,
+    },
+    ScreenInset {
+        pixels: u32,
+    },
+    HomeAfterWake {
+        on: bool,
+    },
+    SleepScreenOnly {
+        on: bool,
+    },
+    PhoneRemote {
+        url: String,
+        code: String,
+    },
+    BackupResult {
+        ok: bool,
+        message: String,
+    },
+    FilmPosition {
+        path: String,
+        seconds: u64,
+    },
+    #[serde(rename_all = "camelCase")]
+    SleepTimer {
+        ends_at: Option<u64>,
+    },
     State {
         state: SessionState,
     },

@@ -267,6 +267,36 @@ impl Settings {
                 ctx.send(UiMessage::Autolaunch(request));
             }
             "general-signin" => ctx.send(UiMessage::Autolaunch(AutolaunchRequest::OpenSignInSettings)),
+            "power-open" => {
+                self.power_from_general = true;
+                self.power_menu(ctx);
+                ctx.push_back("power");
+            }
+            "general-timer" => {
+                self.timer_from_power = state(ctx).get_view() == EXIT;
+                self.show(ctx, "timer");
+                ctx.push_back("timer");
+                ctx.focus_item("timer-back");
+            }
+            "timer-back" => self.leave_timer(ctx),
+            "timer-screen" => ctx.send(UiMessage::SleepScreenOnly { on: !state(ctx).get_screen_only() }),
+            "timer-off" | "timer-30" | "timer-60" | "timer-90" => {
+                ctx.send(UiMessage::SleepTimer { minutes: item[6..].parse().ok() });
+                self.leave_timer(ctx);
+            }
+            "general-wake" => ctx.send(UiMessage::HomeAfterWake { on: !state(ctx).get_wake() }),
+            "general-backup" => ctx.pick("general-backup", "Save a backup", BrowseWant::Folder),
+            "general-restore" => ctx.pick("general-restore", "Restore a backup", BrowseWant::Folder),
+            "general-phone" => {
+                self.show(ctx, "phone");
+                ctx.push_back("phone");
+                ctx.focus_item("phone-back");
+            }
+            "phone-back" => self.leave_phone(ctx),
+            "phone-switch" => {
+                let on = state(ctx).get_phone_url().is_empty();
+                ctx.send(UiMessage::PhoneRemote { on });
+            }
             "general-exit" => self.ask_close(ctx),
             CLOSE_NO => self.keep_open(ctx),
             CLOSE_YES => {

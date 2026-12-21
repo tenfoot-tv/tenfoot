@@ -82,7 +82,8 @@ export global LavenderTokens {
     out property <length> name-max: 22 * Tokens.rem * Tokens.text-scale;
     // Room for the ring outside a row's clip, and how much of the next app
     // stays in view past the focused one.
-    out property <length> spill: 1 * Tokens.rem;
+    out property <length> ring-room: Tokens.focus-gap + Tokens.focus-width + Tokens.hairline;
+    out property <length> spill: max(Tokens.rem, ring-room);
     out property <length> peek: 4 * Tokens.rem;
     // More apps past the right edge: only whole names show, and a small
     // arrow at the row's end says more follow.

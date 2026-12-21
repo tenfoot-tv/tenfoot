@@ -113,30 +113,34 @@ impl HiddenProcess for WinHiddenProcess {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::io::AsHandle;
     use std::time::{Duration, Instant};
+    use windows_sys::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
     /// A quiet Windows program that runs for about `seconds`.
     fn wait_program(seconds: u32) -> (std::path::PathBuf, Vec<String>) {
         let root = std::env::var_os("SystemRoot").expect("SystemRoot");
-        let ping = Path::new(&root).join(r"System32\PING.EXE");
-        (ping, vec!["-n".into(), (seconds + 1).to_string(), "127.0.0.1".into()])
+        let shell = Path::new(&root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+        (
+            shell,
+            vec![
+                "-NoProfile".into(),
+                "-NonInteractive".into(),
+                "-Command".into(),
+                format!("Start-Sleep -Seconds {seconds}"),
+            ],
+        )
     }
 
-    fn until(what: impl Fn() -> bool) -> bool {
-        let start = Instant::now();
-        while start.elapsed() < Duration::from_secs(10) {
-            if what() {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        false
+    // Keep the exact process even after replacement or a reused PID.
+    fn process(p: &WinHiddenProcess) -> OwnedHandle {
+        p.lock().as_ref().unwrap().child.as_handle().try_clone_to_owned().unwrap()
     }
 
-    /// Whether Windows still lists the process.
-    fn alive(pid: u32) -> bool {
-        let out = Command::new("tasklist").args(["/NH", "/FI", &format!("PID eq {pid}")]).output().expect("tasklist");
-        String::from_utf8_lossy(&out.stdout).contains(&pid.to_string())
+    fn wait(handle: &OwnedHandle, millis: u32) -> u32 {
+        // SAFETY: the duplicate process handle remains open for the entire wait.
+        unsafe { WaitForSingleObject(handle.as_raw_handle(), millis) }
     }
 
     #[test]
@@ -144,20 +148,20 @@ mod tests {
         let p = WinHiddenProcess::default();
         let (program, args) = wait_program(60);
         p.start(&program, &args).unwrap();
-        let first = p.pid().unwrap();
-        assert!(alive(first));
+        let first = process(&p);
+        assert_eq!(wait(&first, 0), WAIT_TIMEOUT);
         assert_eq!(p.ended(), None, "it runs");
         p.start(&program, &args).unwrap();
-        let second = p.pid().unwrap();
-        assert!(until(|| !alive(first)), "the one before has ended");
+        let second = process(&p);
+        assert_eq!(wait(&first, 10_000), WAIT_OBJECT_0, "the one before has ended");
         p.stop();
-        assert!(until(|| !alive(second)));
+        assert_eq!(wait(&second, 10_000), WAIT_OBJECT_0);
         assert_eq!(p.ended(), None, "stopping it is not an end by itself");
         p.start(&program, &args).unwrap();
-        let third = p.pid().unwrap();
+        let third = process(&p);
         // Nothing but the job handle closes here, as when the daemon dies.
         drop(p);
-        assert!(until(|| !alive(third)), "the job ends it");
+        assert_eq!(wait(&third, 10_000), WAIT_OBJECT_0, "the job ends it");
     }
 
     #[test]

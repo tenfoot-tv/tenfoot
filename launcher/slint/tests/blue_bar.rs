@@ -185,13 +185,13 @@ fn ok_goes_to_the_shelf_and_back_to_the_word() {
     act(app, Action::Back);
     assert_eq!(app.borrow().current_screen(), SHELL);
     assert_eq!(focused(app), sub(3), "back on the button it was on");
-    // The power button opens Settings at "Close Tenfoot".
+    // Power starts on Cancel. Back returns to the same button.
     assert!(common::focus(app, POWER));
     act(app, Action::Ok);
     assert_eq!(app.borrow().current_screen(), "settings");
-    assert_eq!(focused(app), "general-exit");
+    assert_eq!(focused(app), "power-cancel");
     act(app, Action::Back);
-    assert_eq!(focused(app), "settings-general", "Back leaves the section");
+    assert_eq!(focused(app), POWER, "Back leaves Power");
 }
 
 #[test]

@@ -30,6 +30,9 @@ export enum FocusStyle { lift, accent, bold, soft }
 export { SystemLook }
 
 export global Tokens {
+    in-out property <length> screen-inset;
+    out property <length> inset-step: 2px;
+    out property <length> inset-limit: 80px;
     // One rem: the window width / 96, but no more than the height / 54 (set
     // by the core, app.slint). A 16:9 screen gets width / 96 (20 px at
     // 1920x1080, 40 px at 4K); a wider one (2560x1080) is sized by its height

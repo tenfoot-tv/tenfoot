@@ -8,6 +8,7 @@
 
 pub mod appearance;
 pub mod checks;
+pub mod seven;
 
 use std::time::Duration;
 

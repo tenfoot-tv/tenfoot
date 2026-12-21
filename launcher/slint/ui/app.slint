@@ -133,19 +133,23 @@ export component AppWindow inherits Window {
     forward-focus: scope;
 
     init => {
-        Tokens.rem = Tokens.rem-for(self.width, self.height);
+        Tokens.rem = Tokens.rem-for(scope.width, scope.height);
         scope.focus();
     }
     changed width => {
-        Tokens.rem = Tokens.rem-for(self.width, self.height);
+        Tokens.rem = Tokens.rem-for(scope.width, scope.height);
     }
     changed height => {
-        Tokens.rem = Tokens.rem-for(self.width, self.height);
+        Tokens.rem = Tokens.rem-for(scope.width, scope.height);
     }
 
     scope := FocusScope {
-        width: parent.width;
-        height: parent.height;
+        x: Tokens.screen-inset;
+        y: Tokens.screen-inset;
+        width: parent.width - 2 * self.x;
+        height: parent.height - 2 * self.y;
+        changed width => { Tokens.rem = Tokens.rem-for(self.width, self.height); }
+        changed height => { Tokens.rem = Tokens.rem-for(self.width, self.height); }
         // Screen readers: the focused item is the one the core focused.
         accessible-role: groupbox;
         accessible-label: "Tenfoot";
@@ -287,6 +291,27 @@ export component AppWindow inherits Window {
         if Nav.screen == "pack": PackHost {
             width: parent.width;
             height: parent.height;
+        }
+
+        if Nav.screen == Nav.home && Nav.sleep-minutes > 0 && Nav.notice == "": Rectangle {
+            // Keep the clock, weather and both ends of a shelf clear at large text.
+            property <bool> footer-busy: Nav.home == "living-room" || Nav.home == "one-row" || Nav.home == "horizon-minimal";
+            x: Nav.home == "discover-rail" ? parent.width - self.width - Tokens.space-xl : (parent.width - self.width) / 2;
+            y: Nav.home == "discover-rail" ? Tokens.space-xl + Tokens.space-l
+                : Nav.home == "estuary" ? Tokens.space-xs
+                : Nav.home == "nebula" ? parent.height / 2 - self.height
+                : footer-busy ? Tokens.space-m : parent.height - self.height - Tokens.space-s;
+            width: countdown.preferred-width + 2 * Tokens.space-s;
+            height: countdown.preferred-height + 2 * Tokens.space-xs;
+            background: Tokens.color-card;
+            border-radius: Tokens.radius-dock;
+            countdown := Text {
+                text: "Sleeping in " + Nav.sleep-minutes + " min";
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
 
         // The file picker, over whichever screen asked for a file or folder.

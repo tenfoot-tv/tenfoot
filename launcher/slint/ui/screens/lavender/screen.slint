@@ -282,7 +282,7 @@ component Row inherits Rectangle {
     // More apps past the right edge: the arrow's room at the row's end.
     property <bool> more-right: root.strip-w - root.slide > root.view-w + Tokens.clip-tolerance;
     property <length> arrow-room: LavenderTokens.more-arrow + LavenderTokens.more-gap;
-    height: max(LavenderTokens.row-height, title.preferred-height + 2 * Tokens.space-m, strip.preferred-height + 2 * LavenderTokens.item-pad-y);
+    height: max(LavenderTokens.row-height, title.preferred-height + 2 * Tokens.space-m, strip.preferred-height + 2 * max(LavenderTokens.item-pad-y, LavenderTokens.ring-room));
 
     function fit() {
         if root.is-active {
