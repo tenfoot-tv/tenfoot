@@ -737,11 +737,24 @@ pub fn clock() -> (SharedString, SharedString, SharedString) {
     )
 }
 
+/// "Sunday, December 20" as ("Sunday, December", "20"): the day's number is
+/// drawn in the number face, whose zero has no slash. ("", "") when the
+/// date does not end in a number.
+pub fn date_parts(date: &str) -> (&str, &str) {
+    match date.rsplit_once(' ') {
+        Some((words, number)) if !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) => (words, number),
+        _ => ("", ""),
+    }
+}
+
 pub fn show_clock(ui: &AppWindow) {
     let home = ui.global::<HomeData>();
     let (time, period, date) = clock();
     home.set_time(time);
     home.set_period(period);
+    let (words, number) = date_parts(&date);
+    home.set_date_words(words.into());
+    home.set_date_number(number.into());
     home.set_date(date);
     home.set_date_short(Local::now().format("%a, %b %-d").to_string().into());
 }
@@ -926,6 +939,14 @@ pub fn catch_up_position(ui: &AppWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_date_splits_off_its_number() {
+        assert_eq!(date_parts("Sunday, December 20"), ("Sunday, December", "20"));
+        assert_eq!(date_parts("Tuesday 8 December"), ("", ""));
+        assert_eq!(date_parts("Sunday,"), ("", ""));
+        assert_eq!(date_parts(""), ("", ""));
+    }
 
     fn app(id: &str) -> Tile {
         Tile {

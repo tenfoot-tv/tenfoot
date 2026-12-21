@@ -70,6 +70,49 @@ export component LineText inherits Text {
     vertical-alignment: center;
 }
 
+// The date on one line ("Sunday, December 20"), its day number in the
+// number face (the body face's zero looks like a slashed "Ø"), on the
+// words' baseline. A date that does not end in a number is drawn as it is.
+component DateText inherits Rectangle {
+    in property <length> font-size;
+    in property <int> font-weight;
+    in property <color> ink;
+    property <bool> split: HomeData.date-number != "" && HomeData.date-words + " " + HomeData.date-number == HomeData.date;
+    height: root.font-size * Tokens.natural-line(Tokens.font-body);
+    min-width: words.preferred-width + (root.split ? digits.preferred-width : 0);
+    preferred-width: self.min-width;
+    accessible-role: text;
+    accessible-label: HomeData.date;
+    words := Text {
+        x: 0;
+        y: 0;
+        width: self.preferred-width;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.split ? HomeData.date-words : HomeData.date;
+        font-family: Tokens.font-body;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        color: root.ink;
+        accessible-role: none;
+    }
+
+    digits := Text {
+        visible: root.split;
+        x: words.width;
+        y: (parent.height - words.font-metrics.ascent + words.font-metrics.descent) / 2 + words.font-metrics.ascent - self.font-metrics.ascent;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        vertical-alignment: top;
+        text: " " + HomeData.date-number;
+        font-family: Tokens.font-display;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        color: root.ink;
+        accessible-role: none;
+    }
+}
+
 // A Label laid out in CSS line boxes: the layout height is lines x
 // line-height x font size (the face's natural line), the Label itself keeps its natural
 // height (centred), so the contract test's clipped-text check still holds.
@@ -208,7 +251,8 @@ component DayCell {
         y: top-h + Tokens.space-xs;
         width: self.preferred-width;
         text: root.day.high;
-        font-family: Tokens.font-body;
+        // Numbers in the number face (its zero has no slash).
+        font-family: Tokens.font-display;
         font-size: root.fs;
         font-weight: Tokens.font-weight-strong;
         color: root.ink;
@@ -219,14 +263,14 @@ component DayCell {
         y: high.y;
         width: self.preferred-width;
         text: root.day.low;
-        font-family: Tokens.font-body;
+        font-family: Tokens.font-display;
         font-size: root.fs;
         font-weight: Tokens.font-weight-regular;
         color: Tokens.color-text-muted;
     }
 }
 
-component WeatherCard inherits Rectangle {
+export component WeatherCard inherits Rectangle {
     property <PartStyle> css: PackStyle.weather;
     property <length> pad-side: css.set-padding ? css.padding * Tokens.rem : LivingRoomTokens.weather-pad;
     property <color> ink: css.set-color ? css.color : Tokens.color-text;
@@ -421,12 +465,10 @@ export component Widget inherits HorizontalLayout {
         font-weight: Tokens.font-weight-strong;
         color: Tokens.color-text;
     }
-    if root.widget == "date" && !root.large: LineText {
-        text: HomeData.date;
-        font-family: Tokens.font-body;
+    if root.widget == "date" && !root.large: DateText {
         font-size: Tokens.font-size-title;
         font-weight: Tokens.font-weight-regular;
-        color: LivingRoomTokens.clock-ink;
+        ink: LivingRoomTokens.clock-ink;
     }
     if root.widget == "weather" && root.large: WeatherCard { }
     // Small: the picture and the temperature on a chip.

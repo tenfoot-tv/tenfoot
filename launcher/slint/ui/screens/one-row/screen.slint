@@ -22,7 +22,7 @@ import { HomeData, Nav, RowData, NowPlaying } from "../../core/data.slint";
 import { NowPlayingCard } from "../../core/now-playing/card.slint";
 import { PackStyle, PartStyle } from "../../core/pack.slint";
 import { LivingRoomTokens } from "../living-room/tokens.slint";
-import { LineText, ChipFace, Widget, TileSlot } from "../living-room/screen.slint";
+import { LineText, ChipFace, Widget, TileSlot, WeatherCard } from "../living-room/screen.slint";
 import { OneRowTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
 
@@ -152,6 +152,13 @@ export component OneRowScreen inherits Rectangle {
     // The header keeps the rows at rows-top, or pushes them down when large text needs room.
     property <length> header-pad: Tokens.large-text ? Tokens.space-l : LivingRoomTokens.row-gap;
     property <length> header-h: max(clock-col.preferred-height, right-col.preferred-height);
+    // Compact header (the Living Room's rule for a header short of room):
+    // when the full header would push the first row off the screen (very
+    // large text), the week's forecast is left out and the weather becomes
+    // its chip, so the clock, the date, Settings and the player stay.
+    property <length> full-header-h: max(clock-col.preferred-height, chip-probe.preferred-height + Tokens.space-m + card-probe.preferred-height);
+    property <bool> compact: OneRowState.slot-side == "weather" && !OneRowState.apps-bottom && max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + root.full-header-h + root.header-pad) + root.first-h + root.margin > self.height;
+    property <length> first-h;
     property <length> column-top: max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + header-h + header-pad);
     // The focused row takes the first one's place (the Living Room's rule).
     // If it still does not fit (very large text), the rows slide on until its
@@ -293,6 +300,9 @@ export component OneRowScreen inherits Rectangle {
                         root.active-y = self.y;
                         root.active-h = self.height;
                     }
+                    if r == 0 {
+                        root.first-h = self.height;
+                    }
                 }
                 init => {
                     report();
@@ -379,9 +389,21 @@ export component OneRowScreen inherits Rectangle {
 
             if OneRowState.slot-side != "": Widget {
                 widget: OneRowState.slot-side;
-                large: true;
+                large: !root.compact;
                 right: true;
             }
+        }
+
+        // Never drawn: how tall the weather card and a chip would be.
+        card-probe := WeatherCard {
+            visible: false;
+            accessible-role: none;
+        }
+        chip-probe := ChipFace {
+            visible: false;
+            icon: HomeData.gear-icon;
+            text: "Settings";
+            accessible-role: none;
         }
     }
 
