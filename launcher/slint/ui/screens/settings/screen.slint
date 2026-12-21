@@ -512,7 +512,7 @@ export component SettingsScreen inherits Rectangle {
         card-width: SettingsTokens.phone-width;
         title: "Phone remote";
         if SettingsState.phone-url == "": NoteRow {
-            text: "Anyone on your network with the code can control Tenfoot. The remote turns off after 10 minutes without use.";
+            text: "Anyone on your network with the code can control Tenfoot. The first time, Windows asks to let it through the firewall: say yes. The remote turns off after 10 minutes without use.";
         }
         if SettingsState.phone-url != "": VerticalLayout {
             spacing: SettingsTokens.gap-m;

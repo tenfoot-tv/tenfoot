@@ -7,6 +7,13 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 
 ## 0.2.0 (21 December 2026)
 
+- Use your phone as the remote: Settings, Phone remote shows a code to scan on your home network. Arrows, OK, Back and typing work from the phone; the first time, Windows asks once to let it through the firewall (home networks only). It turns off after 10 minutes without use.
+- A power menu on every home screen: sleep, restart, shut down or close Tenfoot, each asking first.
+- A sleep timer: in 30, 60 or 90 minutes the PC sleeps, or only the screen turns off.
+- Back up your setup to one file (Tenfoot.zip) on a USB stick or in a folder, and restore it later. Sign-ins and the settings code stay on this PC.
+- A film you stopped asks whether to go on where you left off or start over.
+- After the PC wakes, Tenfoot comes back to Home.
+- Fit to the TV: move Tenfoot's edges in if your TV cuts off the sides.
 - At the largest text, app names and cards that don't fit are never cut in half: Guide, Lavender and Discover Rail show only whole ones, with a small arrow while more follow. Split Horizon gives names two lines.
 - At the largest text, One Row keeps the clock, the date and its buttons (the weather becomes a small chip), and Blue Bar shows MAKE IT YOURS in full.
 - The date and the temperatures use the clock's clear numbers, so a 0 no longer looks like Ø.

@@ -5,6 +5,7 @@
 pub mod apps;
 pub mod desktop;
 pub mod dns;
+pub mod firewall;
 pub mod fullscreen;
 pub mod hidden_process;
 pub mod installer;

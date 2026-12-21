@@ -1197,6 +1197,9 @@ impl<D: Desktop> Daemon<D> {
                 && let Ok((server, url)) = phone::Remote::start(ip, prefix, code.clone())
             {
                 self.phone = Some(server);
+                // The phone can reach the page only once Windows Firewall allows
+                // it: the first time, Windows asks (UAC) to add that one rule.
+                crate::platform::windows::firewall::ask_for_phone_rule();
                 self.send(DaemonMessage::PhoneRemote { url, code });
                 return;
             }
