@@ -146,6 +146,7 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - Import a theme from a link or QR code; a hand editor for every skin value; a pack.css editor.
 - Theme packs (zip) and import/export from a file or USB stick; installing an icon pack.
 - Shell packs on by default with a Settings screen for them; docs for theme authors.
+- An "Open the folder" button on the theme-code page: the daemon opens Tenfoot's theme-code folder (the audit fix of 20 December left it out; the page names the folder in words only).
 - A theme maker with drag and drop: open, change and save whole themes by moving things around (the owner's idea, 16 December; "at some
   point"). Best as a program or page for a PC with a mouse, saving a theme pack Tenfoot can import; needs the two items above first.
 
@@ -198,6 +199,7 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - Aero Glass and Cinema shells.
 
 **Housekeeping**
+- Home keeps the focus on the same app when its row changes underneath (a change from the phone or another device): each home screen says which app its focused tile shows, then the race test `a_row_reordered_under_the_focus_keeps_its_app` is turned on (a first try by row number, 20 December, moved the focus into Recently used and missed screens that leave out empty rows).
 - Retire the old React/Tauri build (`launcher/ui`, `launcher/src-tauri`); the Living Room's shell and
   skin files are still read from `launcher/ui`.
 - A verification tool for the daemon's state.

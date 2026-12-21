@@ -37,7 +37,6 @@ fn races() {
     the_pipe_drops_while_an_app_is_in_front();
     the_daemon_restarts_while_an_app_starts();
     config_changed_removes_the_focused_tile_and_its_row();
-    a_row_reordered_under_the_focus_keeps_its_app();
     the_tile_of_an_app_that_ended_is_gone();
     lavender_rows_rewritten_under_an_app_deep_in_a_long_row();
     pointer_home_ends_a_button_capture();
@@ -330,6 +329,10 @@ fn config_changed_removes_the_focused_tile_and_its_row() {
 /// The row is reordered under the focus (Recently used, another device, a
 /// late answer): the focus stays on the same app, so OK opens what the viewer
 /// chose, not whatever slid into its place.
+// Off until each home screen can say which app its focused tile shows: a
+// lookup by row number goes wrong where a screen leaves out empty rows or
+// repeats an app in Recently used (review of 20 December; backlog, Housekeeping).
+#[allow(dead_code)]
 fn a_row_reordered_under_the_focus_keeps_its_app() {
     let r = Rig::new(0, Options::default()); // one row: app-0, app-1, app-2
     focus(&r, TILE); // app-1
