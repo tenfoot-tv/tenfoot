@@ -132,6 +132,15 @@ impl Drop for Running {
     }
 }
 
+/// Where a focused item of a list screen (ConsoleFrame) sits: in the rows,
+/// in the fixed header, or beside the rows (the rail).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Fixed {
+    No,
+    Head,
+    Rail,
+}
+
 pub struct App {
     ui: AppWindow,
     core: FocusCore,
@@ -1049,17 +1058,23 @@ impl App {
             }
             return;
         }
-        let (top, height) = self.scroll_room();
-        // The header of a list screen stays put: nothing to scroll for it.
-        if item.rect.y + item.rect.height <= top {
-            return;
-        }
+        let window = self.ui.window();
+        let height = window.size().to_logical(window.scale_factor()).height;
+        // A list screen's header and rail stay put, and its rows start under
+        // the header. In the header the rows show from the top (as when the
+        // header scrolled with them), so Down reaches the first row; beside
+        // the rows (the rail) nothing scrolls.
+        let (top, fixed) = self.console_header(item).unwrap_or((0.0, Fixed::No));
         // Room for the continuation cue: the next row peeks out of the fade.
         let margin = self.ui.global::<Tokens>().get_scroll_margin();
         let focus = self.ui.global::<Focus>();
         let scroll = focus.get_scroll_y();
         let bottom = item.rect.y + item.rect.height;
-        let next = if bottom > height - margin {
+        let next = if fixed == Fixed::Rail {
+            scroll
+        } else if fixed == Fixed::Head {
+            0.0
+        } else if bottom > height - margin {
             scroll + bottom - (height - margin)
         } else if item.rect.y < top + margin {
             (scroll - (top + margin - item.rect.y)).max(0.0)
@@ -1074,19 +1089,30 @@ impl App {
         }
     }
 
-    /// Where the scrolling part of the screen starts and ends, in window
-    /// coordinates: under a list screen's fixed header (ConsoleFrame), else
-    /// the whole window.
-    fn scroll_room(&self) -> (f32, f32) {
-        let window = self.ui.window();
-        let height = window.size().to_logical(window.scale_factor()).height;
+    /// On a list screen (ConsoleFrame, not the glass look): where the rows
+    /// start under the fixed header, and whether `item` stays put (in that
+    /// header, or beside the rows: the rail).
+    fn console_header(&self, item: &Item) -> Option<(f32, Fixed)> {
         if self.ui.global::<Tokens>().get_glass() {
-            return (0.0, height);
+            return None;
         }
-        ElementHandle::find_by_element_id(&self.ui, "ConsoleFrame::view").next().map_or((0.0, height), |view| {
-            let top = view.absolute_position().y;
-            (top, top + view.size().height)
-        })
+        let view = ElementHandle::find_by_element_id(&self.ui, "ConsoleFrame::view").next()?;
+        let in_head = ElementHandle::find_by_element_id(&self.ui, "ConsoleFrame::head").next().is_some_and(|head| {
+            head.query_descendants().match_inherits("Focusable").find_all().iter().any(|e| {
+                let at = e.absolute_position();
+                (at.x - item.rect.x).abs() < 0.5 && (at.y - item.rect.y).abs() < 0.5
+            })
+        });
+        let (at, size) = (view.absolute_position(), view.size());
+        let beside = !(at.x..=at.x + size.width).contains(&item.rect.center().0);
+        let fixed = if in_head {
+            Fixed::Head
+        } else if beside {
+            Fixed::Rail
+        } else {
+            Fixed::No
+        };
+        Some((at.y, fixed))
     }
 
     fn reset_scroll(&self) {

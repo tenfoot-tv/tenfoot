@@ -1072,3 +1072,38 @@ fn joined_add_launch_and_return() {
     assert_eq!(focused(&app), first, "Home inside an app lands on the first item");
     one_focus(&app, "after Home inside Stremio (joined)");
 }
+
+/// A list screen's header stays put while its rows scroll (audit of 20
+/// December): from the last row back to the first, the page scrolls back up
+/// so the first row and its ring are on screen; on Back, in the fixed header,
+/// the rows show from the top.
+#[test]
+fn a_scrolled_page_comes_back_up_and_its_header_stays() {
+    common::init();
+    let app = common::app();
+    let rings = |app: &AppRc| ElementHandle::find_by_element_id(app.borrow().ui(), "FocusRing::ring").count();
+    let scroll = |app: &AppRc| app.borrow().ui().global::<tenfoot_ui::Focus>().get_scroll_y();
+    for (screen, view, back, first) in [
+        ("themes", "", "themes-back", "themes-shell-living-room"),
+        ("settings", "general", "settings-back", "general-autolaunch"),
+    ] {
+        common::show(&app, screen, view, common::display(false, 1.0));
+        // The lowest row of the page (not the Settings rail beside it).
+        let items = app.borrow().items();
+        let rows = items.into_iter().filter(|i| i.id != back && !i.id.starts_with("settings-"));
+        let last = rows.max_by(|a, b| a.rect.y.total_cmp(&b.rect.y)).expect("rows").id;
+        assert!(common::focus(&app, &last), "{screen}: {last}");
+        assert!(scroll(&app) > 0.0, "{screen}: the last row scrolls the page");
+        assert!(common::focus(&app, first), "{screen}: {first}");
+        assert_eq!(rings(&app), 1, "{screen}: one ring on {first}");
+        let y = app.borrow().items().into_iter().find(|i| i.id == first).expect("the first row").rect.y;
+        assert!(y >= 0.0, "{screen}: {first} is back on screen ({y})");
+        if screen == "settings" {
+            assert!(common::focus(&app, &last));
+            assert!(common::focus(&app, back), "{screen}: Back");
+            assert!(scroll(&app) < 1.0, "{screen}: on Back, in the fixed header, the rows show from the top");
+            assert_eq!(rings(&app), 1, "{screen}: one ring on Back");
+            assert!(common::focus(&app, first), "{screen}: {first} again from Back");
+        }
+    }
+}
