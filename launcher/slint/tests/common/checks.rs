@@ -80,6 +80,27 @@ pub fn one_focus(app: &AppRc, name: &str, when: &str, failures: &mut Vec<String>
     let (cx, cy) = item.rect.center();
     if !(0.0..=w).contains(&cx) || !(0.0..=h).contains(&cy) {
         failures.push(format!("{name}: the focused item {focused} is off screen {when}"));
+    } else if item.rect.x < -1.0
+        || item.rect.y < -1.0
+        || item.rect.x + item.rect.width > w + 1.0
+        || item.rect.y + item.rect.height > h + 1.0
+    {
+        // Wholly on screen, not only its middle: a half-cut item hides its ring.
+        failures.push(format!("{name}: the focused item {focused} is partly off screen {when}"));
+    }
+    // A notice at the bottom never covers the focused item.
+    let nav = a.ui().global::<tenfoot_ui::Nav>();
+    if !nav.get_notice().is_empty() && !nav.get_notice_in_screen() && nav.get_opening().is_empty() {
+        for notice in ElementHandle::find_by_element_type_name(a.ui(), "Notice") {
+            let (p, sz) = (notice.absolute_position(), notice.size());
+            let apart = item.rect.x + item.rect.width <= p.x
+                || p.x + sz.width <= item.rect.x
+                || item.rect.y + item.rect.height <= p.y
+                || p.y + sz.height <= item.rect.y;
+            if !apart && sz.width > 0.0 && sz.height > 0.0 {
+                failures.push(format!("{name}: a notice covers the focused item {focused} {when}"));
+            }
+        }
     }
     // The setup wizard scrolls its own body between a fixed header and
     // footer: an item in the body must be wholly inside it.

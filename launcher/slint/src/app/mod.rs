@@ -462,6 +462,8 @@ impl App {
     /// while the person may be at home) they keep their order until home starts
     /// again (review finding 7), unless just switched on.
     fn read_rows(&mut self, fresh_recent: bool) {
+        // The app under the focus, so a row reordered underneath keeps it focused.
+        let kept = self.focused_app();
         let was_on = self.shared.recent_on;
         let before = if fresh_recent { Vec::new() } else { self.shared.rows.clone() };
         let keep = |shared: &mut screens::Shared, on: bool, recent: Vec<String>| {
@@ -498,6 +500,37 @@ impl App {
         data::keep_most_used_order(&before, &mut self.shared.rows);
         data::show_rows(&self.ui, &self.shared.home_rows());
         self.rebuild_screens();
+        self.follow_app(kept);
+    }
+
+    /// The focused home tile as (its item id, its app id), when Home is in front.
+    fn focused_app(&self) -> Option<(String, String)> {
+        if self.top() != self.home_id() {
+            return None;
+        }
+        let id = self.core.focused()?;
+        let (r, c) = id.strip_prefix("tile-")?.split_once('-')?;
+        let (r, c) = (r.parse::<usize>().ok()?, c.parse::<usize>().ok()?);
+        let app = self.shared.home_rows().get(r)?.tiles.get(c)?.id.clone();
+        Some((id.to_string(), app))
+    }
+
+    /// After the rows changed, the focus goes to where that app is now (OK
+    /// opens what the viewer chose, not whatever slid into its place). An app
+    /// that is gone leaves the focus to the screen's own rule.
+    fn follow_app(&mut self, kept: Option<(String, String)>) {
+        let Some((was, app)) = kept else { return };
+        let Some(now) = self.shared.home_rows().iter().enumerate().find_map(|(r, row)| {
+            row.tiles.iter().position(|t| t.id == app).map(|c| format!("tile-{r}-{c}"))
+        }) else {
+            return;
+        };
+        if now != was {
+            self.refresh_focus(false);
+            if self.focus_id(&now) {
+                self.focus_moved();
+            }
+        }
     }
 
     /// Every screen draws its data again (shared data changed).

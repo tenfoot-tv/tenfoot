@@ -37,6 +37,7 @@ fn races() {
     the_pipe_drops_while_an_app_is_in_front();
     the_daemon_restarts_while_an_app_starts();
     config_changed_removes_the_focused_tile_and_its_row();
+    a_row_reordered_under_the_focus_keeps_its_app();
     the_tile_of_an_app_that_ended_is_gone();
     lavender_rows_rewritten_under_an_app_deep_in_a_long_row();
     pointer_home_ends_a_button_capture();
@@ -324,6 +325,29 @@ fn config_changed_removes_the_focused_tile_and_its_row() {
     // Only Settings is left, and it works.
     assert_eq!(r.app.borrow().items().iter().filter(|i| i.id.starts_with("tile-")).count(), 1, "the Settings tile");
     ok(&r, "with no apps at all");
+}
+
+/// The row is reordered under the focus (Recently used, another device, a
+/// late answer): the focus stays on the same app, so OK opens what the viewer
+/// chose, not whatever slid into its place.
+fn a_row_reordered_under_the_focus_keeps_its_app() {
+    let r = Rig::new(0, Options::default()); // one row: app-0, app-1, app-2
+    focus(&r, TILE); // app-1
+    let paths = launcher_core::config::ConfigPaths::new(&r.root);
+    let mut rows: launcher_core::apps::RowsFile =
+        launcher_core::config::read_json(&paths.rows_file()).expect("rows.json").expect("rows.json exists");
+    rows.rows[0].apps = vec!["app-2".into(), "app-0".into(), "app-1".into()];
+    launcher_core::config::write_json(&paths.rows_file(), &rows).expect("rows.json");
+    r.model.borrow().say(DaemonMessage::ConfigChanged { what: ConfigFile::Apps });
+    r.app.borrow_mut().pump();
+    settle(&r);
+    ok(&r, "after the row was reordered");
+    press(&r, Key::Return);
+    let launched = r.model.borrow().sent.iter().rev().find_map(|m| match m {
+        UiMessage::Launch { app_id } => Some(app_id.clone()),
+        _ => None,
+    });
+    assert_eq!(launched.as_deref(), Some("app-1"), "OK opens the app that had the focus");
 }
 
 /// An app ends by itself after its tile was removed while it ran (code-
