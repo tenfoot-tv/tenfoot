@@ -11,7 +11,10 @@ use launcher_core::apps::BrowserChoice;
 use launcher_core::browsers::BrowserKind;
 use launcher_core::config::clean_shell_options;
 use launcher_core::config::{ConfigPaths, HomeWidgets, OnScreenKeyboard, clean_home_widgets, snap_text_scale};
-use launcher_core::icons::requests::{self as icon_requests, Context as IconContext, IconsReply, IconsRequest};
+use launcher_core::icons::logos::LogoPack;
+use launcher_core::icons::requests::{
+    self as icon_requests, Context as IconContext, IconPick, IconsReply, IconsRequest,
+};
 use launcher_core::icons::{BundledSet, Fetched, Fetcher, HttpFetcher, IconSources};
 use launcher_core::protocol::{
     ConfigFile, DaemonMessage, SetupEvent, SetupRequest, ThemeRequest, TvAccountAction, TvAccountStatus, WeatherRequest,
@@ -44,12 +47,30 @@ fn active_pack_dir(paths: &ConfigPaths) -> Option<PathBuf> {
     dir.join("icons").is_dir().then_some(dir)
 }
 
-/// Runs one icon request with the real sources. Only `refresh` downloads.
-fn run_icons(paths: &ConfigPaths, request: &IconsRequest) -> icon_requests::Handled {
-    let online = match request {
-        IconsRequest::Refresh { .. } => HttpFetcher::new().ok(),
-        _ => None,
-    };
+/// What an icon request asks for: whether it downloads (`refresh`, and once
+/// the person said OK, Find a picture online), and whether it draws an app logo.
+fn downloads(request: &IconsRequest, online_ok: bool) -> bool {
+    let online_pick = |pick: &IconPick| pick.online();
+    match request {
+        IconsRequest::Refresh { .. } => true,
+        IconsRequest::Search { .. } => online_ok,
+        IconsRequest::Preview { pick, .. } | IconsRequest::Set { pick, .. } => online_ok && online_pick(pick),
+        _ => false,
+    }
+}
+
+fn draws_a_logo(request: &IconsRequest) -> bool {
+    matches!(
+        request,
+        IconsRequest::Preview { pick: IconPick::Logo { .. }, .. }
+            | IconsRequest::Set { pick: IconPick::Logo { .. }, .. }
+    )
+}
+
+/// Runs one icon request with the real sources. Only `refresh` downloads,
+/// and Find a picture online after the person said OK (`online_ok`).
+fn run_icons(paths: &ConfigPaths, request: &IconsRequest, online_ok: bool) -> icon_requests::Handled {
+    let online = downloads(request, online_ok).then(|| HttpFetcher::new().ok()).flatten();
     let fetcher: &dyn Fetcher = match &online {
         Some(f) => f,
         None => &Offline,
@@ -62,7 +83,8 @@ fn run_icons(paths: &ConfigPaths, request: &IconsRequest) -> icon_requests::Hand
         bundled: bundled.as_ref(),
         pack_dir: pack.as_deref(),
     };
-    icon_requests::handle(request, &IconContext { paths, sources })
+    let logos = draws_a_logo(request).then(LogoPack::load).flatten();
+    icon_requests::handle(request, &IconContext { paths, sources, logos: logos.as_ref() })
 }
 
 fn icons_done(handled: icon_requests::Handled) -> JobDone {
@@ -80,15 +102,31 @@ impl<D: Desktop> Daemon<D> {
         if let IconsRequest::Browse { path, want } = request {
             return self.browse(path, want);
         }
+        // "OK, search online": remembered in config.json (only the daemon writes it).
+        if request == IconsRequest::AllowOnline && !self.config.online_pictures {
+            self.config.online_pictures = true;
+            if !self.save_config_and_tell() {
+                self.config.online_pictures = false;
+            }
+        }
         let paths = self.opts.paths.clone();
-        // Downloads and picture decoding run off the loop; the rest is quick.
-        if matches!(request, IconsRequest::Refresh { .. } | IconsRequest::Preview { .. }) {
-            self.job("icons", move |_| icons_done(run_icons(&paths, &request)));
+        let online_ok = self.config.online_pictures;
+        // Downloads, logos and picture decoding run off the loop; the rest is quick.
+        let slow = matches!(
+            request,
+            IconsRequest::Refresh { .. } | IconsRequest::Preview { .. } | IconsRequest::Search { .. }
+        ) || downloads(&request, online_ok)
+            || draws_a_logo(&request);
+        if slow {
+            self.job("icons", move |_| icons_done(run_icons(&paths, &request, online_ok)));
         } else {
-            let mut done = icons_done(run_icons(&paths, &request));
+            let mut done = icons_done(run_icons(&paths, &request, online_ok));
             for m in &mut done.messages {
-                if let DaemonMessage::Icons { reply: IconsReply::Tile { browser: Some(_), browsers, .. } } = m {
-                    *browsers = self.browser_choices();
+                if let DaemonMessage::Icons { reply: IconsReply::Tile { browser, browsers, online_pictures, .. } } = m {
+                    if browser.is_some() {
+                        *browsers = self.browser_choices();
+                    }
+                    *online_pictures = online_ok;
                 }
             }
             self.job_done(done);

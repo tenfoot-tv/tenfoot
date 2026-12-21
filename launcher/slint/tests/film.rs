@@ -135,6 +135,7 @@ impl DaemonLink for Daemon {
                 browsers: Vec::new(),
                 block_ads: None,
                 keep_open: Some(false),
+                online_pictures: false,
             };
             return self.1.borrow_mut().push_back(DaemonMessage::Icons { reply });
         }

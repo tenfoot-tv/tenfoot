@@ -473,6 +473,37 @@ fn an_automatic_website_keeps_the_browser_it_is_signed_in_with() {
     assert_eq!(r.d.desktop().spawned.last().unwrap().program, PathBuf::from(r"C:\Brave\brave.exe"), "new: Brave");
 }
 
+/// Find a picture online (owner, 20 December 2026): nothing is sent before
+/// the person says OK; the OK is saved once and the tile menu hears it.
+/// (No search after the OK here: the tests never use the real network.)
+#[test]
+fn online_pictures_wait_for_the_ok_and_remember_it() {
+    use launcher_core::icons::requests::{IconsReply, IconsRequest};
+    let apps = [website("stremio", BrowserChoice::Auto)];
+    let mut r = Rig::new("online-ok", &apps, &[]);
+    let describe = |r: &mut Rig| {
+        r.ui(UiMessage::Icons { request: IconsRequest::Describe { app_id: "stremio".into() } });
+        r.drain().into_iter().find_map(|m| match m {
+            DaemonMessage::Icons { reply: IconsReply::Tile { online_pictures, .. } } => Some(online_pictures),
+            _ => None,
+        })
+    };
+    assert_eq!(describe(&mut r), Some(false));
+    r.ui(UiMessage::Icons { request: IconsRequest::Search { query: "film".into() } });
+    let found = r.drain().into_iter().find_map(|m| match m {
+        DaemonMessage::Icons { reply: IconsReply::Found { query, icons, reachable } } => {
+            Some((query, icons, reachable))
+        }
+        _ => None,
+    });
+    assert_eq!(found, Some(("film".into(), Vec::new(), false)), "before the OK nothing is searched");
+    assert!(!ConfigPaths::new(&r.root).load_config().unwrap().online_pictures);
+
+    r.ui(UiMessage::Icons { request: IconsRequest::AllowOnline });
+    assert!(ConfigPaths::new(&r.root).load_config().unwrap().online_pictures, "the OK is saved");
+    assert_eq!(describe(&mut r), Some(true), "and asked only once");
+}
+
 /// The tile menu's "Browser": Describe offers Automatic and the browsers
 /// here (in Auto's order); the choice is saved in the app file and used.
 #[test]

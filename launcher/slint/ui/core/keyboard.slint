@@ -35,6 +35,10 @@ export global Keyboard {
     // The field for screen readers ("Password for Home-5G: 8 characters, hidden").
     in property <string> spoken;
     in property <[KeyData]> keys;
+    // A search whose results show while typing (App logos, Find a picture
+    // online): the keys sit at the bottom, without the title and the hint,
+    // so the screen's results stay in sight above them.
+    in property <bool> docked;
 
     // Text typed in place, without Tenfoot's keyboard (`onScreenKeyboard`
     // off or system, or a real keyboard typing into a focused field).
@@ -147,7 +151,7 @@ component Key inherits Focusable {
 }
 
 export component OnScreenKeyboard inherits Rectangle {
-    background: Tokens.color-background;
+    background: Keyboard.docked ? transparent : Tokens.color-background;
     property <length> row-height: Tokens.keyboard-key-height + Tokens.keyboard-gap;
 
     // Takes the clicks and the hover the keys leave, so nothing underneath
@@ -160,115 +164,123 @@ export component OnScreenKeyboard inherits Rectangle {
         }
     }
 
-    VerticalLayout {
-        alignment: center;
-        padding-left: (root.width - Tokens.keyboard-width) / 2;
-        padding-right: self.padding-left;
-        // Room above and below for the focus ring, so Done's ring on the
-        // bottom row never touches the screen's edge (2x text).
-        padding-top: Tokens.space-xl;
-        padding-bottom: Tokens.space-xl;
-        spacing: Tokens.space-m;
-        Text {
-            text: Keyboard.title;
-            font-family: Tokens.font-display;
-            font-size: Tokens.font-size-title;
-            font-weight: Tokens.font-weight-strong;
-            color: Tokens.color-text;
-            wrap: word-wrap;
-            accessible-role: none;
-        }
+    property <string> hint-text: "Type with the keys below or a keyboard. Back keeps what you typed.";
 
-        Rectangle {
-            border-radius: Tokens.radius-card;
-            border-width: Tokens.keyboard-field-border;
-            border-color: Tokens.color-text-muted;
-            background: Tokens.color-surface-strong;
-            accessible-role: text;
-            accessible-label: Keyboard.spoken;
-            accessible-description: hint.text;
-            // The focus stays on the keys: each change of the field is announced.
-            accessible-live-region: polite;
-            HorizontalLayout {
-                padding-left: Tokens.space-l;
-                padding-right: Tokens.space-l;
-                padding-top: Tokens.space-m;
-                padding-bottom: Tokens.space-m;
-                // At most three lines high: a longer text shows its end (the
-                // part being typed) and the start scrolls out of the top, so
-                // Done and Clear always stay on screen. A line is measured in
-                // the field's own font (`one-line`), so the window holds three
-                // whole lines, not a sliver of a fourth.
-                field-window := Rectangle {
-                    property <length> most: Tokens.keyboard-field-lines * one-line.preferred-height;
-                    clip: true;
-                    preferred-height: min(field-text.height, self.most);
-                    min-height: self.preferred-height;
-                    max-height: self.most;
-                    one-line := Text {
-                        text: " ";
-                        visible: false;
-                        font-family: Tokens.font-body;
-                        font-size: Tokens.font-size-label;
-                        accessible-role: none;
-                    }
-                    field-text := Text {
-                        // A space keeps the empty field one line high.
-                        text: Keyboard.shown == "" ? " " : Keyboard.shown;
-                        x: 0;
-                        width: parent.width;
-                        height: self.preferred-height;
-                        y: min(0, parent.height - self.height);
-                        font-family: Tokens.font-body;
-                        font-size: Tokens.font-size-label;
-                        color: Tokens.color-text;
-                        wrap: char-wrap;
-                        accessible-role: none;
-                    }
-                    // Where the letters go: a still line after the text (on
-                    // one line; a longer text wraps and shows its end).
-                    if line-probe.preferred-width + Tokens.focus-inner-width <= parent.width: Rectangle {
-                        x: Keyboard.shown == "" ? 0 : line-probe.preferred-width;
-                        y: (one-line.preferred-height - self.height) / 2;
-                        width: Tokens.focus-inner-width;
-                        height: Tokens.font-size-label * 1.1;
-                        background: Tokens.color-text;
-                    }
-                    line-probe := Text {
-                        text: Keyboard.shown;
-                        visible: false;
-                        font-family: Tokens.font-body;
-                        font-size: Tokens.font-size-label;
-                        wrap: no-wrap;
-                        accessible-role: none;
+    panel := Rectangle {
+        y: Keyboard.docked ? root.height - self.height : 0;
+        width: root.width;
+        height: Keyboard.docked ? min(root.height, column.preferred-height) : root.height;
+        background: Keyboard.docked ? Tokens.color-background : transparent;
+        column := VerticalLayout {
+            alignment: center;
+            padding-left: (root.width - Tokens.keyboard-width) / 2;
+            padding-right: self.padding-left;
+            // Room above and below for the focus ring, so Done's ring on the
+            // bottom row never touches the screen's edge (2x text).
+            padding-top: Tokens.space-xl;
+            padding-bottom: Tokens.space-xl;
+            spacing: Tokens.space-m;
+            if !Keyboard.docked: Text {
+                text: Keyboard.title;
+                font-family: Tokens.font-display;
+                font-size: Tokens.font-size-title;
+                font-weight: Tokens.font-weight-strong;
+                color: Tokens.color-text;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+
+            Rectangle {
+                border-radius: Tokens.radius-card;
+                border-width: Tokens.keyboard-field-border;
+                border-color: Tokens.color-text-muted;
+                background: Tokens.color-surface-strong;
+                accessible-role: text;
+                accessible-label: Keyboard.spoken;
+                accessible-description: root.hint-text;
+                // The focus stays on the keys: each change of the field is announced.
+                accessible-live-region: polite;
+                HorizontalLayout {
+                    padding-left: Tokens.space-l;
+                    padding-right: Tokens.space-l;
+                    padding-top: Tokens.space-m;
+                    padding-bottom: Tokens.space-m;
+                    // At most three lines high: a longer text shows its end (the
+                    // part being typed) and the start scrolls out of the top, so
+                    // Done and Clear always stay on screen. A line is measured in
+                    // the field's own font (`one-line`), so the window holds three
+                    // whole lines, not a sliver of a fourth.
+                    field-window := Rectangle {
+                        property <length> most: Tokens.keyboard-field-lines * one-line.preferred-height;
+                        clip: true;
+                        preferred-height: min(field-text.height, self.most);
+                        min-height: self.preferred-height;
+                        max-height: self.most;
+                        one-line := Text {
+                            text: " ";
+                            visible: false;
+                            font-family: Tokens.font-body;
+                            font-size: Tokens.font-size-label;
+                            accessible-role: none;
+                        }
+                        field-text := Text {
+                            // A space keeps the empty field one line high.
+                            text: Keyboard.shown == "" ? " " : Keyboard.shown;
+                            x: 0;
+                            width: parent.width;
+                            height: self.preferred-height;
+                            y: min(0, parent.height - self.height);
+                            font-family: Tokens.font-body;
+                            font-size: Tokens.font-size-label;
+                            color: Tokens.color-text;
+                            wrap: char-wrap;
+                            accessible-role: none;
+                        }
+                        // Where the letters go: a still line after the text (on
+                        // one line; a longer text wraps and shows its end).
+                        if line-probe.preferred-width + Tokens.focus-inner-width <= parent.width: Rectangle {
+                            x: Keyboard.shown == "" ? 0 : line-probe.preferred-width;
+                            y: (one-line.preferred-height - self.height) / 2;
+                            width: Tokens.focus-inner-width;
+                            height: Tokens.font-size-label * 1.1;
+                            background: Tokens.color-text;
+                        }
+                        line-probe := Text {
+                            text: Keyboard.shown;
+                            visible: false;
+                            font-family: Tokens.font-body;
+                            font-size: Tokens.font-size-label;
+                            wrap: no-wrap;
+                            accessible-role: none;
+                        }
                     }
                 }
             }
-        }
 
-        hint := Text {
-            text: "Type with the keys below or a keyboard. Back keeps what you typed.";
-            font-family: Tokens.font-body;
-            font-size: Tokens.font-size-body;
-            color: Tokens.color-text-muted;
-            wrap: word-wrap;
-            accessible-role: none;
-        }
+            if !Keyboard.docked: Text {
+                text: root.hint-text;
+                font-family: Tokens.font-body;
+                font-size: Tokens.font-size-body;
+                color: Tokens.color-text-muted;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
 
-        // Five rows at their full height when they fit; at the largest text
-        // sizes the rows give way (never the text) so the last row stays on
-        // screen.
-        keys := Rectangle {
-            vertical-stretch: 1;
-            min-height: 5 * (Tokens.keyboard-key-min + Tokens.keyboard-gap);
-            preferred-height: 5 * root.row-height;
-            max-height: 5 * root.row-height;
-            for key in Keyboard.keys: Key {
-                key: key;
-                x: key.x * Tokens.keyboard-half;
-                y: key.row * keys.height / 5;
-                width: key.span * Tokens.keyboard-half - Tokens.keyboard-gap;
-                height: keys.height / 5 - Tokens.keyboard-gap;
+            // Five rows at their full height when they fit; at the largest text
+            // sizes the rows give way (never the text) so the last row stays on
+            // screen.
+            keys := Rectangle {
+                vertical-stretch: 1;
+                min-height: 5 * (Tokens.keyboard-key-min + Tokens.keyboard-gap);
+                preferred-height: 5 * root.row-height;
+                max-height: 5 * root.row-height;
+                for key in Keyboard.keys: Key {
+                    key: key;
+                    x: key.x * Tokens.keyboard-half;
+                    y: key.row * keys.height / 5;
+                    width: key.span * Tokens.keyboard-half - Tokens.keyboard-gap;
+                    height: keys.height / 5 - Tokens.keyboard-gap;
+                }
             }
         }
     }

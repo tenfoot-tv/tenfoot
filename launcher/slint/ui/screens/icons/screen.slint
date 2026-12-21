@@ -4,7 +4,8 @@
 // {request}`) and fills IconsState from the replies; this file only draws it.
 //
 // Views (IconsState.view): "tiles", "menu", "bundled", "crop", "colour",
-// "remove", "move" (to another row), "remove-row", "row" (one row from the list of rows), "close-app" (the close question).
+// "remove", "move" (to another row), "remove-row", "row" (one row from the list of rows), "close-app" (the close question),
+// "logos" (App logos), "online-ask" (the question before the first online search), "online" (Find a picture online).
 // Focus ids (as in React): "settings-back" (the page's Back: one view back, the
 // only Back; no Back inside the lists), "icons-tile-<app id>",
 // "icons-bundled", "icons-file", "icons-program", "icons-colour", "icons-reset",
@@ -16,7 +17,9 @@
 // "icons-row-up", "icons-row-down", "icons-remove-row", "icons-remove-row-yes|no", "icons-close-yes|no",
 // "icons-row-order-own", "icons-row-order-used". The list of rows: "icons-recent"
 // (the Recently used row's switch), "icons-rows-<index>", "icons-add-row". An app's
-// tile: "icons-keep-open" (stays open behind home), "icons-close" (while it does).
+// tile: "icons-keep-open" (stays open behind home), "icons-close" (while it does). Pictures by name:
+// "icons-logos", "icons-logo-search", "icons-logo-<slug>", "icons-online", "icons-online-ok|no",
+// "icons-online-search", "icons-found-<index>".
 
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
@@ -96,6 +99,23 @@ export global IconsState {
     in property <bool> still-open;
 
     in property <[PictureRow]> bundled;
+
+    // The picture menu's values: "Netflix, YouTube and 3,300 more" beside App
+    // logos, the tile's colour ("Automatic"), and Find a picture online
+    // (shown only with internet; `online-ok`: the person said OK once).
+    in property <string> logo-count;
+    in property <string> bundled-count;
+    in property <string> tile-colour: "Automatic";
+    in property <bool> online-shown;
+    in property <bool> online-ok;
+    // App logos and Find a picture online: what was typed, "10 found", the
+    // line under the field (a problem: in the warning colour) and the results.
+    in property <string> query;
+    in property <string> found-count;
+    in property <string> found-note;
+    in property <bool> found-problem;
+    // One list: the screen puts as many in a row as its width allows.
+    in property <[PictureData]> found;
 
 
     // The crop preview.
@@ -177,6 +197,76 @@ component ChoiceLabel inherits Label {
 // Centres a picture in a grid choice.
 component Centre inherits HorizontalLayout {
     alignment: center;
+}
+
+// A search field: what was typed (or what to type), and how many were found
+// at its right, so the person sees the search worked before looking down.
+// OK opens the keyboard at the bottom of the screen; the results stay in sight.
+component SearchField inherits Focusable {
+    in property <string> text;
+    in property <string> placeholder;
+    in property <string> count;
+    label: root.text == "" ? root.placeholder : root.placeholder + ": " + root.text;
+    description: root.count;
+    radius: Tokens.radius-card;
+    horizontal-stretch: 1;
+    Rectangle {
+        min-height: IconsTokens.action-min-height;
+        border-radius: Tokens.radius-card;
+        border-width: Tokens.hairline;
+        border-color: Tokens.color-text-muted;
+        background: root.chip-face;
+        HorizontalLayout {
+            padding-left: SettingsTokens.pad-x;
+            padding-right: SettingsTokens.pad-x;
+            padding-top: SettingsTokens.option-pad-y;
+            padding-bottom: SettingsTokens.option-pad-y;
+            spacing: SettingsTokens.gap-s;
+            Label {
+                text: root.text == "" ? root.placeholder : root.text;
+                font-size: Tokens.font-size-label;
+                font-weight: root.text == "" ? Tokens.font-weight-regular : Tokens.font-weight-strong;
+                color: root.text == "" ? root.word-ink : root.name-ink;
+                vertical-alignment: center;
+            }
+
+            if root.count != "": Label {
+                horizontal-stretch: 0;
+                text: root.count;
+                font-size: Tokens.font-size-label;
+                color: root.word-ink;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// A logo, or a picture found online, as a result: white on its dark plate.
+component LogoChoice inherits GridChoice {
+    in property <PictureData> picture;
+    label: root.picture.label;
+    width: IconsTokens.logo-cell;
+    Centre {
+        Rectangle {
+            width: IconsTokens.logo;
+            height: self.width;
+            border-radius: Tokens.radius-tile;
+            background: IconsTokens.logo-plate;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.picture.image;
+                colorize: IconsTokens.logo-ink;
+            }
+        }
+    }
+
+    ChoiceLabel {
+        text: root.picture.label;
+        color: root.filled-in ? root.name-ink : Tokens.color-text;
+    }
 }
 
 // One action in the menu's list (React .icons-action).
@@ -338,7 +428,7 @@ export component IconsScreen inherits SettingsFrame {
     property <int> tile-columns: IconsState.tiles.length > 0 ? max(1, IconsState.tiles[0].items.length) : 1;
 
     Section {
-        title: IconsState.view == "tiles" ? "Your tiles" : IconsState.view == "menu" || IconsState.view == "remove" || IconsState.view == "close-app" ? IconsState.tile.name : IconsState.view == "move" ? "Move " + IconsState.tile.name : IconsState.view == "remove-row" || IconsState.view == "row" ? "The row “" + IconsState.row-title + "”" : IconsState.view == "colour" ? "Tile color for " + IconsState.tile.name : IconsState.view == "browser" ? "Browser for " + IconsState.tile.name : "Picture for " + IconsState.tile.name;
+        title: IconsState.view == "tiles" ? "Your tiles" : IconsState.view == "menu" || IconsState.view == "remove" || IconsState.view == "close-app" ? IconsState.tile.name : IconsState.view == "move" ? "Move " + IconsState.tile.name : IconsState.view == "remove-row" || IconsState.view == "row" ? "The row “" + IconsState.row-title + "”" : IconsState.view == "colour" ? "Tile color for " + IconsState.tile.name : IconsState.view == "browser" ? "Browser for " + IconsState.tile.name : IconsState.view == "logos" ? "App logos for " + IconsState.tile.name : IconsState.view == "online" ? "Pictures online for " + IconsState.tile.name : "Picture for " + IconsState.tile.name;
         spacing: SettingsTokens.gap-m;
 
         if IconsState.view == "tiles": NoteLine {
@@ -491,16 +581,20 @@ export component IconsScreen inherits SettingsFrame {
                 if IconsState.can-keep-open: RowHint {
                     text: "When this is on, Home hides the app instead of closing it, and its tile brings it back as you left it.";
                 }
-                // Its picture.
+                // Its picture: the two from this PC together, then Tenfoot's
+                // own, the colour and the internet (owner, 20 December 2026).
                 GroupGap { }
-                Action {
-                    fid: "icons-bundled";
-                    text: "Choose one of our pictures";
+                GroupLabel {
+                    text: "Picture";
                 }
 
                 Action {
                     fid: "icons-file";
-                    text: "Use a photo from a folder or USB stick";
+                    text: "Use my own picture";
+                }
+
+                RowHint {
+                    text: "From a folder or USB stick: PNG, JPG, ICO, BMP or SVG.";
                 }
 
                 Action {
@@ -509,8 +603,30 @@ export component IconsScreen inherits SettingsFrame {
                 }
 
                 Action {
+                    fid: "icons-logos";
+                    text: "App logos";
+                    value: IconsState.logo-count;
+                }
+
+                Action {
+                    fid: "icons-bundled";
+                    text: "Tenfoot's pictures";
+                    value: IconsState.bundled-count;
+                }
+
+                Action {
                     fid: "icons-colour";
-                    text: "Change the tile color";
+                    text: "Tile color";
+                    value: IconsState.tile-colour;
+                }
+
+                if IconsState.online-shown: Action {
+                    fid: "icons-online";
+                    text: "Find a picture online";
+                    value: IconsState.online-ok ? "" : "Off";
+                }
+                if IconsState.online-shown: RowHint {
+                    text: "Searches the internet for a word you type. Tenfoot asks first.";
                 }
 
                 if IconsState.custom: Action {
@@ -693,6 +809,78 @@ export component IconsScreen inherits SettingsFrame {
                 Action {
                     fid: "icons-remove-no";
                     text: "Keep it";
+                }
+            }
+        }
+
+        // ----- The question before the first online search -----
+        if IconsState.view == "online-ask": HorizontalLayout {
+            spacing: SettingsTokens.gap-xl;
+            alignment: start;
+            Current {
+                caption: IconsState.tile.name;
+                TilePicture {
+                    tile: IconsState.tile;
+                    large: true;
+                }
+            }
+
+            ActionList {
+                Strong {
+                    text: "Find a picture online?";
+                }
+
+                Hint {
+                    text: "Tenfoot sends the word you type to Iconify, a free picture library on the internet, and shows what it finds.";
+                }
+
+                Action {
+                    fid: "icons-online-ok";
+                    text: "OK, search online";
+                }
+
+                Action {
+                    fid: "icons-online-no";
+                    text: "Not now";
+                }
+
+                RowHint {
+                    text: "Nothing leaves this PC until you choose OK.";
+                }
+            }
+        }
+
+        // ----- App logos, and pictures found online: a field, then the results -----
+        if IconsState.view == "logos" || IconsState.view == "online": VerticalLayout {
+            spacing: SettingsTokens.gap-m;
+            alignment: start;
+            SearchField {
+                fid: IconsState.view == "logos" ? "icons-logo-search" : "icons-online-search";
+                text: IconsState.query;
+                placeholder: IconsState.view == "logos" ? "Type an app's name" : "Type a word, like film";
+                count: IconsState.found-count;
+            }
+
+            Note {
+                text: IconsState.found-note;
+                color: IconsState.found-problem ? Tokens.color-warning : Tokens.color-text-muted;
+            }
+
+            grid := VerticalLayout {
+                // As many results in a row as fit at this width and text size.
+                property <int> columns: max(1, floor((self.width - 2 * SettingsTokens.gap-s + SettingsTokens.gap-l) / (IconsTokens.logo-cell + SettingsTokens.gap-l)));
+                property <int> count: IconsState.found.length;
+                horizontal-stretch: 1;
+                min-width: IconsTokens.logo-cell + 2 * SettingsTokens.gap-s;
+                padding: SettingsTokens.gap-s;
+                spacing: SettingsTokens.gap-l;
+                for r in ceil(grid.count / grid.columns): HorizontalLayout {
+                    spacing: SettingsTokens.gap-l;
+                    alignment: start;
+                    for i in min(grid.columns, grid.count - r * grid.columns): LogoChoice {
+                        picture: IconsState.found[r * grid.columns + i];
+                        fid: (IconsState.view == "logos" ? "icons-logo-" : "icons-found-") + self.picture.name;
+                    }
                 }
             }
         }

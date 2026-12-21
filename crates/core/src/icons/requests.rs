@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use image::RgbaImage;
 use serde::{Deserialize, Serialize};
 
+use super::iconify::{self, FoundIcon};
+use super::logos::LogoPack;
 use super::picture::{self, Crop};
 use super::resolve::{self, IconSources};
 use super::store::IconStore;
@@ -62,6 +64,14 @@ pub enum IconsRequest {
     },
     #[serde(rename_all = "camelCase")]
     Background { app_id: String, background: TileBackground },
+    /// Find a picture online: Iconify's search for a word (owner, 20
+    /// December 2026). Answered with `found`. The daemon downloads only after
+    /// the person said OK (config.json `onlinePictures`).
+    #[serde(rename_all = "camelCase")]
+    Search { query: String },
+    /// "OK, search online": the person allows Find a picture online, asked
+    /// once and remembered (config.json `onlinePictures`; the daemon saves it).
+    AllowOnline,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,6 +100,33 @@ pub enum IconPick {
     Program {
         path: String,
     },
+    /// An app logo shipped with Tenfoot (`logos`, Simple Icons by slug), in
+    /// `ink` on `plate` (owner, 20 December 2026).
+    Logo {
+        name: String,
+        ink: HexColor,
+        plate: HexColor,
+    },
+    /// A picture found online (`iconify`, `<set>:<name>`), in `ink` on
+    /// `plate`; downloaded again by the daemon, then kept in the icon cache.
+    Online {
+        id: String,
+        ink: HexColor,
+        plate: HexColor,
+    },
+}
+
+impl IconPick {
+    /// A look may draw it in its own colours (Themed icons): everything but
+    /// a picture the person chose from a folder or USB stick.
+    pub fn themable(&self) -> bool {
+        !matches!(self, IconPick::File { .. })
+    }
+
+    /// It is downloaded (Find a picture online).
+    pub fn online(&self) -> bool {
+        matches!(self, IconPick::Online { .. })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -170,6 +207,10 @@ pub enum IconsReply {
         /// "Keep open when I go Home"; `None` for a tile of Tenfoot's own.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         keep_open: Option<bool>,
+        /// Find a picture online is allowed already (config.json
+        /// `onlinePictures`; the daemon fills it in): no question first.
+        #[serde(default)]
+        online_pictures: bool,
     },
     /// `parent`: `None` at the list of places; `Some("")` means "back to the list of places".
     #[serde(rename_all = "camelCase")]
@@ -181,6 +222,11 @@ pub enum IconsReply {
     Done { app_id: Option<String>, message: String },
     #[serde(rename_all = "camelCase")]
     Failed { app_id: Option<String>, message: String },
+    /// Answer to `search`: the pictures found for `query`, best first.
+    /// `reachable` false: Iconify could not be asked (no internet, no OK yet);
+    /// the screen then says the search is not available now.
+    #[serde(rename_all = "camelCase")]
+    Found { query: String, icons: Vec<FoundIcon>, reachable: bool },
 }
 
 /// The answer, and whether app files changed (the daemon then sends `configChanged {what: apps}`).
@@ -194,6 +240,8 @@ pub struct Handled {
 pub struct Context<'a> {
     pub paths: &'a ConfigPaths,
     pub sources: IconSources<'a>,
+    /// The app logos (`None`: not shipped, or not needed for this request).
+    pub logos: Option<&'a LogoPack>,
 }
 
 pub fn handle(request: &IconsRequest, ctx: &Context) -> Handled {
@@ -204,7 +252,7 @@ pub fn handle(request: &IconsRequest, ctx: &Context) -> Handled {
         | IconsRequest::Reset { app_id }
         | IconsRequest::Background { app_id, .. } => Some(app_id.clone()),
         IconsRequest::Refresh { app_id } => app_id.clone(),
-        IconsRequest::Browse { .. } => None,
+        IconsRequest::Browse { .. } | IconsRequest::Search { .. } | IconsRequest::AllowOnline => None,
     };
     match run(request, ctx) {
         Ok(handled) => handled,
@@ -260,6 +308,7 @@ fn run(request: &IconsRequest, ctx: &Context) -> Result<Handled, String> {
                     },
                     keep_open: (!matches!(app.launch, Launch::BuiltIn { .. }))
                         .then_some(app.keep_open || app.start_hidden),
+                    online_pictures: false,
                 },
                 apps_changed: false,
             })
@@ -283,7 +332,7 @@ fn run(request: &IconsRequest, ctx: &Context) -> Result<Handled, String> {
             let mut app = load_app(ctx.paths, app_id)?;
             match pick {
                 IconPick::Bundled { name } => resolve::set_bundled(&mut app, name, &store)?,
-                other => resolve::set_decoded(&mut app, &picture_for(other, ctx)?, crop, &store)?,
+                other => resolve::set_decoded(&mut app, &picture_for(other, ctx)?, crop, &store, other.themable())?,
             }
             ctx.paths.save_app(&app)?;
             Ok(done(app_id, "The new picture is saved."))
@@ -317,6 +366,21 @@ fn run(request: &IconsRequest, ctx: &Context) -> Result<Handled, String> {
             ctx.paths.save_app(&app)?;
             Ok(done(app_id, "The tile color is saved."))
         }
+        // The daemon saved the OK (it owns config.json); this is the answer.
+        IconsRequest::AllowOnline => Ok(Handled {
+            reply: IconsReply::Done { app_id: None, message: "Tenfoot can search for pictures online now.".into() },
+            apps_changed: false,
+        }),
+        IconsRequest::Search { query } => {
+            let (icons, reachable) = match iconify::search(ctx.sources.fetcher, query) {
+                Ok(icons) => (icons, true),
+                Err(_) => (Vec::new(), false),
+            };
+            Ok(Handled {
+                reply: IconsReply::Found { query: iconify::clean_query(query), icons, reachable },
+                apps_changed: false,
+            })
+        }
     }
 }
 
@@ -341,6 +405,14 @@ fn picture_for(pick: &IconPick, ctx: &Context) -> Result<RgbaImage, String> {
             .exe
             .extract(Path::new(path))
             .map_err(|_| "This program has no picture the launcher can use.".into()),
+        IconPick::Logo { name, ink, plate } => ctx
+            .logos
+            .ok_or("The app logos are missing. Reinstall Tenfoot.")?
+            .get(name)
+            .ok_or("There is no app logo by that name.")?
+            .render(ink, plate, super::ICON_SIZE),
+        IconPick::Online { id, ink, plate } => iconify::fetch(ctx.sources.fetcher, id, ink, plate, super::ICON_SIZE)
+            .map_err(|_| "That picture could not be fetched. Check the internet connection and try again.".into()),
     }
 }
 
@@ -417,9 +489,11 @@ mod tests {
     fn with_ctx<T>(paths: &ConfigPaths, f: impl FnOnce(&Context) -> T) -> T {
         let fetcher = FakeFetcher::default();
         let set = BundledSet::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/icons"));
+        let logos = crate::icons::logos::tests::sample();
         let ctx = Context {
             paths,
             sources: IconSources { fetcher: &fetcher, exe: &NoExeIcons, bundled: Some(&set), pack_dir: None },
+            logos: Some(&logos),
         };
         f(&ctx)
     }
@@ -584,5 +658,58 @@ mod tests {
         assert_eq!(base64(b"foo"), "Zm9v");
         assert_eq!(base64(b"foobar"), "Zm9vYmFy");
         assert_eq!(base64(&[0xff, 0xfe]), "//4=");
+    }
+
+    #[test]
+    fn an_app_logo_is_saved_and_may_take_a_looks_colours() {
+        let paths = setup("logo");
+        with_ctx(&paths, |ctx| {
+            let set = handle(
+                &request(
+                    r##"{"action":"set","appId":"photos","pick":{"from":"logo","name":"netflix","ink":"#ffffff","plate":"#1a1d2e"}}"##,
+                ),
+                ctx,
+            );
+            assert!(set.apps_changed, "{set:?}");
+            let Some(IconRef::Cached { file, themable: true }) = app(&paths).icon.custom else { panic!() };
+            let saved = IconStore::new(&paths).load(&file).unwrap();
+            assert_eq!(saved.get_pixel(2, 2).0, [0x1a, 0x1d, 0x2e, 255], "the logo's plate");
+            let missing = handle(
+                &request(
+                    r##"{"action":"set","appId":"photos","pick":{"from":"logo","name":"nope","ink":"#ffffff","plate":"#1a1d2e"}}"##,
+                ),
+                ctx,
+            );
+            assert!(matches!(missing.reply, IconsReply::Failed { .. }) && !missing.apps_changed);
+        });
+        let _ = std::fs::remove_dir_all(&paths.root);
+    }
+
+    #[test]
+    fn an_own_picture_is_never_themable() {
+        assert!(!IconPick::File { path: "E:\\a.jpg".into() }.themable());
+        assert!(IconPick::Program { path: "C:\\a.exe".into() }.themable());
+        assert!(IconPick::Bundled { name: "tv".into() }.themable());
+    }
+
+    /// Without the network the search answers "not reachable", never a failure.
+    #[test]
+    fn a_search_without_the_network_is_not_reachable() {
+        let paths = setup("search");
+        with_ctx(&paths, |ctx| {
+            let out = handle(&request(r#"{"action":"search","query":"  film  "}"#), ctx);
+            assert_eq!(out.reply, IconsReply::Found { query: "film".into(), icons: Vec::new(), reachable: false });
+            assert!(!out.apps_changed);
+            let online = handle(
+                &request(
+                    r##"{"action":"set","appId":"photos","pick":{"from":"online","id":"mdi:film","ink":"#ffffff","plate":"#1a1d2e"}}"##,
+                ),
+                ctx,
+            );
+            let IconsReply::Failed { message, .. } = online.reply else { panic!() };
+            assert!(message.contains("internet"), "{message}");
+        });
+        assert_eq!(app(&paths).icon.custom, None);
+        let _ = std::fs::remove_dir_all(&paths.root);
     }
 }

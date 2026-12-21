@@ -17,6 +17,7 @@
 //! over all tiles. The daemon writes rows.json (`addRow`, `removeRow`,
 //! `moveRow`, `moveApp`).
 
+mod find;
 mod mock;
 mod picker;
 mod rows;
@@ -35,10 +36,26 @@ use slint::{Color, ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffe
 
 use super::{Ctx, Screen, TextMode, TextRequest};
 use crate::data::TileAction;
-use crate::{IconsState, PictureData, PictureRow, SwatchData, SwatchRow, TileData, TileRow, Tokens};
+use crate::{IconsState, IconsTokens, PictureData, PictureRow, SwatchData, SwatchRow, TileData, TileRow, Tokens};
+use find::{FOUND, LOGO, LOGO_SEARCH, ONLINE, ONLINE_NO, ONLINE_OK, ONLINE_SEARCH, OnlineState};
 
-pub const VIEWS: &[&str] =
-    &["", "menu", "bundled", "browse", "crop", "colour", "remove", "move", "remove-row", "row", "browser", "close-app"];
+pub const VIEWS: &[&str] = &[
+    "",
+    "menu",
+    "bundled",
+    "browse",
+    "crop",
+    "colour",
+    "remove",
+    "move",
+    "remove-row",
+    "row",
+    "browser",
+    "close-app",
+    "logos",
+    "online-ask",
+    "online",
+];
 
 /// `tile=<app id>/<row id>`: one tile's menu, from a home screen.
 pub const TILE_VIEW: &str = "tile=";
@@ -115,6 +132,12 @@ enum View {
     CloseApp,
     /// One row chosen in Settings > Tiles' list of rows (also an empty one).
     Row,
+    /// App logos: Simple Icons, searched as the person types.
+    Logos,
+    /// The question before the first online search.
+    OnlineAsk,
+    /// Find a picture online.
+    Online,
 }
 
 impl View {
@@ -131,6 +154,9 @@ impl View {
             View::Row => "row",
             View::Browser => "browser",
             View::CloseApp => "close-app",
+            View::Logos => "logos",
+            View::OnlineAsk => "online-ask",
+            View::Online => "online",
         }
     }
 
@@ -224,6 +250,20 @@ struct Icons {
     closing: Option<String>,
     /// The focus is on Close.
     on_close: bool,
+    /// The app logos, read the first time they are needed.
+    logos: Option<Rc<launcher_core::icons::logos::LogoPack>>,
+    /// What was typed in App logos and in Find a picture online.
+    logo_query: String,
+    online_query: String,
+    /// What the online search found for `online_query`, and where it stands.
+    found: Vec<launcher_core::icons::iconify::FoundIcon>,
+    online_state: OnlineState,
+    /// Find a picture online is allowed (the daemon's `Describe` answer).
+    online_ok: bool,
+    /// "OK, search online" was sent: its answer moves no view.
+    allowing: bool,
+    /// Logos and found pictures drawn once, by name.
+    drawn: std::collections::HashMap<String, Image>,
 }
 
 /// A row or tile change waiting for the daemon's answer.
@@ -301,6 +341,14 @@ impl Default for Icons {
             keep_open: None,
             closing: None,
             on_close: false,
+            logos: None,
+            logo_query: String::new(),
+            online_query: String::new(),
+            found: Vec::new(),
+            online_state: OnlineState::Idle,
+            online_ok: false,
+            allowing: false,
+            drawn: Default::default(),
         }
     }
 }
@@ -501,6 +549,16 @@ impl Icons {
                 }
             }
             View::Crop(..) => ctx.focus_item("icons-use"),
+            View::Logos => {
+                self.show_logos(ctx);
+                let first = slint::Model::row_data(&state(ctx).get_found(), 0).map(|p| format!("{LOGO}{}", p.name));
+                ctx.focus_item(&first.unwrap_or_else(|| LOGO_SEARCH.into()));
+            }
+            View::OnlineAsk => ctx.focus_item(ONLINE_OK),
+            View::Online => {
+                self.show_online(ctx);
+                ctx.focus_item(ONLINE_SEARCH);
+            }
             View::Colour => {
                 self.looking = Some("auto".into());
                 self.show_colours(ctx);
@@ -511,7 +569,17 @@ impl Icons {
 
     fn reply(&mut self, ctx: &mut Ctx, reply: IconsReply) {
         match reply {
-            IconsReply::Tile { app_id, source, background, auto_colors, browser, browsers, block_ads, keep_open } => {
+            IconsReply::Tile {
+                app_id,
+                source,
+                background,
+                auto_colors,
+                browser,
+                browsers,
+                block_ads,
+                keep_open,
+                online_pictures,
+            } => {
                 if self.tile_id.as_deref() != Some(app_id.as_str()) {
                     return;
                 }
@@ -521,7 +589,11 @@ impl Icons {
                 self.show_browser(ctx);
                 self.keep_open = keep_open;
                 self.show_keep_open(ctx);
+                self.online_ok = online_pictures;
+                self.show_online_choice(ctx);
                 state(ctx).set_custom(source == IconSource::Custom);
+                let colour = if background == TileBackground::Auto { "Automatic" } else { "Your color" };
+                state(ctx).set_tile_colour(colour.into());
                 self.described = Some(Described { background, auto_background: auto_colors.background });
                 if self.view == View::Colour {
                     self.show_colours(ctx);
@@ -543,6 +615,9 @@ impl Icons {
                     None => self.set_status(ctx, "The picture could not be shown.", true),
                 }
             }
+            IconsReply::Found { query, icons, reachable } => self.found_reply(ctx, query, icons, reachable),
+            // The OK for online pictures is saved: nothing moves.
+            IconsReply::Done { app_id: None, .. } if self.allowing => self.allowing = false,
             IconsReply::Done { app_id, message } => {
                 self.set_status(ctx, &message, false);
                 if self.view != View::Tiles {
@@ -578,6 +653,12 @@ impl Icons {
             "row" => self.open_row(ctx, 0),
             "browser" => self.go(ctx, View::Browser),
             "close-app" => self.go(ctx, View::CloseApp),
+            "logos" => self.go(ctx, View::Logos),
+            "online-ask" => self.go(ctx, View::OnlineAsk),
+            "online" => {
+                self.online_ok = true;
+                self.go(ctx, View::Online);
+            }
             _ => {}
         }
     }
@@ -641,11 +722,21 @@ impl Screen for Icons {
         let clamp = |v: f64| v.clamp(0.0, 1.0);
         let crop = self.crop;
         match item {
-            // The crop view's "Choose a different one".
-            "icons-back" => {
-                if let View::Crop(_, want) = self.view {
-                    Self::pick(ctx, want);
-                }
+            // The crop view's "Choose a different one": the file picker, or
+            // the pictures found online again.
+            "icons-back" => match &self.view {
+                View::Crop(pick, _) if pick.online() => self.go(ctx, View::Online),
+                View::Crop(_, want) => Self::pick(ctx, *want),
+                _ => {}
+            },
+            "icons-logos" => self.go(ctx, View::Logos),
+            LOGO_SEARCH => self.type_search(ctx, LOGO_SEARCH),
+            ONLINE_SEARCH => self.type_search(ctx, ONLINE_SEARCH),
+            ONLINE => self.open_online(ctx),
+            ONLINE_OK => self.allow_online(ctx),
+            ONLINE_NO => {
+                self.go(ctx, View::Menu);
+                ctx.focus_item(ONLINE);
             }
             RENAME_TILE => ctx.request_text(TextRequest {
                 key: RENAME_TILE.into(),
@@ -705,7 +796,11 @@ impl Screen for Icons {
             }
             "icons-colour-auto" => self.ask(ctx, IconsRequest::Background { app_id, background: TileBackground::Auto }),
             _ => {
-                if let Some(name) = item.strip_prefix("icons-bundled-") {
+                if let Some(slug) = item.strip_prefix(LOGO) {
+                    self.choose_logo(ctx, app_id, slug);
+                } else if let Some(i) = item.strip_prefix(FOUND).and_then(|i| i.parse::<usize>().ok()) {
+                    self.choose_found(ctx, i);
+                } else if let Some(name) = item.strip_prefix("icons-bundled-") {
                     let pick = IconPick::Bundled { name: name.into() };
                     self.ask(ctx, IconsRequest::Set { app_id, pick, crop: Crop::default() });
                 } else if let Some(token) = item.strip_prefix("icons-colour-") {
@@ -783,6 +878,9 @@ impl Screen for Icons {
     }
 
     fn text_entered(&mut self, ctx: &mut Ctx, key: &str, text: &str, done: bool) {
+        if self.searched(ctx, key, text, done) {
+            return;
+        }
         if !done {
             return;
         }
@@ -823,6 +921,8 @@ impl Screen for Icons {
         match message {
             DaemonMessage::Icons { reply } => self.reply(ctx, reply.clone()),
             DaemonMessage::Running { app_ids, .. } => self.running_changed(ctx, app_ids),
+            // Find a picture online shows only while the internet answers.
+            DaemonMessage::Network { .. } => self.show_online_choice(ctx),
             // A change is said once it is saved (its file has reloaded).
             DaemonMessage::ConfigChanged { what }
                 if self.pending.front().is_some_and(|p| p.answered_by(what, ctx.shared)) =>
@@ -859,9 +959,12 @@ impl Screen for Icons {
     fn data_changed(&mut self, ctx: &mut Ctx) {
         self.show_tiles(ctx);
         self.show_row(ctx);
+        self.show_online_choice(ctx);
         match self.view {
             View::Bundled => self.show_bundled(ctx),
             View::Colour => self.show_colours(ctx),
+            View::Logos => self.show_logos(ctx),
+            View::Online => self.show_online(ctx),
             _ => {}
         }
     }

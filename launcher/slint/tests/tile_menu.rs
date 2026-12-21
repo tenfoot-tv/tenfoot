@@ -646,6 +646,7 @@ fn the_colour_picker_shows_the_tile_as_drawn() {
             browsers: Vec::new(),
             block_ads: None,
             keep_open: None,
+            online_pictures: false,
         },
     });
     common::settle();

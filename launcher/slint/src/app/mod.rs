@@ -868,6 +868,7 @@ impl App {
                 self.keyboard.type_char(c);
             }
             self.publish_keyboard();
+            self.typed_live();
             return true;
         }
         // A focused field takes the keys in place (asking for its text first).
