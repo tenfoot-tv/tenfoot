@@ -5,7 +5,7 @@
 
 [package]
 name = "tenfoot-ui"
-version = "0.1.4"
+version = "0.2.0"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true

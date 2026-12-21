@@ -5,8 +5,16 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
-## Unreleased
+## 0.2.0 (21 December 2026)
 
+- At the largest text, app names and cards that don't fit are never cut in half: Guide, Lavender and Discover Rail show only whole ones, with a small arrow while more follow. Split Horizon gives names two lines.
+- At the largest text, One Row keeps the clock, the date and its buttons (the weather becomes a small chip), and Blue Bar shows MAKE IT YOURS in full.
+- The date and the temperatures use the clock's clear numbers, so a 0 no longer looks like Ø.
+- List screens keep Back and the title at the top while the rows scroll.
+- Setup: the buttons' words sit in the middle, step 2's code pad has a Clear key, and steps still to come are easier to tell apart.
+- Tile pictures line up in even columns, and the tile color cards always fit the page.
+- A picture found online only ever draws itself: it can never open a file or anything else on your PC or network.
+- Picking a logo and then a color right away keeps both.
 - A tile's picture can now be an app logo: Menu on a tile, App logos, and type a name. About 3,300 logos come with Tenfoot, so they work without internet.
 - "Find a picture online" searches a free picture library for a word you type. Tenfoot asks once first; nothing is sent before you say OK.
 - Every home screen has "Themed icons": all app icons in the look's color, or in a color you pick. Pictures you chose yourself keep theirs.
