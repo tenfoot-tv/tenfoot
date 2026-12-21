@@ -75,7 +75,12 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   (**built 15 December on Blue Bar only**; the others still hide an empty row until it has an app).
 - Right-click opens the tile menu (today right-click is Back: owner to say which wins).
 - Fit/fill choice for your own background picture.
-- "Find a picture online" for tile pictures (idea).
+- Tile pictures (owner, 20 December): "Find a picture online" in the picture menu (Iconify for general
+  icons, only sets that need no credit line; Simple Icons for app logos), off until the person presses it and
+  hidden without internet; a set of local icons shipped with Tenfoot that works offline (the fallback); a
+  clearer "Use my own picture" (PNG, JPG, ICO, BMP or SVG already work). See plan-amendments.
+- Themed icons on every home screen, an on/off setting (owner, 20 December): every tile's icon in the look's
+  colours, like phones' themed icons. Built on Blue Bar only (15 December, `crates/core/src/icons/tint.rs`).
 - Live wallpapers: the fireplace (the rain is built on Rainy Window, 14 December; needs the Wyse measurement).
 - Settings opened over the open visualizer (the admin combination) leaves it listening underneath until it closes (found by the moving-background stress test, 18 December).
 - More screensavers (the first, the bouncing logo, is built 18 December; it stays off by default, the owner

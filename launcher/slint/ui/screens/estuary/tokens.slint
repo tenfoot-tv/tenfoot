@@ -48,7 +48,9 @@ export global EstuaryTokens {
     // The buttons over the menu (grouplist 700): 480 px wide from -8 px, 100
     // px down, 110 px tall, three 120 px buttons spread out; each a 40 px
     // icon, grey at rest, on buttons/roundbutton-fo.png under button_focus.
-    out property <length> buttons-x: -0.4 * Tokens.rem;
+    // Kodi's focus picture has clear edges, so its -8 px start never cuts the
+    // disc; ours fills the button, so the row starts at the edge instead.
+    out property <length> buttons-x: 0;
     out property <length> buttons-y: 5 * Tokens.rem;
     out property <length> buttons-w: 24 * Tokens.rem;
     out property <length> buttons-h: 5.5 * Tokens.rem;

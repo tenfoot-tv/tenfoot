@@ -1940,3 +1940,21 @@ Asked after seeing the first draft of the phone page:
 - Owner, same day, later: Tenfoot's settings changed from the phone (switches, choices, the weather town typed on the
   phone), after the first version of the phone page. The phone asks for the settings code first, the same as the TV,
   so it never gets round the family lock.
+
+## Tile pictures: online search, local icons, themed icons (owner, 20 December 2026)
+
+- "Find a picture online" in a tile's picture menu: type a word, pick from a grid, crop as usual. Sources:
+  Iconify's free search (about 200,000 icons; only sets whose licence needs no credit line) and Simple Icons
+  (about 3,000 app and brand logos, free; the brands keep their trademarks). Optional: off until the person
+  presses it (no request leaves the PC before), and not shown without internet. The brother asked for it on
+  12 December ("too bad the launcher couldn't download icons").
+- Local icons: a set shipped with Tenfoot, so a picture can be chosen offline; the fallback when the online
+  search is off or unreachable. Proposed (owner leaning to Simple Icons, "or both?"): ship Simple Icons
+  itself as the local set (CC0, a few MB packed), so app logos work offline; Iconify stays the optional
+  online extra for general icons.
+- "Use my own picture" said plainly (it exists: PNG, JPG, ICO, BMP or SVG, up to 20 MB, with crop and zoom).
+- Themed icons: every tile's icon redrawn in the look's colours (like phones' themed icons), an on/off setting
+  per home screen. Exists on Blue Bar only (owner, 15 December).
+- Before building: the design passes (screen design, critique, accessibility, interface review) on sketches
+  first, the owner approves, then build and test.
+
