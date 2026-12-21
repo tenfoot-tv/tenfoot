@@ -84,6 +84,10 @@ export global LavenderTokens {
     // stays in view past the focused one.
     out property <length> spill: 1 * Tokens.rem;
     out property <length> peek: 4 * Tokens.rem;
+    // More apps past the right edge: only whole names show, and a small
+    // arrow at the row's end says more follow.
+    out property <length> more-arrow: 1.8 * Tokens.rem * Tokens.text-scale;
+    out property <length> more-gap: 0.25 * Tokens.rem;
 
     // The bottom line: "Add an app" and "Settings" right, the hint bar left.
     out property <length> footer-bottom: (Tokens.large-text ? 3 : 4.6) * Tokens.rem;
