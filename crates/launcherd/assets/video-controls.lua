@@ -13,7 +13,8 @@
 local mp = require "mp"
 -- A forced Home can end mpv before shutdown. Keep a recent checkpoint too.
 local utils = require "mp.utils"
-local script_dir = utils.split_path(mp.get_script_file())
+-- mpv has no function for this file's own path; Lua knows it as "@path".
+local script_dir = utils.split_path(debug.getinfo(1, "S").source:sub(2))
 local checkpoint = utils.join_path(script_dir, "film-stop.json")
 local last_path, last_second, saved_second
 local function remember(finished)

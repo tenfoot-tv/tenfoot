@@ -312,4 +312,63 @@ mod tests {
         assert_eq!(found, [beside.join(MPV), beside.join("mpv").join(MPV), named, path.join(MPV)]);
         assert!(candidates(None, None, &[]).is_empty());
     }
+
+    /// What the controls may call: mpv's documented Lua functions. A name mpv
+    /// doesn't have stops the whole script as it loads, so nothing would show.
+    #[test]
+    fn the_controls_call_only_functions_mpv_has() {
+        const KNOWN: &[&str] = &[
+            "add_forced_key_binding",
+            "add_periodic_timer",
+            "add_timeout",
+            "command",
+            "create_osd_overlay",
+            "get_property",
+            "get_property_bool",
+            "get_property_native",
+            "get_property_number",
+            "observe_property",
+            "osd_message",
+            "register_event",
+            "register_script_message",
+        ];
+        // The code only: a comment may name anything, and a module is not a function.
+        for line in VIDEO_CONTROLS.lines().map(|l| l.split("--").next().unwrap_or_default()) {
+            for (at, _) in line.match_indices("mp.") {
+                let before = line[..at].chars().next_back();
+                if before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | '"')) {
+                    continue;
+                }
+                let name: String =
+                    line[at + 3..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                assert!(KNOWN.contains(&name.as_str()), "mpv has no mp.{name} (or add it to the list): {line}");
+            }
+        }
+    }
+
+    /// The controls in a real mpv, with no window and no sound: they load
+    /// without an error and keep where the film stopped beside themselves.
+    /// Without mpv on this PC (or named by [`MPV_ENV`]) there is nothing to run.
+    #[test]
+    fn the_controls_run_in_a_real_mpv() {
+        let Some(mpv) = find_mpv() else {
+            println!("skipped: no mpv on this PC ({MPV_ENV} names one)");
+            return;
+        };
+        let root = std::env::temp_dir().join(format!("tenfoot controls {}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let script = root.join("video-controls.lua");
+        std::fs::write(&script, VIDEO_CONTROLS).unwrap();
+        let out = std::process::Command::new(mpv)
+            .args(["--no-config", "--load-scripts=no", "--osc=no", "--vo=null", "--ao=null", "--idle=no"])
+            .arg(format!("--script={}", script.display()))
+            .arg("av://lavfi:testsrc=duration=2:rate=10")
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+        let kept = std::fs::read_to_string(root.join("film-stop.json"));
+        std::fs::remove_dir_all(&root).ok();
+        assert!(!said.contains("Lua error"), "{said}");
+        assert!(kept.expect("where the film stopped").contains("\"seconds\""));
+    }
 }
