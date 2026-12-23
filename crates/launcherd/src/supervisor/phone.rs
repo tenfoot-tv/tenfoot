@@ -1,15 +1,28 @@
 //! A short-lived connection on one private adapter. No file or process commands.
-use launcher_core::protocol::Action;
+//! The page (`assets/phone.html`) asks twice a second what the TV shows: the
+//! open text field and what is playing. A password is never sent to it.
+use crate::ipc::Incoming;
+use launcher_core::protocol::{Action, MediaRequest, NowPlaying, PhoneField, PhoneKey};
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PAGE: &str = include_str!("../../assets/phone.html");
+/// Connections answered at the same time; more are closed at once.
+const BUSY: usize = 12;
+const FONTS: [(&str, &[u8]); 3] = [
+    ("lexend.ttf", include_bytes!("../../../../launcher/slint/ui/fonts/lexend-450.ttf")),
+    ("atkinson.ttf", include_bytes!("../../../../launcher/slint/ui/fonts/atkinson-450.ttf")),
+    ("atkinson-bold.ttf", include_bytes!("../../../../launcher/slint/ui/fonts/atkinson-650.ttf")),
+];
 const IDLE: Duration = Duration::from_secs(600);
 pub(super) struct Remote {
     events: Receiver<Event>,
     stop: Sender<()>,
+    view: Arc<Mutex<View>>,
 }
 impl Drop for Remote {
     fn drop(&mut self) {
@@ -19,9 +32,51 @@ impl Drop for Remote {
 
 pub(super) enum Event {
     Button(Action),
+    /// The open field's whole text.
     Text(String),
+    Key(PhoneKey),
+    Media(MediaRequest),
     Locked,
     End,
+}
+
+/// What the page shows of the TV.
+#[derive(Default)]
+struct View {
+    field: Option<PhoneField>,
+    song: Option<NowPlaying>,
+    /// The name of the app that plays.
+    app: Option<String>,
+}
+
+impl View {
+    /// The cover's name in the page's addresses: new for each picture.
+    fn cover(&self) -> Option<&str> {
+        std::path::Path::new(self.song.as_ref()?.art.as_ref()?).file_name()?.to_str()
+    }
+
+    fn json(&self, now: u64) -> String {
+        let playing = self.song.as_ref().map(|s| {
+            let since = if s.playing { s.position_at.map_or(0, |at| now.saturating_sub(at)) } else { 0 };
+            serde_json::json!({
+                "title": s.title, "artist": s.artist, "app": self.app, "art": self.cover(), "playing": s.playing,
+                "canPlayPause": s.can_play_pause, "canNext": s.can_next, "canPrevious": s.can_previous,
+                "canSeek": s.can_seek, "duration": s.duration_ms,
+                "position": s.position_ms.map(|p| p.saturating_add(since).min(s.duration_ms.unwrap_or(u64::MAX))),
+            })
+        });
+        serde_json::json!({ "field": self.field, "playing": playing }).to_string()
+    }
+}
+
+fn unix_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+}
+
+/// The page for one session: its own addresses and this PC's name.
+fn page(code: &str, name: &str) -> String {
+    let name = name.replace('&', "&amp;").replace('<', "&lt;");
+    PAGE.replace("{base}", &format!("/{code}")).replace("{name}", &name)
 }
 
 fn same_network(ip: Ipv4Addr, peer: Ipv4Addr, prefix: u8) -> bool {
@@ -40,26 +95,61 @@ fn command(body: &str) -> Option<Event> {
         "ok" => Action::Ok,
         "back" => Action::Back,
         "home" => Action::Home,
+        "menu" => Action::Menu,
+        "type" => return Some(Event::Key(PhoneKey::Type)),
+        "done" => return Some(Event::Key(PhoneKey::Done)),
+        "playpause" => return Some(Event::Media(MediaRequest::PlayPause)),
+        "next" => return Some(Event::Media(MediaRequest::Next)),
+        "previous" => return Some(Event::Media(MediaRequest::Previous)),
+        "bye" => return Some(Event::End),
         _ => {
+            if let Some(ms) = body.strip_prefix("seek:") {
+                return ms.parse().ok().map(|ms| Event::Media(MediaRequest::Seek { ms }));
+            }
             let text = body.strip_prefix("text:")?;
-            return (!text.is_empty() && text.len() <= 512 && !text.chars().any(char::is_control))
-                .then(|| Event::Text(text.into()));
+            return (text.len() <= 512 && !text.chars().any(char::is_control)).then(|| Event::Text(text.into()));
         }
     };
     Some(Event::Button(action))
 }
 
-fn answer(stream: &mut TcpStream, status: &str, body: &str) -> io::Result<()> {
+fn reply(stream: &mut TcpStream, status: &str, kind: &str, keep: &str, body: &[u8]) -> io::Result<()> {
     write!(
         stream,
-        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nCache-Control: {keep}\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
-    )
+    )?;
+    stream.write_all(body)
+}
+
+fn answer(stream: &mut TcpStream, status: &str, body: &str) -> io::Result<()> {
+    reply(stream, status, "text/html; charset=utf-8", "no-store", body.as_bytes())
+}
+
+/// A part of the page: what the TV shows, a font or the cover.
+fn part(stream: &mut TcpStream, name: &str, view: &Mutex<View>) -> io::Result<()> {
+    if name == "state" {
+        let json = view.lock().unwrap_or_else(PoisonError::into_inner).json(unix_ms());
+        return reply(stream, "200 OK", "application/json", "no-store", json.as_bytes());
+    }
+    if let Some((_, font)) = FONTS.iter().find(|(font, _)| *font == name) {
+        return reply(stream, "200 OK", "font/ttf", "private, max-age=3600", font);
+    }
+    // Only the cover shown now, by the name the page was given.
+    let file = {
+        let view = view.lock().unwrap_or_else(PoisonError::into_inner);
+        (view.cover() == Some(name)).then(|| view.song.as_ref().and_then(|s| s.art.clone())).flatten()
+    };
+    match file.and_then(|f| std::fs::read(f).ok()) {
+        Some(jpeg) => reply(stream, "200 OK", "image/jpeg", "private, max-age=3600", &jpeg),
+        None => answer(stream, "404 Not Found", ""),
+    }
 }
 
 #[derive(Debug, PartialEq)]
 enum Request {
     Page,
+    Part(String),
     Command(usize),
 }
 
@@ -82,6 +172,10 @@ fn authorize(headers: &str, host: &str, code: &str) -> Option<Request> {
     }
     if first == format!("GET /{code} HTTP/1.1") {
         return Some(Request::Page);
+    }
+    let part = first.strip_prefix(&format!("GET /{code}/")).and_then(|s| s.strip_suffix(" HTTP/1.1"));
+    if let Some(part) = part {
+        return Some(Request::Part(part.into()));
     }
     if first != format!("POST /{code} HTTP/1.1")
         || header("Origin")? != format!("http://{host}")
@@ -110,7 +204,8 @@ impl Pairing {
             return None;
         }
         let request = authorize(headers, host, code);
-        if request.is_none() && !headers.starts_with("GET /favicon.ico ") {
+        let icon = ["GET /favicon.ico ", "GET /apple-touch-icon"].iter().any(|i| headers.starts_with(i));
+        if request.is_none() && !icon {
             self.failures += 1;
         }
         request
@@ -122,7 +217,8 @@ fn request(
     host: &str,
     code: &str,
     events: &mpsc::SyncSender<Event>,
-    pairing: &mut Pairing,
+    pairing: &Mutex<Pairing>,
+    view: &Mutex<View>,
 ) -> io::Result<bool> {
     let mut data = [0; 4096];
     let end = Instant::now() + Duration::from_secs(2);
@@ -140,10 +236,16 @@ fn request(
         count += n;
         let Some(at) = data[..count].windows(4).position(|w| w == b"\r\n\r\n") else { continue };
         let Ok(headers) = std::str::from_utf8(&data[..at]) else { return Ok(false) };
-        let len = match pairing.check(headers, host, code) {
+        let asked = pairing.lock().unwrap_or_else(PoisonError::into_inner).check(headers, host, code);
+        let len = match asked {
             Some(Request::Page) => {
-                answer(stream, "200 OK", PAGE)?;
+                let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Tenfoot".into());
+                answer(stream, "200 OK", &page(code, &name))?;
                 return Ok(true);
+            }
+            Some(Request::Part(name)) => {
+                part(stream, &name, view)?;
+                return Ok(false);
             }
             Some(Request::Command(len)) => len,
             None => {
@@ -164,6 +266,16 @@ fn request(
 }
 
 impl Remote {
+    pub(super) fn show_field(&self, field: Option<PhoneField>) {
+        self.view.lock().unwrap_or_else(PoisonError::into_inner).field = field;
+    }
+
+    pub(super) fn show_song(&self, song: Option<NowPlaying>, app: Option<String>) {
+        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        view.song = song;
+        view.app = app;
+    }
+
     pub(super) fn poll(&self) -> Option<Event> {
         match self.events.try_recv() {
             Ok(e) => Some(e),
@@ -172,39 +284,77 @@ impl Remote {
         }
     }
 
-    pub(super) fn start(ip: Ipv4Addr, prefix: u8, code: String) -> io::Result<(Self, String)> {
+    /// `wake` tells the run loop at once that something was pressed.
+    pub(super) fn start(
+        ip: Ipv4Addr,
+        prefix: u8,
+        code: String,
+        wake: Option<Sender<Incoming>>,
+    ) -> io::Result<(Self, String)> {
         if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() || !same_network(ip, ip, prefix) {
             return Err(io::Error::other("Phone remote disabled"));
         }
+        Self::serve(ip, code, wake, move |peer| same_network(ip, peer, prefix))
+    }
+
+    fn serve(
+        ip: Ipv4Addr,
+        code: String,
+        wake: Option<Sender<Incoming>>,
+        near: impl Fn(Ipv4Addr) -> bool + Send + 'static,
+    ) -> io::Result<(Self, String)> {
         let listener = TcpListener::bind((ip, 0))?;
         listener.set_nonblocking(true)?;
         let host = listener.local_addr()?.to_string();
         let url = format!("http://{host}/{code}");
         let (events_tx, events) = mpsc::sync_channel(32);
         let (stop, stopped) = mpsc::channel();
+        let view = Arc::new(Mutex::new(View::default()));
+        let shown = view.clone();
         std::thread::Builder::new().name("phone".into()).spawn(move || {
-            let mut active = Instant::now();
-            let mut pairing = Pairing::default();
-            while active.elapsed() < IDLE && !pairing.locked() && stopped.try_recv().is_err() {
-                match listener.accept() {
-                    Ok((mut stream, std::net::SocketAddr::V4(peer))) if same_network(ip, *peer.ip(), prefix) => {
-                        if request(&mut stream, &host, &code, &events_tx, &mut pairing).unwrap_or(false) {
-                            active = Instant::now();
-                        } else if pairing.locked() {
-                            let _ = events_tx.try_send(Event::Locked);
-                        }
-                    }
-                    Ok(_) => {}
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                        if stopped.recv_timeout(Duration::from_millis(60)).is_ok() {
-                            break;
-                        }
-                    }
-                    Err(_) => break,
+            let active = Mutex::new(Instant::now());
+            let pairing = Mutex::new(Pairing::default());
+            let idle = || active.lock().unwrap_or_else(PoisonError::into_inner).elapsed() >= IDLE;
+            let locked = || pairing.lock().unwrap_or_else(PoisonError::into_inner).locked();
+            let open = std::sync::atomic::AtomicUsize::new(0);
+            let serve = |mut stream: TcpStream, wake: Option<Sender<Incoming>>| {
+                let pressed = request(&mut stream, &host, &code, &events_tx, &pairing, &shown).unwrap_or(false);
+                drop(stream);
+                if pressed {
+                    *active.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+                } else if locked() {
+                    let _ = events_tx.try_send(Event::Locked);
                 }
-            }
+                if let Some(wake) = wake.filter(|_| pressed || locked()) {
+                    let _ = wake.send(Incoming::Phone);
+                }
+                open.fetch_sub(1, Ordering::AcqRel);
+            };
+            // Browsers open spare connections and leave them silent: each has its
+            // own short-lived thread, so a press never waits for one of them.
+            std::thread::scope(|threads| {
+                while !idle() && !locked() && stopped.try_recv().is_err() {
+                    match listener.accept() {
+                        Ok((stream, std::net::SocketAddr::V4(peer))) if near(*peer.ip()) => {
+                            if open.load(Ordering::Acquire) < BUSY {
+                                open.fetch_add(1, Ordering::AcqRel);
+                                let wake = wake.clone();
+                                let serve = &serve;
+                                threads.spawn(move || serve(stream, wake));
+                            }
+                        }
+                        Ok(_) => {}
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                            if stopped.recv_timeout(Duration::from_millis(60)).is_ok() {
+                                break;
+                            }
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
         })?;
-        Ok((Self { events, stop }, url))
+        Ok((Self { events, stop, view }, url))
     }
 }
 
@@ -241,6 +391,105 @@ mod tests {
         assert_eq!(authorize(&post.replace("Length: 2", "Length: 518"), host, "0341"), None);
     }
 
+    /// One request over a real socket: the whole answer, and what the daemon hears.
+    fn ask(view: &Mutex<View>, line: &str, body: &str) -> (Vec<u8>, Option<Event>) {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("a port");
+        let host = listener.local_addr().expect("an address").to_string();
+        let mut phone = TcpStream::connect(&host).expect("connected");
+        write!(phone, "{line} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Tenfoot: 0341\r\nContent-Length: {}\r\n\r\n{body}", body.len())
+            .expect("sent");
+        let (tx, rx) = mpsc::sync_channel(4);
+        let (mut stream, _) = listener.accept().expect("accepted");
+        let _ = request(&mut stream, &host, "0341", &tx, &Mutex::default(), view);
+        drop(stream);
+        let mut answer = Vec::new();
+        phone.read_to_end(&mut answer).expect("an answer");
+        (answer, rx.try_recv().ok())
+    }
+
+    #[test]
+    fn the_page_gets_its_own_addresses_and_the_pcs_name() {
+        let html = page("0341", "Den <TV> & co");
+        assert!(html.contains("<h1>Den &lt;TV> &amp; co</h1>"));
+        assert!(html.contains("url(\"/0341/lexend.ttf\")") && html.contains("const base='/0341'"));
+        assert!(!html.contains("{base}") && !html.contains("{name}"));
+        for (font, bytes) in FONTS {
+            assert!(html.contains(&format!("/0341/{font}")), "{font}");
+            let (answer, _) = ask(&Mutex::default(), &format!("GET /0341/{font}"), "");
+            assert!(answer.starts_with(b"HTTP/1.1 200 OK") && answer.ends_with(bytes), "{font}");
+        }
+    }
+
+    #[test]
+    fn the_page_sees_the_open_field_and_the_song_but_no_other_file() {
+        let dir = std::env::temp_dir().join(format!("tenfoot-phone-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        std::fs::write(dir.join("art-7.jpg"), b"cover").expect("a cover");
+        std::fs::write(dir.join("art-8.jpg"), b"other").expect("another file");
+        let view = Mutex::new(View {
+            field: Some(PhoneField {
+                key: "name".into(),
+                title: "Name of the row".into(),
+                text: "Mov".into(),
+                secret: false,
+            }),
+            song: Some(NowPlaying {
+                title: Some("Slow Season".into()),
+                art: Some(dir.join("art-7.jpg").display().to_string()),
+                playing: true,
+                position_ms: Some(5_000),
+                position_at: Some(1_000),
+                duration_ms: Some(9_000),
+                ..NowPlaying::default()
+            }),
+            app: Some("Spotify".into()),
+        });
+        let read =
+            |now| -> serde_json::Value { serde_json::from_str(&view.lock().expect("a view").json(now)).expect("JSON") };
+        assert_eq!(read(3_000)["playing"]["position"], 7_000, "counted on while it plays");
+        assert_eq!(read(90_000)["playing"]["position"], 9_000, "never past the end");
+        assert_eq!(read(0)["field"]["text"], "Mov");
+        assert_eq!(read(0)["playing"]["app"], "Spotify");
+        assert_eq!(read(0)["playing"]["art"], "art-7.jpg", "a name, not a path on the PC");
+        assert!(ask(&view, "GET /0341/state", "").0.starts_with(b"HTTP/1.1 200 OK"));
+        assert!(ask(&view, "GET /0341/art-7.jpg", "").0.ends_with(b"cover"));
+        for other in ["art-8.jpg", "../art-7.jpg", "", "state/"] {
+            assert!(ask(&view, &format!("GET /0341/{other}"), "").0.starts_with(b"HTTP/1.1 404"), "{other}");
+        }
+        assert!(ask(&view, "GET /0342/state", "").0.starts_with(b"HTTP/1.1 403"));
+        assert_eq!(View::default().json(0), r#"{"field":null,"playing":null}"#);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Browsers keep spare connections open without a word on them.
+    #[test]
+    fn a_silent_connection_never_delays_a_press() {
+        let (wake, woken) = mpsc::channel();
+        let (remote, url) = Remote::serve(Ipv4Addr::LOCALHOST, "0341".into(), Some(wake), |_| true).expect("started");
+        let host = url.trim_start_matches("http://").trim_end_matches("/0341").to_string();
+        let silent: Vec<_> = (0..4).map(|_| TcpStream::connect(&host).expect("connected")).collect();
+        let since = Instant::now();
+        let mut phone = TcpStream::connect(&host).expect("connected");
+        write!(phone, "POST /0341 HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Tenfoot: 0341\r\nContent-Length: 2\r\n\r\nok")
+            .expect("sent");
+        assert!(matches!(woken.recv_timeout(Duration::from_secs(5)), Ok(Incoming::Phone)));
+        assert!(since.elapsed() < Duration::from_millis(1500), "{:?}", since.elapsed());
+        assert!(matches!(remote.poll(), Some(Event::Button(Action::Ok))));
+        drop(silent);
+    }
+
+    #[test]
+    fn a_press_reaches_the_daemon_and_an_iphone_icon_is_no_wrong_code() {
+        let (answer, event) = ask(&Mutex::default(), "POST /0341", "menu");
+        assert!(answer.starts_with(b"HTTP/1.1 204"));
+        assert!(matches!(event, Some(Event::Button(Action::Menu))));
+        let mut p = Pairing::default();
+        for _ in 0..6 {
+            p.check("GET /apple-touch-icon-precomposed.png HTTP/1.1\r\nHost: a", "a", "0341");
+        }
+        assert!(!p.locked());
+    }
+
     #[test]
     fn private_subnet_and_limited_commands() {
         let here = Ipv4Addr::new(192, 168, 0, 1);
@@ -249,7 +498,15 @@ mod tests {
         assert!(!same_network(here, Ipv4Addr::LOCALHOST, 24));
         assert!(matches!(command("home"), Some(Event::Button(Action::Home))));
         assert!(matches!(command("text:Hello"), Some(Event::Text(_))));
+        assert!(matches!(command("text:"), Some(Event::Text(t)) if t.is_empty()), "Clear empties the field");
         assert!(command("text:\n").is_none());
+        assert!(matches!(command("menu"), Some(Event::Button(Action::Menu))));
+        assert!(matches!(command("type"), Some(Event::Key(PhoneKey::Type))));
+        assert!(matches!(command("done"), Some(Event::Key(PhoneKey::Done))));
+        assert!(matches!(command("playpause"), Some(Event::Media(MediaRequest::PlayPause))));
+        assert!(matches!(command("seek:90000"), Some(Event::Media(MediaRequest::Seek { ms: 90_000 }))));
+        assert!(command("seek:-1").is_none());
+        assert!(command("seek:").is_none());
         assert!(command("shutdown").is_none());
     }
 }

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::core::keyboard;
+use launcher_core::protocol::{PhoneField, PhoneKey};
 
 impl App {
     // ----- Text entry: the on-screen keyboard -----
@@ -31,7 +32,7 @@ impl App {
     }
 
     /// Shows the keyboard's state in Slint.
-    pub(super) fn publish_keyboard(&self) {
+    pub(super) fn publish_keyboard(&mut self) {
         let k = self.ui.global::<KeyboardState>();
         k.set_open(self.keyboard.is_open());
         let title = self.keyboard.request().map(|r| r.title.clone()).unwrap_or_default();
@@ -57,6 +58,7 @@ impl App {
             })
             .collect();
         k.set_keys(slint::ModelRc::from(Rc::new(slint::VecModel::from(keys))));
+        self.tell_phone();
     }
 
     /// An action while the keyboard is open (Home is handled before).
@@ -243,7 +245,7 @@ impl App {
         }
     }
 
-    pub(super) fn publish_typing(&self) {
+    pub(super) fn publish_typing(&mut self) {
         let k = self.ui.global::<KeyboardState>();
         let typing = self.typing.as_ref().map(|(_, t)| t);
         k.set_typing(typing.is_some());
@@ -251,6 +253,66 @@ impl App {
         k.set_typing_shown(typing.map(Typing::shown).unwrap_or_default().into());
         k.set_typing_spoken(typing.map(Typing::spoken).unwrap_or_default().into());
         k.set_typing_hint(typing.map(|t| t.hint).unwrap_or_default().into());
+        self.tell_phone();
+    }
+
+    /// The phone remote was turned on or off.
+    pub(super) fn phone_connected(&mut self, on: bool) {
+        self.phone = on.then_some(None);
+        self.tell_phone();
+    }
+
+    /// The phone page follows the open text field; a password stays on the TV.
+    fn tell_phone(&mut self) {
+        let Some(told) = self.phone.as_mut() else { return };
+        let open = match (&self.typing, self.keyboard.request()) {
+            (_, Some(request)) => Some((request, self.keyboard.text())),
+            (Some((_, typing)), None) => Some((&typing.request, typing.text.as_str())),
+            (None, None) => None,
+        };
+        let field = open.map(|(request, text)| {
+            let secret = request.mode == crate::screens::TextMode::Password;
+            let text = if secret { String::new() } else { text.to_string() };
+            PhoneField { key: request.key.clone(), title: request.title.clone(), text, secret }
+        });
+        if *told != field {
+            told.clone_from(&field);
+            self.link.send(&UiMessage::PhoneField { field });
+        }
+    }
+
+    /// The open field's whole text, typed on the phone. Nothing without an
+    /// open field, and nothing into a password.
+    pub(super) fn phone_text(&mut self, text: &str) {
+        let password = |r: &TextRequest| r.mode == crate::screens::TextMode::Password;
+        if let Some(request) = self.keyboard.request() {
+            if !password(request) {
+                self.keyboard.set_text(text);
+                self.publish_keyboard();
+                self.typed_live();
+            }
+            return;
+        }
+        let Some((owner, typing)) = self.typing.as_mut().filter(|(_, t)| !password(&t.request)) else { return };
+        typing.set_text(text);
+        let (owner, key, text) = (*owner, typing.request.key.clone(), typing.text.clone());
+        self.publish_typing();
+        self.run_screen(owner, |s, ctx| s.text_entered(ctx, &key, &text, false));
+        self.refresh_focus(false);
+        self.pump();
+    }
+
+    pub(super) fn phone_key(&mut self, key: PhoneKey) {
+        let open = self.keyboard.is_open() || self.typing.is_some();
+        match key {
+            PhoneKey::Type if !open && self.focused_text_field() => self.action(Action::Ok),
+            PhoneKey::Done if self.keyboard.is_open() => {
+                let text = self.keyboard.text().to_string();
+                self.close_keyboard(Some(text));
+            }
+            PhoneKey::Done if open => self.end_typing(true),
+            _ => {}
+        }
     }
 
     /// Text typed in place (tests): the request's key and the text.

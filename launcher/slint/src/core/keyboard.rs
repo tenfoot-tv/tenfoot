@@ -159,6 +159,12 @@ impl Typing {
         delete_last(&mut self.text);
     }
 
+    /// The whole text at once (typed on the phone).
+    pub fn set_text(&mut self, text: &str) {
+        self.text.clear();
+        text.chars().for_each(|c| self.type_char(c));
+    }
+
     /// Dots for a password (no Show toggle without the keyboard).
     pub fn shown(&self) -> String {
         if self.request.mode == TextMode::Password { "•".repeat(letters(&self.text)) } else { self.text.clone() }
@@ -533,6 +539,12 @@ impl Keyboard {
     /// Backspace on a real keyboard.
     pub fn backspace(&mut self) {
         delete_last(&mut self.text);
+    }
+
+    /// The whole text at once (typed on the phone).
+    pub fn set_text(&mut self, text: &str) {
+        self.text.clear();
+        text.chars().for_each(|c| self.type_char(c));
     }
 
     fn push(&mut self, c: char) {

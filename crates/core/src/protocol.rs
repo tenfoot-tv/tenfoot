@@ -57,6 +57,12 @@ pub enum UiMessage {
     PhoneRemote {
         on: bool,
     },
+    /// The text field open on the TV, for the phone page (only while the phone
+    /// remote is on): sent when it opens, changes or closes (`None`).
+    PhoneField {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        field: Option<PhoneField>,
+    },
     SleepScreenOnly {
         on: bool,
     },
@@ -400,8 +406,13 @@ pub enum WeatherRequest {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum DaemonMessage {
+    /// The whole text of the open text field, as typed on the phone.
     PhoneText {
         text: String,
+    },
+    /// The phone page opens the focused text field, or is done with it.
+    PhoneKey {
+        key: PhoneKey,
     },
     ScreenInset {
         pixels: u32,
@@ -1263,6 +1274,28 @@ pub enum SetupEvent {
     InstallProgress { installer: InstallChoice, stage: InstallStage, message: String },
     RawPress { press: RawPress },
     DevicesChanged { devices: Vec<InputDevice> },
+}
+
+/// A text field open on the TV, as the phone page shows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneField {
+    /// Which field it is, so the page can tell one field from the next.
+    pub key: String,
+    pub title: String,
+    /// Empty for a secret field.
+    pub text: String,
+    /// A password: it is typed on the TV (the page is not encrypted).
+    pub secret: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PhoneKey {
+    /// Open the focused text field, as OK would.
+    Type,
+    /// Finish typing, as Done on the on-screen keyboard.
+    Done,
 }
 
 // ----- Wave 2b: media, radio, app finder ------------------------------------------

@@ -30,7 +30,7 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
 
 - Fit Tenfoot to the TV edges needs device test. Check all four corners on an overscanning TV and after restarting.
 
-- Phone remote and text entry needs device test. Owner approval required before shipping. Check QR scanning, pairing, idle timeout and Windows Firewall on a private LAN: the first Turn on asks UAC once to add the rule "Tenfoot phone remote" (incoming TCP to launcherd.exe, Private profile only; `platform/windows/firewall.rs`); check it shows above Tenfoot, can be answered with the remote, and that saying no leaves the screen's hint.
+- Phone remote needs device test: on an Android phone and an iPhone, check the arrows (held too), Menu, live typing (the page opens its field when a text field opens on the TV; on an iPhone one tap in it brings up the keyboard), that a password field sends nothing, and what is playing with its cover, seek and next. Check QR scanning, pairing, idle timeout and Windows Firewall on a private LAN: the first Turn on asks UAC once to add the rule "Tenfoot phone remote" (incoming TCP to launcherd.exe, Private profile only; `platform/windows/firewall.rs`); check it shows above Tenfoot, can be answered with the remote, and that saying no leaves the screen's hint.
 
 - **Screensaver (built 18 December, needs device test).** `ui/core/screensaver/screensaver.slint` over the whole window; the minutes count in Slint and restart on every key (`wake`), only on the home screen with no app in front; `App::action` swallows the key that ends it, and its own touch area swallows the click. Only the card's place moves; with movement off it jumps once a second. The moving background rests under it.
 - **Moving background (built 18 December, needs device test).** `ui/core/moving/layer.slint` sits over each home screen's own picture; `src/app/moving.rs` says what moves and draws Dream or Canyon from the visualizer's scene. The rain is Rainy Window's layers, shared. The vibing cat is the logo's cat cut at the neck (`cat-head.svg`, `cat-body.svg`) in 8-bit glasses (`cat-glasses.svg`) before the logo's yellow screen; only the head's place moves, down on each beat the daemon hears, a slow nod alone. Only on the home screen with no app in front, never in Lite mode or with movement off, asleep after five minutes without a key; the daemon listens only while a visualizer moves. `tests/moving.rs` checks it and runs the owner's stress test (300 rounds of fast keys, switching, apps and the visualizer opened and closed). The CPU cost of a visualizer behind Home on the Wyse is not measured yet (plan amendment: measured first, else "for stronger PCs").
@@ -42,7 +42,9 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
   `crates/launcherd/assets/video-controls.lua` (written beside the caches, like the keys file, and started with
   `--osc=no`). Checked on this PC: a frame drawn to a picture, and the remote's keys pressed through mpv's own command
   pipe (move, OK, Back hides, OK pauses while hidden, a pause shows them, Back ends). Default dark colours: the theme's
-  are not passed yet. **Needs device test:** the remote on the TV, and how smooth the drawing is on a slow PC.
+  are not passed yet. Since 23 December the controls also run in a real mpv in the tests when the PC has one (`TV_LAUNCHER_MPV`
+  names it), after a name mpv doesn't have stopped the whole script. **Needs device test:** the remote on the TV, and how smooth
+  the drawing is on a slow PC.
 - **Music player over the whole screen (the owner's mockup, built 17 December).** `screens/player`: opened from
   Music, Player. Shows the buttons what plays allows (previous, play, next; the heart only for a radio station;
   the visualizer); shuffle, repeat, the queue and a sleep timer are not built (the hidden player has no queue).

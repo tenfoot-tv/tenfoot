@@ -186,9 +186,8 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - Device checks for the seven features are in `docs/STATUS.md`. The phone remote also needs the owner's OK before release.
 - Later ideas from the same survey include opening one app at start, Tenfoot reading its menus aloud,
   Bluetooth pairing, other languages and "Who's watching?" profiles.
-- Phone remote, finished (owner, 19 December): a Tenfoot-styled page for phone, tablet and computer; the phone
-  keyboard opens by itself when a TV field takes the focus and types live; a Setup step and a Settings entry
-  with the large QR; add to the home screen. Plan: `docs/plan-amendments.md`.
+- Phone remote (owner, 19 December): the page is built (remote, live typing, what is playing; phone, tablet and
+  computer). Still to do: a Setup step and add to the home screen. Plan: `docs/plan-amendments.md`.
 
 **Other ideas the owner or lead raised (never scheduled)**
 - **Visualizers (owner, 16 December), in this order:** Canyon is built (hold OK to launch forward and the reaction strength are not). Then Dream (fractal flames that move with the music, the owner's idea from Electric Sheep; the drawing works, not in Tenfoot yet), one visualizer choice in Settings with moving previews, Planet, Ribbons, Warp, Liquid chrome, Deep sea, a hidden MLG mode. The remote sets the speed. Details in `docs/plan-amendments.md`.

@@ -208,6 +208,8 @@ pub struct App {
     /// Text typed in place (no on-screen keyboard, or the system's), and the
     /// screen that asked.
     typing: Option<(&'static str, Typing)>,
+    /// The phone remote is on, and the open text field its page knows of.
+    phone: Option<Option<launcher_core::protocol::PhoneField>>,
     /// A real keyboard is starting a text request (it then types in place).
     typing_start: bool,
     /// Voice to text: the daemon's microphone is open (the overlay shows it).
@@ -331,6 +333,7 @@ impl App {
             pick: picker::PickerRun::default(),
             video: None,
             typing: None,
+            phone: None,
             typing_start: false,
             listening: false,
             voice_timer: Timer::default(),

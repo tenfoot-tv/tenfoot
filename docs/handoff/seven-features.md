@@ -98,6 +98,8 @@ UI to daemon
 - `Backup { to: String }` and `Restore { from: String }` use folders.
 - `ScreenInset { pixels: u32 }` saves the TV margin.
 - `PhoneRemote { on: bool }` starts or stops pairing.
+- `PhoneField { field: Option<PhoneField> }`, only while the phone remote is on: the open text field (`key`, `title`,
+  `text`, `secret`) when it opens, changes or closes. A password field is `secret` and its text is never sent.
 
 Daemon to UI
 
@@ -107,5 +109,6 @@ Daemon to UI
 - `FilmPosition { path: String, seconds: u64 }`, zero for a new film.
 - `ScreenInset { pixels: u32 }` reports the margin on startup and after saving.
 - `BackupResult { ok: bool, message: String }` reports either operation.
-- `PhoneText { text: String }` types in the active Tenfoot text field. Buttons reuse Input.
+- `PhoneText { text: String }` is the open Tenfoot text field's whole text, as typed on the phone. Buttons reuse Input.
+- `PhoneKey { key: Type | Done }` opens the focused text field, or finishes typing.
 - `PhoneRemote { url: String, code: String }` gives the pairing address and four digits.

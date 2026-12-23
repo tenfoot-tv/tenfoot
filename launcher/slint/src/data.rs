@@ -869,7 +869,7 @@ pub fn show_now_playing(ui: &AppWindow, session: Option<&NowPlaying>, art_dir: O
     let artist = s.artist.clone().unwrap_or_default();
     let spoken = if artist.is_empty() { title.clone() } else { format!("{title} by {artist}") };
     let art = art_in(s.art.as_deref(), art_dir);
-    g.set_source(crate::screens::now_playing::source_name(s.source.as_deref().unwrap_or("")).into());
+    g.set_source(launcher_core::players::source_name(s.source.as_deref().unwrap_or("")).into());
     g.set_title(title.into());
     g.set_artist(artist.into());
     g.set_spoken(spoken.into());

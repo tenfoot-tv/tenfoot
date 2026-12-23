@@ -1131,6 +1131,7 @@ impl<D: Desktop> Daemon<D> {
                 }
             }
             Incoming::JobDone(done) => self.job_done(done),
+            Incoming::Phone => self.phone_events(now),
             Incoming::Voice(event) => self.voice_event(event),
             Incoming::Update(event) => self.update_event(event, now),
         }
@@ -1184,6 +1185,36 @@ impl<D: Desktop> Daemon<D> {
         }
     }
 
+    /// What the phone page pressed or typed since the last look.
+    fn phone_events(&mut self, now: Millis) {
+        for _ in 0..16 {
+            let at_home = *self.session.state() == State::Home && !self.aside();
+            match self.phone.as_ref().and_then(phone::Remote::poll) {
+                Some(phone::Event::Button(action)) => self.input(action, now),
+                Some(phone::Event::Text(text)) if at_home => self.send(DaemonMessage::PhoneText { text }),
+                Some(phone::Event::Key(key)) if at_home => self.send(DaemonMessage::PhoneKey { key }),
+                Some(phone::Event::Text(_) | phone::Event::Key(_)) => {}
+                Some(phone::Event::Media(request)) => self.services.media.send(MediaCommand::Control(request)),
+                Some(phone::Event::Locked) => {
+                    self.phone_remote(false);
+                    self.notice("Five wrong codes. Turn the phone remote on again for a new code.");
+                }
+                Some(phone::Event::End) => self.phone_remote(false),
+                None => break,
+            }
+        }
+    }
+
+    /// Shows the phone page what plays now, with the app's own name.
+    fn phone_song(&self) {
+        let Some(phone) = &self.phone else { return };
+        let app = self.now_playing.as_ref().and_then(|s| {
+            let tile = s.app.as_ref().and_then(|id| self.apps.get(id)).map(|a| a.name.clone());
+            tile.or_else(|| s.source.as_deref().map(launcher_core::players::source_name))
+        });
+        phone.show_song(self.now_playing.clone(), app);
+    }
+
     fn phone_remote(&mut self, on: bool) {
         if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
             self.log(format!("Laptop test: phone remote {on}"));
@@ -1194,9 +1225,10 @@ impl<D: Desktop> Daemon<D> {
             #[cfg(windows)]
             if let Some((ip, prefix)) = crate::platform::windows::network::phone_address()
                 && let Some(code) = crate::platform::windows::network::pairing_code()
-                && let Ok((server, url)) = phone::Remote::start(ip, prefix, code.clone())
+                && let Ok((server, url)) = phone::Remote::start(ip, prefix, code.clone(), self.services.jobs.clone())
             {
                 self.phone = Some(server);
+                self.phone_song();
                 // The phone can reach the page only once Windows Firewall allows
                 // it: the first time, Windows asks (UAC) to add that one rule.
                 crate::platform::windows::firewall::ask_for_phone_rule();
@@ -1386,6 +1418,11 @@ impl<D: Desktop> Daemon<D> {
                 self.send(DaemonMessage::ScreenInset { pixels: self.config.screen_inset });
             }
             UiMessage::PhoneRemote { on } => self.phone_remote(on),
+            UiMessage::PhoneField { field } => {
+                if let Some(phone) = &self.phone {
+                    phone.show_field(field);
+                }
+            }
             UiMessage::SleepScreenOnly { on } => {
                 let old = self.config.screen_only;
                 self.config.screen_only = on;
@@ -1721,6 +1758,7 @@ impl<D: Desktop> Daemon<D> {
             if let DaemonMessage::NowPlaying { session } = &mut m {
                 self.radio_name_session(session);
                 self.now_playing.clone_from(session);
+                self.phone_song();
             }
             self.send(m);
         }
@@ -1788,22 +1826,7 @@ impl<D: Desktop> Daemon<D> {
         if self.desk.woke() && self.config.home_after_wake {
             self.return_to_home(now);
         }
-        for _ in 0..16 {
-            match self.phone.as_ref().and_then(phone::Remote::poll) {
-                Some(phone::Event::Button(action)) => self.input(action, now),
-                Some(phone::Event::Text(text)) => {
-                    if *self.session.state() == State::Home && !self.aside() {
-                        self.send(DaemonMessage::PhoneText { text });
-                    }
-                }
-                Some(phone::Event::Locked) => {
-                    self.phone_remote(false);
-                    self.notice("Five wrong codes. Turn the phone remote on again for a new code.");
-                }
-                Some(phone::Event::End) => self.phone_remote(false),
-                None => break,
-            }
-        }
+        self.phone_events(now);
         self.timer_tick(now);
         self.start_ui_if_due(now);
         self.voice_check_front();

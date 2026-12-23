@@ -16,6 +16,7 @@ pub mod files;
 pub mod games;
 pub mod icons;
 pub mod levels;
+pub mod players;
 pub mod protocol;
 pub mod sentences;
 pub mod shortcut;

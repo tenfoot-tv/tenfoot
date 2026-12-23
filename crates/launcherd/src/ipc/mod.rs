@@ -38,6 +38,8 @@ pub enum Incoming {
     RawPress(RawPress),
     /// A background job (downloads, installers) has finished.
     JobDone(JobDone),
+    /// The phone page sent something: read it now, not at the next step.
+    Phone,
     /// Voice to text: listening ended, words recognized, the model download
     /// (added on slint-rebuild; `crate::voice`).
     Voice(crate::voice::VoiceEvent),

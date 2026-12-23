@@ -64,7 +64,7 @@ test. What is not built is in `docs/BACKLOG.md`.
 | Resume a local film or start over | `crates/launcherd/src/supervisor/films.rs` | `launcher/slint/tests/resume_film.rs` |
 | Save and restore a setup | `crates/core/src/backup.rs` | `launcher/slint/tests/backup.rs` |
 | Fit Tenfoot to the TV edges | `launcher/slint/src/screens/themes/mod.rs` | `launcher/slint/tests/fit.rs` |
-| Phone remote and text entry | `crates/launcherd/src/supervisor/phone.rs` | `launcher/slint/tests/phone.rs` |
+| Phone remote: buttons, live typing, what is playing | `crates/launcherd/src/supervisor/phone.rs`, `crates/launcherd/assets/phone.html` | `launcher/slint/tests/phone.rs` |
 | Setup wizard | `launcher/slint/src/screens/setup`, `crates/launcherd/src/setup.rs` | `launcher/slint/tests/random` |
 | Settings code (parental lock, kids) | `crates/core/src/admin.rs`, `launcher/slint/src/screens/settings/code.rs` | `launcher/slint/tests/settings_code.rs` |
 | One number pad for every code (phone layout, keys fit their word) | `launcher/slint/ui/core/code.slint` (`NumberPad`) | `launcher/slint/tests/settings_code.rs`, `tests/sizes.rs` |

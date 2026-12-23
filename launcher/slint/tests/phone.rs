@@ -1,8 +1,9 @@
 mod common;
 use common::seven::{choose, save};
-use launcher_core::protocol::{DaemonMessage, UiMessage};
+use launcher_core::protocol::{DaemonMessage, PhoneField, PhoneKey, UiMessage};
 use slint::{ComponentHandle, Model};
 use tenfoot_ui::SettingsState;
+use tenfoot_ui::core::keyboard::{TextMode, TextRequest};
 
 #[test]
 fn phone() {
@@ -59,16 +60,65 @@ fn phone() {
         common::settle();
         assert_eq!(app.borrow().focused().as_deref(), Some("general-phone"));
     }
-    use tenfoot_ui::core::keyboard::{TextMode, TextRequest};
+}
+
+fn ask(app: &tenfoot_ui::app::AppRc, key: &str, mode: TextMode, initial: &str) {
     app.borrow_mut().request_text_for_test(TextRequest {
-        key: "phone-name".into(),
-        mode: TextMode::Text,
-        title: "Name".into(),
-        initial: String::new(),
+        key: key.into(),
+        mode,
+        title: format!("Title of {key}"),
+        initial: initial.into(),
         max_len: None,
     });
     common::settle();
-    app.borrow_mut().receive(DaemonMessage::PhoneText { text: "Movie night".into() });
+}
+
+fn hear(app: &tenfoot_ui::app::AppRc, message: DaemonMessage) {
+    app.borrow_mut().receive(message);
     common::settle();
-    assert_eq!(app.borrow().keyboard_text(), "Movie night");
+}
+
+/// The last field the phone page was told about.
+fn told(app: &tenfoot_ui::app::AppRc) -> Option<Option<PhoneField>> {
+    let sent = app.borrow().sent();
+    sent.iter().rev().find_map(|m| if let UiMessage::PhoneField { field } = m { Some(field.clone()) } else { None })
+}
+
+#[test]
+fn typing_on_the_phone() {
+    common::init();
+    let app = common::app();
+    common::show(&app, "settings", "general", common::display(false, 1.0));
+
+    // Off: the page is told nothing, and text with no open field goes nowhere.
+    ask(&app, "row", TextMode::Text, "Mov");
+    assert_eq!(told(&app), None);
+
+    // On: the open field and its text; then each change, from the phone or the TV.
+    hear(&app, DaemonMessage::PhoneRemote { url: "http://192.168.1.20:49155/0341".into(), code: "0341".into() });
+    let field = |text: &str| {
+        Some(PhoneField { key: "row".into(), title: "Title of row".into(), text: text.into(), secret: false })
+    };
+    assert_eq!(told(&app), Some(field("Mov")));
+    hear(&app, DaemonMessage::PhoneText { text: "Movie night".into() });
+    assert_eq!(app.borrow().keyboard_text(), "Movie night", "the whole text, not added to the old one");
+    assert_eq!(told(&app), Some(field("Movie night")));
+    hear(&app, DaemonMessage::PhoneText { text: String::new() });
+    assert_eq!(app.borrow().keyboard_text(), "", "Clear");
+
+    // Done closes the keyboard, and the page goes back to the remote.
+    hear(&app, DaemonMessage::PhoneKey { key: PhoneKey::Done });
+    assert!(!app.borrow().keyboard_open());
+    assert_eq!(told(&app), Some(None));
+    hear(&app, DaemonMessage::PhoneText { text: "lost".into() });
+    hear(&app, DaemonMessage::PhoneKey { key: PhoneKey::Done });
+    hear(&app, DaemonMessage::PhoneKey { key: PhoneKey::Type });
+    assert!(!app.borrow().keyboard_open(), "no text field has the focus");
+
+    // A password stays on the TV: its text is not sent and not taken.
+    ask(&app, "wifi", TextMode::Password, "hunter2");
+    let secret = PhoneField { key: "wifi".into(), title: "Title of wifi".into(), text: String::new(), secret: true };
+    assert_eq!(told(&app), Some(Some(secret)));
+    hear(&app, DaemonMessage::PhoneText { text: "from the phone".into() });
+    assert_eq!(app.borrow().keyboard_text(), "hunter2");
 }
