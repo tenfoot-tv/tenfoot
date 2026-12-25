@@ -190,6 +190,37 @@ impl SystemKeyboard for NoSystemKeyboard {
     }
 }
 
+/// What the phone remote does in the window in front (0.3.0): what a mouse or
+/// a TV remote plugged into the PC would do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandInput {
+    /// Move the pointer, in pixels of a screen 1920 wide.
+    Move {
+        dx: i32,
+        dy: i32,
+    },
+    Click,
+    /// Turn the wheel, in pixels of page; positive `dy` goes down the page.
+    Scroll {
+        dx: i32,
+        dy: i32,
+    },
+    /// Press and release a key (a `vk` code).
+    Key(u16),
+}
+
+/// The phone remote's hand on the PC. Used only while the phone remote is on.
+pub trait PhoneHand: Send + Sync {
+    fn send(&self, input: HandInput);
+}
+
+/// Stands in where there is none (other platforms, tests).
+pub struct NoPhoneHand;
+
+impl PhoneHand for NoPhoneHand {
+    fn send(&self, _: HandInput) {}
+}
+
 /// The apps already on this PC, read only (the app library, added on
 /// slint-rebuild): nothing is written, installed or started. Windows: the
 /// Start menu's and the desktop's shortcuts and the Store apps; later on

@@ -72,7 +72,7 @@ Per-PC exceptions live in `CLAUDE.local.md`.
 - `npm run check` must pass before any commit. It runs `cargo fmt --check`, the UI builds,
   `cargo clippy --workspace --all-targets -D warnings`, `cargo deny check` (licences, advisories, sources),
   the Rust tests (`scripts/rust-tests.mjs`), Oxlint, the TypeScript type checks, `scripts/check_tokens.py`,
-  `scripts/check_map.py`, and a syntax check of every PowerShell script with Windows PowerShell 5.1.
+  `scripts/check_map.py`, the phone remote's page (`scripts/phone-page.mjs`), and a syntax check of every PowerShell script with Windows PowerShell 5.1.
 - **After every UI change** look at the pictures the Slint tests write to `shots/slint/`, and run
   `npm run shots:compare` to see every screen that changed since the last accepted set
   (`npm run shots:accept` after checking them).

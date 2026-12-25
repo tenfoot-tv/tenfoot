@@ -7,6 +7,7 @@ pub mod desktop;
 pub mod dns;
 pub mod firewall;
 pub mod fullscreen;
+pub mod hand;
 pub mod hidden_process;
 pub mod installer;
 pub mod keyboard;

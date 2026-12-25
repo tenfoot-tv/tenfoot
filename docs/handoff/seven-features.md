@@ -54,7 +54,8 @@ says. Read `CLAUDE.md`, `AGENTS.md`, `docs/MAP.md` and `docs/FEATURES.md` first.
   with a text box (sends typed text to the focused field) and arrows, OK, Back, Home.
 - Daemon: a tiny HTTP server on the local network only, off by default, started from Settings, stopped after
   10 minutes idle; the pairing code is required on every request. It feeds the same input path as the remote
-  (`crates/launcherd/src/input`), never synthetic Windows input.
+  (`crates/launcherd/src/input`), never synthetic Windows input. (Changed for 0.3.0: inside an app the daemon
+  presses real keys and moves the real pointer, `platform/windows/hand.rs`, only while the phone remote is on.)
 - UI: the QR screen (QR code drawing already exists for the Ko-fi code in Settings).
 - Messages: `UiMessage::PhoneRemote { on: bool }`, `DaemonMessage::PhoneRemote { url, code }`.
 - Needs the owner's OK before it ships: it opens a port on the home network.

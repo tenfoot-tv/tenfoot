@@ -69,12 +69,13 @@ use crate::input::{Context as InputContext, InputShared};
 use crate::ipc::{Incoming, JobDone, UiOutbox};
 use crate::media::{MediaCommand, MediaLink};
 use crate::platform::{
-    AppProcesses, AppScan, FullscreenControl, HiddenProcess, MediaSessions, NetworkControl, NoAppScan,
-    NoNetworkControl, NoSounds, NoSystemKeyboard, Sounds, SystemFacts, SystemKeyboard, WindowSystem,
+    AppProcesses, AppScan, FullscreenControl, HandInput, HiddenProcess, MediaSessions, NetworkControl, NoAppScan,
+    NoNetworkControl, NoSounds, NoSystemKeyboard, PhoneHand, Sounds, SystemFacts, SystemKeyboard, WindowSystem,
 };
 use crate::setup::{NoScripts, Scripts};
 use crate::state::{CLOSE_GRACE, Effect, Event, LAUNCH_TIMEOUT, Millis, Session, State};
 use crate::watchdog::{self, Action as WdAction, DEFAULT_EXCEPTIONS, Phase, Snapshot, UiProcess, Watchdog, WindowId};
+use launcher_core::buttons::vk;
 
 /// The process-tree key of the launcher UI in `AppProcesses` (not a valid app ID).
 pub const UI_KEY: &str = "@ui";
@@ -203,6 +204,8 @@ pub struct Services {
     pub wifi: Arc<dyn NetworkControl>,
     /// The system's on-screen keyboard (`systemKeyboard`; added on slint-rebuild).
     pub keyboard: Arc<dyn SystemKeyboard>,
+    /// The phone remote's pointer and keys in the window in front (0.3.0).
+    pub hand: Arc<dyn PhoneHand>,
     /// The apps already on this PC, read only (the app library; added on slint-rebuild).
     pub apps: Arc<dyn AppScan>,
     /// Voice to text (added on slint-rebuild): the microphones, the
@@ -242,6 +245,7 @@ impl Default for Services {
             http_get: no_http,
             wifi: Arc::new(NoNetworkControl),
             keyboard: Arc::new(NoSystemKeyboard),
+            hand: Arc::new(crate::platform::NoPhoneHand),
             apps: Arc::new(NoAppScan),
             microphones: Arc::new(crate::voice::NoMicrophones),
             recognizer: Arc::new(crate::voice::NoRecognizer),
@@ -1190,7 +1194,8 @@ impl<D: Desktop> Daemon<D> {
         for _ in 0..16 {
             let at_home = *self.session.state() == State::Home && !self.aside();
             match self.phone.as_ref().and_then(phone::Remote::poll) {
-                Some(phone::Event::Button(action)) => self.input(action, now),
+                Some(phone::Event::Button(action)) => self.phone_button(action, now),
+                Some(phone::Event::Hand(input)) => self.services.hand.send(input),
                 Some(phone::Event::Text(text)) if at_home => self.send(DaemonMessage::PhoneText { text }),
                 Some(phone::Event::Key(key)) if at_home => self.send(DaemonMessage::PhoneKey { key }),
                 Some(phone::Event::Text(_) | phone::Event::Key(_)) => {}
@@ -1202,6 +1207,42 @@ impl<D: Desktop> Daemon<D> {
                 Some(phone::Event::End) => self.phone_remote(false),
                 None => break,
             }
+        }
+    }
+
+    /// A button on the phone. On Tenfoot's own screens it is the remote's; in
+    /// an app the window in front gets the key a TV remote would send.
+    pub fn phone_button(&mut self, action: Action, now: Millis) {
+        let volume = match action {
+            Action::VolumeUp => Some(vk::VOLUME_UP),
+            Action::VolumeDown => Some(vk::VOLUME_DOWN),
+            Action::Mute => Some(vk::VOLUME_MUTE),
+            _ => None,
+        };
+        let front = match self.session.state() {
+            State::App { apps } => apps.last(),
+            _ => None,
+        };
+        let key = volume.or_else(|| {
+            if front.is_none() && !self.aside() {
+                return None;
+            }
+            let website =
+                front.and_then(|id| self.apps.get(id)).is_some_and(|a| matches!(a.launch, Launch::Website { .. }));
+            match action {
+                Action::Up => Some(vk::UP),
+                Action::Down => Some(vk::DOWN),
+                Action::Left => Some(vk::LEFT),
+                Action::Right => Some(vk::RIGHT),
+                Action::Ok => Some(vk::ENTER),
+                Action::Back if website => Some(vk::BROWSER_BACK),
+                Action::Back => Some(vk::ESCAPE),
+                _ => None,
+            }
+        });
+        match key {
+            Some(key) => self.services.hand.send(HandInput::Key(key)),
+            None => self.input(action, now),
         }
     }
 
@@ -2083,6 +2124,8 @@ pub struct Hooks {
     pub network: Option<Arc<dyn NetworkControl>>,
     /// The system's on-screen keyboard (added on slint-rebuild).
     pub keyboard: Option<Arc<dyn SystemKeyboard>>,
+    /// The phone remote's pointer and keys (0.3.0).
+    pub hand: Option<Arc<dyn PhoneHand>>,
     /// The apps already on this PC, read only (the app library; added on slint-rebuild).
     pub apps: Option<Arc<dyn AppScan>>,
     /// The microphones (voice to text; added on slint-rebuild).

@@ -169,6 +169,7 @@ pub fn run_with_desktop<D: Desktop>(desk: D, opts: Options, hooks: Hooks) -> i32
         network: Arc::new(crate::jellyfin::RealNetwork),
         http_get: launcher_core::weather::http_get,
         keyboard: hooks.keyboard.unwrap_or_else(|| Arc::new(NoSystemKeyboard)),
+        hand: hooks.hand.unwrap_or_else(|| Arc::new(crate::platform::NoPhoneHand)),
         apps: hooks.apps.unwrap_or_else(|| Arc::new(NoAppScan)),
         microphones: hooks.microphones.unwrap_or_else(|| Arc::new(crate::voice::NoMicrophones)),
         recognizer: crate::voice::default_recognizer(),

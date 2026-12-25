@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0a0e1c">
 <link rel="icon" href="data:,">
 <title>Tenfoot remote</title>
+<!-- The pad's circle-to-dial gesture and the dial's gearing are adapted from FSP TV Box
+     (github.com/FullStackProduct/FSP-TV-Box), Copyright (c) 2026 Full Stack Products, MIT licence. -->
 <style>
 @font-face{font-family:Lexend;src:url("{base}/lexend.ttf")}
 @font-face{font-family:Atkinson;font-weight:450;src:url("{base}/atkinson.ttf")}
@@ -16,7 +18,7 @@
  --text:#fff;--text-2:#d6dcf0;--muted:#aab5d1;--accent:#e9b872;--accent-2:#c96f4a;--indigo:#3d4a8f;--cream:#f3e4c8;--ink:#0d1226;--good:#7ee2a8;--bad:#ff9d8a;
  --r-s:12px;--r-m:16px;--r-l:24px;--gap-s:8px;--gap:12px;--gap-l:20px;--gap-xl:32px;
  --t-s:15px;--t:16px;--t-m:18px;--t-l:24px;--t-xl:26px;--target:48px;--key:72px;--bar:60px;
- --page:430px;--wide:1064px;--ring:3px;--pad:min(288px,72vw,42vh);--quick:120ms
+ --page:430px;--wide:1064px;--ring:3px;--pad-low:232px;--pad-high:440px;--ok:104px;--quick:120ms;--hold:370ms
 }
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
@@ -42,21 +44,36 @@ h1{white-space:nowrap}
 .tabs button{height:var(--target);border-radius:var(--r-s);color:var(--muted)}
 .tabs [aria-selected=true]{background:var(--raised);color:var(--text);font-weight:650}
 main{flex:1;display:flex;flex-direction:column}
-section{flex:1;display:flex;flex-direction:column;gap:var(--gap-l)}
+section{flex:1;display:flex;flex-direction:column;gap:var(--gap-l)}#remote{gap:var(--gap)}
 #now{display:flex;align-items:center;gap:var(--gap);padding:7px;border-radius:var(--r-m);background:var(--panel);border:1px solid var(--line)}
 #now div{min-width:0;flex:1}#now b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#now p{white-space:nowrap}
 #now .cover{width:56px;height:56px;border-radius:var(--r-s)}#now .round{background:var(--raised);color:var(--text)}
 .cover{object-fit:cover;flex:none;display:block;background:radial-gradient(circle at 78% 24%,var(--cream) 10%,transparent 11%),radial-gradient(circle at 82% 86%,var(--accent-2) 32%,transparent 33%),radial-gradient(circle at 24% 22%,var(--accent) 40%,transparent 41%),var(--indigo)}
-.pad{margin:auto;width:var(--pad);height:var(--pad);border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;grid-template:26% 1fr 26%/26% 1fr 26%;overflow:hidden}
-.pad button{display:grid;place-items:center;color:var(--text-2);border-radius:var(--r-l)}
-.pad svg{width:28px;height:28px}.pad :focus-visible{outline-offset:calc(var(--ring)*-2)}
+.pad{position:relative;flex:1 1 auto;min-height:var(--pad-low);max-height:var(--pad-high);width:100%;border-radius:var(--r-l);background:var(--panel);border:1px solid var(--line);display:grid;grid-template:1fr var(--ok) 1fr/1fr var(--ok) 1fr;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad>button{display:grid;place-items:center;color:var(--text-2);border-radius:var(--r-m);touch-action:none}
+.pad svg{width:32px;height:32px}.pad>:focus-visible{outline-offset:calc(var(--ring)*-2)}
 .pad [data-key=up]{grid-area:1/2}.pad [data-key=left]{grid-area:2/1}.pad .ok{grid-area:2/2}.pad [data-key=right]{grid-area:2/3}.pad [data-key=down]{grid-area:3/2}
+.pad>button:active:not(:disabled){background:none}.pad>.lit{color:var(--accent)}
 .pad .ok{border-radius:50%;background:var(--raised);border:1px solid var(--line);font-size:var(--t-l);color:var(--text)}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
+.pad .ok.lit,.pad .ok:active:not(:disabled){background:var(--pressed);color:var(--text)}
+.wind .ok{box-shadow:0 0 0 6px var(--panel),0 0 0 8px var(--accent)}
+.pad>#point{position:absolute;top:var(--gap-s);right:var(--gap-s);height:var(--target);padding:0 var(--gap);border-radius:var(--target);background:var(--raised);border:1px solid var(--line);color:var(--text-2);display:flex;align-items:center;gap:6px;font-size:var(--t-s);touch-action:manipulation}
+.pad>#point svg{width:20px;height:20px}.pad>#point[aria-pressed=true]{background:var(--text);color:var(--ink);font-weight:650}
+.pointing [data-key]{visibility:hidden}
+#arrow,#hold,#dial{position:absolute;inset:0;margin:auto;pointer-events:none}
+#arrow{width:56px;height:56px;color:var(--rail)}
+#hold{width:var(--ok);height:var(--ok);border-radius:50%;background:var(--accent);color:var(--ink);display:grid;place-items:center;opacity:0}
+#hold.on{opacity:1}
+#dial{display:grid;place-items:center;background:var(--panel);border-radius:inherit}
+#dial>svg{position:absolute;inset:0;margin:auto;height:calc(100% - var(--gap-l));width:calc(100% - var(--gap-l));stroke-linecap:butt}
+#dial .track{stroke:var(--rail);stroke-width:5}#dial .part{stroke:var(--accent);stroke-width:5}
+#dial .edge{fill:var(--raised);stroke:var(--pressed);stroke-width:12;stroke-dasharray:2 2}#dial .spot{fill:var(--accent);stroke:none}
+#dial p{position:relative;text-align:center;font:400 var(--t-xl)/1.2 Lexend,system-ui,sans-serif;font-variant-numeric:tabular-nums}#dial small{display:block;font:450 var(--t-s)/1.4 Atkinson,system-ui,sans-serif;color:var(--muted)}
+#hint{text-align:center;white-space:normal;margin:calc(var(--gap-s)*-1) 0}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap-s)}.sound{grid-template-columns:repeat(3,1fr)}.sound button{min-height:var(--target)!important}
 .keys button{min-height:var(--key);border-radius:var(--r-m);background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .keys svg{color:var(--muted)}
-.big{min-height:var(--bar);border-radius:var(--bar);background:var(--accent);color:var(--ink);font-weight:650;font-size:var(--t-m);display:flex;align-items:center;justify-content:center;gap:var(--gap);padding:0 var(--gap-l)}
-.big:focus-visible,.light:focus-visible{outline-color:var(--text);outline-offset:4px}
+.light:focus-visible{outline-color:var(--text);outline-offset:4px}
 #field{width:100%;height:64px;border-radius:var(--r-m);background:var(--field);border:2px solid var(--accent);padding:0 var(--r-m);font-size:22px}
 #mirror{display:flex;align-items:center;gap:var(--gap-s)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
@@ -79,20 +96,22 @@ dialog{margin:auto;border:1px solid var(--line);border-radius:var(--r-l);backgro
 dialog::backdrop{background:#000a}
 dialog form{display:flex;flex-direction:column;gap:var(--gap-l)}
 dialog label{display:flex;align-items:center;justify-content:space-between;min-height:var(--target)}
-dialog input{width:24px;height:24px;accent-color:var(--accent)}
-button:active:not(:disabled){background-color:var(--pressed)}.big:active:not(:disabled),.light:active:not(:disabled){background-color:var(--cream)}
-@media (prefers-reduced-motion:no-preference){button{transition:background-color var(--quick)}}
+dialog input{width:24px;height:24px;accent-color:var(--accent)}dialog [type=range]{width:50%;height:var(--target)}
+button:active:not(:disabled){background-color:var(--pressed)}.light:active:not(:disabled){background-color:var(--cream)}
+@media (prefers-reduced-motion:no-preference){button{transition:background-color var(--quick)}#hold{transform:scale(.25);transition:transform var(--quick) ease-out,opacity var(--quick)}#hold.on{transform:none;transition:transform var(--hold) linear,opacity var(--quick)}}
 @media (min-width:800px) and (min-height:500px){
  body{max-width:var(--wide);padding:var(--gap-xl)}.tabs,#now{display:none!important}
  main{flex-direction:row;gap:64px;align-items:center}main section{align-self:stretch;justify-content:center;flex:1 1 0;min-width:0}
- .pad{margin:0 auto}#playing[hidden],#remote[hidden]{display:flex!important}main.typing #playing,main.typing #remote{display:none!important}
+ #playing[hidden],#remote[hidden]{display:flex!important}main.typing #playing,main.typing #remote{display:none!important}
  #cover{width:200px;max-height:none}.song>div:first-child{flex-direction:row;align-items:center}
- main section{gap:var(--gap-xl)}.keys{margin-bottom:calc(var(--gap)*-1)}
+ #playing{gap:var(--gap-xl)}
 }
-@media (max-height:640px) and (max-width:799px){:root{--pad:min(288px,33vh)}.big{min-height:var(--target)}.keys button{min-height:var(--target)}section,body{gap:var(--gap)}}
+@media (max-height:700px) and (max-width:799px){:root{--pad-low:200px;--ok:84px;--key:56px}.keys svg{width:20px;height:20px}.keys button{gap:2px}section,body{gap:var(--gap)}#remote{gap:var(--gap-s)}#hint{margin:0}}
+/* No room for the song here: the Playing tab has it. */
+@media (max-height:600px) and (max-width:559px){#now{display:none!important}}
 @media (max-height:499px) and (min-width:560px){
- :root{--pad:min(288px,58vh)}body{max-width:var(--wide);display:grid;grid-template:auto 1fr/1fr 1fr;gap:var(--gap)}main{grid-column:1/-1}
- #remote:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center}.pad{grid-area:1/1/span 3/auto}#now,.keys,.big{grid-column:2}
+ :root{--pad-low:0px;--ok:84px;--key:var(--target)}body{max-width:var(--wide);display:grid;grid-template:auto 1fr/1fr 1fr;gap:var(--gap)}main{grid-column:1/-1}
+ #remote:not([hidden]){display:grid;grid-template:auto 1fr auto auto/1fr 1fr;column-gap:var(--gap-l)}.pad{grid-area:1/1/-1/auto;max-height:none;min-height:200px}#now,#hint,.keys{grid-column:2}#hint{align-self:center}
  .song{gap:var(--gap)}.song>div:first-child{flex-direction:row;align-items:center}#cover{width:26vh}.play .light{width:64px;height:64px}
 }
 </style>
@@ -114,19 +133,32 @@ button:active:not(:disabled){background-color:var(--pressed)}.big:active:not(:di
   <div><b data-title></b><p class="quiet" data-artist></p></div>
   <button class="round" data-key="playpause" data-toggle aria-label="Pause"></button>
  </div>
- <div class="pad">
+ <div class="pad" id="pad">
   <button data-key="up" data-hold aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
   <button data-key="left" data-hold aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button data-key="ok" class="ok">OK</button>
   <button data-key="right" data-hold aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <button data-key="down" data-hold aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <svg id="arrow" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M5 3l14 8-6 2-3 6z"/></svg>
+  <div id="hold" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></div>
+  <div id="dial" aria-hidden="true" hidden>
+   <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="94"/><circle class="part" id="part" cx="100" cy="100" r="94" pathLength="100" transform="rotate(-90 100 100)"/><g id="knob"><circle class="edge" cx="100" cy="100" r="76" pathLength="288"/><circle class="spot" cx="100" cy="42" r="7"/></g></svg>
+   <p><span id="to"></span><small id="of"></small></p>
+  </div>
+  <button id="point" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Pointer</button>
  </div>
+ <p class="quiet" id="hint" role="status"></p>
  <div class="keys">
   <button data-key="back"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>Back</button>
   <button data-key="home"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></svg>Home</button>
   <button data-key="menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
+  <button id="type"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8"/></svg>Type</button>
  </div>
- <button class="big" id="type"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8"/></svg>Type on the TV</button>
+ <div class="keys sound">
+  <button data-key="quieter" data-hold aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M16 12h6"/></svg></button>
+  <button data-key="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
+  <button data-key="louder" data-hold aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M16 12h6M19 9v6"/></svg></button>
+ </div>
 </section>
 <section id="typing" aria-labelledby="ask" hidden>
  <div><h2 id="ask">Type on the TV</h2><p id="how">Letters appear on the TV as you type.</p></div>
@@ -152,6 +184,7 @@ button:active:not(:disabled){background-color:var(--pressed)}.big:active:not(:di
  <h2 id="info-title">About this remote</h2>
  <p>It works on your home network only, and turns itself off after 10 minutes without use.</p>
  <p>What you type is not encrypted, so passwords are typed on the TV.</p>
+ <label id="speed-row">Pointer speed<input type="range" id="speed" min="0.5" max="2.5" step="0.1" value="1"></label>
  <label id="buzz-row">Vibrate on each press<input type="checkbox" id="buzz"></label>
  <div class="two"><button class="pill" id="bye" value="bye">Disconnect</button><button class="pill light" value="close" autofocus>Close</button></div>
 </form></dialog>
@@ -176,25 +209,137 @@ function alive(ok){
  const words=over?'Disconnected':lost?'Not connected. Turn on Phone remote on the TV and scan again.':'Connected';
  if($('status').textContent!==words)$('status').textContent=words;
 }
-function press(key){if($('buzz').checked&&navigator.vibrate&&navigator.userActivation?.hasBeenActive!==false)navigator.vibrate(12);send(key).then(()=>setTimeout(look,150))}
+function buzz(ms){if($('buzz').checked&&navigator.vibrate&&navigator.userActivation?.hasBeenActive!==false)navigator.vibrate(ms)}
+function press(key){buzz(12);send(key).then(()=>setTimeout(look,150))}
 
-// Buttons; the arrows repeat while they are held.
+// Buttons; those with data-hold repeat while they are held. The pad has its own fingers.
 let held,skip=false;
 const stop=()=>{clearTimeout(held);held=0};
+function repeat(key){const again=()=>{if(!busy)send(key);held=setTimeout(again,160)};held=setTimeout(again,450)}
 document.addEventListener('pointerdown',e=>{
- const b=e.target.closest('[data-hold]');stop();skip=false;
- if(!b||e.button)return;
- skip=true;press(b.dataset.key);
- const again=()=>{if(!busy)send(b.dataset.key);held=setTimeout(again,160)};held=setTimeout(again,450);
-});
+ stop();skip=false;
+ const b=e.target.closest('[data-hold]');
+ if(!b||e.button||pad.contains(b))return;
+ skip=true;press(b.dataset.key);repeat(b.dataset.key);
+},true);
 for(const t of['pointerup','pointercancel','blur'])addEventListener(t,stop);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold],#pad'))e.preventDefault()});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-key]');if(!b)return;
- if(b.dataset.hold!==undefined&&skip&&e.detail){skip=false;return}
+ if(skip&&e.detail&&(b.dataset.hold!==undefined||pad.contains(b))){skip=false;return}
  if(b.dataset.toggle!==undefined&&song){song.playing=!song.playing;show()}
  press(b.dataset.key);
 });
+
+// The pad. Tap an edge or OK, hold an arrow to repeat it, hold anywhere else for Back,
+// swipe to move, and circle around the middle to wind what is playing. With the pointer
+// on, a finger drags the pointer, a tap clicks and two fingers scroll.
+const pad=$('pad'),fingers=new Map();
+const SLOP=12,STEP=48,GAIN=2.4,SCROLL=1.6,HOLD=550,HOLD_SHOWS=180;
+const ROUND=.35,CIRCLE=1.1,NOTCH=15,SLOW=150,SECONDS=.08; // the circle: how uneven, radians before it counts; the dial: degrees a notch, degrees a second in its finest gear, seconds a degree there
+let pointing=false,touch=null,holding,showing;
+const canWind=()=>!!song&&song.canSeek&&song.position!=null&&song.duration>0;
+const key=part=>pad.querySelector('[data-key='+part+']');
+function lit(part,on){if(part)key(part).classList.toggle('lit',on)}
+function unhold(){clearTimeout(holding);clearTimeout(showing);$('hold').classList.remove('on');stop()}
+function middle(){const r=pad.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height,ok:key('ok').offsetWidth/2}}
+// The pad is cut along its diagonals, so a thumb need not look for the arrows.
+function partAt(x,y,m){
+ if(Math.hypot(x-m.x,y-m.y)<=m.ok*1.1)return'ok';
+ const nx=(x-m.x)/m.w,ny=(y-m.y)/m.h;
+ return Math.abs(nx)>Math.abs(ny)?nx>0?'right':'left':ny>0?'down':'up';
+}
+pad.addEventListener('pointerdown',e=>{
+ if(e.button||e.target.closest('#point'))return;
+ try{pad.setPointerCapture(e.pointerId)}catch{}
+ skip=true;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(fingers.size>1){if(touch&&!touch.dial){unhold();lit(touch.part,false);touch.off=true}return}
+ const m=middle(),x=e.clientX,y=e.clientY,away=Math.hypot(x-m.x,y-m.y),onArrow=e.target.closest('[data-hold]');
+ touch={id:e.pointerId,m,x,y,x0:x,y0:y,part:pointing?null:partAt(x,y,m),dx:0,dy:0,maybe:!pointing&&canWind()&&away>m.ok,angle:Math.atan2(y-m.y,x-m.x),arc:0,path:0,near:away,far:away};
+ lit(touch.part,true);
+ if(onArrow&&!pointing){holding=setTimeout(()=>{touch.held=true;touch.maybe=false},450);repeat(touch.part);return}
+ showing=setTimeout(()=>$('hold').classList.add('on'),HOLD_SHOWS);
+ holding=setTimeout(()=>{touch.held=true;touch.maybe=false;lit(touch.part,false);unhold();send('back').then(()=>setTimeout(look,150));buzz(25)},HOLD);
+});
+pad.addEventListener('pointermove',e=>{
+ const f=fingers.get(e.pointerId),t=touch;if(!f||!t)return;
+ const x=e.clientX,y=e.clientY,dx=x-f.x,dy=y-f.y;f.x=x;f.y=y;
+ if(pointing&&fingers.size>1){roll.x-=dx*SCROLL;roll.y-=dy*SCROLL;flow();return}
+ if(e.pointerId!==t.id||t.off||t.held)return;
+ if(!t.moved){if(Math.hypot(x-t.x0,y-t.y0)<=SLOP)return;t.moved=true;unhold();lit(t.part,false)}
+ if(pointing){const k=GAIN*$('speed').value;glide.x+=dx*k;glide.y+=dy*k;flow();return}
+ const away=Math.hypot(x-t.m.x,y-t.m.y),angle=Math.atan2(y-t.m.y,x-t.m.x);
+ let turn=angle-t.angle;if(turn>Math.PI)turn-=2*Math.PI;else if(turn<-Math.PI)turn+=2*Math.PI;
+ t.angle=angle;
+ if(t.dial){if(away>t.m.ok*.35)wind(turn*180/Math.PI);t.x=x;t.y=y;return} // at the very middle the angle jumps about
+ t.dx+=x-t.x;t.dy+=y-t.y;t.path+=Math.hypot(x-t.x,y-t.y);t.x=x;t.y=y;
+ if(t.maybe){
+  t.arc+=turn;t.near=Math.min(t.near,away);t.far=Math.max(t.far,away);
+  // A thumb's circle is far from true; a straight swipe that gets this far round has moved much further out.
+  const round=t.far-t.near<(t.far+t.near)*ROUND;
+  if(round&&canWind()&&Math.abs(t.arc)>CIRCLE){startDial(t);return}
+  if(!round||t.path>t.far*2.5)t.maybe=false;
+ }
+ if(!t.maybe)swipe(t,STEP);
+});
+// One press for each step a finger travels, along the way it mostly went.
+function swipe(t,step){
+ while(Math.max(Math.abs(t.dx),Math.abs(t.dy))>=step){
+  const across=Math.abs(t.dx)>Math.abs(t.dy),by=across?t.dx:t.dy;
+  t.stepped=true;if(busy<4){buzz(8);send(across?by>0?'right':'left':by>0?'down':'up').then(()=>setTimeout(look,150))}
+  if(across){t.dx-=Math.sign(by)*step;t.dy=0}else{t.dy-=Math.sign(by)*step;t.dx=0}
+ }
+}
+function lift(e){
+ const t=touch;if(!fingers.delete(e.pointerId))return;
+ if(!t||e.pointerId!==t.id){return}
+ unhold();lit(t.part,false);touch=null;
+ if(t.dial){endDial();return}
+ if(e.type!=='pointerup'||t.off||t.held)return;
+ if(t.moved){if(!pointing&&!t.stepped)swipe(t,SLOP*2);return} // a short flick is one step
+ if(pointing){buzz(12);send('click').then(()=>setTimeout(look,150))}
+ else{press(t.part);lit(t.part,true);setTimeout(()=>{if(!touch)lit(t.part,false)},140)}
+}
+for(const n of['pointerup','pointercancel'])pad.addEventListener(n,lift);
+addEventListener('blur',()=>{if(touch){if(touch.dial)endDial();unhold();lit(touch.part,false)}touch=null;fingers.clear()});
+
+// Pointer travel adds up while the TV answers, so it never falls behind the finger.
+const glide={x:0,y:0},roll={x:0,y:0};
+let flowing=false;
+async function flow(){
+ if(flowing)return;flowing=true;
+ const whole=p=>{const x=Math.max(-4000,Math.min(4000,Math.trunc(p.x))),y=Math.max(-4000,Math.min(4000,Math.trunc(p.y)));p.x-=x;p.y-=y;return x||y?x+','+y:''};
+ for(let by=1;by;){by=whole(glide);if(by)await send('move:'+by);const s=whole(roll);if(s)await send('scroll:'+s);by=by||s}
+ flowing=false;
+}
+$('point').onclick=()=>{pointing=!pointing;$('point').setAttribute('aria-pressed',pointing);show()};
+
+// The dial: a slow turn goes about a second a notch, a fast one minutes.
+let dial=null,keep=0;
+const place=()=>Math.min(song.duration,song.position+(song.playing?Date.now()-songAt:0));
+function startDial(t){
+ t.dial=true;t.maybe=false;dial={to:place(),turn:0,notch:0,pace:0,at:performance.now(),sent:null,timer:setInterval(seekDial,250)};
+ buzz(25);drawDial();
+}
+function wind(deg){
+ if(!dial||!canWind())return;
+ const now=performance.now(),dt=Math.min(200,Math.max(1,now-dial.at))/1000;dial.at=now;
+ dial.pace+=(Math.abs(deg)/dt-dial.pace)*.25;
+ const gear=Math.min(6,Math.max(1,dial.pace/SLOW));
+ dial.to=Math.min(song.duration,Math.max(0,dial.to+deg*SECONDS*gear*gear*1000));dial.turn+=deg;
+ if(Math.abs(dial.turn-dial.notch)>=NOTCH){dial.notch=dial.turn;buzz(8)}
+ drawDial();
+}
+function drawDial(){
+ $('dial').hidden=false;$('point').hidden=true;$('to').textContent=clock(dial.to);$('of').textContent='of '+clock(song.duration);
+ $('knob').setAttribute('transform','rotate('+dial.turn+' 100 100)');$('part').style.strokeDasharray=dial.to/song.duration*100+' 100';
+}
+function seekDial(){const to=Math.round(dial.to);if(busy||to===dial.sent||!dial.turn)return;dial.sent=to;send('seek:'+to)}
+function endDial(){
+ if(!dial)return;clearInterval(dial.timer);$('dial').hidden=true;$('point').hidden=false;
+ const d=dial;dial=null;
+ if(canWind()&&d.turn){song.position=Math.round(d.to);songAt=Date.now();keep=songAt+1500;if(song.position!==d.sent)send('seek:'+song.position);buzz(12);line()}
+}
 
 function open(name){
  tab=name;
@@ -225,7 +370,7 @@ function line(){
  $('at').textContent=clock(now);$('length').textContent=clock(song.duration);
 }
 $('seek').oninput=()=>{dragging=true;line()};
-$('seek').onchange=()=>{song.position=Math.round($('seek').value/1000*song.duration);songAt=Date.now();dragging=false;send('seek:'+song.position);line()};
+$('seek').onchange=()=>{song.position=Math.round($('seek').value/1000*song.duration);songAt=Date.now();keep=songAt+1500;dragging=false;send('seek:'+song.position);line()};
 
 function show(){
  const typing=!!field&&!left,secret=typing&&field.secret;
@@ -237,6 +382,7 @@ function show(){
   $('how').textContent=secret?'Type this password on the TV. This page is not encrypted, so it does not send passwords.':'Letters appear on the TV as you type.';
   $('field').hidden=$('mirror').hidden=$('typed').hidden=secret;$('leave').hidden=!secret;
  }
+ pad.classList.toggle('pointing',pointing);pad.classList.toggle('wind',!pointing&&canWind());$('arrow').toggleAttribute('hidden',!pointing);hint();
  $('now').hidden=$('song').hidden=!song;$('silence').hidden=!!song;
  if(song){
   const by=[song.artist,song.app].filter(Boolean).join(' · ');
@@ -255,8 +401,10 @@ async function look(){
  looking=true;
  try{
   const r=await fetch(base+'/state',{cache:'no-store'});if(!r.ok)throw 0;
-  const s=await r.json(),was=field,quiet=!busy&&!waiting&&Date.now()-edited>1200;
+  const s=await r.json(),was=field,old=song,at=old&&old.position!=null&&(dial||Date.now()<keep)?place():null,quiet=!busy&&!waiting&&Date.now()-edited>1200;
   field=s.field;song=s.playing;songAt=Date.now();
+  if(at!=null&&song&&song.title===old.title&&song.position!=null)song.position=at; // the TV has not caught up with the dial yet
+  if(dial&&!canWind())endDial();
   if(!field)left=false;
   const fresh=field&&(!was||was.key!==field.key);
   if(fresh)left=false;
@@ -269,13 +417,19 @@ async function look(){
  looking=false;
 }
 let noted;
-function note(words){const b=$('type'),was=b.lastChild.textContent;if(noted)return;b.lastChild.textContent=words;noted=setTimeout(()=>{b.lastChild.textContent=was;noted=0},3000)}
+const hint=()=>{
+ const words=noted||(pointing?'Tap to click, two fingers scroll, hold for Back.':canWind()?'Circle around OK to wind. Hold OK for Back.':'Swipe or tap to move. Hold OK for Back.');
+ if($('hint').textContent!==words)$('hint').textContent=words;
+};
+function note(words){noted=words;hint();setTimeout(()=>{noted='';hint()},3000)}
 setInterval(look,500);setInterval(()=>{if(song&&song.playing&&!document.hidden)line()},500);
 document.addEventListener('visibilitychange',look);
 
 const info=$('info');
 try{$('buzz').checked=localStorage.buzz!=='off'}catch{$('buzz').checked=true}
 $('buzz').onchange=()=>{try{localStorage.buzz=$('buzz').checked?'on':'off'}catch{}};
+try{$('speed').value=localStorage.speed||1}catch{}
+$('speed').onchange=()=>{try{localStorage.speed=$('speed').value}catch{}};
 $('buzz-row').hidden=!navigator.vibrate;
 $('about').onclick=()=>info.showModal();
 $('bye').onclick=()=>send('bye').then(()=>{over=true;field=song=null;show();alive(false);all('main button,main input').forEach(b=>b.disabled=true)});

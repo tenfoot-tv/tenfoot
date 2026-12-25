@@ -2,6 +2,7 @@
 //! The page (`assets/phone.html`) asks twice a second what the TV shows: the
 //! open text field and what is playing. A password is never sent to it.
 use crate::ipc::Incoming;
+use crate::platform::HandInput;
 use launcher_core::protocol::{Action, MediaRequest, NowPlaying, PhoneField, PhoneKey};
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
@@ -19,6 +20,11 @@ const FONTS: [(&str, &[u8]); 3] = [
     ("atkinson-bold.ttf", include_bytes!("../../../../launcher/slint/ui/fonts/atkinson-650.ttf")),
 ];
 const IDLE: Duration = Duration::from_secs(600);
+/// How long a connection waits for its next message. The page asks twice a
+/// second, so one connection carries a whole drag of the pointer.
+const NEXT: Duration = Duration::from_secs(5);
+/// The furthest one message moves the pointer or the page.
+const REACH: i32 = 4000;
 pub(super) struct Remote {
     events: Receiver<Event>,
     stop: Sender<()>,
@@ -36,6 +42,8 @@ pub(super) enum Event {
     Text(String),
     Key(PhoneKey),
     Media(MediaRequest),
+    /// The pointer, its click and its wheel.
+    Hand(HandInput),
     Locked,
     End,
 }
@@ -86,6 +94,13 @@ fn same_network(ip: Ipv4Addr, peer: Ipv4Addr, prefix: u8) -> bool {
         && (u32::from(ip) ^ u32::from(peer)) >> (32 - prefix) == 0
 }
 
+/// `dx,dy`: whole numbers within [`REACH`].
+fn two(text: &str) -> Option<(i32, i32)> {
+    let (dx, dy) = text.split_once(',')?;
+    let far = |n: &str| n.parse().ok().filter(|n| (-REACH..=REACH).contains(n));
+    Some((far(dx)?, far(dy)?))
+}
+
 fn command(body: &str) -> Option<Event> {
     let action = match body {
         "up" => Action::Up,
@@ -96,6 +111,10 @@ fn command(body: &str) -> Option<Event> {
         "back" => Action::Back,
         "home" => Action::Home,
         "menu" => Action::Menu,
+        "louder" => Action::VolumeUp,
+        "quieter" => Action::VolumeDown,
+        "mute" => Action::Mute,
+        "click" => return Some(Event::Hand(HandInput::Click)),
         "type" => return Some(Event::Key(PhoneKey::Type)),
         "done" => return Some(Event::Key(PhoneKey::Done)),
         "playpause" => return Some(Event::Media(MediaRequest::PlayPause)),
@@ -106,6 +125,12 @@ fn command(body: &str) -> Option<Event> {
             if let Some(ms) = body.strip_prefix("seek:") {
                 return ms.parse().ok().map(|ms| Event::Media(MediaRequest::Seek { ms }));
             }
+            if let Some(by) = body.strip_prefix("move:") {
+                return two(by).map(|(dx, dy)| Event::Hand(HandInput::Move { dx, dy }));
+            }
+            if let Some(by) = body.strip_prefix("scroll:") {
+                return two(by).map(|(dx, dy)| Event::Hand(HandInput::Scroll { dx, dy }));
+            }
             let text = body.strip_prefix("text:")?;
             return (text.len() <= 512 && !text.chars().any(char::is_control)).then(|| Event::Text(text.into()));
         }
@@ -114,12 +139,16 @@ fn command(body: &str) -> Option<Event> {
 }
 
 fn reply(stream: &mut TcpStream, status: &str, kind: &str, keep: &str, body: &[u8]) -> io::Result<()> {
+    // One write for the whole answer: the next message never waits for the rest of it.
+    let mut answer = Vec::with_capacity(body.len() + 512);
+    let refused = if status.starts_with('4') { "Connection: close\r\n" } else { "" };
     write!(
-        stream,
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nCache-Control: {keep}\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        answer,
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nCache-Control: {keep}\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'\r\nContent-Length: {}\r\n{refused}\r\n",
         body.len()
     )?;
-    stream.write_all(body)
+    answer.extend_from_slice(body);
+    stream.write_all(&answer)
 }
 
 fn answer(stream: &mut TcpStream, status: &str, body: &str) -> io::Result<()> {
@@ -212,6 +241,17 @@ impl Pairing {
     }
 }
 
+/// What one message was.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Heard {
+    /// The page was opened, or something was pressed.
+    Press,
+    /// The page looked at the TV.
+    Look,
+    /// Nothing to go on with: the connection ends.
+    Refused,
+}
+
 fn request(
     stream: &mut TcpStream,
     host: &str,
@@ -219,7 +259,7 @@ fn request(
     events: &mpsc::SyncSender<Event>,
     pairing: &Mutex<Pairing>,
     view: &Mutex<View>,
-) -> io::Result<bool> {
+) -> io::Result<Heard> {
     let mut data = [0; 4096];
     let end = Instant::now() + Duration::from_secs(2);
     // Windows accepted sockets can inherit the listener's nonblocking mode.
@@ -231,37 +271,37 @@ fn request(
         stream.set_read_timeout(Some(end.saturating_duration_since(Instant::now())))?;
         let n = stream.read(&mut data[count..])?;
         if n == 0 {
-            return Ok(false);
+            return Ok(Heard::Refused);
         }
         count += n;
         let Some(at) = data[..count].windows(4).position(|w| w == b"\r\n\r\n") else { continue };
-        let Ok(headers) = std::str::from_utf8(&data[..at]) else { return Ok(false) };
+        let Ok(headers) = std::str::from_utf8(&data[..at]) else { return Ok(Heard::Refused) };
         let asked = pairing.lock().unwrap_or_else(PoisonError::into_inner).check(headers, host, code);
         let len = match asked {
             Some(Request::Page) => {
                 let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Tenfoot".into());
                 answer(stream, "200 OK", &page(code, &name))?;
-                return Ok(true);
+                return Ok(Heard::Press);
             }
             Some(Request::Part(name)) => {
                 part(stream, &name, view)?;
-                return Ok(false);
+                return Ok(Heard::Look);
             }
             Some(Request::Command(len)) => len,
             None => {
                 answer(stream, "403 Forbidden", "Check the code on the TV.")?;
-                return Ok(false);
+                return Ok(Heard::Refused);
             }
         };
         if count < at + 4 + len {
             continue;
         }
         let Some(event) = std::str::from_utf8(&data[at + 4..at + 4 + len]).ok().and_then(command) else {
-            return Ok(false);
+            return Ok(Heard::Refused);
         };
         let sent = events.try_send(event).is_ok();
         answer(stream, if sent { "204 No Content" } else { "503 Busy" }, "")?;
-        return Ok(sent);
+        return Ok(if sent { Heard::Press } else { Heard::Look });
     }
 }
 
@@ -317,17 +357,30 @@ impl Remote {
             let idle = || active.lock().unwrap_or_else(PoisonError::into_inner).elapsed() >= IDLE;
             let locked = || pairing.lock().unwrap_or_else(PoisonError::into_inner).locked();
             let open = std::sync::atomic::AtomicUsize::new(0);
+            let ended = std::sync::atomic::AtomicBool::new(false);
             let serve = |mut stream: TcpStream, wake: Option<Sender<Incoming>>| {
-                let pressed = request(&mut stream, &host, &code, &events_tx, &pairing, &shown).unwrap_or(false);
+                let _ = stream.set_nodelay(true);
+                loop {
+                    let heard = request(&mut stream, &host, &code, &events_tx, &pairing, &shown);
+                    let heard = heard.unwrap_or(Heard::Refused);
+                    let pressed = heard == Heard::Press;
+                    if pressed {
+                        *active.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+                    } else if locked() {
+                        let _ = events_tx.try_send(Event::Locked);
+                    }
+                    if let Some(wake) = wake.as_ref().filter(|_| pressed || locked()) {
+                        let _ = wake.send(Incoming::Phone);
+                    }
+                    let more = heard != Heard::Refused
+                        && !ended.load(Ordering::Acquire)
+                        && stream.set_read_timeout(Some(NEXT)).is_ok()
+                        && stream.peek(&mut [0]).is_ok_and(|n| n > 0);
+                    if !more || ended.load(Ordering::Acquire) {
+                        break;
+                    }
+                }
                 drop(stream);
-                if pressed {
-                    *active.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
-                } else if locked() {
-                    let _ = events_tx.try_send(Event::Locked);
-                }
-                if let Some(wake) = wake.filter(|_| pressed || locked()) {
-                    let _ = wake.send(Incoming::Phone);
-                }
                 open.fetch_sub(1, Ordering::AcqRel);
             };
             // Browsers open spare connections and leave them silent: each has its
@@ -352,6 +405,7 @@ impl Remote {
                         Err(_) => break,
                     }
                 }
+                ended.store(true, Ordering::Release);
             });
         })?;
         Ok((Self { events, stop, view }, url))
@@ -508,5 +562,44 @@ mod tests {
         assert!(command("seek:-1").is_none());
         assert!(command("seek:").is_none());
         assert!(command("shutdown").is_none());
+        assert!(matches!(command("louder"), Some(Event::Button(Action::VolumeUp))));
+    }
+
+    #[test]
+    fn the_pointer_takes_two_whole_numbers_within_reach() {
+        let hand = |body: &str| if let Some(Event::Hand(input)) = command(body) { Some(input) } else { None };
+        assert_eq!(hand("move:12,-3"), Some(HandInput::Move { dx: 12, dy: -3 }));
+        assert_eq!(hand("scroll:0,120"), Some(HandInput::Scroll { dx: 0, dy: 120 }));
+        assert_eq!(hand("click"), Some(HandInput::Click));
+        for wrong in ["move:", "move:1", "move:1,", "move:1,2,3", "move:1.5,2", "move:4001,0", "scroll:0,-99999"] {
+            assert_eq!(hand(wrong), None, "{wrong}");
+        }
+    }
+
+    /// A drag of the pointer is many small messages: they share one connection.
+    #[test]
+    fn one_connection_carries_many_messages_until_the_remote_ends() {
+        let (remote, url) = Remote::serve(Ipv4Addr::LOCALHOST, "0341".into(), None, |_| true).expect("started");
+        let host = url.trim_start_matches("http://").trim_end_matches("/0341").to_string();
+        let mut phone = TcpStream::connect(&host).expect("connected");
+        phone.set_read_timeout(Some(Duration::from_secs(5))).expect("a limit");
+        let mut say = |body: &str| {
+            let head = format!("POST /0341 HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Tenfoot: 0341");
+            // A remote that is off may have closed the connection: then there is no answer.
+            let _ = phone.write_all(format!("{head}\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes());
+            let mut answer = Vec::new();
+            let mut byte = [0];
+            while !answer.ends_with(b"\r\n\r\n") && phone.read(&mut byte).is_ok_and(|n| n == 1) {
+                answer.push(byte[0]);
+            }
+            String::from_utf8(answer).expect("text")
+        };
+        for n in 1..=20 {
+            assert!(say(&format!("move:{n},0")).starts_with("HTTP/1.1 204"), "message {n}");
+            assert!(matches!(remote.poll(), Some(Event::Hand(HandInput::Move { dx, .. })) if dx == n));
+        }
+        drop(remote);
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(!say("click").starts_with("HTTP/1.1 204"), "nothing is taken once the remote is off");
     }
 }

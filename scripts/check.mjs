@@ -37,6 +37,7 @@ const steps = [
   ["Clippy, warnings as errors", "cargo clippy --workspace --all-targets -- -D warnings"],
   ["Dependencies: licences, security advisories, sources (cargo-deny)", "cargo deny check"],
   ["Rust tests (every test program at once)", "node scripts/rust-tests.mjs"],
+  ["Phone remote page (a hidden browser and a pretend TV)", "node scripts/phone-page.mjs"],
   ["Oxlint", "npx oxlint --deny-warnings"],
   ["TypeScript type check (spike 0.1)", "npx tsc --noEmit -p spikes/0.1-home-screen/ui/tsconfig.json"],
   ["TypeScript type check (launcher UI)", "npx tsc --noEmit -p launcher/ui/tsconfig.json"],

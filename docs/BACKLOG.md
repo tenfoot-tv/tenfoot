@@ -188,6 +188,10 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   Bluetooth pairing, other languages and "Who's watching?" profiles.
 - Phone remote (owner, 19 December): the page is built (remote, live typing, what is playing; phone, tablet and
   computer). Still to do: a Setup step and add to the home screen. Plan: `docs/plan-amendments.md`.
+- Phone remote, 0.3.0 (owner, 25 December: borrow what FSP TV Box does better): the swipe pad, hold for Back, the
+  dial, the pointer and the volume are built. Next: open, reorder and hide apps from the phone; web shortcuts;
+  typing into websites; a small Android app for aiming by tilt and the phone's volume keys. Later: VPN, TV power
+  (HDMI-CEC). With the Linux version: Wi-Fi setup by code, a Pi image. Plan: `docs/plan-amendments.md`.
 
 **Other ideas the owner or lead raised (never scheduled)**
 - **Visualizers (owner, 16 December), in this order:** Canyon is built (hold OK to launch forward and the reaction strength are not). Then Dream (fractal flames that move with the music, the owner's idea from Electric Sheep; the drawing works, not in Tenfoot yet), one visualizer choice in Settings with moving previews, Planet, Ribbons, Warp, Liquid chrome, Deep sea, a hidden MLG mode. The remote sets the speed. Details in `docs/plan-amendments.md`.

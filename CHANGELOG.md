@@ -5,6 +5,12 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
+## 0.3.0 (not released)
+
+- The phone remote has one large pad: tap or swipe to move, hold OK for Back, and circle around OK to wind a film.
+- Pointer, on the pad: drag to move the mouse pointer on the TV, tap to click, two fingers scroll.
+- The phone remote works inside apps and websites too, and has volume buttons.
+
 ## 0.2.0 (21 December 2026)
 
 - Use your phone as the remote: Settings, Phone remote shows a code to scan on your home network. Arrows, OK, Back and typing work from the phone; the first time, Windows asks once to let it through the firewall (home networks only). It turns off after 10 minutes without use.

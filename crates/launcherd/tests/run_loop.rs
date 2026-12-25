@@ -2558,3 +2558,42 @@ fn windows_app_store_search_and_install() {
         !replies.iter().any(|x| matches!(x, CatalogReply::Failed { message, .. } if message.starts_with("Another")))
     );
 }
+
+/// The phone remote (0.3.0): its buttons are the remote's on Tenfoot's own
+/// screens, and the keys a TV remote sends in the window in front of an app.
+#[test]
+fn the_phones_buttons_reach_the_app_in_front() {
+    use launcher_core::buttons::vk;
+    use launcherd::platform::HandInput::Key;
+    use launcherd::platform::fake::hand::FakeHand;
+    let apps = [program("kodi", FullscreenMode::Off), website("tube", BrowserChoice::Auto)];
+    let mut r = Rig::new("phone-hand", &apps, &[(BrowserKind::Edge, "msedge.exe")]);
+    let hand = Arc::new(FakeHand::default());
+    r.d.set_services(Services { hand: hand.clone(), ..Services::default() });
+
+    // At home: the screen gets the button, Windows gets nothing but the volume.
+    r.d.phone_button(Action::Down, r.now);
+    assert!(r.drain().contains(&DaemonMessage::Input { action: Action::Down }));
+    assert_eq!(hand.take(), []);
+    r.d.phone_button(Action::VolumeUp, r.now);
+    assert_eq!(hand.take(), [Key(vk::VOLUME_UP)]);
+
+    for (app, back) in [("kodi", vk::ESCAPE), ("tube", vk::BROWSER_BACK)] {
+        r.ui(UiMessage::Launch { app_id: app.into() });
+        let pid = r.app_pid(app);
+        r.d.desktop_mut().open_sized(50, pid, "app.exe", 1920, 1080);
+        r.wait(1_000);
+        assert!(matches!(r.d.state(), State::App { .. }), "{app}: {:?}", r.d.state());
+        r.drain();
+        for action in [Action::Up, Action::Ok, Action::Back] {
+            r.d.phone_button(action, r.now);
+        }
+        assert_eq!(hand.take(), [Key(vk::UP), Key(vk::ENTER), Key(back)], "{app}");
+        assert!(!r.drain().iter().any(|m| matches!(m, DaemonMessage::Input { .. })), "{app}");
+        // Home is always Tenfoot's.
+        r.d.phone_button(Action::Home, r.now);
+        assert_eq!(hand.take(), []);
+        r.wait(CLOSE_GRACE + 2_000);
+        assert_eq!(*r.d.state(), State::Home, "{app}");
+    }
+}
