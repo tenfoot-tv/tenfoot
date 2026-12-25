@@ -42,6 +42,7 @@ const steps = [
   ["TypeScript type check (launcher UI)", "npx tsc --noEmit -p launcher/ui/tsconfig.json"],
   ["Token check (colours, sizes, durations, easing)", "python -I scripts/check_tokens.py spikes/0.1-home-screen/ui/src launcher/ui/src launcher/slint"],
   ["Map check (the map and the feature list name real paths)", "python -I scripts/check_map.py"],
+  ["Browser test for the TV PC (its own tests, no browser)", "python -B -m unittest discover -s scripts/linux"],
   ["PowerShell syntax (Windows PowerShell 5.1)", ["powershell", ["-NoProfile", "-Command", psCheck]]],
 ];
 if (withShots) steps.push(["Picture check (Playwright)", "node scripts/shots.mjs --no-tour"]);

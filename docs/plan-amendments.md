@@ -1682,6 +1682,10 @@ Owner's decision: Auto stays the default, made smarter, and a per-tile choice ov
     comes up once in each DRM app: check on the Wyse that it can be answered with the remote, or
     find a profile setting that allows it ahead of time. So Helium can be the default for all
     services once the Wyse test confirms DRM playback.
+14. **Linux (owner, 24 December 2026):** Helium is the recommended browser there too, Brave the backup, Firefox ESR stays
+    (`docs/linux-plan.md`, section 4). The owner also asked for one test that compares Helium, Brave, Firefox, Pimersus and Servo on the
+    Debian thin client: `scripts/linux/browser_bench.py`, with its README. *Written 24 December 2026; not yet run on the thin
+    client* (needs device test). Its counting was tried with stand-in programs under Ubuntu, its pages in one browser.
 
 ## App search and install from the TV (owner, 12 December 2026; built the same day)
 

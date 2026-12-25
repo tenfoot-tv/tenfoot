@@ -83,4 +83,5 @@ test. What is not built is in `docs/BACKLOG.md`.
 |---|---|---|
 | Third-party notices for the Rust libraries, shipped in `licenses\` | `about.toml`, `resources/licenses/about.hbs`, `scripts/build-dist.ps1` | `npm run notices` (fails on an unknown licence) |
 | Dependency check: licences, security advisories, sources | `deny.toml` | `cargo deny check` in `npm run check` |
+| Browser comparison on a Debian TV PC: memory, processor, video, protected video | `scripts/linux/browser_bench.py`, `scripts/linux/README.md` | `scripts/linux/test_browser_bench.py` |
 | Screenshot compare against the last good set | `scripts/compare_shots.py` | `npm run shots:compare` |

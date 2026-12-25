@@ -70,22 +70,36 @@ little or no `unsafe`. CLAUDE.md rule 9 still applies to any that is needed.
 
 ## 4. Browsers
 
-- **Brave and Chrome** on Linux take the same flags Tenfoot uses on Windows: `--app=<url>`,
+- **Helium is the recommended browser, Brave the backup** (owner, 24 December 2026; the same order as on Windows), and Firefox ESR
+  stays as the one Debian itself keeps up to date. Why (`docs/plan-amendments.md`, "Browser choice and too-old browsers", items 11 to 13):
+  - On the owner's desktop Helium was the fastest (Speedometer 40.4 against Brave's 37), used about as much memory as Brave, and
+    almost no processor on seven heavy pages (0.1 % against 14.6 %).
+  - It blocks ads and trackers from the start, and its apt repository keeps it up to date.
+  - **On the thin client under Windows that lead did not show:** with a used profile the two were about equal (6.8 % and 7.7 %;
+    `docs/phase0-results.md`). Nothing has been measured under Linux yet. `scripts/linux/browser_bench.py` does that, and its
+    results may still change this choice.
+  - **Netflix in Helium on Linux is not proven.** Since 0.23.1.1 Helium offers to install Widevine itself when a site needs it, so
+    the hand-made fixes for older versions should not be needed. One open report, from Fedora, says Netflix shows error NSES-UHX there while
+    Chrome plays it (<https://github.com/imputnet/helium/issues/3184>). If it fails on the TV PC, Brave opens those services.
+- **Helium, Brave and Chrome** on Linux take the same flags Tenfoot uses on Windows: `--app=<url>`,
   `--start-fullscreen`, `--user-data-dir=<one folder per app>`. Website tiles should work with only path
-  changes (`/usr/bin/brave-browser`, `/usr/bin/google-chrome`, Flatpak paths).
+  changes (`/usr/bin/helium`, `/usr/bin/brave-browser`, `/usr/bin/google-chrome`, Flatpak paths).
 - **Firefox** (Debian ships Firefox ESR): no `--app`; kiosk mode (`--kiosk`) and one profile per app with
   `-profile <folder>`. Spike 0.4's Firefox `user.js` (VP9 and AV1 off) is how YouTube is kept on H.264.
 - **YouTube H.264 on old graphics:** the same question as on Windows. The brother's PC's graphics decide it;
   check what VA-API decodes (`vainfo`) before choosing. Old Intel and AMD chips decode H.264 but often not
   VP9 or AV1.
-- Edge is not part of the Linux plan. Brave stays the recommended browser (it blocks ads).
+- Edge is not part of the Linux plan.
+- **Pimersus and Servo are only in the test, not in the plan** (looked up 24 December 2026, not run). Pimersus 4.8.3 is a small window
+  around Debian's own WebKitGTK; its package gives the license as "unknown", its page says it may not be used in California, and
+  that WebKit has no Widevine as far as we know, so no Netflix. Servo 0.9.0 (11 December 2026) is an engine still in development.
 
 ## 5. Setup checks instead of the PowerShell scripts
 
 `Test-Components.ps1` and the `Install-*.ps1` scripts become a small Rust module or shell scripts that:
 
 - find browsers, mpv, Stremio, VacuumTube and the graphics driver (`/usr/bin`, Flatpak, `lspci -k`, `vainfo`);
-- offer to install through **apt** (Brave's and Chrome's official apt repositories, or Flatpak from Flathub).
+- offer to install through **apt** (Helium's, Brave's and Chrome's official apt repositories, or Flatpak from Flathub).
   Installing needs root: Setup shows the one command to run, or asks through `pkexec` (a password
   dialog). Never silently.
 - check the user is in the `input` group (for remotes and gamepads) and explain how to add it;
@@ -116,8 +130,9 @@ where Debian has no package or only an old one. No Debian testing or unstable so
 | Program | Source | Why |
 |---|---|---|
 | mpv, ffmpeg, VA-API drivers (`mesa-va-drivers`, `intel-media-va-driver`) | Debian main | The player engine. Debian's version is older but stable and gets security fixes. |
-| Firefox ESR | Debian main | Always there; the fallback browser. |
-| Brave | Brave's apt repository (`brave-browser`) | Recommended browser; not in Debian. |
+| Helium | Helium's apt repository (`helium-bin`, `https://pkg.helium.computer/deb`; read 24 December 2026) | Recommended browser; not in Debian. No official Flatpak. |
+| Brave | Brave's apt repository (`brave-browser`) | The backup; not in Debian. |
+| Firefox ESR | Debian main | Always there, the last resort. |
 | Google Chrome | Google's apt repository (`google-chrome-stable`) | Optional; the package adds its own repository. |
 | Steam | Debian `contrib` and `non-free` (`steam-installer`, needs `dpkg --add-architecture i386`) | Steam updates itself after that. |
 | Firmware (Wi-Fi, graphics) | Debian `non-free-firmware` | On by default since Debian 12. |
@@ -160,7 +175,7 @@ Total: roughly 4 to 6 weeks of agent work, spread over waves like Phase 1 was.
    it a TV box only?
 2. Which graphics chip does the brother's PC have (`lspci | grep -i vga`)? It decides YouTube's codec path.
 3. Is he on Debian 13 with GNOME (the default), or another desktop?
-4. May Setup ask for his password (`pkexec`) to install Brave, add him to the `input` group and set
+4. May Setup ask for his password (`pkexec`) to install Helium, add him to the `input` group and set
    autologin, or should it only show the commands?
 5. Updates: is a password prompt for each update acceptable at first, or should the package install a small
    trusted root helper so updates install by themselves like on Windows?
