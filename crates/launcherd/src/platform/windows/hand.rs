@@ -6,7 +6,7 @@
 
 use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
+    INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
     MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE,
     MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
 };
@@ -40,7 +40,7 @@ fn absolute(at: i32, size: i32) -> i32 {
 
 /// The arrows share their scan codes with the number pad, so they are marked.
 fn extended(key: u16) -> bool {
-    !matches!(key, vk::ENTER | vk::ESCAPE)
+    !matches!(key, vk::ENTER | vk::ESCAPE | vk::BACKSPACE)
 }
 
 fn mouse(flags: u32, dx: i32, dy: i32, data: i32) -> INPUT {
@@ -52,6 +52,15 @@ fn key(key: u16, up: bool) -> INPUT {
     let flags = if extended(key) { KEYEVENTF_EXTENDEDKEY } else { 0 } | if up { KEYEVENTF_KEYUP } else { 0 };
     let ki = KEYBDINPUT { wVk: key, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 };
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
+}
+
+/// Letters go as themselves, not as keys: each half of an emoji is its own event.
+fn letters(text: &str) -> Vec<INPUT> {
+    let unit = |unit: u16, up: u32| {
+        let ki = KEYBDINPUT { wVk: 0, wScan: unit, dwFlags: KEYEVENTF_UNICODE | up, time: 0, dwExtraInfo: 0 };
+        INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
+    };
+    text.encode_utf16().flat_map(|u| [unit(u, 0), unit(u, KEYEVENTF_KEYUP)]).collect()
 }
 
 fn events(input: HandInput) -> Vec<INPUT> {
@@ -82,6 +91,7 @@ fn events(input: HandInput) -> Vec<INPUT> {
             turns
         }
         HandInput::Key(k) => vec![key(k, false), key(k, true)],
+        HandInput::Text(text) => letters(&text),
     }
 }
 
@@ -110,6 +120,16 @@ mod tests {
         assert_eq!(moved((100, 100), (1, -1), (1280, 720)), (101, 99), "the slowest move still moves");
         assert_eq!(moved((5, 5), (-900, -900), (1920, 1080)), (0, 0));
         assert_eq!(moved((1900, 1000), (i32::MAX, i32::MAX), (1920, 1080)), (1919, 1079));
+    }
+
+    #[test]
+    fn letters_are_typed_as_themselves() {
+        let typed = letters("é😀");
+        // SAFETY: `letters` makes keyboard events only.
+        let units: Vec<(u16, u16, u32)> =
+            typed.iter().map(|i| unsafe { i.Anonymous.ki }).map(|k| (k.wVk, k.wScan, k.dwFlags)).collect();
+        let both = |u| [(0, u, KEYEVENTF_UNICODE), (0, u, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP)];
+        assert_eq!(units, [both(0x00E9), both(0xD83D), both(0xDE00)].concat());
     }
 
     #[test]

@@ -30,7 +30,8 @@ mod desktop;
 mod files;
 mod films;
 mod games;
-mod phone;
+pub mod phone;
+mod phone_apps;
 mod radio;
 mod requests;
 mod sleep_timer;
@@ -284,6 +285,8 @@ struct UiRun {
 pub struct Daemon<D: Desktop> {
     backup_busy: bool,
     phone: Option<phone::Remote>,
+    /// An app chosen on the phone, until Tenfoot is in front to open it.
+    phone_next: Option<(String, Millis)>,
     sleep_timer: sleep_timer::SleepTimer,
     desk: D,
     opts: Options,
@@ -398,6 +401,7 @@ impl<D: Desktop> Daemon<D> {
             safe_theme: false,
             backup_busy: false,
             phone: None,
+            phone_next: None,
             sleep_timer: Default::default(),
             last_heartbeat: None,
             foreign_ui: BTreeMap::new(),
@@ -530,6 +534,7 @@ impl<D: Desktop> Daemon<D> {
             }
             Err(e) => self.log(format!("the apps folder could not be read: {e}")),
         }
+        self.show_phone_apps();
     }
 
     fn feed(&mut self, event: Event, now: Millis) {
@@ -1191,6 +1196,8 @@ impl<D: Desktop> Daemon<D> {
 
     /// What the phone page pressed or typed since the last look.
     fn phone_events(&mut self, now: Millis) {
+        self.phone_open_next(now);
+        self.show_phone_front();
         for _ in 0..16 {
             let at_home = *self.session.state() == State::Home && !self.aside();
             match self.phone.as_ref().and_then(phone::Remote::poll) {
@@ -1199,6 +1206,12 @@ impl<D: Desktop> Daemon<D> {
                 Some(phone::Event::Text(text)) if at_home => self.send(DaemonMessage::PhoneText { text }),
                 Some(phone::Event::Key(key)) if at_home => self.send(DaemonMessage::PhoneKey { key }),
                 Some(phone::Event::Text(_) | phone::Event::Key(_)) => {}
+                Some(phone::Event::App(change)) => {
+                    let said = self.phone_apps(change, now);
+                    if let Some(phone) = &self.phone {
+                        phone.say(said);
+                    }
+                }
                 Some(phone::Event::Media(request)) => self.services.media.send(MediaCommand::Control(request)),
                 Some(phone::Event::Locked) => {
                     self.phone_remote(false);
@@ -1270,6 +1283,7 @@ impl<D: Desktop> Daemon<D> {
             {
                 self.phone = Some(server);
                 self.phone_song();
+                self.show_phone_apps();
                 // The phone can reach the page only once Windows Firewall allows
                 // it: the first time, Windows asks (UAC) to add that one rule.
                 crate::platform::windows::firewall::ask_for_phone_rule();

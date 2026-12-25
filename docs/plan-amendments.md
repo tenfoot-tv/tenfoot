@@ -1970,9 +1970,12 @@ fonts are not.
 - **Inside apps:** the phone's arrows, OK and Back used to work only on Tenfoot's own screens. In an app the daemon now
   presses the key a TV remote would send. This is real Windows input (`SendInput`), only while the phone remote is on,
   and never in laptop test mode.
-- **Next:** open, reorder and hide apps from the phone; web shortcuts; typing into websites.
+- **Apps tab (built 25 December):** a tap opens an app through the TV's own screen; Edit moves an app through the rows,
+  hides it (it leaves every row, its file stays), shows it again and adds a website. When adding apps asks for the
+  settings code, the phone changes nothing: the page is not encrypted, so the code is typed on the TV only.
+- **Typing into websites (built 25 December):** Type, in an app, sends finished words to the window in front.
 - **Aiming by tilting the phone** cannot work in the page: browsers give motion sensors only to encrypted pages, and
-  the page is plain HTTP on the home network. It needs a small Android app that shows the same page and adds the
-  sensors and the phone's volume keys. iPhones keep the pointer that is dragged.
+  the page is plain HTTP on the home network. A small Android app (`phone/android`, built 25 December) shows the same
+  page and adds the sensors and the phone's volume keys. It opens home network addresses only. iPhones keep the pointer that is dragged.
 - **Later:** VPN (theirs drives Linux programs), TV power over HDMI-CEC (most PCs need a USB adapter; untested).
 - **With the Linux version:** Wi-Fi setup by code and a ready-to-flash Pi image.

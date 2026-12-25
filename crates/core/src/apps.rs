@@ -522,6 +522,36 @@ impl RowsFile {
         Ok(())
     }
 
+    /// Moves an app one place (`move_app_by`); from the end of its row it goes
+    /// on to the nearest end of the next row that home shows.
+    pub fn step_app(&mut self, app_id: &str, by: i32, shown: impl Fn(&str) -> bool) -> Result<(), String> {
+        if self.move_app_by(app_id, by, &shown).is_ok() {
+            return Ok(());
+        }
+        let not_here = || format!("there is no tile called {app_id} on the home screen");
+        let at = self.rows.iter().position(|r| r.apps.iter().any(|a| a == app_id)).ok_or_else(not_here)?;
+        let visible = |r: &Row| r.apps.iter().any(|a| shown(a));
+        let (next, index) = if by < 0 {
+            (self.rows[..at].iter().rposition(visible), None)
+        } else {
+            (self.rows[at + 1..].iter().position(visible).map(|i| at + 1 + i), Some(0))
+        };
+        let end = if by < 0 { "first" } else { "last" };
+        let row = next.map(|i| self.rows[i].id.clone()).ok_or_else(|| format!("it is already {end}"))?;
+        self.move_app(app_id, &row, index)
+    }
+
+    /// Takes an app's tile off the home screen; the app itself stays.
+    pub fn hide_app(&mut self, app_id: &str) -> Result<(), String> {
+        if !self.rows.iter().any(|r| r.apps.iter().any(|a| a == app_id)) {
+            return Err(format!("there is no tile called {app_id} on the home screen"));
+        }
+        for row in &mut self.rows {
+            row.apps.retain(|a| a != app_id);
+        }
+        Ok(())
+    }
+
     /// Moves a row up (`by` < 0) or down past the next row that home shows
     /// (one with an app that is `shown`), stepping over the rows it hides;
     /// with no such row that way nothing changes.
@@ -627,6 +657,30 @@ mod tests {
         assert!(!serde_json::to_string(&old).unwrap().contains("recentlyUsed"));
         let on = RowsFile { recently_used: true, ..old };
         assert!(serde_json::to_string(&on).unwrap().contains(r#""recentlyUsed":true"#));
+    }
+
+    /// The phone's arrows walk an app through the whole home screen.
+    #[test]
+    fn an_app_steps_from_row_to_row_and_can_be_hidden() {
+        let shown = |id: &str| id != "ghost";
+        let mut r = rows(&[("watch", &["a", "b"]), ("empty", &["ghost"]), ("play", &["c", "d"])]);
+        r.step_app("b", 1, shown).unwrap();
+        assert_eq!(
+            (&r.rows[0].apps[..], &r.rows[2].apps[..]),
+            (&["a".into()][..], &["b".into(), "c".into(), "d".into()][..])
+        );
+        r.step_app("b", 1, shown).unwrap();
+        assert_eq!(r.rows[2].apps, ["c", "b", "d"]);
+        r.step_app("c", -1, shown).unwrap();
+        assert_eq!(r.rows[0].apps, ["a", "c"], "the end of the row before, past the empty one");
+        for (id, by) in [("a", -1), ("d", 1), ("nope", 1)] {
+            let before = r.clone();
+            assert!(r.step_app(id, by, shown).is_err(), "{id}");
+            assert_eq!(r, before, "{id}");
+        }
+        r.hide_app("a").unwrap();
+        assert_eq!(r.rows[0].apps, ["c"]);
+        assert!(r.hide_app("a").is_err());
     }
 
     #[test]

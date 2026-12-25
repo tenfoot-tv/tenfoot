@@ -3,9 +3,11 @@
 //! open text field and what is playing. A password is never sent to it.
 use crate::ipc::Incoming;
 use crate::platform::HandInput;
+use launcher_core::buttons::vk;
 use launcher_core::protocol::{Action, MediaRequest, NowPlaying, PhoneField, PhoneKey};
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -25,6 +27,73 @@ const IDLE: Duration = Duration::from_secs(600);
 const NEXT: Duration = Duration::from_secs(5);
 /// The furthest one message moves the pointer or the page.
 const REACH: i32 = 4000;
+
+/// What the page asks about one app (its ID) or a new website.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AppChange {
+    Open(String),
+    Earlier(String),
+    Later(String),
+    Hide(String),
+    Show(String),
+    Site { url: String, name: String },
+}
+
+/// The apps as the page lists them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Shelf {
+    pub rows: Vec<PhoneRow>,
+    pub hidden: Vec<PhoneApp>,
+    /// Changes need the settings code, so they are made on the TV.
+    pub locked: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhoneRow {
+    pub title: String,
+    /// The TV orders this row itself.
+    pub most_used: bool,
+    pub apps: Vec<PhoneApp>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhoneApp {
+    pub id: String,
+    pub name: String,
+    pub icon: Option<PathBuf>,
+}
+
+impl PhoneApp {
+    /// The picture's name in the page's addresses: new when the file is.
+    fn picture(&self) -> Option<String> {
+        let file = self.icon.as_ref()?;
+        let changed = file.metadata().and_then(|m| m.modified()).ok()?.duration_since(UNIX_EPOCH).ok()?;
+        Some(format!("app-{}-{}", self.id, changed.as_millis()))
+    }
+
+    fn json(&self) -> serde_json::Value {
+        serde_json::json!({ "id": self.id, "name": self.name, "icon": self.picture() })
+    }
+}
+
+impl Shelf {
+    fn json(&self) -> String {
+        let list = |apps: &[PhoneApp]| apps.iter().map(PhoneApp::json).collect::<Vec<_>>();
+        let rows: Vec<_> = self
+            .rows
+            .iter()
+            .map(|r| serde_json::json!({ "title": r.title, "mostUsed": r.most_used, "apps": list(&r.apps) }))
+            .collect();
+        serde_json::json!({ "rows": rows, "hidden": list(&self.hidden), "locked": self.locked }).to_string()
+    }
+
+    /// The file of a picture the page was told about.
+    fn file(&self, picture: &str) -> Option<PathBuf> {
+        let mut apps = self.rows.iter().flat_map(|r| &r.apps).chain(&self.hidden);
+        apps.find(|a| a.picture().as_deref() == Some(picture))?.icon.clone()
+    }
+}
+
 pub(super) struct Remote {
     events: Receiver<Event>,
     stop: Sender<()>,
@@ -42,8 +111,9 @@ pub(super) enum Event {
     Text(String),
     Key(PhoneKey),
     Media(MediaRequest),
-    /// The pointer, its click and its wheel.
+    /// The pointer, its click and its wheel; letters and keys for an app.
     Hand(HandInput),
+    App(AppChange),
     Locked,
     End,
 }
@@ -55,6 +125,13 @@ struct View {
     song: Option<NowPlaying>,
     /// The name of the app that plays.
     app: Option<String>,
+    /// The app in front of Tenfoot, by name.
+    front: Option<String>,
+    shelf: Shelf,
+    /// Counts the changes to `shelf`: the page asks for it again then.
+    shelves: u32,
+    /// The last answer to the page, and which one it is.
+    said: (u32, String),
 }
 
 impl View {
@@ -73,7 +150,11 @@ impl View {
                 "position": s.position_ms.map(|p| p.saturating_add(since).min(s.duration_ms.unwrap_or(u64::MAX))),
             })
         });
-        serde_json::json!({ "field": self.field, "playing": playing }).to_string()
+        serde_json::json!({
+            "field": self.field, "playing": playing, "front": self.front, "apps": self.shelves,
+            "said": { "n": self.said.0, "text": self.said.1 },
+        })
+        .to_string()
     }
 }
 
@@ -101,6 +182,29 @@ fn two(text: &str) -> Option<(i32, i32)> {
     Some((far(dx)?, far(dy)?))
 }
 
+/// A line of text from the page: no control characters.
+fn line(text: &str) -> Option<String> {
+    (text.len() <= 512 && !text.chars().any(char::is_control)).then(|| text.into())
+}
+
+fn app_change(body: &str) -> Option<AppChange> {
+    let (what, rest) = body.split_once(':')?;
+    if what == "site" {
+        // An address has no spaces; the rest is the name.
+        let (url, name) = rest.split_once(' ').unwrap_or((rest, ""));
+        return Some(AppChange::Site { url: line(url)?, name: line(name.trim())? });
+    }
+    let id = launcher_core::apps::is_valid_id(rest).then(|| rest.to_string());
+    match what {
+        "open" => id.map(AppChange::Open),
+        "earlier" => id.map(AppChange::Earlier),
+        "later" => id.map(AppChange::Later),
+        "hide" => id.map(AppChange::Hide),
+        "show" => id.map(AppChange::Show),
+        _ => None,
+    }
+}
+
 fn command(body: &str) -> Option<Event> {
     let action = match body {
         "up" => Action::Up,
@@ -115,6 +219,8 @@ fn command(body: &str) -> Option<Event> {
         "quieter" => Action::VolumeDown,
         "mute" => Action::Mute,
         "click" => return Some(Event::Hand(HandInput::Click)),
+        "enter" => return Some(Event::Hand(HandInput::Key(vk::ENTER))),
+        "erase" => return Some(Event::Hand(HandInput::Key(vk::BACKSPACE))),
         "type" => return Some(Event::Key(PhoneKey::Type)),
         "done" => return Some(Event::Key(PhoneKey::Done)),
         "playpause" => return Some(Event::Media(MediaRequest::PlayPause)),
@@ -131,8 +237,13 @@ fn command(body: &str) -> Option<Event> {
             if let Some(by) = body.strip_prefix("scroll:") {
                 return two(by).map(|(dx, dy)| Event::Hand(HandInput::Scroll { dx, dy }));
             }
-            let text = body.strip_prefix("text:")?;
-            return (text.len() <= 512 && !text.chars().any(char::is_control)).then(|| Event::Text(text.into()));
+            if let Some(text) = body.strip_prefix("write:") {
+                return line(text).filter(|t| !t.is_empty()).map(|t| Event::Hand(HandInput::Text(t)));
+            }
+            if let Some(text) = body.strip_prefix("text:") {
+                return line(text).map(Event::Text);
+            }
+            return app_change(body).map(Event::App);
         }
     };
     Some(Event::Button(action))
@@ -160,6 +271,21 @@ fn part(stream: &mut TcpStream, name: &str, view: &Mutex<View>) -> io::Result<()
     if name == "state" {
         let json = view.lock().unwrap_or_else(PoisonError::into_inner).json(unix_ms());
         return reply(stream, "200 OK", "application/json", "no-store", json.as_bytes());
+    }
+    if name == "apps" {
+        let json = view.lock().unwrap_or_else(PoisonError::into_inner).shelf.json();
+        return reply(stream, "200 OK", "application/json", "no-store", json.as_bytes());
+    }
+    if name.starts_with("app-") {
+        let file = view.lock().unwrap_or_else(PoisonError::into_inner).shelf.file(name);
+        let kind = match file.as_ref().and_then(|f| f.extension()).and_then(|e| e.to_str()) {
+            Some("svg") => "image/svg+xml",
+            _ => "image/png",
+        };
+        return match file.and_then(|f| std::fs::read(f).ok()) {
+            Some(picture) => reply(stream, "200 OK", kind, "private, max-age=3600", &picture),
+            None => answer(stream, "404 Not Found", ""),
+        };
     }
     if let Some((_, font)) = FONTS.iter().find(|(font, _)| *font == name) {
         return reply(stream, "200 OK", "font/ttf", "private, max-age=3600", font);
@@ -314,6 +440,22 @@ impl Remote {
         let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
         view.song = song;
         view.app = app;
+    }
+
+    pub(super) fn show_front(&self, front: Option<String>) {
+        self.view.lock().unwrap_or_else(PoisonError::into_inner).front = front;
+    }
+
+    pub(super) fn show_apps(&self, shelf: Shelf) {
+        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        view.shelf = shelf;
+        view.shelves += 1;
+    }
+
+    /// One sentence for the page: what became of its last change.
+    pub(super) fn say(&self, text: String) {
+        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        view.said = (view.said.0 + 1, text);
     }
 
     pub(super) fn poll(&self) -> Option<Event> {
@@ -497,6 +639,7 @@ mod tests {
                 ..NowPlaying::default()
             }),
             app: Some("Spotify".into()),
+            ..View::default()
         });
         let read =
             |now| -> serde_json::Value { serde_json::from_str(&view.lock().expect("a view").json(now)).expect("JSON") };
@@ -511,8 +654,53 @@ mod tests {
             assert!(ask(&view, &format!("GET /0341/{other}"), "").0.starts_with(b"HTTP/1.1 404"), "{other}");
         }
         assert!(ask(&view, "GET /0342/state", "").0.starts_with(b"HTTP/1.1 403"));
-        assert_eq!(View::default().json(0), r#"{"field":null,"playing":null}"#);
+        let empty: serde_json::Value = serde_json::from_str(&View::default().json(0)).expect("JSON");
+        assert_eq!((&empty["field"], &empty["playing"]), (&serde_json::Value::Null, &serde_json::Value::Null));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_page_sees_app_names_and_pictures_but_no_path() {
+        let dir = std::env::temp_dir().join(format!("tenfoot-phone-apps-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        std::fs::write(dir.join("tv.svg"), b"<svg/>").expect("a picture");
+        let app = |id: &str, icon: Option<&str>| PhoneApp {
+            id: id.into(),
+            name: id.to_uppercase(),
+            icon: icon.map(|f| dir.join(f)),
+        };
+        let row = PhoneRow { title: "Watch".into(), most_used: false, apps: vec![app("tube", Some("tv.svg"))] };
+        let shelf = Shelf { rows: vec![row], hidden: vec![app("kodi", Some("gone.png"))], locked: false };
+        let view = Mutex::new(View { shelf, ..View::default() });
+        let (answer, _) = ask(&view, "GET /0341/apps", "");
+        let answer = String::from_utf8(answer).expect("text");
+        let json: serde_json::Value =
+            serde_json::from_str(answer.split("\r\n\r\n").nth(1).expect("a body")).expect("JSON");
+        assert!(!answer.contains(&*dir.file_name().expect("a name").to_string_lossy()), "no path: {answer}");
+        assert_eq!(json["hidden"][0], serde_json::json!({ "id": "kodi", "name": "KODI", "icon": null }));
+        let picture = json["rows"][0]["apps"][0]["icon"].as_str().expect("a picture");
+        let (answer, _) = ask(&view, &format!("GET /0341/{picture}"), "");
+        assert!(answer.ends_with(b"<svg/>") && String::from_utf8_lossy(&answer).contains("image/svg+xml"));
+        for other in ["app-kodi-1", "app-tube", "app-", "app-../tv.svg"] {
+            assert!(ask(&view, &format!("GET /0341/{other}"), "").0.starts_with(b"HTTP/1.1 404"), "{other}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn apps_websites_and_letters_are_read_whole_or_not_at_all() {
+        let change = |body: &str| if let Some(Event::App(change)) = command(body) { Some(change) } else { None };
+        assert_eq!(change("open:kodi"), Some(AppChange::Open("kodi".into())));
+        assert_eq!(change("earlier:kodi"), Some(AppChange::Earlier("kodi".into())));
+        let site = |url: &str, name: &str| Some(AppChange::Site { url: url.into(), name: name.into() });
+        assert_eq!(change("site:example.com My news"), site("example.com", "My news"));
+        assert_eq!(change("site:example.com"), site("example.com", ""));
+        for wrong in ["open:", "open:../config", "open:Kodi", "delete:kodi", "site:a\nb", "kodi"] {
+            assert!(command(wrong).is_none(), "{wrong:?}");
+        }
+        assert!(matches!(command("write:Zoë: 5"), Some(Event::Hand(HandInput::Text(t))) if t == "Zoë: 5"));
+        assert!(command("write:").is_none() && command("write:a\u{8}").is_none());
+        assert!(matches!(command("erase"), Some(Event::Hand(HandInput::Key(vk::BACKSPACE)))));
     }
 
     /// Browsers keep spare connections open without a word on them.

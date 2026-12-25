@@ -189,8 +189,9 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - Phone remote (owner, 19 December): the page is built (remote, live typing, what is playing; phone, tablet and
   computer). Still to do: a Setup step and add to the home screen. Plan: `docs/plan-amendments.md`.
 - Phone remote, 0.3.0 (owner, 25 December: borrow what FSP TV Box does better): the swipe pad, hold for Back, the
-  dial, the pointer and the volume are built. Next: open, reorder and hide apps from the phone; web shortcuts;
-  typing into websites; a small Android app for aiming by tilt and the phone's volume keys. Later: VPN, TV power
+  dial, the pointer, the volume, the Apps tab (open, reorder, hide, add a website), typing into websites and a small
+  Android app (`phone/android`: aiming by tilt, the phone's volume keys) are built and need a device test. To decide:
+  who signs the app and where people get it. Later: VPN, TV power
   (HDMI-CEC). With the Linux version: Wi-Fi setup by code, a Pi image. Plan: `docs/plan-amendments.md`.
 
 **Other ideas the owner or lead raised (never scheduled)**

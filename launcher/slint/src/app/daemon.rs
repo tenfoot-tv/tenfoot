@@ -48,6 +48,7 @@ impl App {
                 self.ui.global::<crate::Tokens>().set_screen_inset(launcher_core::config::screen_inset(*pixels) as f32)
             }
             DaemonMessage::PhoneText { text } => self.phone_text(text),
+            DaemonMessage::PhoneOpen { app_id } => self.phone_open(app_id),
             DaemonMessage::State { state } => self.session(state),
             DaemonMessage::Input { action } => {
                 self.set_pointer(false);

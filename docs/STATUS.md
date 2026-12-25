@@ -35,6 +35,11 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
   fingers scroll) and the volume. Check that the pointer shows on a PC with no mouse plugged in, how far it lags, and
   that it stays on the TV with two screens. With a film on: circle around OK, slowly and fast, both ways. Windows
   refuses this input to programs that run as administrator.
+- Phone remote's Apps tab (0.3.0) needs device test: open an app from home and from inside another app; move, hide and
+  show one and watch the home screen follow; add a website and see its picture arrive. In a website and a program: Type,
+  Delete a letter and Enter, also with accents. With a settings code: Edit says to do it on the TV.
+- Android app for the phone remote (`phone/android`, 0.3.0) needs device test: Open in the Tenfoot app from the phone
+  page, aiming flat and upright, a steady tap, the volume keys, turning the phone, and Disconnect.
 - Phone remote needs device test: on an Android phone and an iPhone, check the arrows (held too), Menu, live typing (the page opens its field when a text field opens on the TV; on an iPhone one tap in it brings up the keyboard), that a password field sends nothing, and what is playing with its cover, seek and next. Check QR scanning, pairing, idle timeout and Windows Firewall on a private LAN: the first Turn on asks UAC once to add the rule "Tenfoot phone remote" (incoming TCP to launcherd.exe, Private profile only; `platform/windows/firewall.rs`); check it shows above Tenfoot, can be answered with the remote, and that saying no leaves the screen's hint.
 
 - **Screensaver (built 18 December, needs device test).** `ui/core/screensaver/screensaver.slint` over the whole window; the minutes count in Slint and restart on every key (`wake`), only on the home screen with no app in front; `App::action` swallows the key that ends it, and its own touch area swallows the click. Only the card's place moves; with movement off it jumps once a second. The moving background rests under it.

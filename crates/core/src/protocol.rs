@@ -414,6 +414,11 @@ pub enum DaemonMessage {
     PhoneKey {
         key: PhoneKey,
     },
+    /// An app chosen on the phone page: open its tile, as OK on it would.
+    #[serde(rename_all = "camelCase")]
+    PhoneOpen {
+        app_id: String,
+    },
     ScreenInset {
         pixels: u32,
     },

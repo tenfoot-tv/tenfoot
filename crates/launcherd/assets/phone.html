@@ -40,7 +40,7 @@ h1{white-space:nowrap}
 #status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px}
 #status.off::before{background:var(--bad)}
 .round{width:var(--target);height:var(--target);border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);color:var(--muted);flex:none}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:4px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:4px}
 .tabs button{height:var(--target);border-radius:var(--r-s);color:var(--muted)}
 .tabs [aria-selected=true]{background:var(--raised);color:var(--text);font-weight:650}
 main{flex:1;display:flex;flex-direction:column}
@@ -78,7 +78,7 @@ section{flex:1;display:flex;flex-direction:column;gap:var(--gap-l)}#remote{gap:v
 #mirror{display:flex;align-items:center;gap:var(--gap-s)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
 .pill{min-height:56px;border-radius:var(--bar);background:var(--raised);font-weight:650;padding:0 var(--gap-s)}
-.light{background:var(--text);color:var(--ink)}
+.light{background:var(--text);color:var(--ink)}a.pill{display:grid;place-items:center;color:inherit;text-decoration:none}
 .song{display:flex;flex-direction:column;gap:var(--gap-l)}.song>div:first-child{display:flex;flex-direction:column;gap:var(--gap-l)}.song>div:first-child div{min-width:0}
 #cover{width:100%;aspect-ratio:1;max-height:46vh;border-radius:var(--r-l)}
 .seek{width:100%;height:var(--target);margin:calc(var(--gap)*-1) 0;-webkit-appearance:none;appearance:none;cursor:pointer;--at:0%}
@@ -92,17 +92,32 @@ section{flex:1;display:flex;flex-direction:column;gap:var(--gap-l)}#remote{gap:v
 .play button{width:64px;height:64px;border-radius:50%;display:grid;place-items:center}
 .play .light{width:80px;height:80px}.play .light svg{width:32px;height:32px}
 .empty{margin:auto;text-align:center;max-width:32ch}.empty h2{margin-bottom:var(--gap-s)}
+h3{font:650 var(--t)/1.25 Atkinson,system-ui,sans-serif;color:var(--text-2)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--gap)}.bar .pill,#shelf .pill{min-height:var(--target);padding:0 var(--gap-l)}
+#shelf{display:flex;flex-direction:column;gap:var(--gap-l)}#shelf section{gap:var(--gap)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:var(--gap-s)}
+.tiles button{display:flex;flex-direction:column;align-items:center;gap:var(--gap-s);padding:var(--gap) 6px;border-radius:var(--r-m);background:var(--panel);border:1px solid var(--line);font-size:var(--t-s);line-height:1.25}
+.tiles span{max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.icon{width:56px;height:56px;border-radius:var(--r-s);object-fit:contain;flex:none;pointer-events:none}
+i.icon{display:grid;place-items:center;background:var(--indigo);color:var(--text);font:400 var(--t-l) Lexend,system-ui,sans-serif}
+.list{list-style:none;padding:0;border-radius:var(--r-m);background:var(--panel);border:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:4px;padding:6px 6px 6px var(--gap)}.list li+li{border-top:1px solid var(--line)}
+.list .icon{width:36px;height:36px;font-size:var(--t)}.list span{flex:1;min-width:0;overflow-wrap:anywhere;padding:0 var(--gap-s)}
+.list button{min-width:var(--target);height:var(--target);border-radius:var(--r-s);display:grid;place-items:center;color:var(--text-2)}.list .word{padding:0 var(--gap-s);font-weight:650}
+@media (max-width:359px){.list .icon{display:none}.list li{gap:0}.list button{min-width:44px}.list span{padding:0}}
+#said{min-height:1.4em;white-space:normal}
+.line{width:100%;height:56px;border-radius:var(--r-s);background:var(--field);border:1px solid var(--muted);padding:0 var(--gap);margin-top:4px}
 dialog{margin:auto;border:1px solid var(--line);border-radius:var(--r-l);background:var(--panel);color:var(--text);padding:var(--gap-l);width:min(380px,calc(100vw - 40px))}
 dialog::backdrop{background:#000a}
 dialog form{display:flex;flex-direction:column;gap:var(--gap-l)}
-dialog label{display:flex;align-items:center;justify-content:space-between;min-height:var(--target)}
-dialog input{width:24px;height:24px;accent-color:var(--accent)}dialog [type=range]{width:50%;height:var(--target)}
+dialog .ask{display:block}dialog label:not(.ask){display:flex;align-items:center;justify-content:space-between;min-height:var(--target)}
+dialog input:not(.line){width:24px;height:24px;accent-color:var(--accent)}dialog [type=range]{width:50%;height:var(--target)}
 button:active:not(:disabled){background-color:var(--pressed)}.light:active:not(:disabled){background-color:var(--cream)}
 @media (prefers-reduced-motion:no-preference){button{transition:background-color var(--quick)}#hold{transform:scale(.25);transition:transform var(--quick) ease-out,opacity var(--quick)}#hold.on{transform:none;transition:transform var(--hold) linear,opacity var(--quick)}}
 @media (min-width:800px) and (min-height:500px){
- body{max-width:var(--wide);padding:var(--gap-xl)}.tabs,#now{display:none!important}
+ body{max-width:var(--wide);padding:var(--gap-xl)}#now{display:none!important}.tabs{grid-template-columns:1fr 1fr;width:360px;align-self:flex-end}#tab-remote{display:none}
  main{flex-direction:row;gap:64px;align-items:center}main section{align-self:stretch;justify-content:center;flex:1 1 0;min-width:0}
- #playing[hidden],#remote[hidden]{display:flex!important}main.typing #playing,main.typing #remote{display:none!important}
+ main #apps{justify-content:flex-start;overflow-y:auto;max-height:calc(100dvh - 200px);padding:4px}
  #cover{width:200px;max-height:none}.song>div:first-child{flex-direction:row;align-items:center}
  #playing{gap:var(--gap-xl)}
 }
@@ -112,7 +127,7 @@ button:active:not(:disabled){background-color:var(--pressed)}.light:active:not(:
 @media (max-height:499px) and (min-width:560px){
  :root{--pad-low:0px;--ok:84px;--key:var(--target)}body{max-width:var(--wide);display:grid;grid-template:auto 1fr/1fr 1fr;gap:var(--gap)}main{grid-column:1/-1}
  #remote:not([hidden]){display:grid;grid-template:auto 1fr auto auto/1fr 1fr;column-gap:var(--gap-l)}.pad{grid-area:1/1/-1/auto;max-height:none;min-height:200px}#now,#hint,.keys{grid-column:2}#hint{align-self:center}
- .song{gap:var(--gap)}.song>div:first-child{flex-direction:row;align-items:center}#cover{width:26vh}.play .light{width:64px;height:64px}
+ .tabs{align-self:center}.song{gap:var(--gap)}.song>div:first-child{flex-direction:row;align-items:center}#cover{width:26vh}.play .light{width:64px;height:64px}
 }
 </style>
 </head>
@@ -122,8 +137,9 @@ button:active:not(:disabled){background-color:var(--pressed)}.light:active:not(:
  <div><h1>{name}</h1><p class="quiet" id="status" role="status">Connected</p></div>
  <button class="round" id="about" aria-label="About this remote"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </header>
-<div class="tabs" role="tablist" aria-label="Remote or what is playing">
+<div class="tabs" role="tablist" aria-label="Remote, apps or what is playing">
  <button role="tab" id="tab-remote" aria-controls="remote" aria-selected="true">Remote</button>
+ <button role="tab" id="tab-apps" aria-controls="apps" aria-selected="false" tabindex="-1">Apps</button>
  <button role="tab" id="tab-playing" aria-controls="playing" aria-selected="false" tabindex="-1">Playing</button>
 </div>
 <main>
@@ -160,12 +176,23 @@ button:active:not(:disabled){background-color:var(--pressed)}.light:active:not(:
   <button data-key="louder" data-hold aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M16 12h6M19 9v6"/></svg></button>
  </div>
 </section>
+<section id="write" aria-labelledby="where" hidden>
+ <div><h2 id="where"></h2><p id="write-how">Choose a text field on the TV first. This page is not encrypted, so type passwords on the TV.</p></div>
+ <input class="line" id="words" aria-labelledby="where" aria-describedby="write-how" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send">
+ <button class="pill light" id="put">Type it</button>
+ <div class="two"><button class="pill" data-key="erase" data-hold>Delete a letter</button><button class="pill" data-key="enter">Enter</button></div>
+ <button class="pill" id="written">Back to the remote</button>
+</section>
 <section id="typing" aria-labelledby="ask" hidden>
  <div><h2 id="ask">Type on the TV</h2><p id="how">Letters appear on the TV as you type.</p></div>
  <input id="field" aria-labelledby="ask" aria-describedby="how" maxlength="128" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
  <p class="quiet" id="mirror"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span>Showing on the TV now</span></p>
  <div class="two" id="typed"><button class="pill" id="clear">Clear</button><button class="pill light" id="done">Done</button></div>
  <button class="pill" id="leave" hidden>Back to the remote</button>
+</section>
+<section id="apps" aria-label="Apps" hidden>
+ <div class="bar"><p class="quiet" id="said" role="status">Tap an app to open it.</p><button class="pill" id="edit" aria-pressed="false">Edit</button></div>
+ <div id="shelf"></div>
 </section>
 <section id="playing" aria-label="What is playing" hidden>
  <div class="song" id="song" hidden>
@@ -186,13 +213,20 @@ button:active:not(:disabled){background-color:var(--pressed)}.light:active:not(:
  <p>What you type is not encrypted, so passwords are typed on the TV.</p>
  <label id="speed-row">Pointer speed<input type="range" id="speed" min="0.5" max="2.5" step="0.1" value="1"></label>
  <label id="buzz-row">Vibrate on each press<input type="checkbox" id="buzz"></label>
+ <a class="pill" id="app" hidden>Open in the Tenfoot app</a>
  <div class="two"><button class="pill" id="bye" value="bye">Disconnect</button><button class="pill light" value="close" autofocus>Close</button></div>
+</form></dialog>
+<dialog id="add" aria-labelledby="add-title"><form method="dialog" id="site">
+ <h2 id="add-title">Add a website</h2>
+ <label class="ask">Address<input class="line" id="url" inputmode="url" maxlength="300" placeholder="example.com" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+ <label class="ask">Name (you can leave it empty)<input class="line" id="name" maxlength="40" autocomplete="off"></label>
+ <div class="two"><button class="pill" id="no" type="button">Cancel</button><button class="pill light">Add</button></div>
 </form></dialog>
 <script>
 const base='{base}',code=base.slice(1),$=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
 const PAUSE='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>',PLAY='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
 const NONE='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-let tab='remote',field=null,song=null,songAt=0,misses=0,over=false,edited=0,waiting=null,queue=Promise.resolve(),busy=0,dragging=false,left=false,art='';
+let tab='remote',front=null,shelf={rows:[],hidden:[],locked:false},shelved=-1,heardSaid=null,editing=false,writing=false,field=null,song=null,songAt=0,misses=0,over=false,edited=0,waiting=null,queue=Promise.resolve(),busy=0,dragging=false,left=false,art='';
 
 // One message at a time, in the order they were pressed.
 function send(body){
@@ -312,7 +346,11 @@ async function flow(){
  for(let by=1;by;){by=whole(glide);if(by)await send('move:'+by);const s=whole(roll);if(s)await send('scroll:'+s);by=by||s}
  flowing=false;
 }
-$('point').onclick=()=>{pointing=!pointing;$('point').setAttribute('aria-pressed',pointing);show()};
+// Tenfoot's Android app (phone/android) shows this page and calls tilt() as the phone turns.
+// A finger on the pad holds the pointer still: for a steady click, or to bring the hand back.
+const hand=window.TenfootPhone,aims=!!hand&&hand.canAim();
+function tilt(dx,dy){if(!pointing||fingers.size||$('pad').offsetParent===null)return;const k=$('speed').value;glide.x+=dx*k;glide.y+=dy*k;flow()}
+$('point').onclick=()=>{pointing=!pointing;if(aims)hand.aim(pointing);$('point').setAttribute('aria-pressed',pointing);show()};
 
 // The dial: a slow turn goes about a second a notch, a fast one minutes.
 let dial=null,keep=0;
@@ -343,11 +381,53 @@ function endDial(){
 
 function open(name){
  tab=name;
- for(const n of['remote','playing']){const t=$('tab-'+n);t.setAttribute('aria-selected',n===name);t.tabIndex=n===name?0:-1}
  show();
 }
-for(const n of['remote','playing'])$('tab-'+n).onclick=()=>open(n);
-document.querySelector('.tabs').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){const n=tab==='remote'?'playing':'remote';open(n);$('tab-'+n).focus()}};
+// On a wide screen the remote is always there, and the tabs choose what is beside it.
+const wide=matchMedia('(min-width:800px) and (min-height:500px)'),tabs=()=>wide.matches?['apps','playing']:['remote','apps','playing'];
+const beside=()=>wide.matches&&tab==='remote'?'playing':tab;
+wide.onchange=()=>show();
+for(const n of['remote','apps','playing'])$('tab-'+n).onclick=()=>open(n);
+document.querySelector('.tabs').onkeydown=e=>{
+ const by=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!by)return;
+ const all=tabs(),n=all[(all.indexOf(beside())+by+all.length)%all.length];open(n);$('tab-'+n).focus();
+};
+
+// The apps: a tap opens one; Edit moves, hides and adds them.
+const make=(tag,set={},...kids)=>{const e=document.createElement(tag);for(const k in set)k in e?e[k]=set[k]:e.setAttribute(k,set[k]);e.append(...kids);return e};
+const drawn=d=>{const t=document.createElement('template');t.innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';return t.content};
+const picture=a=>a.icon?make('img',{className:'icon',alt:'',src:base+'/'+a.icon,loading:'lazy'}):make('i',{className:'icon','aria-hidden':'true'},(a.name.trim()[0]||'?').toUpperCase());
+const TAP='Tap an app to open it.';
+function act(what,a,words){say(words);buzz(12);send(what+':'+a.id).then(()=>setTimeout(look,150))}
+function say(words){if($('said').textContent!==words)$('said').textContent=words}
+function drawShelf(){
+ const at=document.activeElement?.dataset?.act,edit=editing&&!shelf.locked;
+ $('edit').textContent=edit?'Done':'Edit';$('edit').setAttribute('aria-pressed',edit);
+ const doing=(what,a,name,kid,off)=>make('button',{'data-act':what+':'+a.id,'aria-label':name,className:typeof kid==='string'?'word':'',disabled:off,onclick:()=>act(what,a,'')},kid);
+ const line=(a,...buttons)=>make('li',{},picture(a),make('span',{},a.name),...buttons);
+ const parts=shelf.rows.map((r,n)=>make('section',{'aria-label':r.title},make('h3',{},r.title),
+  edit?make('ul',{className:'list'},...r.apps.map((a,i)=>line(a,
+   doing('earlier',a,'Move '+a.name+' up',drawn('M6 15l6-6 6 6'),r.mostUsed||(!n&&!i)),
+   doing('later',a,'Move '+a.name+' down',drawn('M6 9l6 6 6-6'),r.mostUsed||(n===shelf.rows.length-1&&i===r.apps.length-1)),
+   doing('hide',a,'Hide '+a.name,'Hide'))))
+  :make('div',{className:'tiles'},...r.apps.map(a=>make('button',{'data-act':'open:'+a.id,onclick:()=>{act('open',a,'Opening '+a.name+'.');if(!wide.matches)open('remote');note('Opening '+a.name+'.')}},picture(a),make('span',{},a.name)))),
+  ...(edit&&r.mostUsed?[make('p',{className:'quiet'},'The TV sorts this row by most used.')]:[])));
+ if(edit){
+  if(shelf.hidden.length)parts.push(make('section',{'aria-label':'Hidden'},make('h3',{},'Hidden'),make('ul',{className:'list'},...shelf.hidden.map(a=>line(a,doing('show',a,'Show '+a.name,'Show'))))));
+  parts.push(make('button',{className:'pill','data-act':'site',onclick:()=>{$('site').reset();$('add').showModal();$('url').focus()}},'Add a website'));
+ }else if(!shelf.rows.length)parts.push(make('div',{className:'empty'},make('h2',{},'No apps yet'),make('p',{className:'quiet'},'Tap Edit to add a website, or add apps on the TV.')));
+ $('shelf').replaceChildren(...parts);
+ if(at){const b=[...all('[data-act]')].find(b=>b.dataset.act===at);if(b&&!b.disabled)b.focus();else $('edit').focus()}
+}
+$('edit').onclick=()=>{if(shelf.locked){say('Changing apps needs the settings code. Do it on the TV.');return}editing=!editing;say(editing?'Move, hide or add apps.':TAP);drawShelf()};
+$('no').onclick=()=>$('add').close();
+$('site').onsubmit=()=>{say('Adding it.');send('site:'+$('url').value.trim().replace(/\s+/g,'%20')+' '+$('name').value.trim()).then(()=>setTimeout(look,150))};
+
+// Typing into the app in front: the words go there when they are ready.
+const put=()=>{const words=$('words').value;$('words').value='';return words?send('write:'+words):0};
+$('put').onclick=()=>{buzz(12);put();$('words').focus()};
+$('words').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();put();press('enter')}};
+$('written').onclick=()=>{writing=false;show();$('type').focus({preventScroll:true})};
 
 // Typing: the whole text goes to the TV after each letter, the newest one only.
 const type=()=>{edited=Date.now();clearTimeout(waiting);waiting=setTimeout(()=>{waiting=null;send('text:'+$('field').value)},60)};
@@ -357,7 +437,7 @@ $('clear').onclick=()=>{$('field').value='';type();$('field').focus()};
 $('done').onclick=()=>{if(waiting){clearTimeout(waiting);waiting=null;send('text:'+$('field').value)}send('done').then(look);leave()};
 $('leave').onclick=()=>leave();
 function leave(){left=true;show();$('type').focus({preventScroll:true})}
-$('type').onclick=()=>{left=false;asked=Date.now();$('field').focus();if(field)show();else press('type')};
+$('type').onclick=()=>{if(front&&!field){writing=true;show();$('words').focus();return}left=false;asked=Date.now();$('field').focus();if(field)show();else press('type')};
 let asked=0;
 
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,p=n=>String(n).padStart(2,'0');return(h?h+':'+p(m):m)+':'+p(s%60)};
@@ -375,8 +455,12 @@ $('seek').onchange=()=>{song.position=Math.round($('seek').value/1000*song.durat
 function show(){
  const typing=!!field&&!left,secret=typing&&field.secret;
  document.querySelector('main').className=typing?'typing':'';
- document.querySelector('.tabs').hidden=typing;
- $('typing').hidden=!typing;$('remote').hidden=typing||tab!=='remote';$('playing').hidden=typing||tab!=='playing';
+ if(typing||!front)writing=false;
+ const aside=typing||writing,now=beside();
+ document.querySelector('.tabs').hidden=aside;
+ $('typing').hidden=!typing;$('write').hidden=!writing;$('remote').hidden=aside||now!=='remote'&&!wide.matches;$('apps').hidden=aside||now!=='apps';$('playing').hidden=aside||now!=='playing';
+ for(const n of['remote','apps','playing']){const t=$('tab-'+n);t.setAttribute('aria-selected',n===now);t.tabIndex=n===now?0:-1}
+ if(writing)$('where').textContent='Type in '+front;
  if(typing){
   $('ask').textContent=field.title||'Type on the TV';
   $('how').textContent=secret?'Type this password on the TV. This page is not encrypted, so it does not send passwords.':'Letters appear on the TV as you type.';
@@ -402,6 +486,10 @@ async function look(){
  try{
   const r=await fetch(base+'/state',{cache:'no-store'});if(!r.ok)throw 0;
   const s=await r.json(),was=field,old=song,at=old&&old.position!=null&&(dial||Date.now()<keep)?place():null,quiet=!busy&&!waiting&&Date.now()-edited>1200;
+  front=s.front;
+  if(heardSaid!==null&&s.said.n!==heardSaid&&s.said.text){say(s.said.text);if(tab==='remote')note(s.said.text)}
+  heardSaid=s.said.n;
+  if(s.apps!==shelved){const a=await fetch(base+'/apps',{cache:'no-store'});if(a.ok){shelf=await a.json();shelved=s.apps;drawShelf()}}
   field=s.field;song=s.playing;songAt=Date.now();
   if(at!=null&&song&&song.title===old.title&&song.position!=null)song.position=at; // the TV has not caught up with the dial yet
   if(dial&&!canWind())endDial();
@@ -418,7 +506,7 @@ async function look(){
 }
 let noted;
 const hint=()=>{
- const words=noted||(pointing?'Tap to click, two fingers scroll, hold for Back.':canWind()?'Circle around OK to wind. Hold OK for Back.':'Swipe or tap to move. Hold OK for Back.');
+ const words=noted||(pointing?aims?'Turn the phone to point, tap to click, hold for Back.':'Tap to click, two fingers scroll, hold for Back.':canWind()?'Circle around OK to wind. Hold OK for Back.':'Swipe or tap to move. Hold OK for Back.');
  if($('hint').textContent!==words)$('hint').textContent=words;
 };
 function note(words){noted=words;hint();setTimeout(()=>{noted='';hint()},3000)}
@@ -431,8 +519,9 @@ $('buzz').onchange=()=>{try{localStorage.buzz=$('buzz').checked?'on':'off'}catch
 try{$('speed').value=localStorage.speed||1}catch{}
 $('speed').onchange=()=>{try{localStorage.speed=$('speed').value}catch{}};
 $('buzz-row').hidden=!navigator.vibrate;
+$('app').hidden=!!hand||!/Android/.test(navigator.userAgent);$('app').href='tenfoot://'+location.host+base;
 $('about').onclick=()=>info.showModal();
-$('bye').onclick=()=>send('bye').then(()=>{over=true;field=song=null;show();alive(false);all('main button,main input').forEach(b=>b.disabled=true)});
+$('bye').onclick=()=>send('bye').then(()=>{if(hand){hand.leave();return}over=true;field=song=front=null;show();alive(false);all('main button,main input').forEach(b=>b.disabled=true)});
 show();look();
 </script>
 </body>

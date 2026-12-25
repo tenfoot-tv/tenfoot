@@ -315,6 +315,18 @@ impl App {
         }
     }
 
+    /// An app chosen on the phone page opens as OK on its tile would.
+    pub(super) fn phone_open(&mut self, app_id: &str) {
+        if self.shared.gate().startup_locked() {
+            return;
+        }
+        let Some(tile) = self.shared.find_tile(app_id).cloned() else { return };
+        let top = self.top();
+        self.run_screen(top, |_, ctx| ctx.open_tile(&tile));
+        self.refresh_focus(false);
+        self.pump();
+    }
+
     /// Text typed in place (tests): the request's key and the text.
     pub fn typing(&self) -> Option<(String, String)> {
         self.typing.as_ref().map(|(_, t)| (t.request.key.clone(), t.text.clone()))

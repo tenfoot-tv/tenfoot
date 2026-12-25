@@ -10,6 +10,8 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 - The phone remote has one large pad: tap or swipe to move, hold OK for Back, and circle around OK to wind a film.
 - Pointer, on the pad: drag to move the mouse pointer on the TV, tap to click, two fingers scroll.
 - The phone remote works inside apps and websites too, and has volume buttons.
+- Apps, on the phone remote: tap an app to open it on the TV. Edit moves, hides or shows apps and adds a website.
+- Type into websites and other apps from the phone.
 
 ## 0.2.0 (21 December 2026)
 

@@ -2597,3 +2597,50 @@ fn the_phones_buttons_reach_the_app_in_front() {
         assert_eq!(*r.d.state(), State::Home, "{app}");
     }
 }
+
+/// The phone's Apps tab: opening goes through the screen, from home or from
+/// another app; moving, hiding and websites are the daemon's.
+#[test]
+fn the_phone_opens_moves_hides_and_adds_apps() {
+    use launcherd::supervisor::phone::AppChange;
+    let apps = [program("kodi", FullscreenMode::Off), program("steam", FullscreenMode::Off)];
+    let mut r = Rig::new("phone-apps", &apps, &[]);
+    let opened =
+        |m: &[DaemonMessage]| m.iter().any(|m| matches!(m, DaemonMessage::PhoneOpen { app_id } if app_id == "steam"));
+
+    assert_eq!(r.d.phone_apps(AppChange::Open("steam".into()), r.now), "Opening steam.");
+    assert!(opened(&r.drain()), "at home the screen opens it at once");
+    assert!(r.d.phone_apps(AppChange::Open("nope".into()), r.now).starts_with("There is no app"));
+
+    // From another app: that one closes first, as Home does.
+    r.ui(UiMessage::Launch { app_id: "kodi".into() });
+    let pid = r.app_pid("kodi");
+    r.d.desktop_mut().open_sized(50, pid, "app.exe", 1920, 1080);
+    r.wait(1_000);
+    assert!(matches!(r.d.state(), State::App { .. }), "{:?}", r.d.state());
+    assert_eq!(r.d.phone_apps(AppChange::Open("kodi".into()), r.now), "kodi is open already.");
+    r.drain();
+    r.d.phone_apps(AppChange::Open("steam".into()), r.now);
+    r.wait(CLOSE_GRACE + 2_000);
+    assert_eq!(*r.d.state(), State::Home);
+    assert!(opened(&r.drain()), "once Tenfoot is back in front");
+
+    let names = |r: &Rig| -> (Vec<String>, Vec<String>) {
+        let shelf = r.d.phone_shelf();
+        let ids = |apps: &[launcherd::supervisor::phone::PhoneApp]| apps.iter().map(|a| a.id.clone()).collect();
+        (shelf.rows.iter().flat_map(|row| ids(&row.apps)).collect::<Vec<String>>(), ids(&shelf.hidden))
+    };
+    let list = |ids: &[&str]| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
+    assert_eq!(names(&r), (list(&["kodi", "steam"]), vec![]));
+    assert_eq!(r.d.phone_apps(AppChange::Earlier("steam".into()), r.now), "steam moved.");
+    assert_eq!(names(&r).0, list(&["steam", "kodi"]));
+    assert_eq!(r.d.phone_apps(AppChange::Hide("kodi".into()), r.now), "kodi hidden.");
+    assert_eq!(names(&r), (list(&["steam"]), list(&["kodi"])));
+    r.d.phone_apps(AppChange::Show("kodi".into()), r.now);
+    assert_eq!(names(&r), (list(&["steam", "kodi"]), vec![]));
+
+    let site = |url: &str| AppChange::Site { url: url.into(), name: String::new() };
+    assert!(r.d.phone_apps(site("not an address"), r.now).starts_with("That is not a website"));
+    r.d.phone_apps(site("http://localhost/tv"), r.now);
+    assert_eq!(names(&r).0, list(&["steam", "kodi", "localhost"]), "named after its address");
+}

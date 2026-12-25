@@ -122,3 +122,19 @@ fn typing_on_the_phone() {
     hear(&app, DaemonMessage::PhoneText { text: "from the phone".into() });
     assert_eq!(app.borrow().keyboard_text(), "hunter2");
 }
+
+/// An app chosen on the phone opens as OK on its tile would; one with no tile does not.
+#[test]
+fn opening_an_app_from_the_phone() {
+    common::init();
+    let app = common::app();
+    common::show(&app, "settings", "general", common::display(false, 1.0));
+    let launched = |app: &tenfoot_ui::app::AppRc| {
+        app.borrow().sent().iter().filter(|m| matches!(m, UiMessage::Launch { .. })).cloned().collect::<Vec<_>>()
+    };
+    hear(&app, DaemonMessage::PhoneOpen { app_id: "no-such-app".into() });
+    assert_eq!(launched(&app), []);
+    let id = "youtube";
+    hear(&app, DaemonMessage::PhoneOpen { app_id: id.into() });
+    assert_eq!(launched(&app), [UiMessage::Launch { app_id: id.into() }]);
+}

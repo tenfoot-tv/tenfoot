@@ -330,6 +330,18 @@ pub enum TileLookIcon {
     },
 }
 
+/// The file of the picture a tile shows, `None` for its letters: `tile_look`'s
+/// choice without reading the picture.
+pub fn icon_file(app: &AppEntry, store: &IconStore, bundled: Option<&BundledSet>) -> Option<PathBuf> {
+    let custom = match &app.icon.custom {
+        Some(IconRef::Bundled { name }) => bundled.and_then(|set| set.path(name)),
+        Some(IconRef::Cached { file, .. }) => store.path_of(file),
+        None => None,
+    };
+    let automatic = || app.icon.resolved.as_ref().and_then(|r| store.path_of(&r.file)).filter(|p| p.is_file());
+    custom.filter(|p| p.is_file()).or_else(automatic)
+}
+
 /// A tile's icon and colours, the owner's choice first (`docs/contracts.md` §1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TileLook {

@@ -192,7 +192,7 @@ impl SystemKeyboard for NoSystemKeyboard {
 
 /// What the phone remote does in the window in front (0.3.0): what a mouse or
 /// a TV remote plugged into the PC would do.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HandInput {
     /// Move the pointer, in pixels of a screen 1920 wide.
     Move {
@@ -207,6 +207,8 @@ pub enum HandInput {
     },
     /// Press and release a key (a `vk` code).
     Key(u16),
+    /// Type these letters, whatever the keyboard's language.
+    Text(String),
 }
 
 /// The phone remote's hand on the PC. Used only while the phone remote is on.

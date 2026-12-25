@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenfoot Remote</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:#0a0e1c;color:#fff;font:18px/1.5 system-ui,sans-serif;min-height:100vh;max-width:430px;margin:auto;padding:32px 20px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+h1{font-size:28px;font-weight:500;line-height:1.25}
+ol{padding-left:24px;color:#d6dcf0}li+li{margin-top:8px}
+form{display:flex;flex-direction:column;gap:12px}
+input{width:100%;height:56px;margin-top:4px;padding:0 16px;font:inherit;color:inherit;background:#161e34;border:1px solid #aab5d1;border-radius:12px}
+button{height:56px;border:0;border-radius:28px;background:#fff;color:#0d1226;font:inherit;font-weight:600}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#wrong{color:#ff9d8a;min-height:1.5em}
+</style>
+<h1>Connect to your TV</h1>
+<ol>
+ <li>On the TV, open Settings, then Phone remote, and turn it on.</li>
+ <li>Scan the code on the TV with this phone's camera.</li>
+ <li>On the page that opens, tap the gear, then Open in the Tenfoot app.</li>
+</ol>
+<form id="go">
+ <label>Or type the address on the TV<input id="address" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="192.168.1.20:49155/0341" aria-describedby="wrong"></label>
+ <p id="wrong" role="alert"></p>
+ <button>Connect</button>
+</form>
+<script>
+document.getElementById('go').onsubmit=e=>{
+ e.preventDefault();
+ const ok=TenfootPhone.connect(document.getElementById('address').value);
+ document.getElementById('wrong').textContent=ok?'':'Type it as the TV shows it, with the numbers after the slash.';
+};
+</script>
+</html>

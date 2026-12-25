@@ -19,6 +19,18 @@ const film = { title: "Night Train", artist: null, app: "Jellyfin", art: null, p
 
 let said = [];
 let state = { field: null, playing: null };
+let front = null;
+let answer = { n: 0, text: "" };
+const app = (id, name, icon = null) => ({ id, name, icon });
+const shelves = {
+  rows: [
+    { title: "Watch", mostUsed: false, apps: [app("tube", "YouTube", "app-tube-1"), app("jellyfin", "Jellyfin"), app("long", "The Very Long Name Of A Streaming Service")] },
+    { title: "Play", mostUsed: true, apps: [app("steam", "Steam"), app("retro", "RetroArch")] },
+    { title: "Listen", mostUsed: false, apps: [app("spotify", "Spotify")] },
+  ],
+  hidden: [app("news", "News")],
+  locked: false,
+};
 const server = createServer((req, res) => {
   const name = req.url.replace("/0341", "").slice(1);
   if (req.method === "POST") {
@@ -33,7 +45,9 @@ const server = createServer((req, res) => {
   } else if (name === "") {
     const html = readFileSync(join(root, "crates/launcherd/assets/phone.html"), "utf8");
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html.replaceAll("{base}", "/0341").replaceAll("{name}", "Living room"));
-  } else if (name === "state") res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(state));
+  } else if (name === "state") res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ front, apps: 1, said: answer, ...state }));
+  else if (name === "apps") res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(shelves));
+  else if (name === "app-tube-1") res.writeHead(200, { "content-type": "image/svg+xml" }).end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#c33"/></svg>');
   else if (fonts[name]) res.writeHead(200, { "content-type": "font/ttf" }).end(readFileSync(join(root, "launcher/slint/ui/fonts", fonts[name])));
   else res.writeHead(404).end();
 });
@@ -204,7 +218,111 @@ await check("the volume buttons", async () => {
   for (const key of ["louder", "quieter", "mute"]) await page.locator(`[data-key=${key}]`).click();
   assert.deepEqual(await heard(page), ["louder", "quieter", "mute"]);
 });
+
+await check("a tap opens an app and goes back to the remote", async () => {
+  await page.locator("#tab-apps").click();
+  await page.screenshot({ path: join(shots, "apps.png") });
+  await page.locator('[data-act="open:tube"]').click();
+  assert.deepEqual(await heard(page), ["open:tube"]);
+  assert.equal(await page.locator("#pad").isVisible(), true);
+});
+await check("Edit moves, hides and shows apps, and leaves the TV's own order alone", async () => {
+  await page.locator("#tab-apps").click();
+  await page.locator("#edit").click();
+  await page.screenshot({ path: join(shots, "apps-edit.png"), fullPage: true });
+  for (const act of ["later:tube", "earlier:spotify", "hide:jellyfin", "show:news"]) await page.locator(`[data-act="${act}"]`).click();
+  assert.deepEqual(await heard(page), ["later:tube", "earlier:spotify", "hide:jellyfin", "show:news"]);
+  for (const act of ["earlier:tube", "later:spotify", "earlier:retro", "later:steam"]) assert.equal(await page.locator(`[data-act="${act}"]`).isDisabled(), true, act);
+  answer = { n: 1, text: "YouTube moved." };
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator("#said").textContent(), "YouTube moved.");
+});
+await check("a website is added with its address and name", async () => {
+  await page.locator('[data-act="site"]').click();
+  await page.locator("#url").fill("example.com/tv");
+  await page.locator("#name").fill("My news");
+  await page.screenshot({ path: join(shots, "add.png") });
+  await page.locator("#site .light").click();
+  assert.deepEqual(await heard(page), ["site:example.com/tv My news"]);
+  assert.equal(await page.locator("#add").isVisible(), false);
+});
+await check("with a settings code, apps are changed on the TV only", async () => {
+  shelves.locked = true;
+  const p = await open(390, 760);
+  await p.locator("#tab-apps").click();
+  await p.locator("#edit").click();
+  assert.match(await p.locator("#said").textContent(), /settings code/);
+  assert.equal(await p.locator('[data-act^="hide:"]').count(), 0);
+  await p.close();
+  shelves.locked = false;
+});
+await check("in an app, Type sends the words when they are ready", async () => {
+  await page.locator("#tab-remote").click();
+  front = "YouTube";
+  await page.waitForTimeout(700);
+  await page.locator("#type").click();
+  assert.equal(await page.locator("#where").textContent(), "Type in YouTube");
+  await page.locator("#words").fill("slow tv");
+  await page.screenshot({ path: join(shots, "write.png") });
+  assert.deepEqual(await heard(page), []);
+  await page.locator("#put").click();
+  await page.locator("#words").fill("train");
+  await page.locator("#words").press("Enter");
+  await page.locator("[data-key=erase]").click();
+  assert.deepEqual(await heard(page), ["write:slow tv", "write:train", "enter", "erase"]);
+  front = null;
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator("#write").isVisible(), false, "the app closed");
+  assert.equal(await page.locator("#pad").isVisible(), true);
+});
+await check("in the Android app, turning the phone points and a finger holds it still", async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 760 }, userAgent: "Mozilla/5.0 (Linux; Android 16)" });
+  await p.goto(url);
+  assert.equal(await p.locator("#app").getAttribute("href"), `tenfoot://${new URL(url).host}/0341`);
+  await p.addInitScript(() => {
+    window.asked = [];
+    window.TenfootPhone = { canAim: () => true, aim: (on) => window.asked.push(on), leave: () => window.asked.push("leave") };
+  });
+  await p.reload();
+  await p.waitForTimeout(650);
+  said = [];
+  await p.evaluate(() => tilt(30, 30));
+  assert.deepEqual(await heard(p), [], "not before Pointer is on");
+  await p.locator("#point").click();
+  await p.evaluate(() => tilt(30, -12));
+  assert.deepEqual(await heard(p), ["move:30,-12"]);
+  await p.mouse.move(195, 400);
+  await p.mouse.down();
+  await p.evaluate(() => tilt(30, 30));
+  await p.mouse.up();
+  assert.deepEqual(await heard(p), ["click"]);
+  await p.locator("#point").click();
+  await p.locator("#about").click();
+  assert.equal(await p.locator("#app").isVisible(), false);
+  await p.locator("#bye").click();
+  assert.deepEqual(await heard(p), ["bye"]);
+  assert.deepEqual(await p.evaluate(() => window.asked), [true, false, "leave"]);
+  await p.close();
+});
 await page.close();
+
+/** Runs in the page: what does not fit or cannot be hit. */
+function measure(whole) {
+  const out = [];
+  const doc = document.documentElement;
+  if (doc.scrollWidth > innerWidth) out.push(`wider than the screen by ${doc.scrollWidth - innerWidth}`);
+  if (whole && doc.scrollHeight > innerHeight + 1) out.push(`taller than the screen by ${doc.scrollHeight - innerHeight}`);
+  for (const b of document.querySelectorAll("button")) {
+    if (!b.checkVisibility({ visibilityProperty: true })) continue;
+    const r = b.getBoundingClientRect();
+    const name = b.id || b.dataset.key || b.dataset.act;
+    if (r.width < 44 || r.height < 44) out.push(`${name} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (b.scrollWidth > b.clientWidth + 1) out.push(`the words of ${name} do not fit`);
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (r.bottom <= innerHeight && !b.contains(hit)) out.push(`${name} is covered`);
+  }
+  return out;
+}
 
 const sizes = [[390, 760], [360, 560], [320, 568], [430, 860], [820, 1180], [1280, 800], [780, 360]];
 for (const [w, h] of sizes) {
@@ -213,24 +331,17 @@ for (const [w, h] of sizes) {
     const p = await open(w, h);
     await p.screenshot({ path: join(shots, `${w}x${h}${playing ? "-film" : ""}.png`) });
     await check(`${w}x${h}${playing ? " with a film" : ""}: fits, and every button can be hit`, async () => {
-      const wrong = await p.evaluate(() => {
-        const out = [];
-        const doc = document.documentElement;
-        if (doc.scrollWidth > innerWidth) out.push(`wider than the screen by ${doc.scrollWidth - innerWidth}`);
-        if (doc.scrollHeight > innerHeight + 1) out.push(`taller than the screen by ${doc.scrollHeight - innerHeight}`);
-        for (const b of document.querySelectorAll("button")) {
-          if (!b.checkVisibility({ visibilityProperty: true })) continue;
-          const r = b.getBoundingClientRect();
-          const name = b.id || b.dataset.key;
-          if (r.width < 44 || r.height < 44) out.push(`${name} is ${Math.round(r.width)}x${Math.round(r.height)}`);
-          if (b.scrollWidth > b.clientWidth + 1) out.push(`the words of ${name} do not fit`);
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          if (r.bottom <= innerHeight && !b.contains(hit)) out.push(`${name} is covered`);
-        }
-        return out;
-      });
+      const wrong = await p.evaluate(measure, true);
       assert.deepEqual(wrong, []);
     });
+    for (const edit of playing ? [] : [false, true]) {
+      await check(`${w}x${h} apps${edit ? ", editing" : ""}: every button can be hit`, async () => {
+        await p.locator(edit ? "#edit" : "#tab-apps").click();
+        await p.waitForTimeout(100);
+        await p.screenshot({ path: join(shots, `${w}x${h}-apps${edit ? "-edit" : ""}.png`) });
+        assert.deepEqual(await p.evaluate(measure, false), []);
+      });
+    }
     await p.close();
   }
 }
