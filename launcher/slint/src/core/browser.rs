@@ -170,7 +170,7 @@ impl FileBrowser {
         }
         match &self.folder {
             Some(f) if f.path.as_deref() == Some(here) && f.parent.is_some() => f.parent.clone(),
-            _ => Some(Path::new(here).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()),
+            _ => Some(above(here)),
         }
     }
 
@@ -231,9 +231,7 @@ impl FileBrowser {
             IconsReply::Failed { message, .. } => {
                 // Shown as an empty folder, so Up and Back still work.
                 let path = self.asked.take()?;
-                let parent = path
-                    .as_deref()
-                    .map(|p| Path::new(p).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default());
+                let parent = path.as_deref().map(above);
                 self.show(Folder { path, parent, ..Folder::default() });
                 Some(Answer::Failed(message.clone()))
             }
@@ -398,7 +396,30 @@ pub fn size_text(bytes: u64) -> String {
 
 /// The last part of a path, for a heading ("Holiday", or "E:\" itself).
 pub fn folder_name(path: &str) -> String {
+    if let Some((_, name)) = sample_split(path) {
+        return if name.is_empty() { path.to_owned() } else { name.to_owned() };
+    }
     Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.to_owned())
+}
+
+/// The folder above, "" for a drive or the top folder.
+fn above(path: &str) -> String {
+    match sample_split(path) {
+        Some((_, "")) => String::new(),
+        Some((folder, _)) => folder.to_owned(),
+        None => Path::new(path).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+    }
+}
+
+/// The made-up folders are a Windows PC's on every system, but only Windows'
+/// own `Path` can take `E:\Holiday` apart: the folder (`E:\`) and the name.
+/// `None` for this system's own paths.
+fn sample_split(path: &str) -> Option<(&str, &str)> {
+    if cfg!(windows) || path.as_bytes().get(1..3) != Some(br":\") {
+        return None;
+    }
+    let at = path.rfind('\\')?;
+    Some((&path[..if at == 2 { 3 } else { at }], &path[at + 1..]))
 }
 
 /// The offline link's folders (tests, screenshots): nothing on disk is read,
@@ -474,7 +495,7 @@ pub fn sample_folder(want: BrowseWant, path: Option<&str>) -> Folder {
         }
         (want, Some(p)) => Folder {
             path: Some(p.into()),
-            parent: Some(Path::new(p).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()),
+            parent: Some(above(p)),
             entries: sample_media(p).into_iter().filter(|e| want == BrowseWant::Media || is_folder(e)).collect(),
             more: false,
         },
@@ -485,8 +506,9 @@ fn is_folder(e: &FolderEntry) -> bool {
     e.kind == EntryKind::Folder
 }
 
+/// Not `Path::join`: the made-up folders are a Windows PC's on every system.
 fn under(folder: &str, name: &str) -> String {
-    Path::new(folder).join(name).to_string_lossy().into_owned()
+    format!(r"{}\{name}", folder.trim_end_matches('\\'))
 }
 
 fn sample_media(p: &str) -> Vec<FolderEntry> {

@@ -5,8 +5,8 @@ left out quietly. Change a line when its state changes.
 
 - **Tested:** it ran on Linux (Ubuntu 24.04, X11 with Openbox, an invisible test screen on a build PC) or in its
   tests there. Nothing has run on a real TV PC yet: everything still **needs a device test** (`STATUS.md`).
-- **Shared:** the same code as on Windows, drawn by the same screens. It builds and starts on Linux; the screens' own
-  tests have not run there yet.
+- **Shared:** the same code as on Windows, drawn by the same screens. It builds and starts on Linux, and the screens' own
+  tests pass there (26 December, Ubuntu 24.04).
 - **Built:** written for Linux, but not seen working yet.
 - **Missing:** still to do. **Not possible:** the system does not allow it; the closest match is named.
 
@@ -81,7 +81,7 @@ follows with the plan's step named.
 | Questions before closing; held arrows | Shared | Shared |
 | This computer | Built (as the setup wizard) | Step 3 |
 | Start at sign-in | Built and tested in its files; no real sign-in tried | By being the home app |
-| TV-only mode | Built, never started: the Tenfoot session on the sign-in screen (Openbox), in the Debian package | By being the home app |
+| TV-only mode | The Tenfoot session (Openbox) comes with the Debian package. Its script started on an invisible screen; never chosen on a real sign-in screen | By being the home app |
 | Go to the desktop | Built | The TV's own home, when Tenfoot is not it |
 | Updates and What's new | What's new: shared. Updates: **missing**; packages update with the system | The store |
 | Text size, Lite mode, focus ring, contrast | Shared | Shared |
@@ -91,7 +91,7 @@ follows with the plan's step named.
 
 | Feature | Linux | Android TV |
 |---|---|---|
-| Package | Built: a Debian and Ubuntu package (Debian 13 and Ubuntu 24.04 or newer), never installed. **Missing:** Fedora, Arch, signed repositories, a plain archive | A test app is built by hand; the store later |
+| Package | Built: a Debian and Ubuntu package (Debian 13 and Ubuntu 24.04 or newer), installed and run once on Ubuntu 24.04. **Missing:** Fedora, Arch, signed repositories, a plain archive | A test app is built by hand; the store later |
 | Notices, dependency check | Shared | Shared |
 | Works under Wayland | Not yet: Tenfoot's own X11 session first, then one of its own on Wayland. Inside GNOME or KDE on Wayland it will run with a list of what is off | Not needed |
 

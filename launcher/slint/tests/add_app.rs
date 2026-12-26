@@ -178,13 +178,17 @@ fn a_windows_app_must_be_on_this_pc(app: &AppRc) {
         |app: &AppRc, i: usize| app.borrow().ui().global::<AddAppState>().get_entries().row_data(i).unwrap().status;
     // Not here, but Tenfoot can install it (winget): OK installs it, then adds it.
     let vlc = entry_index(app, "VLC media player");
-    assert_eq!(status(app, vlc), "Install");
-    press(app, &format!("add-entry-{vlc}"));
-    assert!(
-        matches!(last_sent(app), Some(UiMessage::Catalog(CatalogRequest::Install { entry_id, row_id: Some(_), .. })) if entry_id == "vlc"),
-        "{:?}",
-        last_sent(app)
-    );
+    if cfg!(windows) {
+        assert_eq!(status(app, vlc), "Install");
+        press(app, &format!("add-entry-{vlc}"));
+        assert!(
+            matches!(last_sent(app), Some(UiMessage::Catalog(CatalogRequest::Install { entry_id, row_id: Some(_), .. })) if entry_id == "vlc"),
+            "{:?}",
+            last_sent(app)
+        );
+    } else {
+        assert_eq!(status(app, vlc), "Install first", "nothing is installed from the list on other systems yet");
+    }
     // Not here, and Tenfoot cannot install it: nothing is sent.
     let before = app.borrow().sent().len();
     let xbox = entry_index(app, "Xbox");

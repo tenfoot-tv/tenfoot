@@ -839,6 +839,7 @@ mod tests {
         let roku = c.find("roku-channel").expect("in the list");
         assert_eq!(tags(roku), "May need a mouse · Needs an account · Only in the US · Website");
         let steam = c.find("steam-big-picture").expect("in the list");
-        assert_eq!(tags(steam), "Works with the remote · Windows app");
+        let kind = if cfg!(windows) { "Windows app" } else { "Program" };
+        assert_eq!(tags(steam), format!("Works with the remote · {kind}"));
     }
 }

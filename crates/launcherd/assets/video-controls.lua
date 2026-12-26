@@ -27,7 +27,8 @@ local function remember(finished)
     if saved_second == last_second then return end
     local file = io.open(checkpoint, "wb")
     if file then
-        file:write(utils.format_json({path=path, seconds=last_second, date=os.time()}))
+        -- The brackets keep the first answer only: some mpv versions add an empty second one, which write refuses.
+        file:write((utils.format_json({path=path, seconds=last_second, date=os.time()})))
         if file:close() then saved_second = last_second end
     end
 end
