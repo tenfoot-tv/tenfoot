@@ -1,0 +1,220 @@
+/* Tenfoot website. Fonts are the app's own: Lexend for display, Atkinson Hyperlegible Next for reading. */
+@font-face{font-family:Lexend;font-weight:450;src:url(fonts/lexend-450.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Lexend;font-weight:650;src:url(fonts/lexend-650.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Atkinson;font-weight:450;src:url(fonts/atkinson-450.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Atkinson;font-weight:650;src:url(fonts/atkinson-650.ttf) format("truetype");font-display:swap}
+
+:root{
+  --bg:#000;--text:#fff;--quiet:#b6b6ba;--line:rgb(255 255 255/.18);--cat:#ffc94d;
+  --ease:cubic-bezier(.22,1,.36,1);--quick:150ms;--slow:700ms;
+  --page:min(1240px,100vw - 48px);--section:clamp(112px,16vw,208px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+body{font:450 1.125rem/1.55 Atkinson,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+h1,h2,h3,.display{font-family:Lexend,system-ui,sans-serif;font-weight:450;text-wrap:balance}
+h1{font-size:clamp(2.375rem,5.6vw,4.75rem);line-height:1.06;letter-spacing:-.025em}
+h2{font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.1;letter-spacing:-.02em}
+h3{font-size:1.125rem;line-height:1.35;font-weight:650}
+p{text-wrap:pretty}
+.lead{font-size:clamp(1.125rem,1.5vw,1.3125rem);color:var(--quiet);max-width:34em}
+h2+.lead{margin-top:20px}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px;text-decoration-color:var(--line);transition:text-decoration-color var(--quick)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+img,video{display:block;max-width:100%}
+::selection{background:var(--cat);color:#000}
+:focus-visible{outline:3px solid #fff;outline-offset:5px}
+.wrap{width:var(--page);margin-inline:auto}
+section{padding-block:var(--section)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:24px;top:-80px;z-index:60;background:#fff;color:#000;padding:12px 20px;border-radius:10px}
+.skip:focus{top:16px}
+
+/* The one white outline: the page always has one item in focus, as Tenfoot does */
+#focus{position:fixed;left:0;top:0;z-index:40;pointer-events:none;border:3px solid #fff;opacity:0;transition:opacity 200ms;contain:strict;will-change:transform}
+#focus.on{opacity:1}
+
+/* Top bar */
+.bar{position:fixed;inset:0 0 auto;z-index:50;background:#000}
+.bar .wrap{display:flex;align-items:center;gap:32px;height:64px}
+.brand{display:flex;align-items:center;gap:12px;font:650 1.125rem/1 Lexend,sans-serif;text-decoration:none;margin-inline-end:auto}
+.brand img{width:32px;height:32px}
+.bar nav{display:flex;gap:28px;align-items:center;font-size:1rem}
+.bar nav a{text-decoration:none;color:var(--quiet);transition:color var(--quick);padding-block:10px}
+.bar nav a.get{color:#fff}
+#less{width:44px;height:44px;margin-inline:-12px -12px;display:grid;place-items:center;color:var(--quiet);transition:color var(--quick)}
+#less svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#less .play,.less #less .pause{display:none}
+.less #less .play{display:block}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:14px 28px;border-radius:14px;font:650 1.125rem/1.2 Atkinson,sans-serif;text-decoration:none;transition:background-color var(--quick),transform 100ms ease-out}
+.btn:active{transform:scale(.96)}
+.btn.main{background:#fff;color:#000}
+.btn.plain{color:#fff}
+
+/* A TV: a real Tenfoot screen in a plain black frame */
+.tv{position:relative;aspect-ratio:16/9;background:#05070f;border-radius:10px;box-shadow:0 0 0 7px #101012,0 0 0 8px #3a3a3e;cursor:pointer}
+.tv .screen{position:absolute;inset:0;overflow:hidden;border-radius:4px}
+.tv .screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tv:focus{outline:none}
+.tv:focus-visible{outline:3px solid #fff;outline-offset:13px}
+
+/* Remote under a TV */
+.keys{display:flex;gap:8px;align-items:center}
+.key{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);transition:background-color var(--quick),transform 100ms ease-out}
+.key svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.key.ok{font:650 1rem/1 Lexend,sans-serif;width:64px;border-radius:26px}
+.key:active,.key.hit{background:#fff;color:#000;transform:scale(.96)}
+
+/* 1. Across the room */
+.room{padding:0}
+.stage{display:flex;flex-direction:column;align-items:center;padding:128px 0 72px;gap:64px}
+.pitch{text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px;width:var(--page)}
+.pitch h1{max-width:15em}
+.pitch .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:12px}
+.small{font-size:1rem;color:var(--quiet)}
+.set{position:relative;width:min(1240px,92vw)}
+.set .cat{position:absolute;right:9%;bottom:calc(100% + 5px);width:7%;fill:var(--cat)}
+.console{display:flex;justify-content:space-between;align-items:center;gap:24px;width:min(1240px,92vw)}
+.console .say{color:var(--quiet);min-height:1.55em}
+.feet{display:none}
+
+.walk .room{height:280vh}
+.walk.tall .room{height:210vh}
+.walk .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;padding:0;gap:0;display:block}
+.walk .pitch{position:absolute;left:50%;top:clamp(88px,12.5vh,140px);translate:-50% 0;z-index:2}
+.walk .set{position:absolute;left:50%;top:50%;width:var(--tvw);margin-left:calc(var(--tvw)/-2);margin-top:calc(var(--tvw)*-.28125);transform-origin:50% 50%;will-change:transform}
+.walk .console{position:absolute;left:50%;translate:-50% 0;width:var(--tvw);z-index:2}
+.walk .feet{display:block;position:absolute;left:0;right:0;bottom:clamp(16px,2.6vh,28px);text-align:center;color:var(--quiet);font-size:1rem;font-variant-numeric:tabular-nums}
+.feet b{color:#fff;font-weight:650}
+
+/* The film */
+.film .wrap{text-align:center}
+.film{padding-bottom:0}
+.frame{position:relative;margin-top:64px;aspect-ratio:16/9;border-radius:10px;background:#000;box-shadow:0 0 0 7px #101012,0 0 0 8px #3a3a3e}
+.frame video{width:100%;height:100%;border-radius:4px}
+.frame .btn{position:absolute;left:50%;top:50%;translate:-50% -50%;gap:12px;white-space:nowrap}
+.frame .btn svg{width:20px;height:20px;fill:currentColor}
+.frame.playing .btn{display:none}
+.film .small{margin-top:28px}
+
+/* 2. Home screens */
+.homes .head{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:72px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:64px;align-items:center;width:min(1400px,100vw - 48px - 5vw);margin-inline:auto}
+.names{list-style:none;padding:0;display:grid}
+.names button{font:450 1.1875rem/1.3 Lexend,sans-serif;color:var(--quiet);padding:7px 14px;border-radius:10px;text-align:start;transition:color var(--quick)}
+.under{display:flex;justify-content:space-between;align-items:center;margin-top:32px;gap:24px}
+
+/* 3. Visualizer */
+.loud{position:relative;padding:0;height:min(100vh,58vw);min-height:560px;overflow:hidden;background:#04121c}
+.loud video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.loud .words{position:absolute;inset:auto 0 0;padding:120px 0 64px;background:linear-gradient(transparent,rgb(0 0 0/.88) 62%)}
+.loud .lead{color:#e2e6ea}
+
+/* 4. Phone */
+.phone .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);column-gap:72px;row-gap:56px;align-items:end}
+.phone .copy{grid-column:1}
+.phone .tv{grid-column:1}
+.handset{grid-column:2;grid-row:1/3;position:relative;aspect-ratio:585/1200;border-radius:34px;box-shadow:0 0 0 7px #101012,0 0 0 8px #3a3a3e}
+.handset img{width:100%;height:100%;border-radius:34px}
+.handset button{position:absolute;border-radius:50%;transition:background-color var(--quick)}
+.handset button:active,.handset button.hit{background:rgb(255 255 255/.28)}
+.handset .up{left:36%;top:37.5%;width:28%;height:8%}
+.handset .down{left:36%;top:63%;width:28%;height:8%}
+.handset .left{left:16%;top:47%;width:16%;height:14%}
+.handset .right{left:68%;top:47%;width:16%;height:14%}
+.handset .okay{left:33%;top:45.8%;width:34%;height:16.6%}
+.handset .home{left:36.2%;top:78.5%;width:27.6%;height:9%;border-radius:16px}
+
+/* 5. Text size */
+.size .wrap{text-align:center;display:flex;flex-direction:column;align-items:center}
+.compare{position:relative;width:100%;margin-top:72px;aspect-ratio:16/9;border-radius:10px;box-shadow:0 0 0 7px #101012,0 0 0 8px #3a3a3e;overflow:clip;overflow-clip-margin:8px}
+.compare img{position:absolute;inset:0;width:100%;height:100%;border-radius:4px}
+.compare .big{clip-path:inset(0 0 0 var(--cut,50%))}
+.compare .rule{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:3px;margin-left:-1.5px;background:#fff;pointer-events:none}
+.compare .rule::after{content:"";position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff}
+.compare .rule svg{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;z-index:1;fill:none;stroke:#000;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare:has(input:focus-visible){outline:3px solid #fff;outline-offset:13px}
+.ends{display:flex;justify-content:space-between;width:100%;margin-top:28px;color:var(--quiet)}
+
+/* 6. Low-end PCs */
+.lean{padding-block:0 var(--section)}
+.lean .display{font-size:clamp(1.625rem,3.3vw,2.75rem);line-height:1.32;letter-spacing:-.015em;max-width:24em;color:var(--quiet);text-wrap:pretty}
+.lean .display strong{font-weight:450;color:#fff}
+
+/* 7. Built in */
+.built{padding-top:0}
+.reel{display:flex;gap:40px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px max(24px,(100vw - 1240px)/2) 24px;margin-top:56px;scroll-padding-inline:max(24px,(100vw - 1240px)/2);scrollbar-color:#5a5a60 transparent;scrollbar-width:thin}
+.reel figure{flex:0 0 min(760px,82vw);scroll-snap-align:start}
+.reel img{width:100%;height:auto;aspect-ratio:16/9;border-radius:8px}
+.reel figcaption{margin-top:20px;color:var(--quiet);max-width:36em}
+.reel figcaption b{color:#fff;font-weight:650}
+.more{columns:2;column-gap:72px;margin-top:96px}
+.more div{break-inside:avoid;padding:20px 0;border-top:1px solid var(--line)}
+.more dt{font-weight:650}
+.more dd{margin:4px 0 0;color:var(--quiet)}
+
+/* 8. Get it */
+.get-it{text-align:center;padding-top:calc(var(--section)*.5)}
+.get-it .cat{width:104px;fill:var(--cat);display:block;margin:0 auto}
+.get-it .btn{min-height:72px;padding-inline:40px;font-size:1.25rem;margin-bottom:28px}
+.get-it h2{margin-bottom:88px}
+.platforms{margin:88px auto 0;max-width:720px;text-align:start;border-collapse:collapse;width:100%}
+.platforms th,.platforms td{padding:20px 0;border-top:1px solid var(--line);font-weight:450;text-align:start}
+.platforms th{font-family:Lexend,sans-serif;font-size:1.25rem}
+.platforms td{text-align:end;color:var(--quiet)}
+.notes{max-width:720px;margin:56px auto 0;text-align:start;display:grid;gap:16px;color:var(--quiet)}
+.notes strong{color:#fff;font-weight:650}
+
+/* 9. Screensaver and footer */
+.saver{position:relative;height:min(56vh,520px);padding:0;overflow:hidden;border-block:1px solid var(--line)}
+.saver .logo{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;padding:12px 20px 12px 16px;border-radius:12px;background:var(--cat);color:#0a0f24;font:650 1.75rem/1 Lexend,sans-serif;will-change:transform}
+.saver .logo svg{width:52px;fill:currentColor}
+footer{padding:40px 0 64px;color:var(--quiet);font-size:1rem}
+footer .row{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}
+footer .row a{padding-block:8px}
+footer .fine{margin-top:32px;max-width:62em}
+
+@media (hover:hover){
+  a:hover{text-decoration-color:currentColor}
+  .bar nav a:hover{color:#fff}
+  .btn.main:hover{background:#e9e9ec}
+  .btn.plain:hover{text-decoration:underline;text-decoration-color:currentColor}
+  .key:hover{background:#1c1c1f}
+  .names button:hover,.names button[aria-pressed=true]{color:#fff}
+  #less:hover{color:#fff}
+}
+@media (max-width:1000px){
+  .pick{grid-template-columns:minmax(0,1fr);gap:48px}
+  .names{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+@media (max-width:760px){
+  .bar nav a:not(.get){display:none}
+  .more{columns:1}
+  .console,.under{flex-direction:column;align-items:center;text-align:center;gap:16px}
+  .names button{font-size:1.0625rem;padding:10px 12px;min-height:44px}
+  .homes .head{margin-bottom:48px}
+  .key{width:48px;height:48px}
+  .tv,.compare,.frame{border-radius:6px;box-shadow:0 0 0 4px #101012,0 0 0 5px #3a3a3e}
+  .loud{height:72vh}
+}
+/* An open foldable or small tablet keeps the phone beside the TV */
+@media (max-width:1000px){
+  .phone .wrap{column-gap:40px;grid-template-columns:minmax(0,1fr) 200px}
+}
+/* Phones, and a foldable that's closed */
+@media (max-width:599px){
+  .phone .wrap{grid-template-columns:minmax(0,1fr)}
+  .handset{grid-column:1;grid-row:auto;width:min(260px,72vw);margin-inline:auto}
+  .names{grid-template-columns:1fr 1fr}
+}
+/* A half-folded screen: nothing sits on the hinge */
+@media (horizontal-viewport-segments:2){
+  .pick,.phone .wrap{width:100vw;column-gap:0;grid-template-columns:env(viewport-segment-width 0 0) calc(100vw - env(viewport-segment-width 0 0))}
+  .pick>*,.phone .wrap>*{margin-inline:24px}
+  .names{grid-template-columns:1fr 1fr}
+}
+@media (prefers-contrast:more){:root{--quiet:#e4e4e8;--line:rgb(255 255 255/.5)}}
+@media (forced-colors:active){#focus{display:none}}
