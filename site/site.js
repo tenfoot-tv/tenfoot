@@ -6,6 +6,7 @@
 (() => {
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
+root.classList.add('js');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---- Less movement: the visitor's system setting, or the pause button in the top bar ---- */
@@ -14,7 +15,7 @@ let saved = null; try { saved = localStorage.getItem('less'); } catch {}
 let less = saved === null ? media.matches : saved === '1';
 const onLess = [];
 function setLess(v) { less = v; root.classList.toggle('less', v); $('#less').setAttribute('aria-label', v ? 'Play movement' : 'Pause movement'); onLess.forEach(f => f()); }
-$('#less').onclick = () => { try { localStorage.setItem('less', less ? '0' : '1'); } catch {} setLess(!less); };
+$('#less').onclick = () => { saved = less ? '0' : '1'; try { localStorage.setItem('less', saved); } catch {} setLess(!less); };
 media.addEventListener('change', e => { if (saved === null) setLess(e.matches); });
 
 /* ---- 1. TVs ---- */
@@ -122,10 +123,10 @@ function walkTo() {
   const d = lerp(10, 10 * W.s0, p), s = 10 * W.s0 / d, t = (s - W.s0) / (1 - W.s0);
   /* it rises ahead of its growth, into the space the words leave */
   set.style.transform = `translateY(${lerp(W.y0, W.y1, 1 - (1 - p) ** 2)}px) scale(${s})`;
-  const words = clamp(1 - p / .22, 0, 1), keys = clamp((p - .86) / .14, 0, 1);
-  pitch.style.opacity = words; pitch.style.transform = `translateY(${-p * 90}px)`; pitch.inert = words < .4;
-  con.style.opacity = keys; con.inert = keys < .5;
-  feet.style.opacity = 1 - clamp((p - .74) / .12, 0, 1);
+  const words = clamp(1 - p / .22, 0, 1), keys = clamp((p - .72) / .16, 0, 1);
+  pitch.style.opacity = words; pitch.style.transform = `translateY(${-p * 90}px)`; pitch.inert = !words;
+  con.style.opacity = keys; con.inert = !keys;
+  feet.style.opacity = 1 - clamp((p - .6) / .12, 0, 1);
   const f = Math.round(d); if (f !== lastFeet) b.textContent = (lastFeet = f) + ' feet';
 }
 
@@ -133,14 +134,18 @@ function walkTo() {
 const ring = $('#focus');
 let target = null, from = null, t0 = 0, raf = 0, still = 0, hover = null;
 const GAP = 5;
+let keys = false;
 const box = el => {
-  const r = el.getBoundingClientRect(), tv = el.matches('.tv,.compare'), g = tv ? 13 : el.closest('.handset,.names') ? 0 : GAP;
+  el = el.closest('.compare,.frame') || el;
+  const r = el.getBoundingClientRect(), tv = el.matches('.tv,.compare,.frame'), g = tv ? 13 : el.matches('.reel') ? -12 : el.closest('.handset,.names') ? 0 : GAP;
   return { x: r.left - g - 3, y: r.top - g - 3, w: r.width + 2 * g + 6, h: r.height + 2 * g + 6, r: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8, r.height / 2) + g + 3 };
 };
-const visible = el => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 70 && r.top < innerHeight - 10 && !el.closest('[inert]'); };
+const visible = el => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 70 && r.top < innerHeight - 10 && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden'; };
 function choose() {
   const a = document.activeElement;
-  if (a && a !== document.body && a.matches(':focus-visible') && visible(a)) return a;
+  keys = a && a !== document.body && a.matches(':focus-visible');
+  if (keys && a.closest('.bar,.skip')) return null;
+  if (keys && visible(a)) return a;
   if (hover && hover.isConnected && visible(hover)) return hover;
   const mid = innerHeight / 2;
   return $$('[data-stop]').filter(visible).sort((x, y) => { const c = e => { const r = e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - mid); }; return c(x) - c(y); })[0] || null;
@@ -155,7 +160,7 @@ function frame(now) {
   ring.classList.toggle('on', !!target);
   let moving = false;
   if (target) {
-    const to = box(target), k = from && !less ? clamp((now - t0) / 380, 0, 1) : 1, e = 1 - Math.pow(1 - k, 4);
+    const to = box(target), k = from && !less ? clamp((now - t0) / (keys ? 150 : 300), 0, 1) : 1, e = 1 - Math.pow(1 - k, 4);
     cur = from ? { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e), w: lerp(from.w, to.w, e), h: lerp(from.h, to.h, e), r: lerp(from.r, to.r, e) } : to;
     ring.style.transform = `translate(${cur.x}px,${cur.y}px)`; ring.style.width = cur.w + 'px'; ring.style.height = cur.h + 'px'; ring.style.borderRadius = cur.r + 'px';
     moving = k < 1;
@@ -174,12 +179,19 @@ pitch.addEventListener('focusin', () => { if (W.len && scrollY > 40) scrollTo({ 
 $('.stage').addEventListener('focusin', e => { if (W.len && e.target.matches(':focus-visible') && e.target.closest('.set,.console')) scrollTo({ top: W.top + W.len * .9 }); });
 
 /* ---- 4. Slider, video, screensaver ---- */
+const reel = $('.reel');
+$('.turn').onclick = e => {
+  const d = +e.target.closest('[data-turn]')?.dataset.turn; if (!d) return;
+  const [a, b] = reel.children; reel.scrollBy({ left: d * (b.offsetLeft - a.offsetLeft), behavior: less ? 'instant' : 'smooth' });
+};
 const cmp = $('.compare');
 $('input', cmp).addEventListener('input', e => cmp.style.setProperty('--cut', e.target.value + '%'));
 
-const frameBox = $('.frame'), movie = $('video', frameBox);
-$('.btn', frameBox).onclick = () => { frameBox.classList.add('playing'); movie.controls = true; movie.focus({ preventScroll: true }); movie.play().catch(() => {}); };
-movie.addEventListener('ended', () => { movie.controls = false; movie.load(); frameBox.classList.remove('playing'); wake(); });
+const filmPart = $('.film'), movie = $('video', filmPart);
+const playFilm = () => { filmPart.classList.add('playing'); movie.controls = true; movie.focus({ preventScroll: true }); movie.play().catch(() => {}); };
+$('.btn', filmPart).onclick = playFilm;
+movie.onclick = () => { if (!movie.controls) playFilm(); };
+movie.addEventListener('ended', () => { movie.controls = false; movie.load(); filmPart.classList.remove('playing'); });
 
 const film = $('.loud video'); let filmSeen = false;
 const runFilm = () => filmSeen && !less ? film.play().catch(() => {}) : film.pause();

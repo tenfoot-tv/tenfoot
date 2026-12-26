@@ -42,7 +42,7 @@
       <h1>A home screen for the PC under your TV</h1>
       <p class="lead">Open your streaming sites, films, music and games from the couch, with a remote, a gamepad or your phone.</p>
       <div class="actions">
-        <a class="btn main" data-stop href="https://github.com/tenfoot-tv/tenfoot/releases/latest">Download for Windows</a>
+        <a class="btn main" data-stop href="#download">Download for Windows</a>
         <a class="btn plain" href="https://github.com/tenfoot-tv/tenfoot">See the code on GitHub</a>
       </div>
     </div>
@@ -66,8 +66,8 @@
     <h2>See everything it does</h2>
     <div class="frame">
       <video src="video/tenfoot.mp4" poster="video/tenfoot.jpg" width="1920" height="1080" preload="none" playsinline aria-label="A film of Tenfoot’s home screens and features, with music and no speech"></video>
-      <button type="button" class="btn main" data-stop><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Play the film</button>
     </div>
+    <button type="button" class="btn main" data-stop><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Play the film</button>
     <p class="small">3 minutes 21 seconds, with music</p>
   </div>
 </section>
@@ -103,11 +103,12 @@
   <div class="wrap">
     <div class="copy">
       <h2>Lost the remote? Use your phone</h2>
-      <p class="lead">Scan the code on the TV and the remote opens in your phone’s browser, with nothing to install. The one here works too. Press its arrows.</p>
+      <p class="lead">Scan the code on the TV and the remote opens in your phone’s browser, with nothing to install. The one here works too, so press its arrows. It’s new, and hasn’t been tried on a real phone yet.</p>
     </div>
-    <div class="tv" id="tv3" data-home="lavender" tabindex="0" role="application" aria-label="A TV showing the Lavender home screen. Move with the arrow keys.">
+    <div class="tv" id="tv3" data-home="lavender" tabindex="0" role="application" aria-label="A TV showing the Lavender home screen. Move with the arrow keys." aria-describedby="say3">
       <div class="screen"><img src="tv/lavender-0-0.webp" alt="The Lavender home screen: the chosen app’s name written large over a city at dusk." width="1600" height="900" loading="lazy"></div>
     </div>
+    <p class="say small" id="say3" aria-live="polite">YouTube</p>
     <div class="handset" data-for="tv3">
       <img src="img/phone.webp" alt="Tenfoot’s remote on a phone, with arrows, OK, Back, Home and Menu." width="585" height="1200" loading="lazy">
       <button class="up" data-key="up" aria-label="Up"></button>
@@ -136,8 +137,8 @@
 
 <section class="lean">
   <div class="wrap">
-    <h2 class="vh">Made for low-end PCs</h2>
-    <p class="display"><strong>Made to run well on a low-end PC, and on a gaming desktop too.</strong> Tenfoot is a native program written in Rust, with no web view and no Electron. When nothing on the screen changes, it draws nothing. The whole download is about 14 MB.</p>
+    <h2>About 14 MB</h2>
+    <p class="lead">That’s the whole download. Tenfoot is a native program made to run well on a low-end PC. When nothing on the screen changes, it draws nothing.</p>
   </div>
 </section>
 
@@ -149,39 +150,35 @@
     <figure><img src="img/files.webp" alt="A folder with pictures, videos and a song." width="1280" height="720" loading="lazy"><figcaption><b>Files</b> from folders, drives and USB sticks. Tenfoot opens them and never changes them.</figcaption></figure>
     <figure><img src="img/add-app.webp" alt="Add an app: Tenfoot’s own list with search and categories." width="1280" height="720" loading="lazy"><figcaption><b>Add an app</b> from a list of 41, from the PC, or from any web address.</figcaption></figure>
     <figure><img src="img/buttons.webp" alt="The Buttons settings: a list of actions for remotes, keyboards and controllers." width="1280" height="720" loading="lazy"><figcaption><b>Buttons</b> do what you tell them to. Home always brings you back.</figcaption></figure>
+    <figure><img src="img/themes-share.webp" alt="Sharing a look as a short code." width="1280" height="720" loading="lazy"><figcaption><b>Share a look</b> by sending your colors to a friend as a short code.</figcaption></figure>
+    <figure><img src="img/sleep-timer.webp" alt="The sleep timer’s choices." width="1280" height="720" loading="lazy"><figcaption><b>Sleep timer</b> for 30, 60 or 90 minutes, for the PC or only the screen.</figcaption></figure>
   </div>
-  <div class="wrap"><dl class="more">
-    <div><dt>Websites, full screen</dt><dd>Each opens in a real browser with its own profile, so sign-ins stay apart. Block ads with Helium or Brave.</dd></div>
-    <div><dt>Steam games</dt><dd>The covers of what’s installed, last played first.</dd></div>
-    <div><dt>Weather</dt><dd>A five-day forecast on the home screen.</dd></div>
-    <div><dt>Sleep timer</dt><dd>30, 60 or 90 minutes, for the PC or only the screen.</dd></div>
-    <div><dt>Settings code</dt><dd>Four digits, and you choose what they protect.</dd></div>
-    <div><dt>Backup</dt><dd>Your setup in one file. Sign-ins and the settings code are left out.</dd></div>
-    <div><dt>Share a look</dt><dd>Send your colors to a friend as a short code.</dd></div>
-    <div><dt>Updates when you say so</dt><dd>Only signed releases install, and you can go back a version.</dd></div>
-  </dl></div>
+  <div class="wrap">
+    <div class="keys turn"><button type="button" class="key" data-turn="-1" aria-label="Previous picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="key" data-turn="1" aria-label="Next picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+    <p class="also">There are also your Steam games, websites in a real browser with ad blocking if you want it, a settings code, a backup in one file, and updates only when you say so.</p>
+  </div>
 </section>
 
 <section class="get-it" id="download">
   <div class="wrap">
     <h2>Free, and nothing in it is locked</h2>
     <svg class="cat" viewBox="-14 108 744 717" aria-hidden="true"><use href="#cat"/></svg>
-    <a class="btn main" data-stop href="https://github.com/tenfoot-tv/tenfoot/releases/latest">Download for Windows</a>
+    <a class="btn main" data-stop href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.2.0/Tenfoot-Setup-0.2.0.exe">Download for Windows</a>
     <p class="small">64-bit Windows 10 and 11, about 14 MB</p>
+    <p class="warn"><strong>Windows will warn you.</strong> The installer isn’t code-signed yet. Choose More info, then Run anyway.</p>
     <table class="platforms"><caption class="vh">Where Tenfoot runs</caption>
       <tr><th scope="row">Windows</th><td><a href="https://github.com/tenfoot-tv/tenfoot/releases/latest">Out now</a></td></tr>
       <tr><th scope="row">Linux</th><td>Coming soon</td></tr>
       <tr><th scope="row">Android TV</th><td>Coming soon</td></tr>
     </table>
     <div class="notes">
-      <p><strong>Windows will warn you.</strong> The installer isn’t code-signed yet. Choose More info, then Run anyway.</p>
-      <p><strong>Tenfoot is early.</strong> Most of this version has been tested on development PCs, not on a real TV setup. The phone remote hasn’t been tried on a real phone yet. If something breaks, <a href="https://github.com/tenfoot-tv/tenfoot/issues">report it on GitHub</a>.</p>
+      <p><strong>Tenfoot is early.</strong> Most of this version has been tested on development PCs, not on a real TV setup. If something breaks, <a href="https://github.com/tenfoot-tv/tenfoot/issues">report it on GitHub</a>.</p>
     </div>
   </div>
 </section>
 </main>
 
-<section class="saver" aria-label="Tenfoot’s screensaver: the logo bounces and changes color at every wall">
+<section class="saver" aria-label="Tenfoot’s screensaver, a logo that bounces from wall to wall">
   <div class="logo" aria-hidden="true"><svg viewBox="-14 108 744 717"><use href="#cat"/></svg>tenfoot</div>
 </section>
 <footer><div class="wrap">

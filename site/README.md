@@ -8,3 +8,4 @@ and open `http://127.0.0.1:8793/`. To publish it, upload this folder as it is.
   takes files up to 25 MB. Its still picture is `video/tenfoot.jpg`.
 - `video/canyon.mp4`: a recording of the Canyon visualizer.
 - When a platform is released, change its line in the `platforms` table in `index.html`.
+- The download button points at one version's installer: change that link, and its size, with each release.
