@@ -264,7 +264,7 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
   tiles at rest and the focused one amber with a 2 px white edge and a prepared warm glow, Settings
   (gear and word) under the dock at the right. Slots: "clock" and "line". Three ready-made colour
   sets (Lamplight, Blue hour, High contrast) and a Themes miniature. Plus Jakarta Sans 400 bundled
-  (OFL). **Falling rain** is a Themes setting, off by default (plan amendment "Live wallpapers"):
+  (OFL). **Falling rain** is a Themes setting, on by default since 0.3.0 (owner, 26 December 2026; plan amendment "Live wallpapers"; needs device test on the low-power test machine):
   two prepared layers of slanted streaks moved by x and y 20 times a second and six window glows
   whose opacity flickers, from the owner's rain loop (v3). It never runs in Lite mode or with
   movement off, stops after five minutes without a key (a key starts it again), and does not run

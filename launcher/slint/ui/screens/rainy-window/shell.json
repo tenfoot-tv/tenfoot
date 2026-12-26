@@ -6,8 +6,8 @@
     {
       "id": "rain",
       "name": "Falling rain",
-      "hint": "Rain runs down the picture and the windows flicker. Off in Lite mode; it stops after five minutes without a key.",
-      "choices": [["off", "Off"], ["on", "On"]]
+      "hint": "Rain runs down the picture and the windows flicker. Off in Lite mode and with less movement; it stops after five minutes without a key.",
+      "choices": [["on", "On"], ["off", "Off"]]
     },
     {
       "id": "themed-icons",

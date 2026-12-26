@@ -6,7 +6,7 @@
 //! top left; the person's apps are one dock at the bottom, five across
 //! (every app once, in the order of the rows; more apps slide); Settings
 //! sits under the dock at the right. The shell's setting "Falling rain"
-//! (off by default) moves the owner's rain over the picture.
+//! (on by default) moves the owner's rain over the picture.
 //!
 //! Focus ids: "tile-0-<n>" (the n-th app of the dock), [`SETTINGS`] and
 //! [`NETWORK`] (when the network status is placed in a slot). Views: "" only.

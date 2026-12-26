@@ -115,7 +115,7 @@ pub(crate) fn description(shell: &str) -> &'static str {
             "The modern media-center look: your rows in a dark menu on the left with big icons, the chosen row’s apps as square cards beside it."
         }
         "rainy-window" => {
-            "A painted town at dusk behind your apps, in a dock of five along the bottom, with rain if you like."
+            "A painted town at dusk behind your apps, in a dock of five along the bottom, with falling rain you can switch off."
         }
         _ => "",
     }
