@@ -7,7 +7,8 @@ for it.
 ## What it is
 
 - One app (`launcher/android`, package `tv.tenfoot.launcher`), no second program. It shows the same screens as
-  `tenfoot.exe`: the same Slint files and the same Rust core, drawn by the software renderer first.
+  `tenfoot.exe`: the same Slint files and the same Rust core. Slint draws them with Skia on the graphics chip there;
+  its Android half offers no software renderer.
 - Android 8 (API 26) or later, 64-bit and 32-bit ARM, because many cheap TV boxes still run 32-bit.
 - The daemon's work moves behind the same link the PC's window uses (`DaemonLink`): an `AndroidLink` inside the app
   answers the messages of `docs/contracts.md`. The screens do not change.
@@ -16,7 +17,9 @@ for it.
 ## Steps
 
 1. **First test: the app starts and shows home** on an Android TV 16 test device, with the sample link. The remote's
-   arrows, OK and Back work.
+   arrows, OK and Back work. **Done in the emulator on 26 December 2026** (Android TV 16, x86_64, software graphics):
+   home, Settings, leaving with Home and coming back. Not yet run on a real TV or box, nor on an ARM processor.
+   Slint passes no gamepad or play/pause buttons on, so step 2 brings a small key handler of our own.
 2. **Apps:** list what Android TV shows itself (`LEANBACK_LAUNCHER`, then ordinary apps under "show all"), with their
    banners and icons; start one; come back with Home when Tenfoot is the home app.
 3. **Rows, settings, looks, backup:** the config files move into the app's own folder; the shared core already reads

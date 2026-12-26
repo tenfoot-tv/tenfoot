@@ -54,7 +54,7 @@ follows with the plan's step named.
 | Feature | Linux | Android TV |
 |---|---|---|
 | Remote and keyboard, also while another app is in front | Tested with test keys. X11 cannot see a few rare remote buttons | Only in Tenfoot; elsewhere Android's own Home button |
-| Gamepad | Built | Shared (Android sends its buttons as keys) |
+| Gamepad | Built | Step 2: the arrows arrive, but Slint drops the other gamepad and play/pause buttons |
 | Mouse and touch | Shared | Shared |
 | Change what each button does | Shared | Only inside Tenfoot |
 | Tenfoot's on-screen keyboard | Shared | Shared, or the TV's own |

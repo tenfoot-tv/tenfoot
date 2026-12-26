@@ -45,7 +45,7 @@ fn unpack(app: &AndroidApp, home: &Path) -> std::io::Result<()> {
 }
 
 fn run(app: AndroidApp) -> Result<(), slint::PlatformError> {
-    slint::android::init(app)?;
+    slint::android::init(app).map_err(|e| e.to_string())?;
     let options = tenfoot_ui::app::Options { offline: true, manage_window: true, ..Default::default() };
     // The size is only a wish here: Android gives the whole screen.
     let _app = tenfoot_ui::offline_app(options, (1920, 1080))?;

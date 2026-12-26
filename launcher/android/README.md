@@ -4,7 +4,8 @@ One app with the same screens as on a PC. The plan and what Android does not all
 Today it is a first test: it starts, shows the home screen with sample tiles and follows the remote. It does not start
 other apps yet.
 
-Build a test app (Android SDK with NDK, build-tools and platform 36; a JDK; Rust's target for the processor):
+Build a test app (Android SDK with NDK, build-tools and platform 36; a JDK 17 or newer in `JAVA_HOME`, such as the
+`jbr` folder of Android Studio; Rust's target for the processor):
 
     rustup target add aarch64-linux-android
     node launcher/android/build.mjs aarch64

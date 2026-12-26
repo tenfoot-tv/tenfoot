@@ -16,11 +16,13 @@
         android:icon="@drawable/icon"
         android:label="Tenfoot"
         android:theme="@style/Tenfoot">
+        <!-- Tenfoot draws its own text fields, so Android's keyboard must not open by itself. -->
         <activity
             android:name="android.app.NativeActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|locale|layoutDirection|fontScale"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateAlwaysHidden">
             <meta-data android:name="android.app.lib_name" android:value="tenfoot_android" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

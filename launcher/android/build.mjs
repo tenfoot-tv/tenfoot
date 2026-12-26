@@ -50,6 +50,7 @@ function newest(dir) {
 const k = KINDS[kind] ?? missing(`a processor called ${kind}`, `choose one of ${Object.keys(KINDS).join(", ")}`);
 const sdk = process.env.ANDROID_HOME ?? missing("ANDROID_HOME", "set it to the Android SDK's folder");
 const java = process.env.JAVA_HOME ?? missing("JAVA_HOME", "set it to a JDK, version 17 or newer");
+if (!existsSync(join(java, "bin", `javac${exe}`))) missing(`a JDK in ${java}`, "point JAVA_HOME at a JDK, version 17 or newer");
 const ndk = process.env.ANDROID_NDK_ROOT ?? newest(join(sdk, "ndk"));
 if (!existsSync(join(ndk, "toolchains"))) missing("the Android NDK", "install it with the SDK manager");
 const tools = newest(join(sdk, "build-tools"));
