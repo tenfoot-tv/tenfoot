@@ -1,7 +1,7 @@
 // The screensaver (plan amendment "A screensaver", owner 17 December 2026):
 // the Tenfoot logo on a flat card, on black, gliding at a slant and taking
 // the next flat color at every wall, as DVD players did (our own logo and
-// colors). Chosen with each home screen's setting "Screensaver"; it starts
+// colors), or Bunchie the dog in the cat's place. Chosen with each home screen's setting "Screensaver"; it starts
 // after that many minutes on the home screen without a key, never while an
 // app is in front, and the next key or mouse move ends it and does nothing
 // else (src/app/mod.rs `action`). Only the card's place moves.
@@ -14,6 +14,8 @@ export { ScreensaverTokens }
 export global ScreensaverState {
     // Minutes without a key before it starts; 0: never.
     in property <int> minutes;
+    // Bunchie's face on the card instead of the logo's cat.
+    in property <bool> bunchie;
     // On the home screen with no app in front (src/app/moving.rs).
     in property <bool> allowed;
     // Bumped on every key and mouse move: it ends, the minutes start over.
@@ -125,7 +127,7 @@ export component Screensaver inherits Rectangle {
             alignment: center;
             Image {
                 width: self.height * ScreensaverTokens.cat-aspect;
-                source: @image-url("../moving/cat.svg");
+                source: ScreensaverState.bunchie ? @image-url("bunchie.svg") : @image-url("../moving/cat.svg");
                 accessible-role: none;
             }
 

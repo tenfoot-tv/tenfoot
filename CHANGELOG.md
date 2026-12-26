@@ -5,6 +5,10 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
+## 0.3.0 (not released)
+
+- Another screensaver: Bunchie the dog, bouncing like the logo. Choose it at each home screen's "Screensaver".
+
 ## 0.2.0 (21 December 2026)
 
 - Use your phone as the remote: Settings, Phone remote shows a code to scan on your home network. Arrows, OK, Back and typing work from the phone; the first time, Windows asks once to let it through the firewall (home networks only). It turns off after 10 minutes without use.

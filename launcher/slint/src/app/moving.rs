@@ -26,12 +26,27 @@ use crate::{MovingState, ScreensaverState};
 /// The home screens' setting (shell.json `options`).
 pub const OPTION: &str = "background";
 pub const PICTURE: &str = "picture";
-/// The home screens' screensaver setting: "off" or "logo-<minutes>".
+/// The home screens' screensaver setting: "off", "logo-<minutes>" or
+/// "bunchie-<minutes>".
 pub const SAVER: &str = "screensaver";
 
-/// Minutes without a key before the screensaver starts; 0: never.
-fn saver_minutes(choice: &str) -> i32 {
-    choice.strip_prefix("logo-").and_then(|m| m.parse().ok()).unwrap_or(0)
+/// What bounces on the screensaver's card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Bouncer {
+    Logo,
+    Bunchie,
+}
+
+/// Minutes without a key before the screensaver starts (0: never), and what
+/// bounces then.
+fn saver_choice(choice: &str) -> (i32, Bouncer) {
+    let (who, minutes) = choice.split_once('-').unwrap_or_default();
+    let who = match who {
+        "logo" => Bouncer::Logo,
+        "bunchie" => Bouncer::Bunchie,
+        _ => return (0, Bouncer::Logo),
+    };
+    (minutes.parse().unwrap_or(0), who)
 }
 
 /// What moves now, if anything.
@@ -130,7 +145,9 @@ impl App {
         let home = self.current_screen() == self.home_screen();
         let shown = home && self.visible && !display.lite && !display.reduce_motion;
         let saver = self.ui.global::<ScreensaverState>();
-        saver.set_minutes(saver_minutes(&self.shared.shell_option(&self.shared.home, SAVER)));
+        let (minutes, bouncer) = saver_choice(&self.shared.shell_option(&self.shared.home, SAVER));
+        saver.set_minutes(minutes);
+        saver.set_bunchie(bouncer == Bouncer::Bunchie);
         saver.set_allowed(home && self.visible);
         let now = (kind.clone(), shown);
         if self.moving.said.as_ref() == Some(&now) {
@@ -241,10 +258,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn screensaver_minutes() {
-        assert_eq!(saver_minutes("off"), 0);
-        assert_eq!(saver_minutes("logo-5"), 5);
-        assert_eq!(saver_minutes(""), 0);
+    fn screensaver_choices() {
+        assert_eq!(saver_choice("off"), (0, Bouncer::Logo));
+        assert_eq!(saver_choice("logo-5"), (5, Bouncer::Logo));
+        assert_eq!(saver_choice("bunchie-10"), (10, Bouncer::Bunchie));
+        assert_eq!(saver_choice("bunchie-"), (0, Bouncer::Bunchie));
+        assert_eq!(saver_choice("cat-5"), (0, Bouncer::Logo));
+        assert_eq!(saver_choice(""), (0, Bouncer::Logo));
     }
 
     #[test]
