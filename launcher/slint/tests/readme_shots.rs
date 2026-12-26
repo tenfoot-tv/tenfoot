@@ -1,16 +1,17 @@
-//! Pictures for the repository's README: the five home shells with real
+//! Pictures for the repository's README: every home screen with real
 //! apps of this PC and the icons Tenfoot itself finds for them, Living Room
-//! at 2x text and with the now-playing card, and the system screens shown in
-//! the README's gallery. Pictures go to shots/slint/readme/ or
+//! at 2x text and with the now-playing card, and every other screen and
+//! dialog the README shows. Pictures go to shots/slint/readme/ or
 //! `TENFOOT_SHOTS_DIR`; `scripts/make_readme_images.py` turns them into the
 //! compressed files in docs/images/. Driven from inside the program, on the
 //! software renderer: nothing is sent to the desktop. The clock is fixed at
 //! 7:30 PM.
 //!
-//! Two steps, both ignored by default:
+//! Three steps, all ignored by default:
 //!
 //!   cargo test -p tenfoot-ui --test readme_shots readme_apps -- --ignored
 //!   cargo test -p tenfoot-ui --test readme_shots readme_pictures -- --ignored
+//!   cargo test -p tenfoot-ui --test readme_shots readme_features -- --ignored
 //!
 //! `readme_apps` (Windows) makes a config folder of its own,
 //! shots/slint/readme-config/ (gitignored; `TENFOOT_README_CONFIG` to move
@@ -30,11 +31,13 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use launcher_core::config::ConfigPaths;
-use launcher_core::protocol::Action;
+use launcher_core::protocol::{Action, AutolaunchMethod, AutolaunchStatus, DaemonMessage};
 use slint::ComponentHandle;
 use tenfoot_ui::HomeData;
 use tenfoot_ui::app::AppRc;
+use tenfoot_ui::core::keyboard::{TextMode, TextRequest};
 use tenfoot_ui::data::{config_rows, sample_rows};
+use tenfoot_ui::link::offline::Replies;
 
 const SHELLS: [&str; 14] = [
     "living-room",
@@ -54,12 +57,10 @@ const SHELLS: [&str; 14] = [
 ];
 
 /// (screen, view, picture name) over the default home with the README's rows.
-const SYSTEM: [(&str, &str, &str); 7] = [
+const SYSTEM: [(&str, &str, &str); 5] = [
     ("settings", "list", "settings"),
     ("icons", "", "icons"),
     ("icons", "bundled", "icons-bundled"),
-    ("themes", "colours", "themes-colours"),
-    ("themes", "share", "themes-share"),
     ("add-app", "", "add-app"),
     ("setup", "look", "setup-look"),
 ];
@@ -232,4 +233,165 @@ fn readme_pictures() {
         common::show(&app, screen, view, common::display(false, 1.0));
         save(&app, &out, name);
     }
+}
+
+/// The other screens in the README, under the same names as their pictures.
+const MORE: [(&str, &str, &str); 22] = [
+    ("music", "radio", "radio"),
+    ("visualiser", "canyon", "visualizer-canyon"),
+    ("visualiser", "dream", "visualizer-dream"),
+    ("visualiser", "", "visualizer-lights"),
+    ("visualiser", "bars", "visualizer-bars"),
+    ("visualiser", "rings", "visualizer-rings"),
+    ("files", "folder", "files"),
+    ("icons", "menu", "tile-menu"),
+    ("icons", "logos", "app-logos"),
+    ("icons", "row", "row-menu"),
+    ("add-app", "installed", "add-installed"),
+    ("add-app", "website", "add-website"),
+    ("add-app", "store", "add-store"),
+    ("settings", "widgets", "widgets"),
+    ("settings", "code", "code"),
+    ("settings", "code-asks", "code-asks"),
+    ("settings", "computer", "computer"),
+    ("settings", "exit", "power"),
+    ("network", "", "network"),
+    ("buttons", "", "buttons"),
+    ("setup", "input", "setup-input"),
+    ("setup", "weather", "setup-weather"),
+];
+
+fn set_option(app: &AppRc, home: &str, option: &str, value: &str) {
+    use std::collections::BTreeMap;
+    let list = BTreeMap::from([(option.to_string(), value.to_string())]);
+    let options = BTreeMap::from([(home.to_string(), list)]);
+    app.borrow_mut().receive(DaemonMessage::ShellSettings { options, skins: BTreeMap::new() });
+    common::settle();
+}
+
+/// Step 3: every other screen and dialog the README shows, with the rows of
+/// step 1 and the sample's made-up songs, folders, stations and networks.
+#[test]
+#[ignore = "writes pictures; run with --ignored after readme_apps"]
+fn readme_features() {
+    use common::seven::choose;
+    common::init();
+    let loaded = config_rows(&ConfigPaths::new(config_dir())).expect("the README's apps");
+    let mut rows = loaded.rows;
+    rows.extend(sample_rows().into_iter().filter(|r| r.id == "make-it-yours"));
+    let out = out_dir();
+    let replies = Replies::default();
+    let app = tenfoot_ui::offline_app_with(Default::default(), common::SIZE, replies.clone()).expect("the window");
+    common::settle();
+    app.borrow_mut().set_rows_for_test(rows);
+    let normal = || common::display(false, 1.0);
+
+    for (screen, view, name) in MORE {
+        common::show(&app, screen, view, normal());
+        save(&app, &out, name);
+    }
+    // This version and the one before it, as an updated PC shows them.
+    common::show(&app, "settings", "updates", normal());
+    let mut status = tenfoot_ui::link::offline::sample_update();
+    status.current = env!("CARGO_PKG_VERSION").into();
+    status.previous = Some("0.1.3".into());
+    app.borrow_mut().receive(DaemonMessage::UpdateStatus { status });
+    common::settle();
+    save(&app, &out, "updates");
+
+    common::show(&app, "settings", "general", normal());
+    let status = AutolaunchStatus { enabled: true, method: AutolaunchMethod::ScheduledTask, auto_sign_in: Some(true) };
+    app.borrow_mut().receive(DaemonMessage::Autolaunch { status });
+    common::settle();
+    save(&app, &out, "general");
+    for (item, name) in [
+        ("general-screen-tvBox", "tv-box"),
+        ("general-lite", "lite-mode"),
+        ("general-sounds", "sounds"),
+        ("general-weather-find", "weather"),
+    ] {
+        assert!(common::focus(&app, item), "{item}");
+        save(&app, &out, name);
+    }
+
+    common::show(&app, "themes", "", normal());
+    save(&app, &out, "themes");
+    common::show(&app, "themes", "colours", normal());
+    choose(&app, "themes-role-accent");
+    save(&app, &out, "themes-colours");
+    common::show(&app, "themes", "share", normal());
+    choose(&app, "themes-export");
+    save(&app, &out, "themes-share");
+
+    common::show(&app, "settings", "exit", normal());
+    choose(&app, "general-timer");
+    save(&app, &out, "sleep-timer");
+
+    common::show(&app, "settings", "general", normal());
+    choose(&app, "general-phone");
+    choose(&app, "phone-switch");
+    app.borrow_mut()
+        .receive(DaemonMessage::PhoneRemote { url: "http://192.168.1.20:49155/0341".into(), code: "0341".into() });
+    common::settle();
+    save(&app, &out, "phone-code");
+    app.borrow_mut().receive(DaemonMessage::PhoneRemote { url: String::new(), code: String::new() });
+
+    common::show(&app, "settings", "general", normal());
+    choose(&app, "general-backup");
+    choose(&app, "pick-entry-6");
+    choose(&app, "pick-ok");
+    app.borrow_mut().action(Action::Up);
+    common::settle();
+    save(&app, &out, "backup");
+
+    common::show(&app, "files", "folder", normal());
+    let path = r"E:\Holiday\Road trip.mkv".to_string();
+    replies.push("filmPosition", vec![DaemonMessage::FilmPosition { path, seconds: 2530 }]);
+    choose(&app, "files-entry-8");
+    save(&app, &out, "resume-film");
+
+    common::show(&app, "themes", "", normal());
+    choose(&app, "themes-fit");
+    for _ in 0..10 {
+        app.borrow_mut().action(Action::Right);
+    }
+    save(&app, &out, "fit-tv");
+    app.borrow_mut().action(Action::Back);
+    common::settle();
+
+    common::show(&app, "add-app", "", normal());
+    app.borrow_mut().request_text_for_test(TextRequest {
+        key: "search".into(),
+        mode: TextMode::Text,
+        title: "Search Tenfoot’s app list".into(),
+        initial: "music".into(),
+        max_len: None,
+    });
+    save(&app, &out, "keyboard");
+
+    for (shell, option, value, name) in [
+        ("crossbar", "background", "cat", "background-cat"),
+        ("living-room", "background", "dream", "background-dream"),
+        ("rainy-window", "rain", "on", "rainy-window-rain"),
+        ("living-room", "themed-icons", "on", "themed-icons"),
+    ] {
+        home(&app, shell, "", 1.0);
+        set_option(&app, shell, option, value);
+        for _ in 0..6 {
+            common::settle();
+        }
+        save(&app, &out, name);
+        set_option(&app, shell, option, "");
+    }
+
+    home(&app, "living-room", "", 1.0);
+    set_option(&app, "living-room", "screensaver", "logo-2");
+    for _ in 0..6 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(30));
+        slint::platform::update_timers_and_animations();
+    }
+    for _ in 0..8 {
+        common::settle();
+    }
+    save(&app, &out, "screensaver");
 }
