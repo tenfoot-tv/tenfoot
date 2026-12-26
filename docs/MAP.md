@@ -64,22 +64,22 @@ Settings live in one folder: `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-l
 
 Colours, sizes and durations come from `tokens.slint` files only; `scripts/check_tokens.py` enforces it.
 
-## What another system needs (Linux, later Android)
+## What another system needs (Linux, Android)
 
 Everything above is written against traits. `crates/launcherd/src/platform/mod.rs` lists them;
 `crates/launcherd/src/platform/fake` is the test version and the shortest example of each.
 
-| To replace | Windows version today |
-|---|---|
-| Windows on screen, fullscreen, processes, sign-in, network, media, keyboard, app scan | `crates/launcherd/src/platform/windows` |
-| Remote and gamepad reading | `crates/launcherd/src/input/windows.rs` |
-| The two pipes | `crates/launcherd/src/ipc/pipe.rs`, `launcher/slint/src/link/pipe.rs` |
-| Microphone | `crates/launcherd/src/voice/microphone.rs` |
-| The window's few system calls | `launcher/slint/src/platform` |
-| Setup scripts and the installer | `scripts/setup`, `installer` |
+| To replace | Windows | Linux |
+|---|---|---|
+| Windows on screen, fullscreen, processes, sign-in, network, media, keyboard, app scan | `crates/launcherd/src/platform/windows` | `crates/launcherd/src/platform/linux` |
+| Remote and gamepad reading | `crates/launcherd/src/input/windows.rs` | `crates/launcherd/src/input/linux.rs` |
+| The two pipes | `crates/launcherd/src/ipc/pipe.rs`, `launcher/slint/src/link/pipe.rs` | `crates/launcherd/src/ipc/socket.rs`, `launcher/slint/src/link/pipe.rs` |
+| Microphone | `crates/launcherd/src/voice/microphone.rs` | `crates/launcherd/src/platform/linux/sound.rs` |
+| The window's few system calls | `launcher/slint/src/platform` | the same file |
+| Setup scripts and the installer | `scripts/setup`, `installer` | `crates/launcherd/src/platform/linux/scripts.rs`, `installer/linux` |
 
-The order of work for Linux is in `docs/linux-plan.md`. `crates/launcherd/src/platform/linux.rs` is empty.
-Android: "Tenfoot on Android TV / Google TV" in `docs/plan-amendments.md`.
+What works where, feature by feature: `docs/port-checklist.md`. The plans: `docs/linux-plan.md` and
+`docs/android-tv-plan.md`; Android's app is `launcher/android`.
 
 ## Not part of the product
 

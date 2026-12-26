@@ -161,13 +161,10 @@ pub fn download_model(
     progress: &mut dyn FnMut(u64, u64),
     cancel: &AtomicBool,
 ) -> Result<PathBuf, String> {
-    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(std::time::Duration::from_secs(20)))
         .timeout_recv_body(Some(std::time::Duration::from_secs(60)))
-        .tls_config(
-            TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build(),
-        )
+        .tls_config(crate::weather::tls())
         .user_agent("tenfoot-launcher")
         .build()
         .into();

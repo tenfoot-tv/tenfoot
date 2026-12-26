@@ -18,18 +18,12 @@ pub const HELP: &str =
 /// A check gives up waiting after this long (the download keeps going).
 const CHECK_WAIT: Duration = Duration::from_secs(15 * 60);
 
-#[cfg(windows)]
 fn ask(request: UpdateRequest) -> Result<(bool, Option<String>, UpdateStatus), String> {
     let response = crate::ipc::pipe::CtlClient::connect()
         .and_then(|mut c| c.request(&launcher_core::protocol::CtlRequest::Update(request)))
         .map_err(|e| e.to_string())?;
     let status = response.update.ok_or("the launcher is too old to update itself")?;
     Ok((response.ok, response.message, status))
-}
-
-#[cfg(not(windows))]
-fn ask(_request: UpdateRequest) -> Result<(bool, Option<String>, UpdateStatus), String> {
-    Err("the launcher is not running".into())
 }
 
 /// The state in words, for the console.

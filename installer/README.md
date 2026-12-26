@@ -86,3 +86,10 @@ The uninstaller refuses to delete a folder whose name is not `Tenfoot`.
 - Update mode on the Wyse: the daemon starts the installer, leaves, and Tenfoot comes back on the new
   version; in shell mode and from the scheduled task too (the installer must outlive the daemon).
 - Signed build: SmartScreen and the signature on the uninstaller.
+
+## Linux
+
+`installer/linux/build-deb.sh` makes a package for Debian 13, Ubuntu 24.04 and newer from a finished release build
+(`dist/tenfoot_<version>_amd64.deb`, not signed). Everything goes to `/usr/lib/tenfoot`, laid out as on Windows. It adds
+Tenfoot to the menu, and a "Tenfoot" session to the sign-in screen for a computer that is only a TV box. Needs a device
+test: installing it, starting that session, and signing out by closing Tenfoot.

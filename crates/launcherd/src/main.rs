@@ -48,7 +48,32 @@ fn main() {
             launcherd::platform::windows::hidden_process::WinHiddenProcess::default(),
         )),
     };
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    let hooks = launcherd::supervisor::Hooks {
+        start_pipes: Some(Box::new(|incoming, outbox| {
+            if let Err(e) = launcherd::ipc::pipe::start(incoming, outbox) {
+                eprintln!(
+                    "launcherd: could not open the launcher sockets ({e}); the TV screen cannot reach the daemon"
+                );
+                std::process::exit(1);
+            }
+        })),
+        start_input: Some(launcherd::input::daemon_hook()),
+        session: Some(launcherd::session::daemon_handler()),
+        network: Some(std::sync::Arc::new(launcherd::platform::linux::network::LinuxNetwork)),
+        media: Some(std::sync::Arc::new(launcherd::platform::linux::media::LinuxMediaSessions::default())),
+        sounds: Some(std::sync::Arc::new(launcherd::platform::linux::media::LinuxSounds)),
+        apps: Some(std::sync::Arc::new(launcherd::platform::linux::apps::LinuxAppScan::from_env())),
+        hidden_process: Some(std::sync::Arc::new(
+            launcherd::platform::linux::hidden_process::LinuxHiddenProcess::default(),
+        )),
+        scripts: Some(std::sync::Arc::new(launcherd::platform::linux::scripts::LinuxScripts)),
+        keyboard: Some(std::sync::Arc::new(launcherd::platform::linux::keyboard::LinuxSystemKeyboard::default())),
+        microphones: Some(std::sync::Arc::new(launcherd::platform::linux::sound::LinuxMicrophones)),
+        played: Some(std::sync::Arc::new(launcherd::platform::linux::sound::LinuxPlayedSound)),
+        ..Default::default()
+    };
+    #[cfg(not(any(windows, target_os = "linux")))]
     let hooks = launcherd::supervisor::Hooks::default();
     std::process::exit(launcherd::supervisor::run_daemon_with(std::env::args().skip(1).collect(), hooks));
 }

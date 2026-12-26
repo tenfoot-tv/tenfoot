@@ -77,7 +77,7 @@ pub enum Launch {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         working_dir: Option<String>,
     },
-    /// A `.lnk` or `.url` file; the daemon resolves the target when it starts it.
+    /// A `.lnk` or `.url` file, or a Linux menu entry (`.desktop`); the daemon resolves the target when it starts it.
     Shortcut { path: String },
     /// A Store app, started through its application user model ID.
     #[serde(rename_all = "camelCase")]
@@ -397,9 +397,8 @@ impl AppEntry {
                 }
             }
             Launch::Shortcut { path } => {
-                let lower = path.to_ascii_lowercase();
-                if !(lower.ends_with(".lnk") || lower.ends_with(".url")) {
-                    problems.push("a shortcut must be a .lnk or .url file".into());
+                if !is_shortcut_file(path) {
+                    problems.push("a shortcut must be a .lnk, .url or .desktop file".into());
                 }
             }
             Launch::BuiltIn { screen } => {
@@ -415,6 +414,13 @@ impl AppEntry {
         }
         if problems.is_empty() { Ok(()) } else { Err(problems) }
     }
+}
+
+/// A file that stands for a program: Windows' `.lnk` and `.url`, Linux's
+/// `.desktop`. All three are accepted everywhere, so a saved setup can move.
+pub fn is_shortcut_file(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    [".lnk", ".url", ".desktop"].iter().any(|end| lower.ends_with(end))
 }
 
 impl RowsFile {

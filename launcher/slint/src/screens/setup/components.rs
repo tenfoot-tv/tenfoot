@@ -277,9 +277,13 @@ impl Components {
                 } else if let Some(f) = failure {
                     format!("Could not add it: {f}")
                 } else {
-                    match c.download_mb {
-                        Some(mb) => format!("Missing. Download: about {mb} MB"),
-                        None => "Missing".into(),
+                    match (c.download_mb, &c.detail) {
+                        // Linux: nothing Tenfoot can add, but how to.
+                        (None, Some(how)) if c.installers.is_empty() && c.id != ComponentId::GraphicsDriver => {
+                            format!("Missing. {how}")
+                        }
+                        (Some(mb), _) => format!("Missing. Download: about {mb} MB"),
+                        (None, _) => "Missing".into(),
                     }
                 };
                 let mut actions = Vec::new();

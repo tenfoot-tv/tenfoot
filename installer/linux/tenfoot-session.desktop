@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Tenfoot
+Comment=Tenfoot instead of a desktop, for a computer under a TV
+Exec=/usr/lib/tenfoot/tenfoot-session

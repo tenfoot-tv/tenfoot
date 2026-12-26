@@ -192,7 +192,7 @@ component ShellPanel inherits Section {
         text: "Go back to normal";
     }
     if SettingsState.shell == "on": NoteRow {
-        text: "TV-only mode is on: this account shows only the TV screen, not the Windows desktop. To reach Windows, press Ctrl+Alt+Delete and open Task Manager.";
+        text: Nav.linux ? "TV-only mode is on: this account shows only the TV screen, not the desktop. To reach the desktop, sign out and choose it on the sign-in screen." : "TV-only mode is on: this account shows only the TV screen, not the Windows desktop. To reach Windows, press Ctrl+Alt+Delete and open Task Manager.";
     }
     if SettingsState.shell == "on": SettingsButton {
         fid: "general-shell-off";
@@ -200,7 +200,7 @@ component ShellPanel inherits Section {
         hint: "The desktop comes back the next time you sign in.";
     }
     if SettingsState.shell == "off": NoteRow {
-        text: "Shows only the TV screen for this account, without the Windows desktop. First, check that this PC is ready.";
+        text: Nav.linux ? "Shows only the TV screen for this account, without the desktop. First, check that this PC is ready." : "Shows only the TV screen for this account, without the Windows desktop. First, check that this PC is ready.";
     }
     if SettingsState.shell == "off": SettingsButton {
         fid: "general-shell-check";
@@ -422,7 +422,7 @@ export component SettingsScreen inherits Rectangle {
         { fid: "group-general-filling", text: "Filling the screen" },
         { fid: "group-general-tv", text: "TV-only mode" },
         { fid: "group-general-tools", text: "Power and tools" },
-        { fid: "group-general-desktop", text: "Windows desktop" },
+        { fid: "group-general-desktop", text: Nav.linux ? "Desktop" : "Windows desktop" },
     ];
     // In TV-only mode there is no desktop to go to.
     property <[SideItem]> general-groups-tv: [
@@ -512,7 +512,7 @@ export component SettingsScreen inherits Rectangle {
         card-width: SettingsTokens.phone-width;
         title: "Phone remote";
         if SettingsState.phone-url == "": NoteRow {
-            text: "Anyone on your network with the code can control Tenfoot. The first time, Windows asks to let it through the firewall: say yes. The remote turns off after 10 minutes without use.";
+            text: Nav.linux ? "Anyone on your network with the code can control Tenfoot. If the phone cannot open the page, this PC’s firewall may be blocking it. The remote turns off after 10 minutes without use." : "Anyone on your network with the code can control Tenfoot. The first time, Windows asks to let it through the firewall: say yes. The remote turns off after 10 minutes without use.";
         }
         if SettingsState.phone-url != "": VerticalLayout {
             spacing: SettingsTokens.gap-m;
@@ -671,19 +671,19 @@ export component SettingsScreen inherits Rectangle {
             ToggleRow {
                 fid: "general-autolaunch";
                 text: "Open the TV screen when this PC starts";
-                hint: SettingsState.autolaunch-known ? (Tokens.glass ? "For the TV screen to appear with no keyboard, Windows must also sign in by itself." : "") : SettingsState.autolaunch-silent ? "Tenfoot’s helper is not answering. Restart this PC, or run setup again from Settings." : "Waiting for Tenfoot’s helper…";
+                hint: SettingsState.autolaunch-known ? (Tokens.glass ? (Nav.linux ? "For the TV screen to appear with no keyboard, this PC must also sign in by itself." : "For the TV screen to appear with no keyboard, Windows must also sign in by itself.") : "") : SettingsState.autolaunch-silent ? "Tenfoot’s helper is not answering. Restart this PC, or run setup again from Settings." : "Waiting for Tenfoot’s helper…";
                 on: SettingsState.autolaunch-on;
                 disabled: !SettingsState.autolaunch-known;
             }
 
             if !Tokens.glass: NoteRow {
-                text: "To start without a keyboard, turn on automatic sign-in in Windows. Tenfoot never saves your password.";
+                text: Nav.linux ? "To start without a keyboard, turn on automatic sign-in in this PC’s own settings, under Users. Tenfoot never saves your password." : "To start without a keyboard, turn on automatic sign-in in Windows. Tenfoot never saves your password.";
             }
 
             if SettingsState.sign-in != "" && !Tokens.glass: StatusLine {
                 text: SettingsState.sign-in;
             }
-            SettingsButton {
+            if !Nav.linux: SettingsButton {
                 fid: "general-signin";
                 text: "Windows sign-in settings";
                 hint: Tokens.glass ? (SettingsState.sign-in == "" ? "" : SettingsState.sign-in + " ") + "Opens the Windows page where you can turn on automatic sign-in. Tenfoot does not keep your password." : "";
@@ -705,7 +705,7 @@ export component SettingsScreen inherits Rectangle {
 
         // Not in TV-only mode: there is no desktop to go to.
         if root.view == "general" && SettingsState.shell != "on" && GlassNav.shows("general-desktop"): Section {
-            title: "The Windows desktop";
+            title: Nav.linux ? "The desktop" : "The Windows desktop";
             if !Tokens.glass: ScreenModeRow {
                 text: "When another program comes in front";
             }
@@ -719,7 +719,7 @@ export component SettingsScreen inherits Rectangle {
             SettingsButton {
                 fid: "general-exit";
                 text: "Close Tenfoot";
-                hint: "To come back, open Tenfoot from the Start menu.";
+                hint: Nav.linux ? "To come back, open Tenfoot from the apps menu." : "To come back, open Tenfoot from the Start menu.";
             }
         }
 

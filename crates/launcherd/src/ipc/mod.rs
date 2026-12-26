@@ -3,6 +3,8 @@
 //! in Wave 2 by the app-shell agent. Messages: `launcher_core::protocol`.
 
 pub mod pipe;
+#[cfg(unix)]
+mod socket;
 
 use std::sync::mpsc::Sender;
 use std::time::Instant;

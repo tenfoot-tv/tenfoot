@@ -1,0 +1,109 @@
+# Tenfoot on Linux and Android TV: every feature, one by one
+
+The aim is the same Tenfoot everywhere. This list follows [`FEATURES.md`](FEATURES.md) line by line, so nothing is
+left out quietly. Change a line when its state changes.
+
+- **Tested:** it ran on Linux (Ubuntu 24.04, X11 with Openbox, an invisible test screen on a build PC) or in its
+  tests there. Nothing has run on a real TV PC yet: everything still **needs a device test** (`STATUS.md`).
+- **Shared:** the same code as on Windows, drawn by the same screens. It builds and starts on Linux; the screens' own
+  tests have not run there yet.
+- **Built:** written for Linux, but not seen working yet.
+- **Missing:** still to do. **Not possible:** the system does not allow it; the closest match is named.
+
+Android TV is at its first test (`android-tv-plan.md`): "shared" there means the screen comes along and its data
+follows with the plan's step named.
+
+## Home screens and looks
+
+| Feature | Linux | Android TV |
+|---|---|---|
+| Every home screen (14) | Shared; Living Room seen working | Shared |
+| Color editor, color sets, theme codes, theme packs | Shared | Shared; step 3 |
+| Own picture as the background | Shared | Step 6 (Android's file picker) |
+| Icons in the theme's color | Shared | Shared; step 2 |
+| Settings in the look of the home screen | Shared | Shared |
+| Tenfoot sounds | **Missing:** the window has no way to play them yet | Missing |
+| Widgets: clock, date, weather, network | Tested (weather's connection changed for Linux: built) | Step 3 |
+| Now playing with its buttons | Tested with a stand-in player; every player that speaks MPRIS (browsers, Spotify, VLC) | Step 5, after the person allows it once |
+| Internet radio | Built (needs mpv) | Missing; plays inside the app |
+| Music screen, music player | Shared | Shared; step 6 |
+| Video controls over a film | Shared script (needs mpv) | Missing; the app needs a player of its own |
+| Screensaver, moving backgrounds | Shared | Shared; Android's own screensaver must be off |
+| Visualizer | Built; listens through PulseAudio or PipeWire, not heard yet | Not possible for other apps' sound without asking each time; it moves to Tenfoot's own music |
+| Files, USB sticks | Tested without a real stick | Step 6 |
+| Games (Steam) | Tested with a stand-in Steam folder | Not possible: no Steam games there. Closest: games installed on the TV |
+| File picker, music folder | Shared | Step 6 |
+
+## Rows and apps
+
+| Feature | Linux | Android TV |
+|---|---|---|
+| Rows: add, rename, move, remove; move tiles; most used; recently used | Shared | Step 3 |
+| Add an app: apps already on this computer | Tested: apt, dnf, pacman, AUR, Flatpak, Snap and AppImage, however they were installed. Flatpak is never needed | Step 2 |
+| Add an app: Tenfoot's list (Kodi, VLC, Steam and others) | Built: found when installed | Step 2; the store's page for the rest |
+| Add an app: websites | Built (Helium, Brave, Chrome, Firefox, LibreWolf, Waterfox) | Step 7 |
+| Add an app: Store apps | Not possible: no Microsoft Store. Closest: the line above | The TV's own apps |
+| Install from the list | **Missing on purpose for now:** the first version lists what is there and shows the system's install command | Opens the store's page |
+| Rename, remove, repicture a tile; App logos; Iconify | Shared; an app's own icon tested | Step 2 |
+| Choose a website's browser; ad blocking per website | Built | Not possible per website; the browser's own setting |
+| Keep an app open; its tile brings it back; close it | Built | Android keeps apps open itself; closing: opens the app's settings page |
+| Start an app full screen, close it, bring home back | Tested as one run, with a program and with an entry from the system's menu | Step 2; home comes back with the Home button |
+
+## Control
+
+| Feature | Linux | Android TV |
+|---|---|---|
+| Remote and keyboard, also while another app is in front | Tested with test keys. X11 cannot see a few rare remote buttons | Only in Tenfoot; elsewhere Android's own Home button |
+| Gamepad | Built | Shared (Android sends its buttons as keys) |
+| Mouse and touch | Shared | Shared |
+| Change what each button does | Shared | Only inside Tenfoot |
+| Tenfoot's on-screen keyboard | Shared | Shared, or the TV's own |
+| The system's on-screen keyboard | Built (Onboard) | The TV's own |
+| Voice typing and commands (optional build) | Built: the microphone; the recognizer has not been built there | Missing; the TV's own voice button may do |
+| Tenfoot stays in front (TV box) | Built | By being the home app |
+| Kiosk lock's other keys (Alt+Tab, the Windows key) | Not possible in someone else's desktop. In Tenfoot's own session there is nothing to lock | Not needed |
+
+## Settings and system
+
+| Feature | Linux | Android TV |
+|---|---|---|
+| Power menu: sleep, restart, shut down | Built (never pressed on a build PC) | Not possible for an app; the remote's power button |
+| Sleep timer for the PC or the screen | Built | The TV's own sleep timer |
+| Home after wake | Built | By being the home app |
+| Resume a film or start over | Shared (needs mpv) | With the app's own player |
+| Save and restore a setup | Shared | Step 3 |
+| Fit Tenfoot to the TV edges | Shared | Shared; most TVs do this themselves |
+| Phone remote | Built: the page, live typing and now playing | Step 8, for Tenfoot itself only |
+| Phone remote opens the firewall | Not possible without the administrator's password; Settings says what to check | Not needed |
+| Setup wizard | Built: checks browser, mpv and graphics driver, and names the install command | Shorter; step 3 |
+| Settings code, number pad | Shared | Step 3 |
+| Wi-Fi and network | Built through NetworkManager; cable seen working | Android's own Wi-Fi page |
+| Questions before closing; held arrows | Shared | Shared |
+| This computer | Built (as the setup wizard) | Step 3 |
+| Start at sign-in | Built and tested in its files; no real sign-in tried | By being the home app |
+| TV-only mode | Built, never started: the Tenfoot session on the sign-in screen (Openbox), in the Debian package | By being the home app |
+| Go to the desktop | Built | The TV's own home, when Tenfoot is not it |
+| Updates and What's new | What's new: shared. Updates: **missing**; packages update with the system | The store |
+| Text size, Lite mode, focus ring, contrast | Shared | Shared |
+| Screen reader names | Shared through AT-SPI, not tried with Orca | TalkBack not tried |
+
+## Build and release
+
+| Feature | Linux | Android TV |
+|---|---|---|
+| Package | Built: a Debian and Ubuntu package (Debian 13 and Ubuntu 24.04 or newer), never installed. **Missing:** Fedora, Arch, signed repositories, a plain archive | A test app is built by hand; the store later |
+| Notices, dependency check | Shared | Shared |
+| Works under Wayland | Not yet: Tenfoot's own X11 session first, then one of its own on Wayland. Inside GNOME or KDE on Wayland it will run with a list of what is off | Not needed |
+
+## What the port needs from the phone app (0.3.0)
+
+The phone app and the new remote page are on their own branch and stay as they are. For Linux they need:
+
+- **The hand on the PC** (`PhoneHand`: pointer, wheel, keys, letters). Linux: X11's XTEST, already used for F11.
+  Letters outside the keyboard's language need a spare key set for a moment. Under Wayland it needs the desktop's
+  permission.
+- **The firewall:** Windows asks once. Fedora's firewall blocks the page by default and only an administrator can open
+  it, so Settings has to say so.
+- **Nothing in the phone app itself:** it finds a TV by address and code, which are the same on every system.
+
+On Android TV the hand can only reach Tenfoot's own screens.

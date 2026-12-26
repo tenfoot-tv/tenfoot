@@ -101,7 +101,7 @@ pub fn choice(setting: OnScreenKeyboard) -> KeyboardChoice {
 /// The words for each choice, as setup and Settings show them.
 pub const CHOICES: [(OnScreenKeyboard, &str, &str); 3] = [
     (OnScreenKeyboard::Tenfoot, "tenfoot", "Tenfoot keyboard"),
-    (OnScreenKeyboard::System, "system", "Windows keyboard"),
+    (OnScreenKeyboard::System, "system", if cfg!(windows) { "Windows keyboard" } else { "This PC’s keyboard" }),
     (OnScreenKeyboard::Off, "off", "None, use a real keyboard"),
 ];
 
@@ -123,7 +123,11 @@ pub const OFF_HINT: &str =
 pub const OFF_HINT_GENERAL: &str =
     "No on-screen keyboard is on. Type on a keyboard and press Enter, or turn one on in Settings, General, Screen.";
 /// While the system's keyboard types.
-pub const SYSTEM_HINT: &str = "Type with the Windows keyboard, then press Enter. Back stops typing.";
+pub const SYSTEM_HINT: &str = if cfg!(windows) {
+    "Type with the Windows keyboard, then press Enter. Back stops typing."
+} else {
+    "Type with this PC’s own keyboard, then press Enter. Back stops typing."
+};
 /// When typing on a real keyboard started it.
 pub const TYPING_HINT: &str = "Type on the keyboard, then press Enter. Back stops typing.";
 

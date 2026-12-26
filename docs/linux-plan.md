@@ -1,8 +1,26 @@
 # Tenfoot on Linux: the plan
 
-The owner asked for Linux on 11 December 2026, **after** Windows is finished. The first Linux machine is the
-owner's brother's old PC, running Debian 13. This file is the plan only. No Linux code is written yet
-(CLAUDE.md: Windows is the target now; keep each `platform` module so Linux can slot in later).
+The owner asked for Linux on 11 December 2026. The first code was written on 26 December 2026: the daemon and the TV
+screen run together on Ubuntu 24.04 (X11 with Openbox, on an invisible test screen). Nothing has run on a real TV PC
+yet. **What works and what is missing, feature by feature: [`port-checklist.md`](port-checklist.md).** Where this plan
+and section 0 differ, section 0 is newer.
+
+## 0. Choices for the first version (26 December 2026)
+
+Systems: Debian first (old PCs, and the base of a later Tenfoot system), then Ubuntu, Fedora and CachyOS. The aim is
+the same features as on Windows.
+
+| Question | Choice | Why, and what was weighed against it |
+|---|---|---|
+| Which apps does Tenfoot list? | Every app the system's own menu knows (`.desktop` files), however it was installed: apt, dnf, pacman, AUR, Flatpak, Snap. AppImages from `~/Applications`, `~/AppImages` and `~/.local/bin`, never from Downloads | One way for every system. A Flatpak is never needed or suggested. The same app from two sources is two tiles that say which is which |
+| Installing apps | Later. First the list, and the system's own command for what is missing | Later: PackageKit on Debian, Ubuntu and Fedora, after a trial run that shows what would change, refusing any install that removes something. The other view: small helpers around apt, dnf and pacman. On CachyOS only with a full upgrade. AUR apps are listed, never installed |
+| Password when installing | Always ask | A rule without a password weakens the PC and needs the maintainer's yes |
+| Starting by itself | A desktop autostart file on a shared PC; Tenfoot's own session on a TV box | Signing in by itself needs the maintainer's yes |
+| Screen system | X11 with Openbox in Tenfoot's own session. A Wayland session of its own (labwc) later | Inside someone's GNOME or KDE on Wayland Tenfoot will run with less, and say what is off, never refuse. To check: does Fedora's sign-in screen still start X11 sessions? |
+| Remotes and keyboards | X11's raw key events (XInput 2), with the Home button for Tenfoot alone. A rule for one remote's rare buttons only when a person asks for it | Not the `input` group (sections 3 and 5 say so; no longer): it lets every program of that person read every key |
+| Gamepads | The kernel's joystick devices, which the person at the screen may read | No extra rights |
+| Packages | Signed apt, dnf and pacman repositories, updated by the system; Tenfoot's own updater is off there | A plain archive that updates itself, for other systems |
+| Secure connections | rustls with the system's certificates | OpenSSL's version differs per system |
 
 Sizes below are rough guesses in working days for one agent with tests. They will move once the first
 milestone runs on real hardware.

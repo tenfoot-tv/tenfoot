@@ -12,6 +12,7 @@ pub mod buttons;
 pub mod catalog;
 pub mod changelog;
 pub mod config;
+pub mod desktop_entry;
 pub mod files;
 pub mod games;
 pub mod icons;

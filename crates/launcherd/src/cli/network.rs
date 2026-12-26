@@ -18,21 +18,20 @@ fn platform() -> Box<dyn NetworkControl> {
     Box::new(crate::platform::windows::network::WinNetwork::new())
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn platform() -> Box<dyn NetworkControl> {
+    Box::new(crate::platform::linux::network::LinuxNetwork)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn platform() -> Box<dyn NetworkControl> {
     Box::new(crate::platform::NoNetworkControl)
 }
 
-#[cfg(windows)]
 fn from_daemon() -> Option<NetworkStatus> {
     let response =
         crate::ipc::pipe::CtlClient::connect().ok()?.request(&launcher_core::protocol::CtlRequest::Status).ok()?;
     response.status.map(|s| s.network)
-}
-
-#[cfg(not(windows))]
-fn from_daemon() -> Option<NetworkStatus> {
-    None
 }
 
 pub fn run_network(args: &[String]) -> Result<(), String> {

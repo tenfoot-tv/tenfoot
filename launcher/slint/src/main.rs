@@ -133,9 +133,12 @@ fn startup_checks(options: &Options) {
         );
     }
     if !options.offline && launcher_core::config::ConfigPaths::from_env().is_none() {
-        println!(
-            "MISSING: the config folder (APPDATA is not set)  How to fix: sign in to a normal Windows account, or set TV_LAUNCHER_CONFIG"
-        );
+        let (why, how) = if cfg!(windows) {
+            ("APPDATA is not set", "sign in to a normal Windows account")
+        } else {
+            ("HOME is not set", "sign in to a normal account")
+        };
+        println!("MISSING: the config folder ({why})  How to fix: {how}, or set TV_LAUNCHER_CONFIG");
     }
 }
 
@@ -230,14 +233,24 @@ fn run(
     }
     let ui = AppWindow::new()?;
     if !tenfoot_ui::fonts::prefer_monochrome_symbols() {
+        let (font, how) = if cfg!(windows) {
+            ("the Segoe UI Symbol font", "install Windows' optional fonts")
+        } else {
+            ("a symbol font", "install the Noto symbol fonts (fonts-noto-core on Debian and Ubuntu)")
+        };
         println!(
-            "MISSING: the Segoe UI Symbol font (emoji in names show in color and may be hard to read)  How to fix: install Windows' optional fonts, or rename rows and apps without emoji"
+            "MISSING: {font} (emoji in names show in color and may be hard to read)  How to fix: {how}, or rename rows and apps without emoji"
         );
     }
     let scripts = tenfoot_ui::fonts::add_script_fallbacks();
     if !scripts.is_empty() {
+        let how = if cfg!(windows) {
+            "add the language's fonts (Windows Settings, Time & language, Language: add the language, or Optional features: its Supplemental Fonts)"
+        } else {
+            "install the Noto fonts for the language (fonts-noto-core and fonts-noto-cjk on Debian and Ubuntu)"
+        };
         println!(
-            "MISSING: a font for {} (names in it show gaps or boxes)  How to fix: add the language's fonts (Windows Settings, Time & language, Language: add the language, or Optional features: its Supplemental Fonts), or rename those rows and apps",
+            "MISSING: a font for {} (names in it show gaps or boxes)  How to fix: {how}, or rename those rows and apps",
             scripts.join(", ")
         );
     }

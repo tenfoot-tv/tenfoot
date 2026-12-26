@@ -1,5 +1,6 @@
 //! Calls into the operating system. Unsafe code lives only in the Windows
-//! module (CLAUDE.md rule 9); other systems get no-ops until Linux is built.
+//! module (CLAUDE.md rule 9). Linux reads `/proc`; what it has no safe call for
+//! does nothing there.
 
 #[cfg(windows)]
 mod windows;
@@ -19,7 +20,7 @@ pub fn symbol_fonts() -> &'static [&'static str] {
     #[cfg(windows)]
     return &["Segoe UI Symbol"];
     #[cfg(not(windows))]
-    &[]
+    &["Noto Sans Symbols2", "Noto Sans Symbols 2", "Noto Sans Symbols", "Symbola", "DejaVu Sans"]
 }
 
 /// A writing system and the system's fonts that draw it, best first.
@@ -41,7 +42,7 @@ pub fn script_fonts() -> &'static [ScriptFonts] {
     #[cfg(windows)]
     return WINDOWS_SCRIPT_FONTS;
     #[cfg(not(windows))]
-    &[]
+    LINUX_SCRIPT_FONTS
 }
 
 #[cfg(windows)]
@@ -71,6 +72,42 @@ const WINDOWS_SCRIPT_FONTS: &[ScriptFonts] = &[
     ScriptFonts { script: *b"Armn", name: "Armenian", families: &["Segoe UI", "Sylfaen"] },
     ScriptFonts { script: *b"Geor", name: "Georgian", families: &["Segoe UI", "Sylfaen"] },
     ScriptFonts { script: *b"Ethi", name: "Amharic", families: &["Ebrima", "Nyala"] },
+];
+
+/// The same for Linux: Noto, which most systems install, then common others.
+#[cfg(not(windows))]
+const LINUX_SCRIPT_FONTS: &[ScriptFonts] = &[
+    ScriptFonts {
+        script: *b"Hani",
+        name: "Chinese",
+        families: &[
+            "Noto Sans CJK SC",
+            "Noto Sans CJK TC",
+            "Noto Serif CJK SC",
+            "WenQuanYi Zen Hei",
+            "WenQuanYi Micro Hei",
+        ],
+    },
+    ScriptFonts { script: *b"Hani", name: "Japanese", families: &["Noto Sans CJK JP", "IPAexGothic", "VL Gothic"] },
+    ScriptFonts { script: *b"Hani", name: "Korean", families: &["Noto Sans CJK KR", "NanumGothic"] },
+    ScriptFonts { script: *b"Hira", name: "Japanese", families: &["Noto Sans CJK JP", "IPAexGothic", "VL Gothic"] },
+    ScriptFonts { script: *b"Kana", name: "Japanese", families: &["Noto Sans CJK JP", "IPAexGothic", "VL Gothic"] },
+    ScriptFonts { script: *b"Hang", name: "Korean", families: &["Noto Sans CJK KR", "NanumGothic"] },
+    ScriptFonts { script: *b"Thai", name: "Thai", families: &["Noto Sans Thai", "Loma", "Garuda"] },
+    ScriptFonts {
+        script: *b"Arab",
+        name: "Arabic",
+        families: &["Noto Sans Arabic", "Noto Naskh Arabic", "DejaVu Sans"],
+    },
+    ScriptFonts { script: *b"Hebr", name: "Hebrew", families: &["Noto Sans Hebrew", "DejaVu Sans"] },
+    ScriptFonts { script: *b"Deva", name: "Hindi", families: &["Noto Sans Devanagari", "Lohit Devanagari"] },
+    ScriptFonts { script: *b"Beng", name: "Bengali", families: &["Noto Sans Bengali", "Lohit Bengali"] },
+    ScriptFonts { script: *b"Taml", name: "Tamil", families: &["Noto Sans Tamil", "Lohit Tamil"] },
+    ScriptFonts { script: *b"Cyrl", name: "Cyrillic", families: &["Noto Sans", "DejaVu Sans", "Liberation Sans"] },
+    ScriptFonts { script: *b"Grek", name: "Greek", families: &["Noto Sans", "DejaVu Sans", "Liberation Sans"] },
+    ScriptFonts { script: *b"Armn", name: "Armenian", families: &["Noto Sans Armenian", "DejaVu Sans"] },
+    ScriptFonts { script: *b"Geor", name: "Georgian", families: &["Noto Sans Georgian", "DejaVu Sans"] },
+    ScriptFonts { script: *b"Ethi", name: "Amharic", families: &["Noto Sans Ethiopic", "Abyssinica SIL"] },
 ];
 
 /// Hidden behind an app (plan §3.3): give memory back to the system: the
@@ -110,7 +147,28 @@ pub fn memory() -> Option<(usize, usize)> {
     #[cfg(windows)]
     return windows::memory();
     #[cfg(not(windows))]
-    None
+    memory_of(&std::fs::read_to_string("/proc/self/status").ok()?)
+}
+
+/// Resident memory, and the part that is only this process's own (also when
+/// it was moved out to the disk).
+#[cfg(not(windows))]
+fn memory_of(status: &str) -> Option<(usize, usize)> {
+    let kb = |name: &str| {
+        let line = status.lines().find_map(|l| l.strip_prefix(name)?.strip_prefix(':'))?;
+        line.trim().strip_suffix("kB")?.trim().parse::<usize>().ok()
+    };
+    Some((kb("VmRSS")? * 1024, (kb("RssAnon")? + kb("VmSwap").unwrap_or(0)) * 1024))
+}
+
+#[cfg(all(test, not(windows)))]
+mod tests {
+    #[test]
+    fn memory_is_read_from_the_systems_page() {
+        let page = "Name:\ttenfoot\nVmRSS:\t   52000 kB\nRssAnon:\t   30000 kB\nVmSwap:\t    1000 kB\n";
+        assert_eq!(super::memory_of(page), Some((52_000 * 1024, 31_000 * 1024)));
+        assert!(super::memory().unwrap().0 > 1_000_000);
+    }
 }
 
 /// The process heap in bytes: (in use, committed). Every heap block of the

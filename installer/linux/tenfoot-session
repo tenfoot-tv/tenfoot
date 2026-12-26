@@ -1,0 +1,26 @@
+#!/bin/sh
+# The Tenfoot session for a TV box: chosen on the sign-in screen instead of a desktop. Openbox places the
+# windows, and Tenfoot does the rest. Closing Tenfoot signs out.
+here=/usr/lib/tenfoot
+
+for need in openbox "$here/launcherd"; do
+    command -v "$need" >/dev/null || {
+        echo "MISSING: $need  How to fix: install the openbox and tenfoot packages again" >&2
+        exit 1
+    }
+done
+
+# X would blank the picture after ten minutes; Tenfoot has a screensaver and a sleep timer of its own.
+command -v xset >/dev/null && xset s off -dpms
+
+openbox --config-file "$here/openbox.xml" &
+windows=$!
+
+# After a crash Tenfoot comes back, but not for ever: a broken one gives the sign-in screen back.
+tries=0
+until "$here/launcherd"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 5 ] || break
+    sleep 2
+done
+kill "$windows"

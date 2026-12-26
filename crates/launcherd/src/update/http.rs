@@ -64,7 +64,6 @@ impl UreqFetch {
 }
 
 fn agent(https_only: bool, body: Option<Duration>, per_read: Option<Duration>) -> ureq::Agent {
-    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     ureq::Agent::config_builder()
         .https_only(https_only)
         .max_redirects(5)
@@ -72,9 +71,7 @@ fn agent(https_only: bool, body: Option<Duration>, per_read: Option<Duration>) -
         .timeout_recv_response(Some(Duration::from_secs(30)))
         .timeout_recv_body(body)
         .timeout_per_read(per_read)
-        .tls_config(
-            TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build(),
-        )
+        .tls_config(launcher_core::weather::tls())
         .user_agent("tenfoot-launcher-updater")
         .build()
         .into()

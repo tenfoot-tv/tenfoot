@@ -185,7 +185,8 @@ fn tags(e: &CatalogEntry) -> String {
     }
     t.push(match e.kind {
         CatalogKind::Website => "Website".into(),
-        CatalogKind::WindowsApp => "Windows app".into(),
+        CatalogKind::WindowsApp if cfg!(windows) => "Windows app".into(),
+        CatalogKind::WindowsApp => "Program".into(),
         CatalogKind::BuiltIn => "Part of Tenfoot".into(),
     });
     t.join(" · ")
@@ -264,7 +265,7 @@ impl AddApp {
     /// The line over the store's list: looking, nothing found, or why not.
     fn store_list_note(&self) -> String {
         if self.store_looking {
-            "Looking in the Windows app store…".into()
+            if cfg!(windows) { "Looking in the Windows app store…" } else { "Looking…" }.into()
         } else if let Some(note) = &self.store_note {
             note.clone()
         } else if self.packages.is_empty() && !self.store_query.is_empty() {
@@ -556,10 +557,12 @@ impl AddApp {
             return self.say(ctx, format!("Installing {}…", e.name), false);
         }
         if e.kind == CatalogKind::WindowsApp && !self.here.contains(&e.id) {
-            let text = format!(
-                "{} is not on this PC yet. Install it from its maker’s website or the Microsoft Store, then add it here.",
-                e.name
-            );
+            let from = if cfg!(windows) {
+                "from its maker’s website or the Microsoft Store"
+            } else {
+                "with this computer’s own app store or package program"
+            };
+            let text = format!("{} is not on this PC yet. Install it {from}, then add it here.", e.name);
             return self.say(ctx, text, true);
         }
         let row_id = self.row_id(ctx);

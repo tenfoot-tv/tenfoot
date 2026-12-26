@@ -2,6 +2,7 @@
 // re-exports them and has the design rules.
 
 import { Tokens } from "../tokens.slint";
+import { Nav } from "data.slint";
 import { Focusable, TextField } from "focus.slint";
 import { Label, TopEdge, CheckMark, RowDivider } from "widgets.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
@@ -556,7 +557,7 @@ export component ChoiceRow inherits Rectangle {
 export component KeyboardChoiceRow inherits ChoiceRow {
     choices: [
         { value: "tenfoot", label: "Tenfoot keyboard" },
-        { value: "system", label: "Windows keyboard" },
+        { value: "system", label: Nav.linux ? "This PC’s keyboard" : "Windows keyboard" },
         { value: "off", label: "None, use a real keyboard" },
     ];
 }

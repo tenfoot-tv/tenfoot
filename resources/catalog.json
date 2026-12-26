@@ -332,7 +332,9 @@
       "category": "Games",
       "paths": [
         "%ProgramFiles(x86)%\\Steam\\steam.exe",
-        "%ProgramFiles%\\Steam\\steam.exe"
+        "%ProgramFiles%\\Steam\\steam.exe",
+        "steam",
+        "com.valvesoftware.Steam.desktop"
       ],
       "args": [
         "-bigpicture"
@@ -374,7 +376,9 @@
       "category": "Games",
       "paths": [
         "%LOCALAPPDATA%\\Programs\\heroic\\Heroic.exe",
-        "%ProgramFiles%\\Heroic\\Heroic.exe"
+        "%ProgramFiles%\\Heroic\\Heroic.exe",
+        "heroic",
+        "com.heroicgameslauncher.hgl.desktop"
       ],
       "keywords": [
         "epic",
@@ -408,7 +412,9 @@
       "paths": [
         "%SystemDrive%\\RetroArch-Win64\\retroarch.exe",
         "%APPDATA%\\RetroArch\\retroarch.exe",
-        "%ProgramFiles%\\RetroArch\\retroarch.exe"
+        "%ProgramFiles%\\RetroArch\\retroarch.exe",
+        "retroarch",
+        "org.libretro.RetroArch.desktop"
       ],
       "args": [
         "--fullscreen"
@@ -430,7 +436,10 @@
       "about": "Play games from a gaming PC in another room.",
       "category": "Games",
       "paths": [
-        "%ProgramFiles%\\Moonlight Game Streaming\\Moonlight.exe"
+        "%ProgramFiles%\\Moonlight Game Streaming\\Moonlight.exe",
+        "moonlight-qt",
+        "moonlight",
+        "com.moonlight_stream.Moonlight.desktop"
       ],
       "keywords": [
         "streaming",
@@ -494,7 +503,9 @@
       "category": "Media players",
       "paths": [
         "%ProgramFiles%\\Kodi\\kodi.exe",
-        "%ProgramFiles(x86)%\\Kodi\\kodi.exe"
+        "%ProgramFiles(x86)%\\Kodi\\kodi.exe",
+        "kodi",
+        "tv.kodi.Kodi.desktop"
       ],
       "keywords": [
         "media centre",
@@ -512,7 +523,9 @@
       "category": "Media players",
       "paths": [
         "%ProgramFiles%\\Jellyfin\\Jellyfin Media Player\\JellyfinMediaPlayer.exe",
-        "%LOCALAPPDATA%\\Programs\\Jellyfin Media Player\\JellyfinMediaPlayer.exe"
+        "%LOCALAPPDATA%\\Programs\\Jellyfin Media Player\\JellyfinMediaPlayer.exe",
+        "jellyfinmediaplayer",
+        "com.github.iwalton3.jellyfin-media-player.desktop"
       ],
       "args": [
         "--tv",
@@ -532,7 +545,9 @@
       "about": "Plex made for the TV and the remote.",
       "category": "Media players",
       "paths": [
-        "%ProgramFiles%\\Plex\\Plex HTPC\\Plex HTPC.exe"
+        "%ProgramFiles%\\Plex\\Plex HTPC\\Plex HTPC.exe",
+        "plex-htpc",
+        "tv.plex.PlexHTPC.desktop"
       ],
       "keywords": [
         "server"
@@ -549,7 +564,9 @@
       "category": "Media players",
       "paths": [
         "%ProgramFiles%\\VideoLAN\\VLC\\vlc.exe",
-        "%ProgramFiles(x86)%\\VideoLAN\\VLC\\vlc.exe"
+        "%ProgramFiles(x86)%\\VideoLAN\\VLC\\vlc.exe",
+        "vlc",
+        "org.videolan.VLC.desktop"
       ],
       "keywords": [
         "video",
@@ -572,7 +589,9 @@
         "sha256"
       ],
       "paths": [
-        "%LOCALAPPDATA%\\Programs\\VacuumTube\\VacuumTube.exe"
+        "%LOCALAPPDATA%\\Programs\\VacuumTube\\VacuumTube.exe",
+        "vacuumtube",
+        "rocks.shy.VacuumTube.desktop"
       ],
       "args": [
         "--fullscreen"

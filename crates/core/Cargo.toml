@@ -31,11 +31,11 @@ url = "2"
 scraper = { version = "0.29", default-features = false }
 resvg = { version = "0.50", default-features = false }
 # TODO(wave 3): one HTTP stack; weather uses ureq + native TLS, icons reqwest + rustls.
+
+[target.'cfg(windows)'.dependencies]
 # Weather requests (plan §4.12). Native TLS uses the Windows certificate store
 # (schannel), so no C compiler and no bundled root list are needed.
 ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
-
-[target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -44,6 +44,11 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(not(windows))'.dependencies]
+# Elsewhere native TLS means OpenSSL, whose version differs per system and which
+# Android lacks: rustls, as for the icons, with the system's certificates.
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 
 [dev-dependencies]
 # The app library's search, IDs and program options (catalog.rs).

@@ -38,7 +38,6 @@ shell-packs = ["dep:slint-interpreter", "i-slint-backend-testing/renderer-softwa
 slint = { version = "=1.19.1", default-features = false, features = [
     "std",
     "compat-1-2",
-    "backend-winit",
     "accessibility",
     # crate::fonts: a monochrome symbol font before the colour emoji font.
     "unstable-fontique-012",
@@ -78,6 +77,10 @@ tokio = { version = "1.54", default-features = false, features = [
     "time",
     "macros",
 ] }
+
+# The window on a PC. Android's comes from launcher/android.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["backend-winit"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [

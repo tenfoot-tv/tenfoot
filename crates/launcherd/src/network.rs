@@ -74,8 +74,18 @@ pub fn tidy(networks: Vec<WifiNetwork>) -> Vec<WifiNetwork> {
 pub fn error_message(error: &WifiError, ssid: &str) -> String {
     match error {
         WifiError::NoAdapter => "This PC has no Wi-Fi. Use a network cable.".into(),
-        WifiError::ServiceMissing => "Wi-Fi is not set up in Windows on this PC.".into(),
-        WifiError::RadioOff => "Wi-Fi is switched off on this PC. Turn it on in Windows, then scan again.".into(),
+        WifiError::ServiceMissing => if cfg!(windows) {
+            "Wi-Fi is not set up in Windows on this PC."
+        } else {
+            "Wi-Fi needs NetworkManager, which is not running on this PC. Install or start it, or use a cable."
+        }
+        .into(),
+        WifiError::RadioOff => if cfg!(windows) {
+            "Wi-Fi is switched off on this PC. Turn it on in Windows, then scan again."
+        } else {
+            "Wi-Fi is switched off on this PC. Turn it on, then scan again."
+        }
+        .into(),
         WifiError::NotFound => sentences::wifi_out_of_reach(ssid),
         WifiError::NeedsPassword => sentences::wifi_needs_password(ssid),
         WifiError::WrongPassword => sentences::wifi_wrong_password(),

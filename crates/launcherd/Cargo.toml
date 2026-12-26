@@ -26,9 +26,9 @@ serde_json = { workspace = true }
 # with the public key built into launcherd (no dependencies of its own).
 minisign-verify = "0.3"
 # The updater's downloads and the installer's SHA-256. The same ureq and sha2
-# as launcher-core's weather and voice model (native TLS: the Windows
-# certificate store), so nothing new is built.
-ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
+# as launcher-core's weather and voice model, which choose the secure
+# connections per system (`weather::tls`), so nothing new is built.
+ureq = { version = "3.6", default-features = false }
 sha2 = "0.11"
 # Now playing: the album art made small (a JPEG of at most 256 pixels) for the
 # home screen. Decoders only for what players give.
@@ -76,6 +76,16 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Windows of other programs, the TV's place and size, and the screen's power
+# (X11, safe Rust; already in the build through Slint's window backend).
+x11rb = { version = "0.13", features = ["dpms", "randr", "res", "xinput", "xtest"] }
+# Ending a program's processes without unsafe code (already in the build).
+rustix = { version = "1.1", features = ["event", "fs", "process"] }
+# Now playing (MPRIS) and Wi-Fi (NetworkManager), over D-Bus (already in the
+# build through Slint's accessibility support).
+zbus = "5"
 
 [dev-dependencies]
 # Random event sequences for the session, the watchdog and the run loop

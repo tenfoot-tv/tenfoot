@@ -82,7 +82,7 @@ pub const UI_KEY: &str = "@ui";
 pub const SAFE_THEME_FLAG: &str = "--safe-theme";
 /// The UI's executable (Tenfoot), next to `launcherd.exe` unless
 /// `TV_LAUNCHER_UI` says otherwise.
-pub const UI_EXE: &str = "tenfoot.exe";
+pub const UI_EXE: &str = if cfg!(windows) { "tenfoot.exe" } else { "tenfoot" };
 /// Passed to the UI by `launcherd --setup` (the installer's last page): open
 /// the setup wizard.
 pub const SETUP_FLAG: &str = "--setup";
@@ -1222,15 +1222,19 @@ impl<D: Desktop> Daemon<D> {
         }
         self.phone = None;
         if on {
+            #[cfg(target_os = "linux")]
+            use crate::platform::linux::network;
             #[cfg(windows)]
-            if let Some((ip, prefix)) = crate::platform::windows::network::phone_address()
-                && let Some(code) = crate::platform::windows::network::pairing_code()
+            use crate::platform::windows::network;
+            if let Some((ip, prefix)) = network::phone_address()
+                && let Some(code) = network::pairing_code()
                 && let Ok((server, url)) = phone::Remote::start(ip, prefix, code.clone(), self.services.jobs.clone())
             {
                 self.phone = Some(server);
                 self.phone_song();
                 // The phone can reach the page only once Windows Firewall allows
                 // it: the first time, Windows asks (UAC) to add that one rule.
+                #[cfg(windows)]
                 crate::platform::windows::firewall::ask_for_phone_rule();
                 self.send(DaemonMessage::PhoneRemote { url, code });
                 return;
@@ -1385,7 +1389,11 @@ impl<D: Desktop> Daemon<D> {
             UiMessage::Power(action) => {
                 if let Err(error) = self.desk.power(action) {
                     self.log(error);
-                    self.notice("Windows could not do that. Save your work and try again.");
+                    self.notice(if cfg!(windows) {
+                        "Windows could not do that. Save your work and try again."
+                    } else {
+                        "This PC could not do that. Save your work and try again."
+                    });
                 }
             }
             UiMessage::SleepTimer { minutes } => {
@@ -2157,6 +2165,7 @@ pub fn too_old_what(too_old: &[(BrowserKind, u32)]) -> String {
 /// Browsers in their usual install folders: those new enough to use, and
 /// those too old for streaming sites (`browsers::is_too_old`) with their
 /// major version. A version that cannot be read counts as new enough.
+#[cfg(windows)]
 pub fn find_browsers() -> (HashMap<BrowserKind, PathBuf>, Vec<(BrowserKind, u32)>) {
     let roots: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
         .iter()
@@ -2180,6 +2189,41 @@ pub fn find_browsers() -> (HashMap<BrowserKind, PathBuf>, Vec<(BrowserKind, u32)
             Some(major) if launcher_core::browsers::is_too_old(kind, major) => too_old.push((kind, major)),
             _ => {
                 found.insert(kind, path);
+            }
+        }
+    }
+    (found, too_old)
+}
+
+/// The browsers in PATH, by the names their packages use. Edge is not part
+/// of the Linux plan. A package manager keeps them new, but an old one that
+/// says its version next to itself is still refused.
+#[cfg(not(windows))]
+pub fn find_browsers() -> (HashMap<BrowserKind, PathBuf>, Vec<(BrowserKind, u32)>) {
+    let path: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    browsers_in(&path)
+}
+
+#[cfg(not(windows))]
+fn browsers_in(path: &[PathBuf]) -> (HashMap<BrowserKind, PathBuf>, Vec<(BrowserKind, u32)>) {
+    let candidates: [(BrowserKind, &[&str]); 6] = [
+        (BrowserKind::Helium, &["helium", "helium-browser"]),
+        (BrowserKind::Brave, &["brave-browser", "brave", "brave-browser-stable"]),
+        (BrowserKind::Chrome, &["google-chrome", "google-chrome-stable"]),
+        (BrowserKind::Firefox, &["firefox", "firefox-esr"]),
+        (BrowserKind::LibreWolf, &["librewolf"]),
+        (BrowserKind::Waterfox, &["waterfox"]),
+    ];
+    let (mut found, mut too_old) = (HashMap::new(), Vec::new());
+    for (kind, names) in candidates {
+        let places = names.iter().flat_map(|n| path.iter().filter(|d| d.is_absolute()).map(move |d| d.join(n)));
+        let Some(program) = places.into_iter().find(|p| p.is_file()) else { continue };
+        // `/usr/bin/firefox-esr` is a link into the folder that has the version.
+        let real = std::fs::canonicalize(&program).unwrap_or_else(|_| program.clone());
+        match launcher_core::browsers::installed_major_version(kind, &real) {
+            Some(major) if launcher_core::browsers::is_too_old(kind, major) => too_old.push((kind, major)),
+            _ => {
+                found.insert(kind, program);
             }
         }
     }
@@ -2233,6 +2277,27 @@ fn ad_blocking(id: &str, kind: BrowserKind, launch: &WebLaunch<'_>, block_ads: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn browsers_by_their_package_names_and_not_too_old_ones() {
+        let dir = std::env::temp_dir().join(format!("tenfoot-browsers-{}", std::process::id()));
+        let (bin, lib) = (dir.join("bin"), dir.join("lib/firefox-esr"));
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&lib).unwrap();
+        for name in ["google-chrome-stable", "helium"] {
+            std::fs::write(bin.join(name), "").unwrap();
+        }
+        std::fs::write(lib.join("firefox-esr"), "").unwrap();
+        std::fs::write(lib.join("application.ini"), "[App]\nVersion=91.13.0\n").unwrap();
+        std::os::unix::fs::symlink(lib.join("firefox-esr"), bin.join("firefox-esr")).unwrap();
+        let (found, too_old) = browsers_in(std::slice::from_ref(&bin));
+        assert_eq!(found.get(&BrowserKind::Helium), Some(&bin.join("helium")));
+        assert_eq!(found.get(&BrowserKind::Chrome), Some(&bin.join("google-chrome-stable")));
+        assert_eq!(found.len(), 2);
+        assert_eq!(too_old, [(BrowserKind::Firefox, 91)]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn missing_line_format() {

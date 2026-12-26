@@ -215,11 +215,8 @@ pub fn read_answer(stream: &mut impl Read) -> Result<CtlResponse, CtlError> {
 #[cfg(windows)]
 pub use windows::{CtlClient, start, start_named};
 
-/// Not built for other systems yet (CLAUDE.md: Windows first).
-#[cfg(not(windows))]
-pub fn start(_incoming: Sender<Incoming>, _outbox: Receiver<DaemonMessage>) -> io::Result<()> {
-    Err(io::Error::new(io::ErrorKind::Unsupported, "pipes are built for Windows only"))
-}
+#[cfg(unix)]
+pub use super::socket::{CtlClient, start, start_named};
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
@@ -618,6 +615,70 @@ mod tests {
         assert!(read_answer(&mut stream).unwrap().ok);
         let mut empty: &[u8] = b"";
         assert!(matches!(read_answer(&mut empty), Err(CtlError::BadAnswer(_))));
+    }
+
+    /// The real sockets, in a folder of their own so a running daemon is not disturbed.
+    #[cfg(unix)]
+    #[test]
+    fn real_sockets_end_to_end() {
+        use std::io::BufRead;
+        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::net::UnixStream;
+        let dir = std::env::temp_dir().join(format!("tenfoot-ipc-{}", std::process::id()));
+        let (ui_path, ctl_path) = (dir.join("ui"), dir.join("ctl"));
+        std::fs::create_dir_all(&dir).unwrap();
+        // A daemon that crashed leaves its socket files behind.
+        drop(std::os::unix::net::UnixListener::bind(&ui_path).unwrap());
+        assert!(ui_path.exists());
+
+        let (tx, rx) = mpsc::channel();
+        let (outbox, outbox_rx) = mpsc::channel();
+        start_named(&ui_path, &ctl_path, tx.clone(), outbox_rx).unwrap();
+        // Only this user may enter the folder.
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+        // A second daemon cannot take the same sockets, and leaves the first's alone.
+        assert!(start_named(&ui_path, &ctl_path, tx, mpsc::channel().1).is_err());
+
+        let mut ui = UnixStream::connect(&ui_path).unwrap();
+        assert!(matches!(next(&rx), Incoming::UiConnected));
+        // One UI at a time: a second one is turned away.
+        let mut second = UnixStream::connect(&ui_path).unwrap();
+        second.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        assert_eq!(second.read(&mut [0u8; 8]).unwrap(), 0, "the second UI should be disconnected");
+        let ready = UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() };
+        ui.write_all(format!("{}{}", encode(&ready), encode(&UiMessage::Running)).as_bytes()).unwrap();
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Ready { .. })));
+        assert!(matches!(next(&rx), Incoming::Ui(UiMessage::Running)));
+        outbox.send(DaemonMessage::State { state: SessionState::Home }).unwrap();
+        let mut line = String::new();
+        io::BufReader::new(&ui).read_line(&mut line).unwrap();
+        assert_eq!(line.trim_end(), r#"{"type":"state","state":{"name":"home"}}"#);
+        drop(ui);
+        assert!(matches!(next(&rx), Incoming::UiDisconnected));
+
+        // A new UI may connect after the first has gone.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let third = loop {
+            let third = UnixStream::connect(&ui_path).unwrap();
+            match rx.recv_timeout(Duration::from_millis(200)) {
+                Ok(Incoming::UiConnected) => break third,
+                Ok(_) => panic!("expected the new UI"),
+                Err(_) => assert!(std::time::Instant::now() < deadline, "no new UI was taken"),
+            }
+        };
+        drop(third);
+        assert!(matches!(next(&rx), Incoming::UiDisconnected));
+
+        // Control: two clients one after the other.
+        let run_loop = fake_run_loop(rx);
+        for _ in 0..2 {
+            let mut ctl = CtlClient::connect_to(&ctl_path).unwrap();
+            assert!(ctl.request(&CtlRequest::Status).unwrap().ok);
+        }
+        drop(outbox);
+        assert!(matches!(CtlClient::connect_to(&dir.join("none")), Err(CtlError::NotRunning)));
+        drop(run_loop);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// The real pipes, on names of their own so a running daemon is not disturbed.

@@ -252,6 +252,7 @@ pub fn link_changed(connected: bool) {
 impl App {
     /// Creates the app around a window and wires every callback.
     pub fn new(ui: AppWindow, options: Options, link: Box<dyn DaemonLink>, inbox: Inbox) -> AppRc {
+        ui.global::<Nav>().set_linux(!cfg!(windows));
         // Emoji in names draw in the text colour (main.rs reports a missing font).
         crate::fonts::prefer_monochrome_symbols();
         // Names in every script draw real letters (main.rs reports a missing one).

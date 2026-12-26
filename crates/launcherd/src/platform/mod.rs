@@ -21,7 +21,7 @@ use crate::watchdog::{Window, WindowId};
 
 pub mod fake;
 #[cfg(target_os = "linux")]
-mod linux;
+pub mod linux;
 pub mod power;
 #[cfg(windows)]
 pub mod windows;

@@ -16,14 +16,8 @@ pub const WEATHER_HELP: &str =
 pub const DOCTOR_HELP: &str =
     "  launcherctl doctor            check the launcher, config, network, weather service, disk";
 
-#[cfg(windows)]
 fn ask(request: &CtlRequest) -> Result<CtlResponse, CtlError> {
     crate::ipc::pipe::CtlClient::connect()?.request(request)
-}
-
-#[cfg(not(windows))]
-fn ask(_request: &CtlRequest) -> Result<CtlResponse, CtlError> {
-    Err(CtlError::NotRunning)
 }
 
 /// Sends a request; a refused request is an error with the daemon's words.

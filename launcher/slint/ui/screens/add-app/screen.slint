@@ -20,6 +20,7 @@
 //   (its file comes from the file picker, core/picker)
 
 import { Tokens } from "../../tokens.slint";
+import { Nav } from "../../core/data.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label, TopEdge, CheckMark } from "../../core/widgets.slint";
 import { GlassMark, Actions, ChoiceData, ChoiceRow, ConsoleFrame, ControlTokens, NoteLine, NoteRow, PlainButton, PushRow, Rails, Section, StatusLine, TextRow } from "../../core/controls.slint";
@@ -318,7 +319,7 @@ export component AddAppScreen inherits ConsoleFrame {
 
     // What the Windows app store has for the search: OK installs it.
     if AddAppState.view == "library" && AddAppState.store-shown: Section {
-        title: "From the Windows app store";
+        title: Nav.linux ? "Other programs" : "From the Windows app store";
         StatusLine {
             text: AddAppState.store-message;
             warning: AddAppState.message-warning;
@@ -439,7 +440,7 @@ export component AddAppScreen inherits ConsoleFrame {
         Section {
             width: root.form-w;
             NoteRow {
-                text: "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path. With no name, the tile takes it from the file.";
+                text: Nav.linux ? "A program with its options, an AppImage, or an app’s menu file (.desktop). Type its full path. With no name, the tile takes it from the file." : "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path. With no name, the tile takes it from the file.";
             }
 
             TextRow {
@@ -447,7 +448,7 @@ export component AddAppScreen inherits ConsoleFrame {
                 least-width: root.form-w;
                 text: "File";
                 value: AddAppState.prog-path;
-                placeholder: "For example: C:\\Games\\Game.exe";
+                placeholder: Nav.linux ? "For example: /usr/bin/vlc" : "For example: C:\\Games\\Game.exe";
             }
 
             HorizontalLayout {

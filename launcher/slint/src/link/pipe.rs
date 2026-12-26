@@ -1,4 +1,4 @@
-//! The daemon pipe: `\.\pipe\tv-launcher-ui`, JSON lines (plan §3.7), the
+//! The daemon pipe: `\.\pipe\tv-launcher-ui` (a Unix socket on Linux), JSON lines (plan §3.7), the
 //! same as launcher/src-tauri/src/bridge.rs. One background thread runs a
 //! small tokio runtime (overlapped pipe I/O, so reading and writing never
 //! wait for each other). When the daemon is not there yet, or restarts, it
@@ -125,7 +125,7 @@ async fn run(
     let beat = Beat { every: HEARTBEAT_EVERY, silent_limit: UI_SILENT_LIMIT, ping: ping_ui };
     let mut first = true;
     loop {
-        if let Ok(pipe) = open_pipe() {
+        if let Ok(pipe) = open_pipe().await {
             let _ = slint::invoke_from_event_loop(move || connected(true));
             serve(pipe, &ready, &beating, &alive, &beat, &mut queue, deliver).await;
             let _ = slint::invoke_from_event_loop(move || connected(false));
@@ -139,15 +139,14 @@ async fn run(
 }
 
 #[cfg(windows)]
-fn open_pipe() -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
+async fn open_pipe() -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
     tokio::net::windows::named_pipe::ClientOptions::new().open(UI_PIPE)
 }
 
-/// Not built for other systems yet (CLAUDE.md: Windows first).
-#[cfg(not(windows))]
-fn open_pipe() -> std::io::Result<tokio::io::DuplexStream> {
-    let _ = UI_PIPE;
-    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "Windows only"))
+#[cfg(unix)]
+async fn open_pipe() -> std::io::Result<tokio::net::UnixStream> {
+    let path = launcher_core::protocol::socket_path(UI_PIPE).ok_or(std::io::ErrorKind::NotFound)?;
+    tokio::net::UnixStream::connect(path).await
 }
 
 /// How the heartbeat runs (tests shorten the times and fake the UI thread).

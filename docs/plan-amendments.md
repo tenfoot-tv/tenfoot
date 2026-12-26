@@ -1962,3 +1962,14 @@ Asked after seeing the first draft of the phone page:
 - Before building: the design passes (screen design, critique, accessibility, interface review) on sketches
   first, the owner approves, then build and test.
 
+## Linux and Android TV: the same features everywhere (owner, 26 December 2026)
+
+- The ports mirror Windows one to one: every feature works the same on Linux and Android TV, or the list says why it
+  cannot and what comes closest (`docs/port-checklist.md`). Streaming services that refuse Linux are accepted.
+- Linux: Debian first, because a later Tenfoot system will be built on it and old computers run it; also Ubuntu, Fedora
+  and CachyOS.
+- "Whatever is on there": the first version lists the apps already on the computer, however they were installed.
+  Installing apps from Tenfoot, as with the Windows app store, comes later.
+- Not everyone wants a Flatpak: Tenfoot never needs or pushes one; installed ones are listed.
+- Tenfoot starts with the computer, as on Windows.
+- The choices made for the first version: `docs/linux-plan.md`, section 0.

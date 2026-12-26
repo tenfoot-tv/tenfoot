@@ -126,7 +126,8 @@ impl Step for Startup {
             disabled: self.busy || self.status.is_none(),
             ..act("startup-autolaunch", if enabled { "Turn off" } else { "Turn on" })
         }]);
-        let mut sign_in = row("Sign in to Windows by itself");
+        let mut sign_in =
+            row(if cfg!(windows) { "Sign in to Windows by itself" } else { "Sign in to this PC by itself" });
         sign_in.about = "So nobody has to type a password when the TV starts. Tenfoot opens the right Windows screen; \
 finish it there with a keyboard. Tenfoot never keeps the password."
             .into();
@@ -173,7 +174,16 @@ Nothing installs until you choose it in Settings, Updates."
         if update.is_some_and(|u| !u.can_update) {
             updates.state = "This copy of Tenfoot cannot update itself.".into();
         }
-        s.state.set_rows(model(vec![auto, screen, sign_in, updates, account]));
+        if cfg!(windows) {
+            s.state.set_rows(model(vec![auto, screen, sign_in, updates, account]));
+        } else {
+            // Every desktop keeps these two in a place of its own.
+            sign_in.about = "So nobody has to type a password when the TV starts. Turn on automatic sign-in in this \
+PC’s own settings, under Users. Tenfoot never keeps the password."
+                .into();
+            sign_in.actions = model(Vec::new());
+            s.state.set_rows(model(vec![auto, screen, sign_in, updates]));
+        }
         if s.progress.startup.sign_in_helper_opened {
             s.state.set_lines(model(vec![line(
                 "When you are done in Windows, come back here with the Home button.",

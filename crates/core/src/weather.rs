@@ -600,15 +600,29 @@ pub fn http_get_within(url: &str, seconds: u64) -> Result<String, String> {
     http_get_as(url, seconds, "tenfoot-launcher")
 }
 
+/// Secure connections checked against the system's own certificates: Windows'
+/// TLS there, rustls elsewhere.
+pub fn tls() -> ureq::tls::TlsConfig {
+    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
+    #[cfg(windows)]
+    let provider = TlsProvider::NativeTls;
+    #[cfg(not(windows))]
+    let provider = {
+        // Refused when one is set already (the icons use the same, and say why
+        // the deprecation does not matter here).
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        TlsProvider::Rustls
+    };
+    TlsConfig::builder().provider(provider).root_certs(RootCerts::PlatformVerifier).build()
+}
+
 /// [`http_get_within`] with the client name the service asks for.
 pub fn http_get_as(url: &str, seconds: u64, client: &str) -> Result<String, String> {
     use std::time::Duration;
-    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(seconds)))
-        .tls_config(
-            TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build(),
-        )
+        .tls_config(tls())
         .user_agent(client)
         .build()
         .into();

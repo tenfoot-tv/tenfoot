@@ -102,8 +102,8 @@ impl Catalog {
                     if e.paths.is_empty() && e.store_app.is_none() {
                         problems.push(format!("{}: a Windows app needs paths or a Store app ID", e.id));
                     }
-                    if e.paths.iter().any(|p| !p.to_ascii_lowercase().ends_with(".exe")) {
-                        problems.push(format!("{}: every path must name an .exe", e.id));
+                    if e.paths.iter().any(|p| !p.to_ascii_lowercase().ends_with(".exe") && !is_linux_name(p)) {
+                        problems.push(format!("{}: every path must name an .exe or a Linux program", e.id));
                     }
                 }
             }
@@ -477,11 +477,10 @@ pub fn installed_web_app_tile(name: &str, found: &crate::shortcut::InstalledWebA
     tile(name, name, launch, FullscreenMode::Auto)
 }
 
-/// A program (`.exe` with options) or, for a `.lnk` or `.url` file, a shortcut.
+/// A program (`.exe` with options) or, for a `.lnk`, `.url` or `.desktop` file, a shortcut.
 pub fn program_app(name: &str, path: &str, args: Vec<String>) -> AppEntry {
     let path = path.trim().trim_matches('"').to_string();
-    let lower = path.to_ascii_lowercase();
-    let launch = if lower.ends_with(".lnk") || lower.ends_with(".url") {
+    let launch = if crate::apps::is_shortcut_file(&path) {
         Launch::Shortcut { path }
     } else {
         Launch::Program { command: path, args, working_dir: None }
@@ -504,10 +503,21 @@ pub fn setup_installer(entry: &CatalogEntry) -> Option<InstallChoice> {
     }
 }
 
+/// A program's plain name (`vlc`) or its menu entry (`org.videolan.VLC.desktop`)
+/// among an entry's paths: how Linux finds it. Windows skips these.
+pub fn is_linux_name(path: &str) -> bool {
+    !path.is_empty()
+        && !path.to_ascii_lowercase().ends_with(".exe")
+        && path.chars().all(|c| c.is_ascii_alphanumeric() || "._-+".contains(c))
+}
+
 /// Whether Tenfoot can install a Windows app in the list itself (its own
-/// script, or winget). The daemon checks the winget ID again.
+/// script, or winget). The daemon checks the winget ID again. On Linux it
+/// installs nothing yet: apps come from the system's own package program.
 pub fn can_install(entry: &CatalogEntry) -> bool {
-    entry.kind == CatalogKind::WindowsApp && (setup_installer(entry).is_some() || entry.winget.is_some())
+    cfg!(windows)
+        && entry.kind == CatalogKind::WindowsApp
+        && (setup_installer(entry).is_some() || entry.winget.is_some())
 }
 
 /// An app already on this PC.
@@ -624,6 +634,14 @@ mod tests {
             };
             let app = entry_app(e, &found).expect("a tile");
             assert!(app.validate().is_ok(), "{}: {:?}", e.id, app.validate());
+        }
+    }
+
+    #[test]
+    fn a_linux_program_is_named_without_a_path() {
+        assert!(is_linux_name("vlc") && is_linux_name("org.videolan.VLC.desktop"));
+        for path in ["", "vlc.exe", r"C:\vlc", "/usr/bin/vlc", "%VLC%", "a b"] {
+            assert!(!is_linux_name(path), "{path}");
         }
     }
 

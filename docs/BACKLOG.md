@@ -214,7 +214,10 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 - The disk budget: keep one installer, shrink launcherctl, or count program files only.
 - Local Now: does it play without signing in, with a remote? (It is offered already.)
 - Which owner design to build first (see Next, item 3).
-- Linux questions (`docs/linux-plan.md` §9).
+- Linux questions (`docs/linux-plan.md` §9), and from 26 December: may Tenfoot's packages set automatic sign-in on a
+  TV box, may installs run without a password (both need the owner's yes).
+- Android TV: an optional accessibility service, so Home and the phone remote reach other apps
+  (`docs/android-tv-plan.md`)?
 
 ## The owner's steps
 
@@ -229,8 +232,10 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
 
 ## Later (not scheduled)
 
+- Linux, what is still missing in the first version (`docs/port-checklist.md`): sounds, the Fedora
+  and Arch packages, signed repositories and updates, installing apps, running inside Wayland desktops.
 - Linux: the desktop app, Tenfoot OS, its desktop and start menu, ARM and the Pi.
-- Android TV / Google TV (feasibility only).
+- Android TV / Google TV: step 2 and on of `docs/android-tv-plan.md`.
 - Games: RetroArch, Steam/GOG/Epic, Playnite/Heroic, a "Games" switch. **Owner, 16 December: wanted now, and
   in the video.** First step: the installed Steam games as tiles with Steam's own box art from the PC (no key,
   no account; parser from Sofa, MIT, notice kept), started through `steam://rungameid`. Then Epic and GOG's

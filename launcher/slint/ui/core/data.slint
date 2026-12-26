@@ -57,6 +57,8 @@ export global Nav {
     // The screen on top (an id from src/screens/mod.rs REGISTRY).
     in property <int> sleep-minutes;
     in property <string> screen;
+    // Not Windows: some texts name the system, and a few choices differ.
+    in property <bool> linux: false;
     // The home screen of the active shell.
     in property <string> home;
     // An app is starting: its name ("Opening YouTube").

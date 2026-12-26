@@ -76,19 +76,38 @@ fn sleep() -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn sleep() -> Result<(), String> {
-    Err("Sleep needs Windows.".into())
+    system_command("suspend")
+}
+
+/// The system's own service manager: it lets the person at the screen do
+/// this without a password, and asks programs with unsaved work first.
+#[cfg(not(windows))]
+fn system_command(verb: &str) -> Result<(), String> {
+    let out = std::process::Command::new("systemctl")
+        .args(["--no-ask-password", verb])
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| format!("systemctl could not start ({e})"))?;
+    let said = String::from_utf8_lossy(&out.stderr);
+    if out.status.success() { Ok(()) } else { Err(format!("Linux refused to {verb}: {}", said.trim())) }
 }
 
 fn restart() -> Result<(), String> {
-    shutdown_command("/r")
+    #[cfg(windows)]
+    return shutdown_command("/r");
+    #[cfg(not(windows))]
+    system_command("reboot")
 }
 
 fn shut_down() -> Result<(), String> {
-    shutdown_command("/s")
+    #[cfg(windows)]
+    return shutdown_command("/s");
+    #[cfg(not(windows))]
+    system_command("poweroff")
 }
 
+#[cfg(windows)]
 fn shutdown_command(mode: &str) -> Result<(), String> {
-    #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         let root = std::env::var_os("SystemRoot").ok_or("Missing Windows folder")?;

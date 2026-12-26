@@ -147,7 +147,8 @@ impl AppScan for WinAppScan {
     }
 
     fn find_program(&self, paths: &[String]) -> Option<String> {
-        paths.iter().filter_map(|p| expand_vars(p, env)).find(|p| Path::new(p).is_file())
+        let named = paths.iter().filter(|p| !launcher_core::catalog::is_linux_name(p));
+        named.filter_map(|p| expand_vars(p, env)).find(|p| Path::new(p).is_file())
     }
 
     fn known_store_app(&self, app_user_model_id: &str) -> Option<bool> {

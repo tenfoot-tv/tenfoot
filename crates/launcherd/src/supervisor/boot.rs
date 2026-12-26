@@ -11,7 +11,11 @@ pub fn options_from_env() -> Result<(Options, Vec<String>), String> {
     let mut missing = Vec::new();
     let paths = ConfigPaths::from_env().ok_or_else(|| {
         missing_line(
-            "the config folder (%APPDATA% is not set)",
+            if cfg!(windows) {
+                "the config folder (%APPDATA% is not set)"
+            } else {
+                "the config folder (HOME is not set)"
+            },
             "set TV_LAUNCHER_CONFIG to a folder the TV account can write",
         )
     })?;
@@ -24,7 +28,7 @@ pub fn options_from_env() -> Result<(Options, Vec<String>), String> {
     if !ui_program.exists() {
         missing.push(missing_line(
             &format!("the launcher screen ({})", ui_program.display()),
-            "reinstall the launcher, or set TV_LAUNCHER_UI to the launcher's .exe",
+            "reinstall the launcher, or set TV_LAUNCHER_UI to the launcher's program",
         ));
     }
     let (browsers, too_old) = find_browsers();
@@ -32,8 +36,16 @@ pub fn options_from_env() -> Result<(Options, Vec<String>), String> {
         missing.push(missing_line(&too_old_what(&too_old), TOO_OLD_HOW));
     } else if browsers.is_empty() {
         missing.push(missing_line(
-            "a web browser (Edge, Brave or Chrome)",
-            "install Brave or Chrome; website tiles need one",
+            if cfg!(windows) {
+                "a web browser (Edge, Brave or Chrome)"
+            } else {
+                "a web browser (Helium, Brave, Chrome or Firefox)"
+            },
+            if cfg!(windows) {
+                "install Brave or Chrome; website tiles need one"
+            } else {
+                "install Helium or Brave; website tiles need one"
+            },
         ));
     }
     let opts = Options {
@@ -92,7 +104,7 @@ pub fn run_daemon_with(args: Vec<String>, hooks: Hooks) -> i32 {
     for line in &missing {
         println!("{line}");
     }
-    if crate::setup::find_scripts_dir().is_none() {
+    if cfg!(windows) && crate::setup::find_scripts_dir().is_none() {
         let line = missing_line("the setup scripts (setup\\ next to launcherd.exe)", "reinstall Tenfoot");
         println!("{line}");
         if check_only {
@@ -100,7 +112,7 @@ pub fn run_daemon_with(args: Vec<String>, hooks: Hooks) -> i32 {
         }
     }
     // Only the radio needs it, so the check passes without it.
-    if cfg!(windows) && crate::player::find_mpv().is_none() {
+    if crate::player::find_mpv().is_none() {
         println!("{}", missing_line("mpv, which plays the radio", crate::player::MPV_HOW));
     }
     if check_only {
@@ -131,9 +143,37 @@ fn platform_main(opts: Options, hooks: Hooks) -> i32 {
     run_with_desktop(desk, opts, hooks)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn platform_main(opts: Options, hooks: Hooks) -> i32 {
+    use crate::platform::linux::{desktop::LinuxDesktop, processes::LinuxProcesses, x11::X11};
+    let laptop_test = std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some();
+    if laptop_test {
+        eprintln!(
+            "launcherd: laptop test mode: only windows of programs it started are changed, and no key press is ever sent"
+        );
+    }
+    let x11 = match X11::connect() {
+        Ok(x11) => x11,
+        Err(e) => {
+            println!(
+                "{}",
+                missing_line(&format!("an X11 screen ({e})"), "sign in to the Tenfoot session, or another X11 desktop")
+            );
+            return 1;
+        }
+    };
+    if !x11.has_window_manager() {
+        println!("{}", missing_line("a window manager", "sign in to the Tenfoot session, or start openbox"));
+    }
+    let processes = LinuxProcesses::new();
+    processes.end_leftovers();
+    crate::platform::linux::wake::listen();
+    run_with_desktop(LinuxDesktop { x11, processes, laptop_test }, opts, hooks)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn platform_main(_opts: Options, _hooks: Hooks) -> i32 {
-    eprintln!("launcherd runs on Windows only for now (CLAUDE.md: Linux comes later).");
+    eprintln!("launcherd runs on Windows and Linux only.");
     1
 }
 
@@ -163,6 +203,9 @@ pub fn run_with_desktop<D: Desktop>(desk: D, opts: Options, hooks: Hooks) -> i32
     daemon.set_services(Services {
         wifi,
         scripts: hooks.scripts.unwrap_or_else(|| Arc::new(NoScripts)),
+        #[cfg(target_os = "linux")]
+        scripts_dir: crate::platform::linux::scripts::dir(),
+        #[cfg(not(target_os = "linux"))]
         scripts_dir: crate::setup::find_scripts_dir(),
         input,
         jobs: Some(incoming_tx.clone()),

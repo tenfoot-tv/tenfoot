@@ -66,6 +66,7 @@ const SYSTEM: [(&str, &str, &str); 7] = [
 
 /// The rows: (row id, title, catalog entries). Websites and the catalog's
 /// Windows apps, added as the app library adds them.
+#[cfg(windows)]
 const ROWS: [(&str, &str, &[&str]); 3] = [
     ("watch", "Watch", &["youtube", "netflix", "stremio", "twitch", "plex-web"]),
     ("listen", "Listen", &["spotify", "youtube-music", "tunein", "radio-garden"]),
@@ -75,6 +76,7 @@ const ROWS: [(&str, &str, &[&str]); 3] = [
 /// Programs that are not in the catalog, added as "Add a program" adds them
 /// (`catalog::program_app`) to the Play row when one of their usual places
 /// is on this PC: (id, name, places with `%VARIABLES%`).
+#[cfg(windows)]
 const PROGRAMS: [(&str, &str, &[&str]); 3] = [
     ("battle-net", "Battle.net", &[r"%ProgramFiles(x86)%\Battle.net\Battle.net Launcher.exe"]),
     (
