@@ -1,6 +1,6 @@
 //! Runs the icon order for one tile (`apps::icon_source_order`) and applies
 //! the owner's "Change icon" choices. The caller saves the changed app file
-//! (`ConfigPaths::save_app`); the daemon is the only writer (CLAUDE.md rule 1).
+//! (`ConfigPaths::save_app`); the daemon is the only writer (CONTRIBUTING.md rule 1).
 
 use std::path::{Path, PathBuf};
 

@@ -215,7 +215,7 @@ pub fn read_answer(stream: &mut impl Read) -> Result<CtlResponse, CtlError> {
 #[cfg(windows)]
 pub use windows::{CtlClient, start, start_named};
 
-/// Not built for other systems yet (CLAUDE.md: Windows first).
+/// Not built for other systems yet (CONTRIBUTING.md: Windows first).
 #[cfg(not(windows))]
 pub fn start(_incoming: Sender<Incoming>, _outbox: Receiver<DaemonMessage>) -> io::Result<()> {
     Err(io::Error::new(io::ErrorKind::Unsupported, "pipes are built for Windows only"))

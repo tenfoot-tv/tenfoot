@@ -133,7 +133,7 @@ fn platform_main(opts: Options, hooks: Hooks) -> i32 {
 
 #[cfg(not(windows))]
 fn platform_main(_opts: Options, _hooks: Hooks) -> i32 {
-    eprintln!("launcherd runs on Windows only for now (CLAUDE.md: Linux comes later).");
+    eprintln!("launcherd runs on Windows only for now (CONTRIBUTING.md: Linux comes later).");
     1
 }
 

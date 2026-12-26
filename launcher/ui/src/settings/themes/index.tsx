@@ -1,7 +1,7 @@
 // Settings -> Look and colours (theme agent): choose the look (shell), change
 // its colours with a live preview, text size, reset, and theme codes.
 // Changes are a draft shown only in the preview until "Save" sends them
-// through the theme adapter (the daemon writes the files, CLAUDE.md rule 1).
+// through the theme adapter (the daemon writes the files, CONTRIBUTING.md rule 1).
 
 import { useState, useSyncExternalStore } from "react";
 import type { SkinV1 } from "../../core/skin";

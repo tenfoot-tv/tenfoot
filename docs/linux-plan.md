@@ -2,7 +2,7 @@
 
 The owner asked for Linux on 11 December 2026, **after** Windows is finished. The first Linux machine is the
 owner's brother's old PC, running Debian 13. This file is the plan only. No Linux code is written yet
-(CLAUDE.md: Windows is the target now; keep each `platform` module so Linux can slot in later).
+(CONTRIBUTING.md: Windows is the target now; keep each `platform` module so Linux can slot in later).
 
 Sizes below are rough guesses in working days for one agent with tests. They will move once the first
 milestone runs on real hardware.
@@ -66,7 +66,7 @@ come later, if ever. This needs the owner's yes (section 8).
 | Power and display (sleep, wake, TV resolution) | `systemd-logind` over D-Bus; RandR for the mode | Small. |
 
 Unsafe code: X11, evdev and D-Bus have safe Rust crates (`x11rb`, `evdev`, `zbus`), so Linux should need
-little or no `unsafe`. CLAUDE.md rule 9 still applies to any that is needed.
+little or no `unsafe`. CONTRIBUTING.md rule 9 still applies to any that is needed.
 
 ## 4. Browsers
 
@@ -89,7 +89,7 @@ little or no `unsafe`. CLAUDE.md rule 9 still applies to any that is needed.
   Installing needs root: Setup shows the one command to run, or asks through `pkexec` (a password
   dialog). Never silently.
 - check the user is in the `input` group (for remotes and gamepads) and explain how to add it;
-- keep the `MISSING: <what>  How to fix: <how>` lines (CLAUDE.md).
+- keep the `MISSING: <what>  How to fix: <how>` lines (CONTRIBUTING.md).
 
 ## 6. Packaging and updates
 
@@ -131,7 +131,7 @@ To check before building: each repository's current address and key, and that De
 
 - **Builds:** WSL Ubuntu on this PC compiles and runs the tests that use fakes. A Debian 13 container gives
   the exact versions. GUI tests use Slint's software renderer, as on Windows.
-- **Nothing synthetic on the build PC** (CLAUDE.md): the X11 and evdev code is tested against fakes here,
+- **Nothing synthetic on the build PC** (CONTRIBUTING.md): the X11 and evdev code is tested against fakes here,
   and for real only on a test machine.
 - **Real tests:** on the brother's PC, or a spare PC with Debian 13. A Debian VM can check the session,
   autologin and packaging, but not the remote, the TV or video decoding.

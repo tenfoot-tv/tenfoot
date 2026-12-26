@@ -1,5 +1,5 @@
 //! Every item a screen reader calls a button does something when chosen
-//! (CLAUDE.md rule 8): a line of text that only takes the focus so the remote
+//! (CONTRIBUTING.md rule 8): a line of text that only takes the focus so the remote
 //! can scroll is read as text, not as a button that does nothing. Each
 //! registered view is shown, and each enabled button on it is chosen as a
 //! screen reader's "activate" does (a click on it), in a fresh copy of the

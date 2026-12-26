@@ -1,7 +1,7 @@
 # Searches the Windows app store for "Add an app" on the TV (plan amendment
 # "App search and install from the TV", owner's request of 12 December 2026):
 # winget's own source and the Microsoft Store (msstore). Run by launcherd,
-# never by the UI (CLAUDE.md rule 1). Nothing is installed. By hand:
+# never by the UI (CONTRIBUTING.md rule 1). Nothing is installed. By hand:
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Find-Package.ps1 -Query vlc [-Count 8]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Find-Package.ps1 -SelfTest

@@ -613,7 +613,7 @@ every TV without a USB stick.
   Windows on-screen keyboard on Windows. On Linux it means whatever keyboard the person
   installs (Maliit, Squeekboard, Onboard and so on), set by a command in the config. Linux covers both later
   forms: the Debian appliance, and Tenfoot as an ordinary program on someone's existing Linux desktop. Only the Windows side is
-  built now (CLAUDE.md: no Linux versions yet). Light first: nothing extra runs while the keyboard is closed.
+  built now (CONTRIBUTING.md: no Linux versions yet). Light first: nothing extra runs while the keyboard is closed.
 - **A subtler focus indicator:** the owner finds the thick yellow ring on every item too strong. The focus
   stays unmistakable from across the room (WCAG 2.2 Focus Appearance: at least 3:1 against the unfocused
   state and the neighbouring colours, at least a 2 px perimeter), but it gets a quieter default. The bold yellow
@@ -637,7 +637,7 @@ every TV without a USB stick.
 Besides the Debian appliance (boots straight into Tenfoot), Tenfoot is meant to run eventually as an ordinary
 program on an existing Linux desktop, for people who don't want the whole appliance. Keep the `platform`
 seams general enough for both: the daemon must not assume it owns the session, and features such as the
-system keyboard, autolaunch and the shell are per platform. Not built now (CLAUDE.md: Windows first). Note for
+system keyboard, autolaunch and the shell are per platform. Not built now (CONTRIBUTING.md: Windows first). Note for
 the licence question: as a normal desktop program on Linux it falls under Slint's Royalty-free 2.0 "desktop"
 case, like the Windows build. Only the appliance raises the "embedded" question.
 
@@ -870,7 +870,7 @@ yet) and the Guide's Spotify row.
 ## Linux: gaps found after the December work (8 December 2026)
 
 Features built since the Linux notes above were written that each need a Linux answer. Not built now
-(CLAUDE.md: Windows first); recorded so the `platform` seams stay general enough for both forms.
+(CONTRIBUTING.md: Windows first); recorded so the `platform` seams stay general enough for both forms.
 
 **Both forms (appliance and ordinary program):**
 - **Finding apps:** the Windows scan reads Start-menu shortcuts and Store apps. On Linux it reads
@@ -1331,7 +1331,7 @@ Planned before:
     grid (big previews, good for pictures).
     **More themes (owner, 9 December: "and some more themes probably too").** The owner's own designs
     come first; they are kept outside the repository in `tenfoot-design/` (see its `RESUME.md`):
-    - next in the owner's order after Lavender: **Guide** (`owner-images/12`, Claude's mock
+    - next in the owner's order after Lavender: **Guide** (`owner-images/12`, the mock
       `mock9/12-guide.html#open`; not `12-guide-cut.html`) and **Split** (`owner-images/11`,
       `mock9/11-split.html`);
     - the Stitch designs in `stitch-later/` (Pop Sticker, Room Home, Room Cinema, Discover Rail, What's On
@@ -1476,7 +1476,7 @@ Not built: with "Start at sign-in" on, the Windows desktop shows until Tenfoot's
   drawn by the daemon's platform module, gone in a few seconds; a safety timeout so it can never stay up.
   Optional "Show the splash screen" setting, on by default.
 - **Not ours:** Windows' own boot logo and the sign-in screen. Tenfoot doesn't change boot settings or
-  the registry (CLAUDE.md). Signing in automatically is a Windows setting the person chooses; Setup can
+  the registry (CONTRIBUTING.md). Signing in automatically is a Windows setting the person chooses; Setup can
   explain it. TV-only mode already starts Tenfoot instead of the desktop.
 
 ## A "now playing" toast (owner, 11 December 2026)

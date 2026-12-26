@@ -1,4 +1,4 @@
-// How the theme screens talk to the daemon (CLAUDE.md rule 1: the daemon is the
+// How the theme screens talk to the daemon (CONTRIBUTING.md rule 1: the daemon is the
 // only writer of config files). Typed so the screens never build messages.
 //
 // The launcher window uses the daemon adapter: `theme {save, reset, shell,

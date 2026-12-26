@@ -1,5 +1,5 @@
 //! Tile colours: the icon's dominant colour, the contrast-checked background
-//! for `TileBackground::Auto`, and the monogram fallback (CLAUDE.md rule 8:
+//! for `TileBackground::Auto`, and the monogram fallback (CONTRIBUTING.md rule 8:
 //! labels at least 4.5:1).
 
 use image::RgbaImage;
@@ -7,7 +7,7 @@ use image::RgbaImage;
 use crate::apps::TileBackground;
 use crate::skin::HexColor;
 
-/// The smallest label contrast on a tile (CLAUDE.md rule 8).
+/// The smallest label contrast on a tile (CONTRIBUTING.md rule 8).
 pub const LABEL_CONTRAST: f64 = 4.5;
 /// Label colours a tile may use: white, or near-black on light tiles.
 pub const LIGHT_LABEL: &str = "#ffffff";

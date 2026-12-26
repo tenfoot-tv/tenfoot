@@ -1,5 +1,5 @@
 // What choosing a tile does. Shells call openTile(); they never start
-// anything themselves (CLAUDE.md rule 1: only the daemon starts programs).
+// anything themselves (CONTRIBUTING.md rule 1: only the daemon starts programs).
 
 import { link } from "./link";
 import { createStore, stores } from "./data/store";

@@ -27,7 +27,7 @@ completely change the vibe".
   notice. The re-ported Living Room pack (network chip, Glide, Fade) still differs by 0 pixels.
 
 Measured on the build laptop on 7 December 2026, on the software renderer. **Nothing here has been run
-on the Dell Wyse 5020** (CLAUDE.md rule 6). The "2 cores, below normal" rows are a rough stand-in, not
+on the Dell Wyse 5020** (CONTRIBUTING.md rule 6). The "2 cores, below normal" rows are a rough stand-in, not
 the Wyse.
 
 ## What was built

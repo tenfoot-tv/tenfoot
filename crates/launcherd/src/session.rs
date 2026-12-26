@@ -358,7 +358,7 @@ impl SessionManager {
 
 /// `TV_LAUNCHER_LAPTOP_TEST`: reads this computer's autolaunch and shell state, but every change
 /// (the Run key, the scheduled task, the Winlogon shell, the sign-in settings window) is refused,
-/// so a working PC running the daemon for a test keeps its start-up and its desktop (CLAUDE.md).
+/// so a working PC running the daemon for a test keeps its start-up and its desktop (CONTRIBUTING.md).
 pub struct LaptopTestSession<C: SessionControl>(pub C);
 
 const LAPTOP_TEST_REFUSAL: &str = "the laptop test changes nothing on this PC (TV_LAUNCHER_LAPTOP_TEST is set)";

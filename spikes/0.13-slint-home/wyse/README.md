@@ -10,4 +10,4 @@ Room skin and focus shadow, and this spike's `skins/` and `packs/`.
    `results-wyse.txt`. The program moves the focus itself; no keys are sent to Windows.
 
 `measure.ps1 -LaptopCheck` runs only the software build in a small window: the one form allowed on the
-build laptop (CLAUDE.md, "Safety on the build laptop").
+build laptop (CONTRIBUTING.md, "Safety on the build laptop").

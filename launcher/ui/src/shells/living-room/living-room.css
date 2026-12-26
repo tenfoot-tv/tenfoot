@@ -1,5 +1,5 @@
 /*
- * Living Room shell. Tokens only (CLAUDE.md rule 4): skin roles (--color-*,
+ * Living Room shell. Tokens only (CONTRIBUTING.md rule 4): skin roles (--color-*,
  * --font-*, --radius-*, --motion-*), the shared scale (--space-*,
  * --font-size-*), and this shell's own --shell-living-room-* in
  * theme/tokens.css. Movement is transform and opacity only (plan §6.4).

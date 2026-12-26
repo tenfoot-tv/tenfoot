@@ -4,7 +4,7 @@
 //! The largest picture is asked for at 256 pixels with `PrivateExtractIconsW`;
 //! the icon's colour and mask bitmaps are read with `GetDIBits`. A `.lnk` or
 //! `.url` file is first asked for its icon location (`SHGetFileInfoW`).
-#![allow(unsafe_code)] // Win32 shell and GDI calls on handles this module creates and releases (CLAUDE.md rule 9).
+#![allow(unsafe_code)] // Win32 shell and GDI calls on handles this module creates and releases (CONTRIBUTING.md rule 9).
 
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;

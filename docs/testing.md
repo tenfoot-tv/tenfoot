@@ -1,7 +1,7 @@
 # Testing
 
 Every suite, what it proves, how to run it, and what only the Dell Wyse 5020 can prove. Results on
-the build laptop are a baseline only (CLAUDE.md rule 6). Nothing here sends input to the desktop:
+the build laptop are a baseline only (CONTRIBUTING.md rule 6). Nothing here sends input to the desktop:
 the window is driven from inside the program (the core's entry points and Slint window events on
 the headless testing backend), the daemon through its own handlers or its control pipe.
 

@@ -5,7 +5,7 @@
   Timers (`src/app/moving.rs`, `src/screens/crossbar/paint.rs`), and the mpv video controls
   (`crates/launcherd/assets/video-controls.lua`).
 - Method: source reading only, plus the existing screenshots in `shots/`. Nothing was built or run.
-- Bar: CLAUDE.md rule 5 (plan §6.4), `DESIGN.md` "Motion", `docs/contracts.md` (skin focusMs ≤ 150,
+- Bar: CONTRIBUTING.md rule 5 (plan §6.4), `DESIGN.md` "Motion", `docs/contracts.md` (skin focusMs ≤ 150,
   screenMs ≤ 200, focusScale ≤ 1.06), and common motion-audit rules where they fit a software-rendered
   10-foot UI. Web-only advice (CSS, compositor, GPU) is left out.
 
@@ -142,7 +142,7 @@ Recommended order: 001, 004, 005, 003, then 002 after the owner answers.
 All plans apply to every executor:
 
 - Edit only the files named.
-- Obey CLAUDE.md:
+- Obey CONTRIBUTING.md:
   - durations and easings only from tokens files;
   - only position and opacity move;
   - follow the Slint language guide for `.slint` edits;

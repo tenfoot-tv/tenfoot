@@ -1,5 +1,5 @@
 //! The three Windows platform parts (window list, fullscreen, processes) as
-//! one `Desktop`, with the laptop-test gate (CLAUDE.md, safety on the build
+//! one `Desktop`, with the laptop-test gate (CONTRIBUTING.md, safety on the build
 //! laptop). Moved out of `supervisor.rs` unchanged (code-quality review,
 //! 12 December 2026).
 

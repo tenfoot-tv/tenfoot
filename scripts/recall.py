@@ -3,15 +3,14 @@
     python scripts/recall.py home button android      all of these words
     python scripts/recall.py "google tv"              a phrase counts as one word
 
-Looks in the project's documents (by section), the commit messages and, on this
-computer only, the saved Claude Code chats and memory of this project. Read-only
-and offline.
+Looks in the project's documents (by section), the commit messages and, when this
+computer has a folder of private notes and saved chats, that folder too. Read-only
+and offline. Name the folder once (it stays on this computer, for every worktree):
 
-With `--hook` it reads a Claude Code prompt (UserPromptSubmit, JSON on stdin) and
-answers with the few notes closest to it, so past decisions come up unasked:
+    git config recall.notes <folder>
 
-    {"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command",
-      "command": "python -I scripts/recall.py --hook", "timeout": 10}]}]}}
+With `--hook` it reads a message (JSON with a `prompt`, on stdin) and answers with
+the few notes closest to it, so past decisions come up unasked.
 """
 
 import json
@@ -49,7 +48,10 @@ def show(title, hits, most):
         print(f"  ... and {len(hits) - most} more; add a word to narrow it")
 
 
-memory = Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(root))
+notes_folder = subprocess.run(
+    ["git", "config", "recall.notes"], cwd=root, capture_output=True, text=True, encoding="utf-8"
+).stdout.strip()
+memory = Path(notes_folder) if notes_folder else root / "no-private-notes"
 files = [*root.glob("*.md"), *root.glob("docs/**/*.md"), *root.glob("spikes/*/*.md"), *memory.glob("memory/*.md")]
 
 
@@ -89,7 +91,7 @@ def answer_prompt():
         return
     found, heading = [], ("", "")
     for where, title, text in notes(r"#{1,4} |- \*\*|\| [A-Z*]"):
-        if where.startswith(("CLAUDE.md", "AGENTS.md", "memory:")):  # every chat has these already
+        if where.startswith(("CONTRIBUTING.md", "AGENTS.md", "memory:")):  # every chat has these already
             continue
         if not text.startswith(("- **", "| ")):
             heading = (where, title)

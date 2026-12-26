@@ -1,6 +1,6 @@
 //! Windows implementations of the platform traits. One file per Wave 2 owner
 //! (see `platform/mod.rs`). Unsafe code is allowed only in these files, each
-//! block with a `SAFETY` comment (CLAUDE.md rule 9).
+//! block with a `SAFETY` comment (CONTRIBUTING.md rule 9).
 
 pub mod apps;
 pub mod desktop;

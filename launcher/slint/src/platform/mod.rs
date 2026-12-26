@@ -1,5 +1,5 @@
 //! Calls into the operating system. Unsafe code lives only in the Windows
-//! module (CLAUDE.md rule 9); other systems get no-ops until Linux is built.
+//! module (CONTRIBUTING.md rule 9); other systems get no-ops until Linux is built.
 
 #[cfg(windows)]
 mod windows;

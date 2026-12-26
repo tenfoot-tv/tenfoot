@@ -1,8 +1,8 @@
 # Handoff: rebuild Tenfoot's screens in Rust (Slint)
 
-**For:** a Claude Code session on the owner's gaming PC (not the work laptop, not the Wyse).
+**For:** a session on the owner's gaming PC (not the work laptop, not the Wyse).
 **Start with:** `git fetch && git checkout -b slint-rebuild origin/spike-0.13-slint && git merge origin/main`.
-Then read this file, `CLAUDE.md`, `PRODUCT.md`, `DESIGN.md`, `docs/contracts.md`, `docs/plan-amendments.md`
+Then read this file, `CONTRIBUTING.md`, `PRODUCT.md`, `DESIGN.md`, `docs/contracts.md`, `docs/plan-amendments.md`
 (the sections "Rust-only if Slint passes on the Wyse", "Audience and licence" and "Lightness budget"), and
 `spikes/0.13-slint-home/RESULTS.md`.
 
@@ -84,7 +84,7 @@ Give each agent its own folder. Only the lead edits shared files between waves.
    with no WebView2. Update the installer and the setup wizard's system check accordingly. Then
    `docs/STATUS.md`.
 
-## Rules that still apply (from CLAUDE.md and the plan)
+## Rules that still apply (from CONTRIBUTING.md and the plan)
 
 - **Tokens only:** colours, sizes and durations come from the skin/theme tokens; no magic numbers.
 - **Motion (plan §6.4):**

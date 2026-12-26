@@ -7,7 +7,7 @@
 //! the daemon's job, so it lives on when the daemon leaves.
 //!
 //! With `TV_LAUNCHER_LAPTOP_TEST` set nothing runs: a build or test PC never
-//! installs anything (CLAUDE.md). No unsafe code.
+//! installs anything (CONTRIBUTING.md). No unsafe code.
 
 use std::os::windows::process::CommandExt;
 use std::path::Path;

@@ -2139,7 +2139,7 @@ fn browser_name(kind: BrowserKind) -> &'static str {
     }
 }
 
-/// `MISSING: <what>  How to fix: <how>` (CLAUDE.md).
+/// `MISSING: <what>  How to fix: <how>` (CONTRIBUTING.md).
 pub fn missing_line(what: &str, how: &str) -> String {
     format!("MISSING: {what}  How to fix: {how}")
 }
@@ -2186,7 +2186,7 @@ pub fn find_browsers() -> (HashMap<BrowserKind, PathBuf>, Vec<(BrowserKind, u32)
     (found, too_old)
 }
 
-/// The laptop-test gate (CLAUDE.md, safety on the build laptop): outside laptop test mode every
+/// The laptop-test gate (CONTRIBUTING.md, safety on the build laptop): outside laptop test mode every
 /// window may be changed; in it, only a window whose process the daemon started (`ours`), and never
 /// one it cannot find.
 pub fn touch_allowed(laptop_test: bool, window_pid: Option<u32>, ours: &BTreeSet<u32>) -> bool {

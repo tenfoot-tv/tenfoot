@@ -1,5 +1,5 @@
 // Tenfoot design tokens: the only shared .slint file with colours, sizes and
-// durations of its own (CLAUDE.md rule 4; scripts/check_tokens.py). Lead-only.
+// durations of its own (CONTRIBUTING.md rule 4; scripts/check_tokens.py). Lead-only.
 //
 // The values mirror launcher/ui/src/theme/tokens.css (the test
 // `skin::tests::tokens_match_css` keeps them equal), except what the visual
@@ -207,7 +207,7 @@ export global Tokens {
     //   title    section headers, questions, shell nav     Lexend 650
     //   display  screen titles, focused-item captions      Lexend 650
     //   clock    the shell clock only: fixed, never scales Lexend 450
-    // The readable floors (CLAUDE.md rule 8) hold after scaling (skin x
+    // The readable floors (CONTRIBUTING.md rule 8) hold after scaling (skin x
     // owner; 0.75x is for a monitor at a desk): no text under 1 rem (20 px
     // at 1080p, read from the sofa; raised from 0.75 rem by the design audit
     // of 12 December 2026), no interactive label (nor anything larger)
@@ -273,7 +273,7 @@ export global Tokens {
     // The unit the focus walk reads positions in (logical pixels, as Rust sees them).
     out property <length> walk-unit: 1px;
 
-    // ----- Focus ring (CLAUDE.md rule 8): thick outline, dark inner ring -----
+    // ----- Focus ring (CONTRIBUTING.md rule 8): thick outline, dark inner ring -----
     out property <length> focus-ring-width: max(4px, 0.3 * rem);
     out property <length> focus-inner-width: 0.2 * rem;
     out property <length> focus-ring-offset: 0.25 * rem;

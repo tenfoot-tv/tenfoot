@@ -97,7 +97,7 @@ Var Purge
 
 !insertmacro MUI_LANGUAGE "English"
 
-; MISSING: <what>  How to fix: <how> (CLAUDE.md): in the details, in
+; MISSING: <what>  How to fix: <how> (CONTRIBUTING.md): in the details, in
 ; %TEMP%\Tenfoot-install.log (also for silent installs) and in a message box
 ; (skipped in silent mode).
 !macro Missing WHAT HOW

@@ -1721,7 +1721,7 @@ Each one writes its results to a file, so the same scripts run on the Wyse. Deta
 - `npm run check` (8 checks) and `npm run shots` (picture check) pass on the laptop.
 - Spike 0.1 has the plan's grid and the wallpaper-and-rows layout, plus four themes (Calm, Console 2001,
   Desktop 2001, Sunset).
-- Review tools set up and `CLAUDE.md` written (rules, phase scope, review order).
+- Review tools set up and `CONTRIBUTING.md` written (rules, phase scope, review order).
 - Plans recorded for later phases in `plan-amendments.md`: background apps, more app types, remote help,
   and the full themes-and-shells brief (Living Room default shell, five later shells, theme codes and
   packs, now playing, first-run setup) with the Phase 1 design that makes it fit.

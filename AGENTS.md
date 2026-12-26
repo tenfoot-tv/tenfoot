@@ -1,6 +1,6 @@
 # Instructions for AI coding tools
 
-1. Read `CLAUDE.md`: the project's rules. They apply to every tool, not only Claude.
+1. Read `CONTRIBUTING.md`: the project's rules.
 2. Read `docs/MAP.md`: what is wired to what, and where each feature lives.
 3. Read `docs/FEATURES.md`: what already exists. Never build a second one; a new feature adds its line.
 4. Read `docs/BACKLOG.md` for what is left.

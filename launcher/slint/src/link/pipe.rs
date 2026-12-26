@@ -143,7 +143,7 @@ fn open_pipe() -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeClie
     tokio::net::windows::named_pipe::ClientOptions::new().open(UI_PIPE)
 }
 
-/// Not built for other systems yet (CLAUDE.md: Windows first).
+/// Not built for other systems yet (CONTRIBUTING.md: Windows first).
 #[cfg(not(windows))]
 fn open_pipe() -> std::io::Result<tokio::io::DuplexStream> {
     let _ = UI_PIPE;

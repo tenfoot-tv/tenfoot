@@ -35,7 +35,7 @@ pub struct Rect {
     pub height: i32,
 }
 
-/// Reading and moving other programs' windows (rule 1 of CLAUDE.md: only the
+/// Reading and moving other programs' windows (rule 1 of CONTRIBUTING.md: only the
 /// daemon does this).
 pub trait WindowSystem {
     /// Visible top-level windows, front to back.

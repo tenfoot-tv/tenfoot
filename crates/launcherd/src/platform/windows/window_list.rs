@@ -153,7 +153,7 @@ pub fn init_dpi_awareness() {
 pub struct WinWindows {
     /// Process names by PID; refreshed when a PID disappears.
     names: RefCell<BTreeMap<u32, String>>,
-    /// Laptop test mode: never send the key tap that takes the front (CLAUDE.md: no synthetic input).
+    /// Laptop test mode: never send the key tap that takes the front (CONTRIBUTING.md: no synthetic input).
     pub no_synthetic_input: bool,
 }
 

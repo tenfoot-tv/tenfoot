@@ -8,7 +8,7 @@
 //!   `image-set(` and `src(` are refused (they load or run things);
 //! - backslashes are refused, because CSS escapes could spell any of the above;
 //! - `<` is refused, so the sheet can never close the `<style>` element it lives in;
-//! - `!important` is refused, so a pack can never hide the focus ring (CLAUDE.md rule 8).
+//! - `!important` is refused, so a pack can never hide the focus ring (CONTRIBUTING.md rule 8).
 
 /// Largest style sheet a pack may carry.
 pub const MAX_CSS_BYTES: usize = 32 * 1024;

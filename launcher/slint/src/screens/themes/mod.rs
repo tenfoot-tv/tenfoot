@@ -10,7 +10,7 @@
 //! opened with (one place to go back to, whatever was tried since). Every
 //! request goes to the daemon as `theme {save, reset, shell, export, import}`
 //! and comes back as `skin`, `themeCode` or `themeError` (docs/contracts.md
-//! §4). The daemon writes the files (CLAUDE.md rule 1). In offline mode
+//! §4). The daemon writes the files (CONTRIBUTING.md rule 1). In offline mode
 //! (`--sample`, tests) the offline link answers in its place (src/link/offline.rs).
 //!
 //! Per-shell looks (owner's request, 7 December 2026): each look keeps its own

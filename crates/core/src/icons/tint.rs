@@ -218,7 +218,7 @@ mod tests {
 
     proptest::proptest! {
         /// Any colour the person picks for themed icons (owner, 20 December
-        /// 2026) keeps every icon readable on its plate (CLAUDE.md rule 8):
+        /// 2026) keeps every icon readable on its plate (CONTRIBUTING.md rule 8):
         /// the light drawing reaches the text floor, 7 to 1 (it is 11 or more
         /// for every hue). The middle tone, for an icon's darker details, only
         /// stays apart from the plate (1.4 at worst, in violet; 2.3 in the

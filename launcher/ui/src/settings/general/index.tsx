@@ -1,7 +1,7 @@
 // General settings: start-up (feature B), shell mode (feature D), how each app
 // fills the screen (feature C), and how the launcher looks and moves. Every
 // change goes to the daemon as a message; nothing here starts a program or
-// writes a file (CLAUDE.md rule 1).
+// writes a file (CONTRIBUTING.md rule 1).
 
 import { useEffect, useState } from "react";
 import { useDisplay, useWeather } from "../../core/data/hooks";

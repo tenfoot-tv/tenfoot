@@ -1,7 +1,7 @@
 // Feature A in settings: "Change icon" for a tile, and the tile's colour.
 // Remote first: every choice is a big button reached with the arrows; OK
 // picks it. Nothing here reads a disk or the network: it asks the daemon
-// through ./link.ts (CLAUDE.md rule 1).
+// through ./link.ts (CONTRIBUTING.md rule 1).
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRows } from "../../core/data/hooks";

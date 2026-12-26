@@ -16,7 +16,7 @@ const withShots = process.argv.includes("--shots");
 
 function powershellFiles(dir, found = []) {
   for (const name of readdirSync(dir)) {
-    if (["node_modules", "target", "dist", ".git", ".claude", ".tools"].includes(name)) continue;
+    if (name.startsWith(".") || ["node_modules", "target", "dist"].includes(name)) continue;
     const path = join(dir, name);
     if (statSync(path).isDirectory()) powershellFiles(path, found);
     else if (/\.(ps1|psm1)$/i.test(name)) found.push(relative(root, path));

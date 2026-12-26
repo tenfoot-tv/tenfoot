@@ -12,7 +12,7 @@
 
 The usual first rule ("keyboard-triggered, so delete") can't be applied literally. On a TV every input
 is a key: remote, gamepad or keyboard. Applied literally it would remove all focus feedback. Plan §6.4 and
-CLAUDE.md rule 5 record a deliberate decision: focus moves take 150 ms, and only position and opacity move.
+CONTRIBUTING.md rule 5 record a deliberate decision: focus moves take 150 ms, and only position and opacity move.
 That decision stands (a hard rule of this review). So the keyboard and high-frequency branches were used against:
 
 - motion that holds content back after a key;

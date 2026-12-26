@@ -3,7 +3,7 @@
 //! background are data in ui/core/look, and its colours are made here from
 //! the skin in use ([`palette`]), so a colour set changes settings as well.
 //!
-//! Whatever the skin, settings stay readable (CLAUDE.md rule 8): text,
+//! Whatever the skin, settings stay readable (CONTRIBUTING.md rule 8): text,
 //! hints and warnings keep 7:1 on everything they lie on here, and the
 //! focus ring 3:1 around every item.
 
