@@ -230,3 +230,6 @@ footer .fine{margin-top:32px;max-width:62em}
 }
 @media (prefers-contrast:more){:root{--quiet:#e4e4e8;--line:rgb(255 255 255/.5)}}
 @media (forced-colors:active){#focus{display:none}}
+
+/* the page for addresses that do not exist */
+.lost{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;padding:24px;text-align:center}
