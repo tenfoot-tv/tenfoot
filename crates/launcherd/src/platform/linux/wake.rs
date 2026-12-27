@@ -10,9 +10,17 @@ static RESUMED: AtomicBool = AtomicBool::new(false);
 /// Listens for the rest of the daemon's life.
 pub fn listen() {
     let started = std::thread::Builder::new().name("wake".into()).spawn(|| {
-        if let Err(e) = follow() {
-            let what = format!("wake notifications ({e})");
-            eprintln!("{}", crate::supervisor::missing_line(&what, "press Home after waking"));
+        let mut listened = false;
+        loop {
+            // Ends only with its connection to the system bus.
+            if let Err(e) = follow(&mut listened)
+                && !listened
+            {
+                let what = format!("wake notifications ({e})");
+                eprintln!("{}", crate::supervisor::missing_line(&what, "press Home after waking"));
+                return;
+            }
+            std::thread::sleep(super::BUS_AGAIN);
         }
     });
     if let Err(e) = started {
@@ -20,11 +28,14 @@ pub fn listen() {
     }
 }
 
-fn follow() -> zbus::Result<()> {
+/// `listened` turns true once the signals are asked for.
+fn follow(listened: &mut bool) -> zbus::Result<()> {
     let bus = Connection::system()?;
     let logind =
         Proxy::new(&bus, "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager")?;
-    for signal in logind.receive_signal("PrepareForSleep")? {
+    let signals = logind.receive_signal("PrepareForSleep")?;
+    *listened = true;
+    for signal in signals {
         // True: about to sleep. False: back.
         note(signal.body().deserialize()?);
     }

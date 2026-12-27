@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! xvfb-run -a dbus-run-session -- sh -c 'openbox & sleep 1; TENFOOT_REAL_X11=1 \
-//!   cargo test -p launcherd --test real_linux -- --ignored --test-threads=1'
+//!   DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" cargo test -p launcherd --test real_linux -- --ignored --test-threads=1'
 //! ```
 #![cfg(target_os = "linux")]
 
@@ -231,4 +231,109 @@ fn now_playing_reads_and_controls_a_player() {
     assert_eq!(sessions.current().unwrap().unwrap().state, PlaybackState::Paused);
     drop(bus);
     until("the player to go", || sessions.current() == Ok(None));
+}
+
+/// One signal to every program on the bus, with a header flag that the D-Bus
+/// library doesn't know: it stops reading there (RUSTSEC-2026-0724).
+fn cut_everyone_off(address: &str) {
+    use std::io::{Read, Write};
+    let path = address.split("path=").nth(1).unwrap().split(',').next().unwrap();
+    let names = zbus::blocking::connection::Builder::address(address).unwrap().build().unwrap();
+    let names = zbus::blocking::fdo::DBusProxy::new(&names).unwrap().list_names().unwrap();
+
+    let mut bus = std::os::unix::net::UnixStream::connect(path).unwrap();
+    let user: String =
+        rustix::process::getuid().as_raw().to_string().bytes().map(|digit| format!("{digit:02x}")).collect();
+    bus.write_all(format!("\0AUTH EXTERNAL {user}\r\n").as_bytes()).unwrap();
+    assert!(bus.read(&mut [0; 256]).unwrap() > 0);
+    bus.write_all(b"BEGIN\r\n").unwrap();
+    let hello = zbus::message::Message::method_call("/org/freedesktop/DBus", "Hello").unwrap();
+    let hello = hello.interface("org.freedesktop.DBus").unwrap().destination("org.freedesktop.DBus").unwrap();
+    bus.write_all(hello.build(&()).unwrap().data()).unwrap();
+    for name in names.iter().filter(|n| n.starts_with(':')) {
+        let signal = zbus::message::Message::signal("/x", "x.y", "Z").unwrap().destination(name.as_str()).unwrap();
+        let mut bytes = signal.build(&()).unwrap().data().to_vec();
+        bytes[2] |= 0x40;
+        bus.write_all(&bytes).unwrap();
+    }
+    // Once the bus has answered, it has passed on what came before.
+    let mut answer = [0; 4096];
+    assert!(bus.read(&mut answer).unwrap() > 0);
+    std::thread::sleep(Duration::from_millis(300));
+}
+
+#[test]
+#[ignore = "needs a session bus of its own"]
+fn now_playing_comes_back_after_the_bus_cut_it_off() {
+    asked();
+    let sessions = LinuxMediaSessions::default();
+    let changes = Arc::new(AtomicUsize::new(0));
+    let count = changes.clone();
+    let watched = sessions.watch(Arc::new(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+    }));
+    watched.unwrap();
+    cut_everyone_off(&std::env::var("DBUS_SESSION_BUS_ADDRESS").unwrap());
+    // It says so once, as something may have changed meanwhile.
+    let started = Instant::now();
+    while changes.load(Ordering::SeqCst) == 0 {
+        assert!(started.elapsed() < Duration::from_secs(15), "it did not listen again");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    let before = changes.load(Ordering::SeqCst);
+    let player = Player { status: Arc::new(Mutex::new("Playing")), calls: Arc::default() };
+    let builder = zbus::blocking::connection::Builder::session().unwrap();
+    let builder = builder.name("org.mpris.MediaPlayer2.spotify").unwrap();
+    let _bus = builder.serve_at("/org/mpris/MediaPlayer2", player).unwrap().build().unwrap();
+    until("the new player's event", || changes.load(Ordering::SeqCst) > before);
+    assert_eq!(sessions.current().unwrap().unwrap().source, "spotify");
+}
+
+/// The system's sign-in service, as far as Home after wake needs it.
+struct SignIn;
+
+#[zbus::interface(name = "org.freedesktop.login1.Manager")]
+impl SignIn {
+    #[zbus(signal)]
+    async fn prepare_for_sleep(emitter: &zbus::object_server::SignalEmitter<'_>, start: bool) -> zbus::Result<()>;
+}
+
+/// Needs `DBUS_SYSTEM_BUS_ADDRESS` to be the test's own bus, never the real one.
+#[test]
+#[ignore = "needs a system bus of its own"]
+fn waking_is_noticed_again_after_the_bus_cut_it_off() {
+    use launcherd::platform::linux::wake;
+    asked();
+    let session = std::env::var("DBUS_SESSION_BUS_ADDRESS").unwrap();
+    let address = std::env::var("DBUS_SYSTEM_BUS_ADDRESS").expect("a system bus made for this test");
+    assert_eq!(address, session, "only on the test's own bus");
+    let sign_in = || {
+        let builder = zbus::blocking::connection::Builder::address(address.as_str()).unwrap();
+        let builder = builder.name("org.freedesktop.login1").unwrap();
+        builder.serve_at("/org/freedesktop/login1", SignIn).unwrap().build().unwrap()
+    };
+    let woke = |bus: &zbus::blocking::Connection| {
+        bus.emit_signal(
+            None::<&str>,
+            "/org/freedesktop/login1",
+            "org.freedesktop.login1.Manager",
+            "PrepareForSleep",
+            &false,
+        )
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+        wake::take()
+    };
+    let bus = sign_in();
+    wake::listen();
+    until("the first wake", || woke(&bus));
+
+    cut_everyone_off(&address);
+    drop(bus);
+    let bus = sign_in();
+    let started = Instant::now();
+    while !woke(&bus) {
+        assert!(started.elapsed() < Duration::from_secs(15), "it did not listen again");
+    }
 }
