@@ -19,3 +19,7 @@ pub mod session;
 pub mod sound;
 pub mod wake;
 pub mod x11;
+
+/// How long to wait before connecting to a D-Bus bus again: one bad message
+/// from another program can end a connection (RUSTSEC-2026-0724, `deny.toml`).
+const BUS_AGAIN: std::time::Duration = std::time::Duration::from_secs(5);

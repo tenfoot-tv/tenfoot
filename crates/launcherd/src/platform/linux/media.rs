@@ -201,8 +201,8 @@ fn pick<'a>(players: &'a [(String, PlaybackState)], last: Option<&str>) -> Optio
         .or_else(|| find(PlaybackState::Paused, None))
 }
 
-/// Tells `changed` about every change until `on` is false; ends when the bus goes.
-fn listen(changed: MediaChanged, on: Arc<AtomicBool>) -> Result<(), String> {
+/// Every message about a player's changes, on a connection of its own.
+fn events() -> Result<MessageIterator, String> {
     // No time limit here: waiting for the next change is the point.
     let bus = Connection::session().map_err(|e| format!("no session bus ({e})"))?;
     let rules = [
@@ -216,18 +216,37 @@ fn listen(changed: MediaChanged, on: Arc<AtomicBool>) -> Result<(), String> {
         let rule = zbus::MatchRule::try_from(rule.as_str()).map_err(|e| e.to_string())?;
         dbus.add_match_rule(rule).map_err(|e| e.to_string())?;
     }
-    let messages = MessageIterator::from(&bus);
+    Ok(MessageIterator::from(&bus))
+}
+
+/// Tells `changed` about every change until `on` is false.
+fn listen(changed: MediaChanged, on: Arc<AtomicBool>) -> Result<(), String> {
+    let mut messages = events()?;
     std::thread::Builder::new()
         .name("media-events".into())
         .spawn(move || {
-            for message in messages {
-                if !on.load(Ordering::Relaxed) {
-                    return;
+            loop {
+                for message in messages.by_ref() {
+                    if !on.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let Ok(message) = message else { break };
+                    if message.message_type() == zbus::message::Type::Signal {
+                        changed();
+                    }
                 }
-                let Ok(message) = message else { return };
-                if message.message_type() == zbus::message::Type::Signal {
-                    changed();
-                }
+                // The connection ended: listen again, and look once for what
+                // changed meanwhile.
+                messages = loop {
+                    std::thread::sleep(super::BUS_AGAIN);
+                    if !on.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    if let Ok(new) = events() {
+                        break new;
+                    }
+                };
+                changed();
             }
         })
         .map(drop)
