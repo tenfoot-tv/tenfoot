@@ -8,6 +8,9 @@
 //! - `tenfoot-update.json.minisig`, the manifest's Ed25519 signature in
 //!   minisign's format, made offline with the owner's key.
 //!
+//! A release for Linux also carries `tenfoot_<version>_<arch>.deb`; the same
+//! manifest names it under `linux`, so one signature covers both systems.
+//!
 //! [`check`] fetches the manifest and its signature from `releases/latest`,
 //! checks the signature with the public key built into launcherd
 //! (`release-key.pub`), and downloads a newer installer through a `.part`
@@ -22,10 +25,12 @@
 //! remembers an install in progress, so the next start can tell a good update
 //! (the UI comes up) from a bad one (3 failed starts in a row: go back).
 
+pub mod apply;
 pub mod fake;
 pub mod http;
 mod key;
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -132,13 +137,77 @@ pub fn installer_version(name: &str) -> Option<Version> {
     name.strip_prefix(INSTALLER_PREFIX)?.strip_suffix(INSTALLER_SUFFIX)?.parse().ok()
 }
 
+/// Which of a release's packages this computer installs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Package {
+    /// `Tenfoot-Setup-<version>.exe`.
+    WindowsSetup,
+    /// `tenfoot_<version>_<arch>.deb`, for one of Debian's names for a processor (`amd64`, `arm64`).
+    Deb(String),
+    /// `tenfoot_<version>_android.apk`, for every processor a TV has.
+    Apk,
+}
+
+impl Package {
+    pub fn of_this_system() -> Package {
+        if cfg!(windows) {
+            return Package::WindowsSetup;
+        }
+        if cfg!(target_os = "android") {
+            return Package::Apk;
+        }
+        Package::Deb(
+            match std::env::consts::ARCH {
+                "x86_64" => "amd64",
+                "aarch64" => "arm64",
+                other => other,
+            }
+            .into(),
+        )
+    }
+
+    pub fn file_name(&self, version: &Version) -> String {
+        match self {
+            Package::WindowsSetup => installer_name(version),
+            Package::Deb(arch) => format!("tenfoot_{version}_{arch}.deb"),
+            Package::Apk => format!("tenfoot_{version}_android.apk"),
+        }
+    }
+
+    /// The version in a file name, if the name is exactly one of this package's.
+    pub fn version_in(&self, name: &str) -> Option<Version> {
+        match self {
+            Package::WindowsSetup => installer_version(name),
+            Package::Apk => name.strip_prefix("tenfoot_")?.strip_suffix("_android.apk")?.parse().ok(),
+            Package::Deb(arch) => name
+                .strip_prefix("tenfoot_")?
+                .strip_suffix(".deb")?
+                .strip_suffix(arch.as_str())?
+                .strip_suffix('_')?
+                .parse()
+                .ok(),
+        }
+    }
+
+    /// The newest package in `folder` that is older than `current`.
+    pub fn newest_before(&self, folder: &Path, current: Version) -> Option<(Version, PathBuf)> {
+        std::fs::read_dir(folder)
+            .ok()?
+            .flatten()
+            .filter(|e| e.path().is_file())
+            .filter_map(|e| self.version_in(&e.file_name().to_string_lossy()).map(|v| (v, e.path())))
+            .filter(|(v, _)| *v < current)
+            .max_by_key(|(v, _)| *v)
+    }
+}
+
 // ----- the manifest ---------------------------------------------------------------
 
 /// A release's manifest, after its signature was checked.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Manifest {
     pub version: Version,
-    /// Always `installer_name(version)`: never a path.
+    /// Always the package's own name for `version`: never a path.
     pub file: String,
     pub size: u64,
     /// Lower-case hex.
@@ -158,29 +227,52 @@ struct ManifestFile {
     sha256: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     notes: Option<String>,
+    /// The Linux packages, by Debian's name for the processor. A Tenfoot from before 0.3.0 does not read them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    linux: BTreeMap<String, PackageFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    android: Option<PackageFile>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct PackageFile {
+    file: String,
+    size: u64,
+    sha256: String,
 }
 
 impl Manifest {
-    /// Reads and checks a manifest's JSON (call only on signed bytes).
-    pub fn parse(bytes: &[u8]) -> Result<Manifest, UpdateError> {
+    /// Reads and checks a manifest's JSON (call only on signed bytes): what it says about `package`.
+    pub fn parse(bytes: &[u8], package: &Package) -> Result<Manifest, UpdateError> {
         let bad = |why: String| UpdateError::BadManifest(why);
         let raw: ManifestFile = serde_json::from_slice(bytes).map_err(|e| bad(e.to_string()))?;
         if raw.schema != 1 {
             return Err(bad(format!("schema {} (this Tenfoot reads 1)", raw.schema)));
         }
         let version: Version = raw.version.parse().map_err(bad)?;
-        if raw.file != installer_name(&version) {
-            return Err(bad(format!("the file must be called {}", installer_name(&version))));
+        let entry = match package {
+            Package::WindowsSetup => PackageFile { file: raw.file, size: raw.size, sha256: raw.sha256 },
+            Package::Deb(arch) => raw.linux.get(arch).cloned().ok_or(UpdateError::NoPackage(version))?,
+            Package::Apk => raw.android.ok_or(UpdateError::NoPackage(version))?,
+        };
+        if entry.file != package.file_name(&version) {
+            return Err(bad(format!("the file must be called {}", package.file_name(&version))));
         }
-        if raw.size == 0 || raw.size > MAX_INSTALLER_BYTES {
-            return Err(bad(format!("size {} is out of range", raw.size)));
+        if entry.size == 0 || entry.size > MAX_INSTALLER_BYTES {
+            return Err(bad(format!("size {} is out of range", entry.size)));
         }
-        let sha256 = raw.sha256.to_ascii_lowercase();
+        let sha256 = entry.sha256.to_ascii_lowercase();
         if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(bad("sha256 is not 64 hex digits".into()));
         }
         let notes = raw.notes.as_deref().and_then(launcher_core::changelog::manifest_notes);
-        Ok(Manifest { version, file: raw.file, size: raw.size, sha256, notes })
+        Ok(Manifest { version, file: entry.file, size: entry.size, sha256, notes })
+    }
+
+    /// The packages a signed manifest names beside the Windows installer.
+    pub fn other_packages(bytes: &[u8]) -> Vec<Package> {
+        let Ok(raw) = serde_json::from_slice::<ManifestFile>(bytes) else { return Vec::new() };
+        raw.linux.into_keys().map(Package::Deb).chain(raw.android.map(|_| Package::Apk)).collect()
     }
 
     /// The manifest's JSON, as `installer\build.ps1` writes it (tests sign this).
@@ -192,6 +284,8 @@ impl Manifest {
             size: self.size,
             sha256: self.sha256.clone(),
             notes: self.notes.clone(),
+            linux: BTreeMap::new(),
+            android: None,
         };
         serde_json::to_string_pretty(&raw).unwrap_or_default()
     }
@@ -200,11 +294,11 @@ impl Manifest {
 /// Checks `signature` (a `.minisig` file's text) over `bytes` with `key` (a
 /// `minisign.pub` file's text), then reads the manifest. Only prehashed
 /// signatures (minisign's default since 0.8) are taken.
-pub fn verify_manifest(bytes: &[u8], signature: &str, key: &str) -> Result<Manifest, UpdateError> {
+pub fn verify_manifest(bytes: &[u8], signature: &str, key: &str, package: &Package) -> Result<Manifest, UpdateError> {
     let key = PublicKey::decode(key).map_err(|_| UpdateError::NoKey)?;
     let signature = Signature::decode(signature).map_err(|_| UpdateError::BadSignature)?;
     key.verify(bytes, &signature, false).map_err(|_| UpdateError::BadSignature)?;
-    Manifest::parse(bytes)
+    Manifest::parse(bytes, package)
 }
 
 // ----- errors -----------------------------------------------------------------------
@@ -219,6 +313,8 @@ pub enum UpdateError {
     BadSignature,
     /// Signed, but not a manifest this Tenfoot reads.
     BadManifest(String),
+    /// Signed, but without a package for this kind of computer.
+    NoPackage(Version),
     /// More bytes than the manifest (or the limit) allows.
     TooLarge,
     /// Fewer bytes than the manifest says: the download broke off.
@@ -243,11 +339,18 @@ impl UpdateError {
                 "The update did not carry Tenfoot's signature, so it was refused and deleted.".into()
             }
             UpdateError::BadManifest(_) => "The update's description could not be read, so it was not used.".into(),
+            UpdateError::NoPackage(version) => {
+                let device = if cfg!(target_os = "android") { "TV" } else { "kind of computer" };
+                format!("Version {version} is not out for this {device} yet. Try again later.")
+            }
             UpdateError::TooLarge | UpdateError::BadHash => {
                 "The download was not the right file, so it was refused and deleted.".into()
             }
             UpdateError::Incomplete | UpdateError::Interrupted(_) => {
                 "The download stopped before the end. Tenfoot will try again later.".into()
+            }
+            UpdateError::Disk(_) if cfg!(target_os = "android") => {
+                "The update could not be saved. Free some space on this TV, then try again.".into()
             }
             UpdateError::Disk(_) => "The update could not be saved on this PC. Is the disk full?".into(),
             UpdateError::NoKey => {
@@ -359,6 +462,7 @@ pub enum CheckOutcome {
 /// What a check needs.
 pub struct CheckInput<'a> {
     pub fetch: &'a dyn Fetch,
+    pub package: &'a Package,
     /// A `minisign.pub` file's text.
     pub key: &'a str,
     pub repo: &'a str,
@@ -378,11 +482,23 @@ pub fn check(input: &CheckInput, progress: &mut dyn FnMut(Version, u8)) -> Resul
     let manifest_bytes = fetch_small(input.fetch, &latest_url(input.repo, MANIFEST_NAME), MAX_MANIFEST_BYTES)?;
     let signature = fetch_small(input.fetch, &latest_url(input.repo, SIGNATURE_NAME), MAX_SIGNATURE_BYTES)?;
     let signature = String::from_utf8(signature).map_err(|_| UpdateError::BadSignature)?;
-    let manifest = verify_manifest(&manifest_bytes, &signature, input.key)?;
+    let manifest = match verify_manifest(&manifest_bytes, &signature, input.key, input.package) {
+        Err(UpdateError::NoPackage(latest)) if latest <= input.current => {
+            return Ok(CheckOutcome::UpToDate { latest });
+        }
+        other => other?,
+    };
     if manifest.version <= input.current || input.skip == Some(manifest.version) {
         return Ok(CheckOutcome::UpToDate { latest: manifest.version });
     }
     let installer = download_installer(input, &manifest, progress)?;
+    if matches!(input.package, Package::Deb(_)) {
+        // The part that installs it (`apply`) checks the signature again for itself.
+        let keep = |name: &str, bytes: &[u8]| std::fs::write(input.downloads.join(name), bytes);
+        keep(MANIFEST_NAME, &manifest_bytes)
+            .and_then(|()| keep(SIGNATURE_NAME, signature.as_bytes()))
+            .map_err(|e| UpdateError::Disk(e.to_string()))?;
+    }
     Ok(CheckOutcome::Ready { manifest, installer })
 }
 
@@ -448,7 +564,9 @@ pub fn remove_downloads(dir: &Path, keep: Option<&str>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        let ours = name.starts_with(INSTALLER_PREFIX) && (name.ends_with(INSTALLER_SUFFIX) || name.ends_with(".part"));
+        let ours = (name.starts_with(INSTALLER_PREFIX) && name.ends_with(INSTALLER_SUFFIX))
+            || (name.starts_with("tenfoot_") && (name.ends_with(".deb") || name.ends_with(".apk")))
+            || ((name.starts_with(INSTALLER_PREFIX) || name.starts_with("tenfoot_")) && name.ends_with(".part"));
         if ours && keep != Some(name.as_str()) && entry.path().is_file() {
             let _ = std::fs::remove_file(entry.path());
         }
@@ -460,13 +578,7 @@ pub fn remove_downloads(dir: &Path, keep: Option<&str>) {
 /// The newest installer kept in `<install>\versions\` that is older than
 /// `current`: what "Go back to the previous version" installs.
 pub fn previous_version(install_dir: &Path, current: Version) -> Option<(Version, PathBuf)> {
-    let entries = std::fs::read_dir(install_dir.join(VERSIONS_DIR)).ok()?;
-    entries
-        .flatten()
-        .filter(|e| e.path().is_file())
-        .filter_map(|e| installer_version(&e.file_name().to_string_lossy()).map(|v| (v, e.path())))
-        .filter(|(v, _)| *v < current)
-        .max_by_key(|(v, _)| *v)
+    Package::WindowsSetup.newest_before(&install_dir.join(VERSIONS_DIR), current)
 }
 
 /// True when `dir` looks like an installed Tenfoot (`...\Tenfoot`), not a
@@ -583,8 +695,19 @@ pub fn start_kind(record: &mut Record, current: Version) -> StartKind {
 /// What the check job sends back to the run loop (`Incoming::Update`).
 #[derive(Debug)]
 pub enum UpdateEvent {
-    Progress { version: Version, percent: u8 },
-    Checked { result: Result<CheckOutcome, UpdateError>, automatic: bool },
+    Progress {
+        version: Version,
+        percent: u8,
+    },
+    Checked {
+        result: Result<CheckOutcome, UpdateError>,
+        automatic: bool,
+    },
+    /// An installer that ran beside the loop is done ([`RunInstaller::waits`]).
+    Installed {
+        version: Version,
+        result: Result<(), String>,
+    },
 }
 
 // ----- running the installer -----------------------------------------------------------------
@@ -594,6 +717,11 @@ pub enum UpdateEvent {
 /// `platform/windows/installer.rs` on Windows; tests record the calls.
 pub trait RunInstaller: Send + Sync {
     fn run(&self, installer: &Path, install_dir: &Path) -> Result<(), String>;
+
+    /// True when `run` returns only after the install, which can take minutes: the loop must not wait for it.
+    fn waits(&self) -> bool {
+        false
+    }
 }
 
 /// Runs nothing (the default; other platforms).
@@ -610,6 +738,7 @@ impl RunInstaller for NoInstaller {
 pub struct UpdateServices {
     pub fetch: Arc<dyn Fetch>,
     pub runner: Arc<dyn RunInstaller>,
+    pub package: Package,
     /// A `minisign.pub` file's text; `None`: this build cannot update.
     pub key: Option<String>,
     pub repo: String,
@@ -631,6 +760,7 @@ impl Default for UpdateServices {
         UpdateServices {
             fetch: Arc::new(NoFetch),
             runner: Arc::new(NoInstaller),
+            package: Package::WindowsSetup,
             key: None,
             repo: REPO.into(),
             current: Version::this_build(),
@@ -644,15 +774,30 @@ impl Default for UpdateServices {
 impl UpdateServices {
     /// The real ones: HTTPS, the built-in key, the folders of this install.
     pub fn real(runner: Arc<dyn RunInstaller>) -> UpdateServices {
-        let downloads = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("tv-launcher").join("updates"));
+        let downloads = if cfg!(windows) {
+            std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("tv-launcher").join("updates"))
+        } else {
+            launcher_core::config::ConfigPaths::from_env().map(|p| p.root.join("updates"))
+        };
         let install_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
         UpdateServices {
             fetch: Arc::new(http::UreqFetch::new()),
             runner,
+            package: Package::of_this_system(),
             key: release_key().map(str::to_owned),
             downloads,
             install_dir,
             ..UpdateServices::default()
+        }
+    }
+
+    /// The version before this one, when its package is kept.
+    pub fn previous(&self) -> Option<(Version, PathBuf)> {
+        match &self.package {
+            Package::WindowsSetup => previous_version(self.install_dir.as_deref()?, self.current),
+            Package::Deb(_) => self.package.newest_before(Path::new(apply::KEPT), self.current),
+            // Android installs no older version over a newer one.
+            Package::Apk => None,
         }
     }
 }

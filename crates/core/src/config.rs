@@ -419,11 +419,16 @@ impl ConfigPaths {
         ConfigPaths { root: root.into() }
     }
 
-    /// `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-launcher` elsewhere.
+    /// `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-launcher` elsewhere
+    /// (on Android, `config` in the app's own folder).
     /// `TV_LAUNCHER_CONFIG` overrides it (tests, a second test profile).
     pub fn from_env() -> Option<ConfigPaths> {
         if let Some(dir) = std::env::var_os("TV_LAUNCHER_CONFIG") {
             return Some(ConfigPaths::new(dir));
+        }
+        #[cfg(target_os = "android")]
+        if let Some(home) = crate::android::home() {
+            return Some(ConfigPaths::new(home.join("config")));
         }
         if cfg!(windows) {
             std::env::var_os("APPDATA").map(|d| ConfigPaths::new(Path::new(&d).join("tv-launcher")))

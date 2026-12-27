@@ -121,7 +121,7 @@ export global CoreInput {
     // used it.
     callback key(string, bool, bool, bool, bool) -> bool;
     // The mouse moved somewhere on the window.
-    callback pointer-moved();
+    callback pointer-moved(x: length, y: length);
 }
 
 export component AppWindow inherits Window {
@@ -174,10 +174,10 @@ export component AppWindow inherits Window {
                 accept
             }
             changed mouse-x => {
-                CoreInput.pointer-moved();
+                CoreInput.pointer-moved(self.mouse-x, self.mouse-y);
             }
             changed mouse-y => {
-                CoreInput.pointer-moved();
+                CoreInput.pointer-moved(self.mouse-x, self.mouse-y);
             }
         }
 

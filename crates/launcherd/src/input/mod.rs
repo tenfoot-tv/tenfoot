@@ -6,6 +6,7 @@
 //! - `admin`: the hidden admin combination
 //! - `kiosk`: which keys the low-level hook swallows (the kiosk lock, and the
 //!   Windows key while the launcher is in front)
+//! - `linux`: the same for Linux (X11 raw keys, joystick devices)
 //! - `windows`: the thin readers (Raw Input with `RIDEV_INPUTSINK`, XInput
 //!   polling, the low-level hook); everything they see goes through
 //!   [`InputRouter`], which is pure and tested here.
@@ -39,6 +40,8 @@ use crate::supervisor::send_action;
 pub mod admin;
 pub mod gamepad;
 pub mod kiosk;
+#[cfg(target_os = "linux")]
+pub mod linux;
 pub mod map;
 #[cfg(windows)]
 pub mod windows;
@@ -622,14 +625,18 @@ pub fn route_event(
 /// What the keyboard hook takes: `(kiosk lock, home keys)`. The Windows key never opens the
 /// Start menu over the launcher, and the kiosk lock swallows Alt+Tab and Alt+F4, except on a
 /// working PC running the daemon for a test (`TV_LAUNCHER_LAPTOP_TEST`), which keeps both.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn hook_keys(kiosk_lock: bool, laptop_test: bool) -> (bool, bool) {
     (kiosk_lock && !laptop_test, !laptop_test)
 }
 
-/// `supervisor::Hooks::start_input` on Windows.
-#[cfg(windows)]
+/// `supervisor::Hooks::start_input`.
+#[cfg(any(windows, target_os = "linux"))]
 pub fn daemon_hook() -> Box<dyn FnOnce(Sender<Incoming>, InputShared)> {
+    #[cfg(target_os = "linux")]
+    use linux as system;
+    #[cfg(windows)]
+    use windows as system;
     Box::new(|incoming, shared| {
         let paths = launcher_core::config::ConfigPaths::from_env();
         let (map, problems) = paths.as_ref().map(|p| map::load_input_map(&map::input_file_path(p))).unwrap_or_default();
@@ -639,7 +646,7 @@ pub fn daemon_hook() -> Box<dyn FnOnce(Sender<Incoming>, InputShared)> {
         let laptop_test = std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some();
         let kiosk_lock = paths.as_ref().and_then(|p| p.load_config().ok()).is_some_and(|c| c.kiosk_lock);
         let (tx, rx) = std::sync::mpsc::channel();
-        let readers = match windows::InputReaders::start(tx, shared.clone()) {
+        let readers = match system::InputReaders::start(tx, shared.clone()) {
             Ok(r) => r,
             Err(e) => {
                 eprintln!("launcherd: no remote or keyboard input: {e}");
@@ -670,7 +677,7 @@ pub fn daemon_hook() -> Box<dyn FnOnce(Sender<Incoming>, InputShared)> {
                 }
                 let now = Millis::try_from(started.elapsed().as_millis()).unwrap_or(Millis::MAX);
                 if matches!(event, RawEvent::Key { .. }) && router.needs_mod_sync(now) {
-                    router.sync_mods(windows::modifiers_down());
+                    router.sync_mods(system::modifiers_down());
                 }
                 if !route_event(&mut router, &shared, event, now, &incoming) {
                     return;

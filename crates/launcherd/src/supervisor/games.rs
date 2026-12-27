@@ -250,7 +250,16 @@ pub fn find_steam() -> Option<PathBuf> {
     written.or_else(usual).filter(|folder| folder.join("steam.exe").is_file())
 }
 
+/// Steam's folder: where its package puts it, or inside the Flatpak's or the Snap's own folder.
 #[cfg(not(windows))]
 pub fn find_steam() -> Option<PathBuf> {
-    None
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let places = [
+        ".local/share/Steam",
+        ".steam/steam",
+        ".steam/debian-installation",
+        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+        "snap/steam/common/.local/share/Steam",
+    ];
+    places.iter().map(|p| home.join(p)).find(|folder| folder.join("steamapps").is_dir())
 }

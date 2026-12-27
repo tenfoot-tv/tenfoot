@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- The person at the screen may start this one program as root without a password, because a TV has no keyboard.
+     It installs nothing but a newer Tenfoot signed with the release key, or the version before. -->
+<policyconfig>
+  <vendor>Tenfoot</vendor>
+  <vendor_url>https://github.com/tenfoot-tv/tenfoot</vendor_url>
+  <action id="io.github.tenfoot-tv.install-update">
+    <description>Update Tenfoot</description>
+    <message>Tenfoot wants to install its update</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/tenfoot/install-update</annotate>
+  </action>
+</policyconfig>

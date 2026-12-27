@@ -675,6 +675,7 @@ pub fn sample_weather() -> UiWeather {
 pub fn weather_note(town: Option<bool>, online: Option<bool>) -> &'static str {
     match (town, online) {
         (Some(false), _) => "Choose your town in Settings, General, to see the weather here.",
+        (_, Some(false)) if cfg!(target_os = "android") => "The weather will show here once this TV is online.",
         (_, Some(false)) => "The weather will show here once this PC is online.",
         (Some(true), Some(true)) => "The weather service did not answer. Tenfoot tries again every 30 minutes.",
         _ => "The weather will show here soon.",

@@ -498,6 +498,21 @@ pub fn daemon_handler() -> Box<dyn crate::supervisor::SessionHandler> {
     Box::new(DaemonSession::new(ctl, daemon, paths, as_shell, Box::new(start_explorer)))
 }
 
+/// The Linux handler: starting at sign-in. Instead of the desktop is a
+/// choice on the sign-in screen there, not a setting of Tenfoot's.
+#[cfg(target_os = "linux")]
+pub fn daemon_handler() -> Box<dyn crate::supervisor::SessionHandler> {
+    let ctl = crate::platform::linux::session::LinuxSession::from_env();
+    let daemon = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("launcherd"));
+    let paths = ConfigPaths::from_env();
+    let no_desktop = Box::new(|| Err("there is no Windows desktop to start here".to_string()));
+    if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
+        eprintln!("launcherd: laptop test mode: starting at sign-in is read, never changed");
+        return Box::new(DaemonSession::new(LaptopTestSession(ctl), daemon, paths, false, no_desktop));
+    }
+    Box::new(DaemonSession::new(ctl, daemon, paths, false, no_desktop))
+}
+
 fn seconds_left(deadline: Millis, now: Millis) -> u32 {
     u32::try_from(deadline.saturating_sub(now).div_ceil(1_000)).unwrap_or(u32::MAX)
 }

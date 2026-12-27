@@ -1,0 +1,33 @@
+#!/bin/sh
+# The Tenfoot session for a TV box: chosen on the sign-in screen instead of a desktop. Openbox places the
+# windows, and Tenfoot does the rest. Closing Tenfoot signs out.
+here=/usr/lib/tenfoot
+
+for need in openbox "$here/launcherd"; do
+    command -v "$need" >/dev/null || {
+        echo "MISSING: $need  How to fix: install the openbox and tenfoot packages again" >&2
+        exit 1
+    }
+done
+
+# X would blank the picture after ten minutes; Tenfoot has a screensaver and a sleep timer of its own.
+command -v xset >/dev/null && xset s off -dpms
+
+openbox --config-file "$here/openbox.xml" &
+windows=$!
+
+# After a crash Tenfoot comes back, but not for ever: a broken one gives the sign-in screen back.
+tries=0
+went_back=
+until "$here/launcherd"; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 5 ]; then
+        # An update that never got as far as counting its own starts: the version before it comes back, once.
+        [ -z "$went_back" ] && grep -q '"pending": {' "$HOME/.config/tv-launcher/updates/state.json" 2>/dev/null || break
+        went_back=yes
+        pkexec --disable-internal-agent "$here/install-update" --back || break
+        tries=0
+    fi
+    sleep 2
+done
+kill "$windows"

@@ -18,20 +18,27 @@ use crate::session::{self as rules, CONFIRM_WINDOW, SessionManager, SessionRecor
 pub const AUTOLAUNCH_HELP: &str = "  launcherctl autolaunch on | off | status       start the launcher at sign-in";
 pub const SHELL_HELP: &str = "  launcherctl shell on | off | status | check    the launcher instead of the desktop";
 
-#[cfg_attr(not(windows), expect(unused_variables, reason = "Windows only so far"))]
 pub fn run_autolaunch(args: &[String]) -> Result<(), String> {
     #[cfg(windows)]
     {
         let mut ctl = crate::platform::windows::session::WindowsSession::default();
         autolaunch(args, &mut ctl, &daemon_path()?, &mut |line| println!("{line}"))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
-        Err("autolaunch is built for Windows only so far".into())
+        let mut ctl = crate::platform::linux::session::LinuxSession::from_env();
+        autolaunch(args, &mut ctl, &daemon_path()?, &mut |line| println!("{line}"))
     }
+    #[cfg(target_os = "android")]
+    not_here(args)
 }
 
-#[cfg_attr(not(windows), expect(unused_variables, reason = "Windows only so far"))]
+/// Android has no `launcherctl`: Tenfoot starts with the TV by being its home app.
+#[cfg(target_os = "android")]
+fn not_here(_: &[String]) -> Result<(), String> {
+    Err("choose Tenfoot as the home app in the TV's settings instead".into())
+}
+
 pub fn run_shell(args: &[String]) -> Result<(), String> {
     #[cfg(windows)]
     {
@@ -39,10 +46,17 @@ pub fn run_shell(args: &[String]) -> Result<(), String> {
         let paths = ConfigPaths::from_env();
         shell(args, &mut ctl, &daemon_path()?, paths.as_ref(), &mut |line| println!("{line}"), &mut ask_yes)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
-        Err("shell mode is built for Windows only so far".into())
+        if !matches!(args, [word] if word == "off" || word == "status") {
+            return Err("on Linux, choose the Tenfoot session on the sign-in screen instead".into());
+        }
+        let mut ctl = crate::platform::linux::session::LinuxSession::from_env();
+        let paths = ConfigPaths::from_env();
+        shell(args, &mut ctl, &daemon_path()?, paths.as_ref(), &mut |line| println!("{line}"), &mut ask_yes)
     }
+    #[cfg(target_os = "android")]
+    not_here(args)
 }
 
 /// `launcherd.exe` next to `launcherctl.exe`.
@@ -52,7 +66,6 @@ fn daemon_path() -> Result<PathBuf, String> {
 }
 
 /// Waits for "yes" on the console, at most `timeout`.
-#[cfg(windows)]
 fn ask_yes(timeout: Duration) -> bool {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -90,6 +103,7 @@ fn autolaunch(
     let status = ctl.autolaunch();
     print(&match status.method {
         AutolaunchMethod::ScheduledTask => "Autolaunch is on (scheduled task at sign-in).".to_string(),
+        AutolaunchMethod::RunKey if cfg!(not(windows)) => "Autolaunch is on (an autostart entry).".to_string(),
         AutolaunchMethod::RunKey => "Autolaunch is on (Run key; the scheduled task was refused).".to_string(),
         AutolaunchMethod::None => "Autolaunch is off.".to_string(),
     });

@@ -81,6 +81,35 @@ pub enum Outcome {
 /// Wheel steps closer together than this count as one (a wheel sends bursts).
 pub const WHEEL_GAP_MS: u64 = 250;
 
+/// On Linux the window can open under a mouse at rest, which then reports its place without having moved. Until it
+/// really moves, nobody uses a mouse.
+#[derive(Default)]
+pub struct MouseAtRest {
+    waiting: bool,
+    at: Option<(f32, f32)>,
+}
+
+impl MouseAtRest {
+    /// The window opens: the first report says only where the mouse rests.
+    pub fn expect(&mut self) {
+        *self = MouseAtRest { waiting: true, at: None };
+    }
+
+    /// The mouse is at `to`: did it move there?
+    pub fn moved(&mut self, to: (f32, f32)) -> bool {
+        self.waiting &= self.at.is_none_or(|at| at == to);
+        self.at = Some(to);
+        !self.waiting
+    }
+
+    /// The mouse is on an item: did it move there?
+    pub fn entered(&mut self) -> bool {
+        let rests = self.waiting && self.at.is_none();
+        self.waiting = false;
+        !rests
+    }
+}
+
 #[derive(Default)]
 pub struct FocusCore {
     items: Vec<Item>,
@@ -356,6 +385,23 @@ mod tests {
         assert_eq!(core.focused(), Some("d"));
         assert!(!core.hover("d"));
         assert!(core.set_pointer(false));
+    }
+
+    #[test]
+    fn a_mouse_that_only_rests_there_is_not_in_use() {
+        let mut mouse = MouseAtRest::default();
+        assert!(mouse.moved((5.0, 5.0)), "only where the window can open under it");
+        mouse.expect();
+        assert!(!mouse.moved((5.0, 5.0)));
+        assert!(!mouse.moved((5.0, 5.0)), "x and y are reported one after the other");
+        assert!(mouse.moved((6.0, 5.0)));
+        assert!(mouse.moved((6.0, 5.0)));
+        mouse.expect();
+        assert!(!mouse.entered(), "it rests on an item");
+        assert!(mouse.entered());
+        mouse.expect();
+        assert!(!mouse.moved((5.0, 5.0)));
+        assert!(mouse.entered(), "it left its place for an item");
     }
 
     #[test]

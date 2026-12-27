@@ -14,6 +14,7 @@
 // Focus ids: "whatsnew-offer-<i>", "whatsnew-this-<i>".
 
 import { Tokens } from "../../tokens.slint";
+import { Nav } from "../../core/data.slint";
 import { ControlTokens, NoteRow, PushRow, Section, StatusLine, StatusRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
 import { Focusable } from "../../core/focus.slint";
@@ -105,7 +106,7 @@ export component UpdatesView inherits VerticalLayout {
         if UpdatesState.ready != "": PushRow {
             fid: "updates-install";
             text: "Install version " + UpdatesState.ready;
-            hint: UpdatesState.install-waiting ? "It installs when you are back on the home screen with no app open." : "Tenfoot closes and starts again in a few seconds.";
+            hint: UpdatesState.install-waiting ? "It installs when you are back on the home screen with no app open." : Nav.android ? "If Tenfoot does not come back by itself, open it again." : "Tenfoot closes and starts again in a few seconds.";
             push: false;
             disabled: UpdatesState.install-waiting || UpdatesState.busy;
         }

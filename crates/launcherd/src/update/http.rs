@@ -64,7 +64,6 @@ impl UreqFetch {
 }
 
 fn agent(https_only: bool, body: Option<Duration>, per_read: Option<Duration>) -> ureq::Agent {
-    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     ureq::Agent::config_builder()
         .https_only(https_only)
         .max_redirects(5)
@@ -72,9 +71,7 @@ fn agent(https_only: bool, body: Option<Duration>, per_read: Option<Duration>) -
         .timeout_recv_response(Some(Duration::from_secs(30)))
         .timeout_recv_body(body)
         .timeout_per_read(per_read)
-        .tls_config(
-            TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build(),
-        )
+        .tls_config(launcher_core::weather::tls())
         .user_agent("tenfoot-launcher-updater")
         .build()
         .into()
@@ -113,10 +110,11 @@ impl Fetch for UreqFetch {
                 Ok(n) => n,
                 Err(e) => {
                     // ureq reports its own errors (the limit among them) inside io errors.
+                    let said = e.to_string();
                     return Err(match e.into_inner().and_then(|i| i.downcast::<ureq::Error>().ok()) {
                         Some(inner) if matches!(*inner, ureq::Error::BodyExceedsLimit(_)) => FetchError::TooLarge,
                         Some(inner) => FetchError::Broken(inner.to_string()),
-                        None => FetchError::Broken("the connection broke off".into()),
+                        None => FetchError::Broken(format!("the connection broke off ({said})")),
                     });
                 }
             };

@@ -111,8 +111,8 @@ fn on_this_pc(path: &Path) -> bool {
     }
     #[cfg(not(windows))]
     {
-        let _ = path;
-        true
+        let mounts = std::fs::read_to_string("/proc/self/mounts").unwrap_or_default();
+        mount_of(path, &parse_mounts(&mounts)).is_none_or(|m| !m.network)
     }
 }
 
@@ -343,21 +343,83 @@ fn known_folder(place: Place) -> Option<PathBuf> {
     let path = crate::icons::windows::known_folder(place)?;
     #[cfg(not(windows))]
     let path = {
-        let name = match place {
+        let (key, name) = match place {
             Place::Last => return None,
-            Place::Videos => "Videos",
-            Place::Music => "Music",
-            Place::Pictures => "Pictures",
-            Place::Downloads => "Downloads",
+            Place::Videos => ("VIDEOS", "Videos"),
+            Place::Music => ("MUSIC", "Music"),
+            Place::Pictures => ("PICTURES", "Pictures"),
+            Place::Downloads => ("DOWNLOAD", "Downloads"),
         };
-        Path::new(&std::env::var_os("HOME")?).join(name)
+        let home = PathBuf::from(std::env::var_os("HOME")?);
+        let config = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(PathBuf::from);
+        let list = config.unwrap_or_else(|| home.join(".config")).join("user-dirs.dirs");
+        let list = std::fs::read_to_string(list).unwrap_or_default();
+        user_folder(&list, key, &home).unwrap_or_else(|| home.join(name))
     };
     local_path(&path.to_string_lossy()).filter(|p| on_this_pc(p) && p.is_dir())
 }
 
+/// A folder as the desktop calls it (`XDG_VIDEOS_DIR="$HOME/Filme"`): the
+/// names follow the person's language.
+#[cfg(not(windows))]
+fn user_folder(list: &str, key: &str, home: &Path) -> Option<PathBuf> {
+    let start = format!("XDG_{key}_DIR=\"");
+    let value = list.lines().find_map(|l| l.trim().strip_prefix(&start)?.strip_suffix('"'))?;
+    match value.strip_prefix("$HOME") {
+        // The home folder itself stands for "there is none".
+        Some(rest) => Some(rest.trim_matches('/')).filter(|r| !r.is_empty()).map(|r| home.join(r)),
+        None => Some(PathBuf::from(value)).filter(|p| p.is_absolute()),
+    }
+}
+
+/// One line of `/proc/self/mounts`.
+#[cfg(not(windows))]
+#[derive(Debug, PartialEq, Eq)]
+struct Mount {
+    at: PathBuf,
+    network: bool,
+}
+
+#[cfg(not(windows))]
+fn parse_mounts(text: &str) -> Vec<Mount> {
+    // Spaces and a few others are written as `\040`.
+    let plain = |s: &str| {
+        [("\\040", " "), ("\\011", "\t"), ("\\012", "\n"), ("\\134", "\\")]
+            .iter()
+            .fold(s.to_string(), |s, (code, c)| s.replace(code, c))
+    };
+    text.lines()
+        .filter_map(|line| {
+            let mut words = line.split(' ').skip(1);
+            let (at, kind) = (words.next()?, words.next()?);
+            let network = ["nfs", "nfs4", "cifs", "smb3", "fuse.sshfs", "fuse.rclone", "davfs", "9p"].contains(&kind);
+            Some(Mount { at: PathBuf::from(plain(at)), network })
+        })
+        .collect()
+}
+
+/// The mount a path is on: the deepest one above it (the last, when one
+/// covers another).
+#[cfg(not(windows))]
+fn mount_of<'a>(path: &Path, mounts: &'a [Mount]) -> Option<&'a Mount> {
+    mounts.iter().filter(|m| path.starts_with(&m.at)).max_by_key(|m| m.at.components().count())
+}
+
+/// This computer, then every USB stick and other disk, where desktops put them.
 #[cfg(not(windows))]
 fn drives(_wait: Duration) -> Vec<FolderEntry> {
-    vec![FolderEntry::new("This computer", "/", EntryKind::Drive)]
+    let mounts = std::fs::read_to_string("/proc/self/mounts").unwrap_or_default();
+    let mut out = vec![FolderEntry::new("This computer", "/", EntryKind::Drive)];
+    out.extend(sticks(&parse_mounts(&mounts)));
+    out
+}
+
+#[cfg(not(windows))]
+fn sticks(mounts: &[Mount]) -> Vec<FolderEntry> {
+    let places = ["/media", "/run/media", "/mnt"].map(Path::new);
+    let own = |m: &&Mount| !m.network && places.iter().any(|p| m.at.starts_with(p) && m.at != *p);
+    let entry = |m: &Mount| Some(FolderEntry::new(m.at.file_name()?.to_str()?, m.at.to_str()?, EntryKind::Drive));
+    mounts.iter().filter(own).filter_map(entry).collect()
 }
 
 /// The drives with something in them. Every drive is asked at the same time,
@@ -676,6 +738,33 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn sticks_are_listed_and_the_network_is_not_this_pc() {
+        let mounts = parse_mounts(
+            "/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /media/tv/MY\\040STICK vfat rw 0 0\n\
+             //nas/films /mnt/nas cifs rw 0 0\ntmpfs /run tmpfs rw 0 0\n",
+        );
+        let found = sticks(&mounts);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "MY STICK");
+        let network = |p: &str| mount_of(Path::new(p), &mounts).unwrap().network;
+        assert!(network("/mnt/nas/a.mp4"));
+        assert!(!network("/mnt/other") && !network("/media/tv/MY STICK/a.mp4"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn folders_have_the_desktops_names() {
+        let list =
+            "# a comment\nXDG_VIDEOS_DIR=\"$HOME/Filme\"\nXDG_MUSIC_DIR=\"/data/music\"\nXDG_PICTURES_DIR=\"$HOME/\"\n";
+        let folder = |key| user_folder(list, key, Path::new("/home/tv"));
+        assert_eq!(folder("VIDEOS"), Some("/home/tv/Filme".into()));
+        assert_eq!(folder("MUSIC"), Some("/data/music".into()));
+        assert_eq!(folder("PICTURES"), None);
+        assert_eq!(folder("DOWNLOAD"), None);
     }
 
     #[cfg(windows)]

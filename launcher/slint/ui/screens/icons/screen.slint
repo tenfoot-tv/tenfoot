@@ -24,7 +24,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focusable } from "../../core/focus.slint";
 import { Label, CheckMark, TopEdge } from "../../core/widgets.slint";
-import { TileData } from "../../core/data.slint";
+import { Nav, TileData } from "../../core/data.slint";
 import { AppPicture } from "../../core/placeholder/placeholder.slint";
 import { SettingsFrame, SettingsButton, PanelTitle, Note, Strong } from "../settings/controls.slint";
 import { ControlTokens, NoteRow, Section, StateChip, StatusLine, ToggleRow } from "../../core/controls.slint";
@@ -573,12 +573,12 @@ export component IconsScreen inherits SettingsFrame {
                     text: "Block ads";
                     value: IconsState.web-ads;
                 }
-                if IconsState.can-keep-open: Action {
+                if !Nav.android && IconsState.can-keep-open: Action {
                     fid: "icons-keep-open";
                     text: "Keep it open after Home";
                     value: IconsState.keep-open ? "On" : "Off";
                 }
-                if IconsState.can-keep-open: RowHint {
+                if !Nav.android && IconsState.can-keep-open: RowHint {
                     text: "When this is on, Home hides the app instead of closing it, and its tile brings it back as you left it.";
                 }
                 // Its picture: the two from this PC together, then Tenfoot's
@@ -588,16 +588,16 @@ export component IconsScreen inherits SettingsFrame {
                     text: "Picture";
                 }
 
-                Action {
+                if !Nav.android: Action {
                     fid: "icons-file";
                     text: "Use my own picture";
                 }
 
-                RowHint {
+                if !Nav.android: RowHint {
                     text: "From a folder or USB stick: PNG, JPG, ICO, BMP or SVG.";
                 }
 
-                Action {
+                if !Nav.android: Action {
                     fid: "icons-program";
                     text: "Use the picture of a program";
                 }

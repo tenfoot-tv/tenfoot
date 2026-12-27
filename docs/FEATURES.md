@@ -81,6 +81,11 @@ test. What is not built is in `docs/BACKLOG.md`.
 
 | Feature | Code | Test |
 |---|---|---|
+| Tenfoot on Linux: the daemon's Linux half and the same TV screen (what works: `docs/port-checklist.md`) | `crates/launcherd/src/platform/linux`, `crates/launcherd/src/input/linux.rs`, `crates/core/src/desktop_entry.rs` | `crates/launcherd/tests/real_linux.rs` |
+| The Debian and Ubuntu package, and the Tenfoot session for a TV box | `installer/linux` | |
+| Signed updates on Debian and Ubuntu, and going back | `crates/launcherd/src/update/apply.rs`, `crates/launcherd/src/bin/install-update.rs`, `installer/add-package.mjs` | `crates/launcherd/src/update/tests.rs` |
+| Tenfoot on Android TV: the TV's own apps, looks, settings, updates (`docs/android-tv-plan.md`) | `launcher/android`, `crates/launcherd/src/platform/android`, `crates/core/src/android.rs` | |
 | Third-party notices for the Rust libraries, shipped in `licenses\` | `about.toml`, `resources/licenses/about.hbs`, `scripts/build-dist.ps1` | `npm run notices` (fails on an unknown licence) |
 | Dependency check: licences, security advisories, sources | `deny.toml` | `cargo deny check` in `npm run check` |
+| Browser comparison on a Debian TV PC: memory, processor, video, protected video | `scripts/linux/browser_bench.py`, `scripts/linux/README.md` | `scripts/linux/test_browser_bench.py` |
 | Screenshot compare against the last good set | `scripts/compare_shots.py` | `npm run shots:compare` |

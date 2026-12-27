@@ -145,6 +145,7 @@ impl Rig {
         d.set_services(Services {
             jobs,
             update: UpdateServices {
+                package: launcherd::update::Package::WindowsSetup,
                 fetch: release.clone(),
                 runner: installer.clone(),
                 key: Some(key.public.clone()),
@@ -691,6 +692,41 @@ fn launcherctl_gets_the_status_with_every_answer() {
     let response = rx.recv().unwrap();
     assert!(!response.ok);
     assert!(response.message.unwrap().contains("Check for updates first"));
+}
+
+/// Linux and Android: the install answers only when it is over, so it runs beside the loop.
+#[test]
+fn an_install_that_takes_long_runs_off_the_loop() {
+    let (mut r, done) = Rig::with("threads-install", Setup { threads: true, ..Setup::default() });
+    let done = done.unwrap();
+    r.installer.waits.store(true, std::sync::atomic::Ordering::Relaxed);
+    *r.installer.fail.lock().unwrap() = Some("Android asked, and nobody answered.".into());
+    let next = |r: &mut Rig| {
+        while let Ok(event) = done.recv_timeout(Duration::from_secs(10)) {
+            let progress = matches!(&event, Incoming::Update(launcherd::update::UpdateEvent::Progress { .. }));
+            r.d.handle(event, r.now);
+            if !progress {
+                return;
+            }
+        }
+        panic!("no answer");
+    };
+    r.publish(NEXT);
+    r.update(UpdateRequest::Check);
+    next(&mut r);
+    r.update(UpdateRequest::Install);
+    assert!(matches!(r.state(), UpdateState::Installing { .. }), "the loop does not wait for the install");
+    next(&mut r);
+    assert_eq!(failed(&r.state()).unwrap(), "Android asked, and nobody answered.");
+    assert!(!r.d.exit_requested());
+    // Refused once, it can be tried again.
+    *r.installer.fail.lock().unwrap() = None;
+    r.update(UpdateRequest::Check);
+    next(&mut r);
+    r.update(UpdateRequest::Install);
+    assert!(!r.d.exit_requested());
+    next(&mut r);
+    assert!(r.d.exit_requested());
 }
 
 #[test]

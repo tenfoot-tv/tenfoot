@@ -12,6 +12,7 @@ members = [
     "crates/core",
     "crates/launcherd",
     "launcher/slint",
+    "launcher/android",
     "spikes/common",
     "spikes/0.1-home-screen/src-tauri",
     "spikes/0.5-launch-return",

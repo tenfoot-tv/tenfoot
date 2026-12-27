@@ -18,6 +18,8 @@ mod apps;
 mod daemon;
 mod icons;
 mod network;
+// Android has no `launcherctl`.
+#[cfg_attr(target_os = "android", allow(dead_code, unused_imports))]
 mod session;
 mod theme;
 mod update;

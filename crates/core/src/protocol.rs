@@ -1903,15 +1903,36 @@ pub struct DaemonStatus {
     pub network: NetworkStatus,
 }
 
-/// Named pipes (Windows). Linux would use sockets in the runtime directory.
+/// Named pipes (Windows). Linux uses sockets of the same last name in the
+/// runtime directory ([`socket_path`]).
 pub const UI_PIPE: &str = r"\\.\pipe\tv-launcher-ui";
 pub const CTL_PIPE: &str = r"\\.\pipe\tv-launcher-ctl";
+
+/// The Unix socket that stands for a pipe name: `/run/user/<id>/tenfoot/tv-launcher-ui`.
+/// `None` without `XDG_RUNTIME_DIR`: the one folder the system keeps private
+/// to this user, so there is no fallback to a shared folder such as `/tmp`.
+pub fn socket_path(pipe: &str) -> Option<std::path::PathBuf> {
+    socket_in(std::env::var_os("XDG_RUNTIME_DIR")?.into(), pipe)
+}
+
+fn socket_in(runtime_dir: std::path::PathBuf, pipe: &str) -> Option<std::path::PathBuf> {
+    let name = pipe.rsplit('\\').next()?;
+    runtime_dir.is_absolute().then(|| runtime_dir.join("tenfoot").join(name))
+}
 /// Longest line either side accepts.
 pub const MAX_LINE_BYTES: usize = 1 << 20;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pipe_name_becomes_a_socket_in_the_private_runtime_folder() {
+        let run = std::env::temp_dir();
+        assert_eq!(socket_in(run.clone(), UI_PIPE), Some(run.join("tenfoot").join("tv-launcher-ui")));
+        assert_eq!(socket_in(run.clone(), CTL_PIPE), Some(run.join("tenfoot").join("tv-launcher-ctl")));
+        assert_eq!(socket_in("relative".into(), UI_PIPE), None);
+    }
 
     #[test]
     fn ctl_wire_format() {

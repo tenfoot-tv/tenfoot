@@ -1,4 +1,4 @@
-//! The daemon pipe: `\.\pipe\tv-launcher-ui`, JSON lines (plan §3.7), the
+//! The daemon pipe: `\.\pipe\tv-launcher-ui` (a Unix socket on Linux), JSON lines (plan §3.7), the
 //! same as launcher/src-tauri/src/bridge.rs. One background thread runs a
 //! small tokio runtime (overlapped pipe I/O, so reading and writing never
 //! wait for each other). When the daemon is not there yet, or restarts, it
@@ -74,6 +74,22 @@ impl PipeLink {
     /// Starts the connection thread. `deliver` runs on the UI thread for each
     /// message from the daemon; `connected` tells it when the link comes and goes.
     pub fn start(deliver: fn(DaemonMessage), connected: fn(bool)) -> std::io::Result<PipeLink> {
+        PipeLink::start_on(Door::default(), deliver, connected)
+    }
+
+    /// As [`Self::start`], on a line whose other end the daemon already holds
+    /// (Android, where both are one app).
+    #[cfg(unix)]
+    pub fn start_with(
+        line: std::os::unix::net::UnixStream,
+        deliver: fn(DaemonMessage),
+        connected: fn(bool),
+    ) -> std::io::Result<PipeLink> {
+        line.set_nonblocking(true)?;
+        PipeLink::start_on(Door { open: Some(line) }, deliver, connected)
+    }
+
+    fn start_on(door: Door, deliver: fn(DaemonMessage), connected: fn(bool)) -> std::io::Result<PipeLink> {
         let (to_daemon, queue) = unbounded_channel();
         let ready = Arc::new(Mutex::new(None));
         let thread_ready = ready.clone();
@@ -87,7 +103,7 @@ impl PipeLink {
                     return;
                 }
             };
-            runtime.block_on(run(queue, thread_ready, thread_beating, Liveness::new(), deliver, connected));
+            runtime.block_on(run(door, queue, thread_ready, thread_beating, Liveness::new(), deliver, connected));
         })?;
         Ok(PipeLink { to_daemon, ready, beating })
     }
@@ -115,6 +131,7 @@ impl DaemonLink for PipeLink {
 }
 
 async fn run(
+    mut door: Door,
     mut queue: UnboundedReceiver<String>,
     ready: Arc<Mutex<Option<String>>>,
     beating: Arc<AtomicBool>,
@@ -125,7 +142,7 @@ async fn run(
     let beat = Beat { every: HEARTBEAT_EVERY, silent_limit: UI_SILENT_LIMIT, ping: ping_ui };
     let mut first = true;
     loop {
-        if let Ok(pipe) = open_pipe() {
+        if let Ok(pipe) = door.connect().await {
             let _ = slint::invoke_from_event_loop(move || connected(true));
             serve(pipe, &ready, &beating, &alive, &beat, &mut queue, deliver).await;
             let _ = slint::invoke_from_event_loop(move || connected(false));
@@ -138,16 +155,28 @@ async fn run(
     }
 }
 
-#[cfg(windows)]
-fn open_pipe() -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
-    tokio::net::windows::named_pipe::ClientOptions::new().open(UI_PIPE)
+/// Where the daemon is met.
+#[derive(Default)]
+struct Door {
+    /// A line that is open already, taken first.
+    #[cfg(unix)]
+    open: Option<std::os::unix::net::UnixStream>,
 }
 
-/// Not built for other systems yet (CONTRIBUTING.md: Windows first).
-#[cfg(not(windows))]
-fn open_pipe() -> std::io::Result<tokio::io::DuplexStream> {
-    let _ = UI_PIPE;
-    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "Windows only"))
+impl Door {
+    #[cfg(windows)]
+    async fn connect(&mut self) -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeClient> {
+        tokio::net::windows::named_pipe::ClientOptions::new().open(UI_PIPE)
+    }
+
+    #[cfg(unix)]
+    async fn connect(&mut self) -> std::io::Result<tokio::net::UnixStream> {
+        if let Some(line) = self.open.take() {
+            return tokio::net::UnixStream::from_std(line);
+        }
+        let path = launcher_core::protocol::socket_path(UI_PIPE).ok_or(std::io::ErrorKind::NotFound)?;
+        tokio::net::UnixStream::connect(path).await
+    }
 }
 
 /// How the heartbeat runs (tests shorten the times and fake the UI thread).

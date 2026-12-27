@@ -101,7 +101,7 @@ pub fn choice(setting: OnScreenKeyboard) -> KeyboardChoice {
 /// The words for each choice, as setup and Settings show them.
 pub const CHOICES: [(OnScreenKeyboard, &str, &str); 3] = [
     (OnScreenKeyboard::Tenfoot, "tenfoot", "Tenfoot keyboard"),
-    (OnScreenKeyboard::System, "system", "Windows keyboard"),
+    (OnScreenKeyboard::System, "system", if cfg!(windows) { "Windows keyboard" } else { "This PC’s keyboard" }),
     (OnScreenKeyboard::Off, "off", "None, use a real keyboard"),
 ];
 
@@ -123,7 +123,11 @@ pub const OFF_HINT: &str =
 pub const OFF_HINT_GENERAL: &str =
     "No on-screen keyboard is on. Type on a keyboard and press Enter, or turn one on in Settings, General, Screen.";
 /// While the system's keyboard types.
-pub const SYSTEM_HINT: &str = "Type with the Windows keyboard, then press Enter. Back stops typing.";
+pub const SYSTEM_HINT: &str = if cfg!(windows) {
+    "Type with the Windows keyboard, then press Enter. Back stops typing."
+} else {
+    "Type with this PC’s own keyboard, then press Enter. Back stops typing."
+};
 /// When typing on a real keyboard started it.
 pub const TYPING_HINT: &str = "Type on the keyboard, then press Enter. Back stops typing.";
 
@@ -186,7 +190,8 @@ impl Typing {
 
 /// The voice-to-text key ("Speak", bottom row). Never on a password field:
 /// a password said aloud is heard by the room.
-pub const VOICE_KEY: bool = true;
+/// Not on Android TV, whose own keyboard has it.
+pub const VOICE_KEY: bool = !cfg!(target_os = "android");
 /// Every key's focus id starts with this (the core keeps the focus on them while open).
 pub const KEY_PREFIX: &str = "kb-";
 /// Longest text the keyboard takes (a Wi-Fi password is at most 64 characters).

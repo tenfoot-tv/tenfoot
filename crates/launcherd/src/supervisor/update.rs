@@ -25,7 +25,7 @@ use crate::ipc::Incoming;
 use crate::state::Millis;
 use crate::update::{
     CHECK_EVERY_SECS, CheckInput, CheckOutcome, Manifest, Pending, Record, StartKind, UpdateError, UpdateEvent,
-    Version, installer_matches, previous_version, remove_downloads, retry_after, start_kind,
+    Version, installer_matches, remove_downloads, retry_after, start_kind,
 };
 
 /// An automatic install waits until no button was pressed for this long.
@@ -132,7 +132,7 @@ impl<D: Desktop> Daemon<D> {
         self.update.rollback_due = false;
         self.update.probation = false;
         let services = self.services.update.clone();
-        match services.install_dir.as_deref().and_then(|d| previous_version(d, services.current)) {
+        match services.previous() {
             Some((version, installer)) => self.run_installer(&installer, version, true),
             None => {
                 self.log("update: no earlier version is kept on this TV; staying on this one");
@@ -218,7 +218,7 @@ impl<D: Desktop> Daemon<D> {
             return Err(message);
         };
         let Some(downloads) = services.downloads.clone() else {
-            let message = "Tenfoot has no folder for downloads on this PC.".to_string();
+            let message = "Tenfoot has no folder for downloads.".to_string();
             self.update.state = UpdateState::Failed { message: message.clone() };
             return Err(message);
         };
@@ -230,6 +230,7 @@ impl<D: Desktop> Daemon<D> {
         let work = move |send: &dyn Fn(UpdateEvent)| {
             let input = CheckInput {
                 fetch: services.fetch.as_ref(),
+                package: &services.package,
                 key: &key,
                 repo: &services.repo,
                 current: services.current,
@@ -278,6 +279,7 @@ impl<D: Desktop> Daemon<D> {
                 }
                 self.update.state = UpdateState::Downloading { version: version.to_string(), percent };
             }
+            UpdateEvent::Installed { version, result } => self.installer_done(version, result),
             UpdateEvent::Checked { result, automatic } => {
                 self.update.checking = false;
                 // A check that reached the release waits a day; a failed one is
@@ -305,7 +307,9 @@ impl<D: Desktop> Daemon<D> {
                         self.log(format!("update: version {version} is downloaded and checked"));
                         self.update.ready = Some((manifest, installer));
                         self.update.state = UpdateState::Ready { version };
-                        if automatic && self.config.updates.automatic && self.update.want.is_none() {
+                        // Android asks the person, so there it waits for them to choose Install.
+                        let by_itself = automatic && !cfg!(target_os = "android");
+                        if by_itself && self.config.updates.automatic && self.update.want.is_none() {
                             self.update.want = Some(Want::Automatic);
                         }
                     }
@@ -397,16 +401,32 @@ impl<D: Desktop> Daemon<D> {
         }
         self.update.record = record;
         let version = to.to_string();
-        self.update.state = if rollback {
-            UpdateState::RollingBack { version: version.clone() }
-        } else {
-            UpdateState::Installing { version: version.clone() }
-        };
+        self.update.state =
+            if rollback { UpdateState::RollingBack { version } } else { UpdateState::Installing { version } };
         self.send_update_status();
-        match services.runner.run(installer, &dir) {
+        if let (true, Some(tx)) = (services.runner.waits(), self.services.jobs.clone()) {
+            // Nothing else about updates starts meanwhile.
+            self.update.leaving = true;
+            let installer = installer.to_path_buf();
+            let spawned = std::thread::Builder::new().name("update-install".into()).spawn(move || {
+                let result = services.runner.run(&installer, &dir);
+                let _ = tx.send(Incoming::Update(UpdateEvent::Installed { version: to, result }));
+            });
+            if spawned.is_err() {
+                self.installer_done(to, Err("The install could not start.".into()));
+            }
+            return;
+        }
+        let result = services.runner.run(installer, &dir);
+        self.installer_done(to, result);
+    }
+
+    /// The installer started (Windows), is done, or refused.
+    fn installer_done(&mut self, version: Version, result: Result<(), String>) {
+        self.update.leaving = result.is_ok();
+        match result {
             Ok(()) => {
-                self.log(format!("update: {} started for version {version}; leaving", installer.display()));
-                self.update.leaving = true;
+                self.log(format!("update: the installer for version {version} ran; leaving"));
                 self.exit_requested = true;
             }
             Err(message) => {
@@ -424,7 +444,7 @@ impl<D: Desktop> Daemon<D> {
             return Err("Tenfoot is already installing.".into());
         }
         let services = self.services.update.clone();
-        let previous = services.install_dir.as_deref().and_then(|d| previous_version(d, services.current));
+        let previous = services.previous();
         let Some((version, installer)) = previous else {
             return Err("No earlier version is kept on this PC.".into());
         };
@@ -498,11 +518,7 @@ impl<D: Desktop> Daemon<D> {
 
     pub fn update_status(&self) -> UpdateStatus {
         let services = &self.services.update;
-        let previous = services
-            .install_dir
-            .as_deref()
-            .and_then(|d| previous_version(d, services.current))
-            .map(|(v, _)| v.to_string());
+        let previous = services.previous().map(|(v, _)| v.to_string());
         // The notes go with the version on offer, as long as it is on offer.
         let offered = matches!(
             self.update.state,

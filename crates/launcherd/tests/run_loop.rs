@@ -534,6 +534,21 @@ fn online_pictures_wait_for_the_ok_and_remember_it() {
 /// The tile menu's "Browser": Describe offers Automatic and the browsers
 /// here (in Auto's order); the choice is saved in the app file and used.
 #[test]
+fn an_added_program_gets_its_picture_at_once_and_a_website_is_not_looked_up() {
+    let mut r = Rig::new("added-icon", &[], &[]);
+    let mut kodi = program("kodi", FullscreenMode::Auto);
+    kodi.name = "Kodi".into();
+    r.ui(UiMessage::AddApp { app: Box::new(kodi), row_id: None });
+    r.ui(UiMessage::AddApp { app: Box::new(website("site", BrowserChoice::Auto)), row_id: None });
+    let icon = |id: &str| -> Option<launcher_core::apps::ResolvedIcon> {
+        let file = ConfigPaths::new(&r.root).app_file(id);
+        launcher_core::config::read_json::<AppEntry>(&file).unwrap().unwrap().icon.resolved
+    };
+    assert!(icon("kodi").is_some());
+    assert!(icon("site").is_none());
+}
+
+#[test]
 fn a_website_tile_chooses_its_browser() {
     use launcher_core::icons::requests::{IconsReply, IconsRequest};
     let browsers = [(BrowserKind::Edge, r"C:\Edge\msedge.exe"), (BrowserKind::Brave, r"C:\Brave\brave.exe")];
@@ -1575,6 +1590,18 @@ fn shell_settings_reset_and_code_files() {
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: None, .. })), "{m:?}");
 }
 
+/// Makes a file impossible to write, or possible again. On Linux the folder
+/// decides that: a read-only file there can still be replaced.
+fn set_locked(file: &std::path::Path, locked: bool) {
+    let place = if cfg!(windows) { file } else { file.parent().unwrap() };
+    let mut allowed = std::fs::metadata(place).unwrap().permissions();
+    #[cfg(windows)]
+    allowed.set_readonly(locked);
+    #[cfg(not(windows))]
+    std::os::unix::fs::PermissionsExt::set_mode(&mut allowed, if locked { 0o500 } else { 0o700 });
+    std::fs::set_permissions(place, allowed).unwrap();
+}
+
 /// The UI's own settings (slint-rebuild): `uiSettings` changes only what it
 /// names, is kept in config.json, is answered and sent again on `ready`; the
 /// system keyboard opens through the platform (a fake: never the real one).
@@ -1593,9 +1620,7 @@ fn a_setting_that_could_not_be_saved_is_not_shown_as_saved() {
     });
     r.drain();
     let file = ConfigPaths::new(&r.root).config_file();
-    let mut locked = std::fs::metadata(&file).unwrap().permissions();
-    locked.set_readonly(true);
-    std::fs::set_permissions(&file, locked.clone()).unwrap();
+    set_locked(&file, true);
     r.ui(UiMessage::UiSettings {
         on_screen_keyboard: Some(OnScreenKeyboard::Off),
         home_widgets: None,
@@ -1604,9 +1629,7 @@ fn a_setting_that_could_not_be_saved_is_not_shown_as_saved() {
         ui_sounds: None,
     });
     r.ui(UiMessage::Display { text_scale: Some(2.0), reduce_motion: None, lite: None });
-    #[allow(clippy::permissions_set_readonly_false)]
-    locked.set_readonly(false);
-    std::fs::set_permissions(&file, locked).unwrap();
+    set_locked(&file, false);
     let m = r.drain();
     assert!(
         m.iter().any(|x| matches!(x, DaemonMessage::Notice { message } if message.contains("could not be saved"))),

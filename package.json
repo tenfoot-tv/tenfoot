@@ -1,7 +1,7 @@
 {
   "name": "tv-launcher",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Tenfoot: a 10-foot TV launcher for any Windows PC, tested on a low-spec Dell Wyse 5020.",
   "scripts": {

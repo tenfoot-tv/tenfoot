@@ -113,6 +113,7 @@ pub fn describe(status: Option<&NetworkStatus>) -> (String, String, bool) {
         (ConnectionKind::None, _) if s.wifi_adapter => {
             ("Choose a Wi-Fi network below, or plug in a network cable.", true)
         }
+        (ConnectionKind::None, _) if cfg!(target_os = "android") => ("Connect in the TV's own settings.", true),
         (ConnectionKind::None, _) => ("Plug in a network cable.", true),
         (_, true) => ("The internet works.", false),
         (_, false) => ("No internet. Check that the router is on and connected.", true),

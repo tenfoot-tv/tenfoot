@@ -18,7 +18,11 @@ pub const MPV: &str = if cfg!(windows) { "mpv.exe" } else { "mpv" };
 /// Names the mpv to use, for development.
 pub const MPV_ENV: &str = "TV_LAUNCHER_MPV";
 /// How to fix a missing mpv (the `MISSING:` line).
-pub const MPV_HOW: &str = "add it in Settings, This computer, or put mpv.exe next to launcherd.exe";
+pub const MPV_HOW: &str = if cfg!(windows) {
+    "add it in Settings, This computer, or put mpv.exe next to launcherd.exe"
+} else {
+    "install mpv with the system's own package program (for example: sudo apt install mpv)"
+};
 
 /// No window, no settings or scripts of the person's own mpv, no yt-dlp, and
 /// an end when the stream ends; a station that stays silent for 15 s is given

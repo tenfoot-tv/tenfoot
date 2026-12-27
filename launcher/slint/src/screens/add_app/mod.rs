@@ -61,6 +61,8 @@ const STORE_MIN_CHARS: usize = 2;
 const SUB: &str = "add-sub";
 /// The program's file, from the file picker (`Ctx::pick`).
 const PROGRAM_FILE: &str = "program";
+/// On Android TV only the TV's own apps can be added: Tenfoot's list holds websites and Windows programs.
+const ANDROID: bool = cfg!(target_os = "android");
 /// The most apps on this PC listed at once (a long list is slow to walk with
 /// the remote; the filter finds the rest).
 const MAX_INSTALLED: usize = 60;
@@ -91,6 +93,7 @@ impl View {
     fn title(self) -> &'static str {
         match self {
             View::Library => "Add an app",
+            View::Installed if ANDROID => "Add an app",
             View::Installed => "Apps on this PC",
             View::Website => "Add a website",
             View::Program => "Add a program",
@@ -185,7 +188,8 @@ fn tags(e: &CatalogEntry) -> String {
     }
     t.push(match e.kind {
         CatalogKind::Website => "Website".into(),
-        CatalogKind::WindowsApp => "Windows app".into(),
+        CatalogKind::WindowsApp if cfg!(windows) => "Windows app".into(),
+        CatalogKind::WindowsApp => "Program".into(),
         CatalogKind::BuiltIn => "Part of Tenfoot".into(),
     });
     t.join(" · ")
@@ -264,7 +268,7 @@ impl AddApp {
     /// The line over the store's list: looking, nothing found, or why not.
     fn store_list_note(&self) -> String {
         if self.store_looking {
-            "Looking in the Windows app store…".into()
+            if cfg!(windows) { "Looking in the Windows app store…" } else { "Looking…" }.into()
         } else if let Some(note) = &self.store_note {
             note.clone()
         } else if self.packages.is_empty() && !self.store_query.is_empty() {
@@ -468,7 +472,7 @@ impl AddApp {
     fn escape(&self, installed_total: usize) -> &'static str {
         match self.view {
             View::Library if self.entries.is_empty() && !self.searching => "website",
-            View::Installed if self.installed.is_some() && installed_total == 0 => "program",
+            View::Installed if !ANDROID && self.installed.is_some() && installed_total == 0 => "program",
             _ => "",
         }
     }
@@ -478,11 +482,21 @@ impl AddApp {
             View::Library if self.entries.is_empty() && self.searching => "Looking…".into(),
             View::Library if self.entries.is_empty() => "Nothing found. Try a shorter name.".into(),
             View::Installed => match &self.installed {
-                None => "Looking for the apps on this PC…".into(),
+                None => {
+                    if ANDROID { "Looking for the apps on this TV…" } else { "Looking for the apps on this PC…" }.into()
+                }
                 Some(_) => {
                     let mut note = match installed_total {
-                        0 if self.filter.is_empty() => "No apps were found on this PC.".to_string(),
-                        0 => "No app on this PC has that name.".to_string(),
+                        0 if self.filter.is_empty() => {
+                            if ANDROID { "No apps were found on this TV." } else { "No apps were found on this PC." }
+                                .to_string()
+                        }
+                        0 => if ANDROID {
+                            "No app on this TV has that name."
+                        } else {
+                            "No app on this PC has that name."
+                        }
+                        .to_string(),
                         n if n > MAX_INSTALLED => {
                             format!("Showing {MAX_INSTALLED} of {n}. Type part of a name to find the others.")
                         }
@@ -527,6 +541,9 @@ impl AddApp {
     }
 
     fn back_to_library(&mut self, ctx: &mut Ctx) {
+        if ANDROID {
+            return ctx.close();
+        }
         let from = self.view;
         ctx.pop_back(SUB);
         self.view = View::Library;
@@ -556,10 +573,12 @@ impl AddApp {
             return self.say(ctx, format!("Installing {}…", e.name), false);
         }
         if e.kind == CatalogKind::WindowsApp && !self.here.contains(&e.id) {
-            let text = format!(
-                "{} is not on this PC yet. Install it from its maker’s website or the Microsoft Store, then add it here.",
-                e.name
-            );
+            let from = if cfg!(windows) {
+                "from its maker’s website or the Microsoft Store"
+            } else {
+                "with this computer’s own app store or package program"
+            };
+            let text = format!("{} is not on this PC yet. Install it {from}, then add it here.", e.name);
             return self.say(ctx, text, true);
         }
         let row_id = self.row_id(ctx);
@@ -642,6 +661,7 @@ impl Screen for AddApp {
         self.find_packages(ctx);
         self.show(ctx);
         match view {
+            _ if ANDROID => self.open_view(ctx, View::Installed),
             "installed" => self.open_view(ctx, View::Installed),
             "website" => self.open_view(ctx, View::Website),
             "program" => self.open_view(ctx, View::Program),
@@ -836,6 +856,7 @@ mod tests {
         let roku = c.find("roku-channel").expect("in the list");
         assert_eq!(tags(roku), "May need a mouse · Needs an account · Only in the US · Website");
         let steam = c.find("steam-big-picture").expect("in the list");
-        assert_eq!(tags(steam), "Works with the remote · Windows app");
+        let kind = if cfg!(windows) { "Windows app" } else { "Program" };
+        assert_eq!(tags(steam), format!("Works with the remote · {kind}"));
     }
 }

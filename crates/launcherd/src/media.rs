@@ -249,12 +249,22 @@ impl Worker {
                     Ok(()) => self.events = true,
                     Err(why) => {
                         self.events = false;
+                        let (system, what, fix) = if cfg!(target_os = "linux") {
+                            (
+                                "the desktop",
+                                "events about what is playing (D-Bus)",
+                                "start Tenfoot from a desktop or from its own session; until then the home screen looks every 5 s",
+                            )
+                        } else {
+                            (
+                                "Windows",
+                                "Windows media session events",
+                                "use Windows 10 1809 or later with the Windows Audio service running; until then the home screen looks every 5 s",
+                            )
+                        };
                         self.log
-                            .push(format!("now playing: no events from Windows ({why}); looking every 5 s at home"));
-                        self.log.push(crate::supervisor::missing_line(
-                            "Windows media session events",
-                            "use Windows 10 1809 or later with the Windows Audio service running; until then the home screen looks every 5 s",
-                        ));
+                            .push(format!("now playing: no events from {system} ({why}); looking every 5 s at home"));
+                        self.log.push(crate::supervisor::missing_line(what, fix));
                     }
                 }
                 self.refresh()

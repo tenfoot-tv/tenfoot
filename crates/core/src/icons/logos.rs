@@ -227,6 +227,9 @@ pub fn locate() -> Option<PathBuf> {
             return Some(file);
         }
     }
+    #[cfg(target_os = "android")]
+    let exe = crate::android::home().map(|h| h.join("resources"));
+    #[cfg(not(target_os = "android"))]
     let exe = std::env::current_exe().ok();
     let near = exe.iter().flat_map(|e| e.ancestors().skip(1).take(5)).map(|d| d.join("resources").join(PACK_FILE));
     // A development build also finds the repository's copy (a release build

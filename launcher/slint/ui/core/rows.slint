@@ -2,6 +2,7 @@
 // re-exports them and has the design rules.
 
 import { Tokens } from "../tokens.slint";
+import { Nav } from "data.slint";
 import { Focusable, TextField } from "focus.slint";
 import { Label, TopEdge, CheckMark, RowDivider } from "widgets.slint";
 import { GlassNav, GlassTokens } from "glass/tokens.slint";
@@ -554,9 +555,12 @@ export component ChoiceRow inherits Rectangle {
 // words as `keyboard::CHOICES` in Rust). Option ids `<fid-prefix>-tenfoot`,
 // `-system`, `-off`. In the setup wizard and in Settings.
 export component KeyboardChoiceRow inherits ChoiceRow {
-    choices: [
+    choices: Nav.android ? [
         { value: "tenfoot", label: "Tenfoot keyboard" },
-        { value: "system", label: "Windows keyboard" },
+        { value: "off", label: "None, use a real keyboard" },
+    ] : [
+        { value: "tenfoot", label: "Tenfoot keyboard" },
+        { value: "system", label: Nav.linux ? "This PC’s keyboard" : "Windows keyboard" },
         { value: "off", label: "None, use a real keyboard" },
     ];
 }

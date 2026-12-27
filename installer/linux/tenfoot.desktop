@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tenfoot
+Comment=Your apps on the TV, with a remote
+Exec=/usr/lib/tenfoot/launcherd
+Icon=tenfoot
+Terminal=false
+Categories=AudioVideo;Utility;

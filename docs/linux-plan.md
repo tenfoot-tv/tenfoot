@@ -1,8 +1,26 @@
 # Tenfoot on Linux: the plan
 
-The owner asked for Linux on 11 December 2026, **after** Windows is finished. The first Linux machine is the
-owner's brother's old PC, running Debian 13. This file is the plan only. No Linux code is written yet
-(CONTRIBUTING.md: Windows is the target now; keep each `platform` module so Linux can slot in later).
+The owner asked for Linux on 11 December 2026. The first code was written on 26 December 2026: the daemon and the TV
+screen run together on Ubuntu 24.04 (X11 with Openbox, on an invisible test screen). Nothing has run on a real TV PC
+yet. **What works and what is missing, feature by feature: [`port-checklist.md`](port-checklist.md).** Where this plan
+and section 0 differ, section 0 is newer.
+
+## 0. Choices for the first version (26 December 2026)
+
+Systems: Debian first (old PCs, and the base of a later Tenfoot system), then Ubuntu, Fedora and CachyOS. The aim is
+the same features as on Windows.
+
+| Question | Choice | Why, and what was weighed against it |
+|---|---|---|
+| Which apps does Tenfoot list? | Every app the system's own menu knows (`.desktop` files), however it was installed: apt, dnf, pacman, AUR, Flatpak, Snap. AppImages from `~/Applications`, `~/AppImages` and `~/.local/bin`, never from Downloads | One way for every system. A Flatpak is never needed or suggested. The same app from two sources is two tiles that say which is which |
+| Installing apps | Later. First the list, and the system's own command for what is missing | Later: PackageKit on Debian, Ubuntu and Fedora, after a trial run that shows what would change, refusing any install that removes something. The other view: small helpers around apt, dnf and pacman. On CachyOS only with a full upgrade. AUR apps are listed, never installed |
+| Password when installing | Always ask | A rule without a password weakens the PC and needs the maintainer's yes |
+| Starting by itself | A desktop autostart file on a shared PC; Tenfoot's own session on a TV box | Signing in by itself needs the maintainer's yes |
+| Screen system | X11 with Openbox in Tenfoot's own session. A Wayland session of its own (labwc) later | Inside someone's GNOME or KDE on Wayland Tenfoot will run with less, and say what is off, never refuse. To check: does Fedora's sign-in screen still start X11 sessions? |
+| Remotes and keyboards | X11's raw key events (XInput 2), with the Home button for Tenfoot alone. A rule for one remote's rare buttons only when a person asks for it | Not the `input` group (sections 3 and 5 say so; no longer): it lets every program of that person read every key |
+| Gamepads | The kernel's joystick devices, which the person at the screen may read | No extra rights |
+| Packages | Debian and Ubuntu: a package that Tenfoot updates itself, under the same signature as the Windows installer | Signed apt, dnf and pacman repositories need a second key and hosting; they stay an idea for Fedora and Arch |
+| Secure connections | rustls with the system's certificates | OpenSSL's version differs per system |
 
 Sizes below are rough guesses in working days for one agent with tests. They will move once the first
 milestone runs on real hardware.
@@ -70,22 +88,36 @@ little or no `unsafe`. CONTRIBUTING.md rule 9 still applies to any that is neede
 
 ## 4. Browsers
 
-- **Brave and Chrome** on Linux take the same flags Tenfoot uses on Windows: `--app=<url>`,
+- **Helium is the recommended browser, Brave the backup** (owner, 24 December 2026; the same order as on Windows), and Firefox ESR
+  stays as the one Debian itself keeps up to date. Why (`docs/plan-amendments.md`, "Browser choice and too-old browsers", items 11 to 13):
+  - On the owner's desktop Helium was the fastest (Speedometer 40.4 against Brave's 37), used about as much memory as Brave, and
+    almost no processor on seven heavy pages (0.1 % against 14.6 %).
+  - It blocks ads and trackers from the start, and its apt repository keeps it up to date.
+  - **On the thin client under Windows that lead did not show:** with a used profile the two were about equal (6.8 % and 7.7 %;
+    `docs/phase0-results.md`). Nothing has been measured under Linux yet. `scripts/linux/browser_bench.py` does that, and its
+    results may still change this choice.
+  - **Netflix in Helium on Linux is not proven.** Since 0.23.1.1 Helium offers to install Widevine itself when a site needs it, so
+    the hand-made fixes for older versions should not be needed. One open report, from Fedora, says Netflix shows error NSES-UHX there while
+    Chrome plays it (<https://github.com/imputnet/helium/issues/3184>). If it fails on the TV PC, Brave opens those services.
+- **Helium, Brave and Chrome** on Linux take the same flags Tenfoot uses on Windows: `--app=<url>`,
   `--start-fullscreen`, `--user-data-dir=<one folder per app>`. Website tiles should work with only path
-  changes (`/usr/bin/brave-browser`, `/usr/bin/google-chrome`, Flatpak paths).
+  changes (`/usr/bin/helium`, `/usr/bin/brave-browser`, `/usr/bin/google-chrome`, Flatpak paths).
 - **Firefox** (Debian ships Firefox ESR): no `--app`; kiosk mode (`--kiosk`) and one profile per app with
   `-profile <folder>`. Spike 0.4's Firefox `user.js` (VP9 and AV1 off) is how YouTube is kept on H.264.
 - **YouTube H.264 on old graphics:** the same question as on Windows. The brother's PC's graphics decide it;
   check what VA-API decodes (`vainfo`) before choosing. Old Intel and AMD chips decode H.264 but often not
   VP9 or AV1.
-- Edge is not part of the Linux plan. Brave stays the recommended browser (it blocks ads).
+- Edge is not part of the Linux plan.
+- **Pimersus and Servo are only in the test, not in the plan** (looked up 24 December 2026, not run). Pimersus 4.8.3 is a small window
+  around Debian's own WebKitGTK; its package gives the license as "unknown", its page says it may not be used in California, and
+  that WebKit has no Widevine as far as we know, so no Netflix. Servo 0.9.0 (11 December 2026) is an engine still in development.
 
 ## 5. Setup checks instead of the PowerShell scripts
 
 `Test-Components.ps1` and the `Install-*.ps1` scripts become a small Rust module or shell scripts that:
 
 - find browsers, mpv, Stremio, VacuumTube and the graphics driver (`/usr/bin`, Flatpak, `lspci -k`, `vainfo`);
-- offer to install through **apt** (Brave's and Chrome's official apt repositories, or Flatpak from Flathub).
+- offer to install through **apt** (Helium's, Brave's and Chrome's official apt repositories, or Flatpak from Flathub).
   Installing needs root: Setup shows the one command to run, or asks through `pkexec` (a password
   dialog). Never silently.
 - check the user is in the `input` group (for remotes and gamepads) and explain how to add it;
@@ -102,10 +134,9 @@ little or no `unsafe`. CONTRIBUTING.md rule 9 still applies to any that is neede
 **Recommendation: a .deb**, built on this Windows PC in WSL (Debian or Ubuntu) with `cargo deb`, or in a
 Debian 13 container for the exact library versions.
 
-The updater keeps working as it is: the same signed `tenfoot-update.json` (minisign, Ed25519) gains a Linux
-entry (the `.deb`'s URL, size and SHA-256). On Linux it downloads and checks the `.deb` the same way and
-installs it with `pkexec apt install ./tenfoot.deb` (a password prompt), or, once trusted, through a small
-root helper installed with the package. Rollback keeps the previous `.deb` in the cache folder.
+**Built (26 December 2026):** the same signed `tenfoot-update.json` (minisign, Ed25519) has a `linux` entry with the
+`.deb`'s name, size and SHA-256. A small helper installed with the package checks everything again and installs it, and
+keeps the previous `.deb` for going back. How it works: `docs/releasing.md`, "On Linux".
 
 ### Where each program comes from, so it keeps updating (owner, 17 December 2026; a list, nothing checked yet)
 
@@ -116,8 +147,9 @@ where Debian has no package or only an old one. No Debian testing or unstable so
 | Program | Source | Why |
 |---|---|---|
 | mpv, ffmpeg, VA-API drivers (`mesa-va-drivers`, `intel-media-va-driver`) | Debian main | The player engine. Debian's version is older but stable and gets security fixes. |
-| Firefox ESR | Debian main | Always there; the fallback browser. |
-| Brave | Brave's apt repository (`brave-browser`) | Recommended browser; not in Debian. |
+| Helium | Helium's apt repository (`helium-bin`, `https://pkg.helium.computer/deb`; read 24 December 2026) | Recommended browser; not in Debian. No official Flatpak. |
+| Brave | Brave's apt repository (`brave-browser`) | The backup; not in Debian. |
+| Firefox ESR | Debian main | Always there, the last resort. |
 | Google Chrome | Google's apt repository (`google-chrome-stable`) | Optional; the package adds its own repository. |
 | Steam | Debian `contrib` and `non-free` (`steam-installer`, needs `dpkg --add-architecture i386`) | Steam updates itself after that. |
 | Firmware (Wi-Fi, graphics) | Debian `non-free-firmware` | On by default since Debian 12. |
@@ -160,7 +192,7 @@ Total: roughly 4 to 6 weeks of agent work, spread over waves like Phase 1 was.
    it a TV box only?
 2. Which graphics chip does the brother's PC have (`lspci | grep -i vga`)? It decides YouTube's codec path.
 3. Is he on Debian 13 with GNOME (the default), or another desktop?
-4. May Setup ask for his password (`pkexec`) to install Brave, add him to the `input` group and set
+4. May Setup ask for his password (`pkexec`) to install Helium, add him to the `input` group and set
    autologin, or should it only show the commands?
 5. Updates: is a password prompt for each update acceptable at first, or should the package install a small
    trusted root helper so updates install by themselves like on Windows?

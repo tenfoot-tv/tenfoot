@@ -148,6 +148,7 @@ impl Column {
 }
 
 const ROW: &str = "row-";
+const ANDROID: bool = cfg!(target_os = "android");
 
 #[derive(Default)]
 struct Crossbar {
@@ -205,9 +206,13 @@ impl Crossbar {
         settings.push("Add a row", "A new column for your apps", icon::ADD, Does::AddRow);
         settings.push("Widgets", "The clock, the date and the weather", icon::WIDGETS, Does::Settings("widgets"));
         settings.push("Network", "Wi-Fi and cable", icon::NETWORK, Does::Open("network", ""));
-        let mut files = column("files", "Files", icon::FILES);
-        files.push("Files", "Videos, pictures and music on this PC", icon::FOLDER, Does::Open("files", ""));
-        let mut columns = vec![settings, files];
+        let mut columns = vec![settings];
+        // Android TV has no player of Tenfoot's own, so no files and no music.
+        if !ANDROID {
+            let mut files = column("files", "Files", icon::FILES);
+            files.push("Files", "Videos, pictures and music on this PC", icon::FOLDER, Does::Open("files", ""));
+            columns.push(files);
+        }
 
         let music = |to: &mut Column| {
             let player = ctx.ui.global::<NowPlaying>();
@@ -237,7 +242,7 @@ impl Crossbar {
         };
         let has = |kind: i32| self.rows.iter().position(|r| rail_icon(&r.title) == kind);
         let (music_row, games_row) = (has(icon::MUSIC), has(icon::GAMES));
-        if music_row.is_none() {
+        if music_row.is_none() && !ANDROID {
             let mut own = column("music", "Music", icon::MUSIC);
             music(&mut own);
             columns.push(own);
@@ -259,7 +264,7 @@ impl Crossbar {
                     does: Does::Tile(r, c),
                 });
             }
-            if music_row == Some(r) {
+            if music_row == Some(r) && !ANDROID {
                 music(&mut own);
             }
             if games_row == Some(r) {

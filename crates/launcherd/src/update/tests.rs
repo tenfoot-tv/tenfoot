@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use proptest::prelude::*;
 
+use super::apply::How;
 use super::fake::FakeRelease;
 use super::*;
 
@@ -71,6 +72,7 @@ impl Site {
     fn check(&self, current: Version) -> Result<CheckOutcome, UpdateError> {
         let input = CheckInput {
             fetch: &self.release,
+            package: &Package::WindowsSetup,
             key: &self.key.public,
             repo: REPO,
             current,
@@ -101,6 +103,7 @@ fn a_newer_signed_release_is_downloaded_and_checked() {
     let mut seen = Vec::new();
     let input = CheckInput {
         fetch: &site.release,
+        package: &Package::WindowsSetup,
         key: &site.key.public,
         repo: REPO,
         current: V010,
@@ -135,6 +138,7 @@ fn the_rolled_back_version_is_skipped_when_asked() {
     site.publish(&manifest_for(V020, &installer), &installer, &site.key);
     let input = CheckInput {
         fetch: &site.release,
+        package: &Package::WindowsSetup,
         key: &site.key.public,
         repo: REPO,
         current: V010,
@@ -229,6 +233,7 @@ fn no_network_is_offline() {
 fn a_build_without_a_key_never_fetches() {
     let site = Site::new("nokey");
     let input = CheckInput {
+        package: &Package::WindowsSetup,
         fetch: &site.release,
         key: RELEASE_KEY_PLACEHOLDER_FOR_TESTS,
         repo: REPO,
@@ -263,7 +268,7 @@ fn an_earlier_right_download_is_reused_and_old_ones_are_removed() {
 #[test]
 fn manifests_are_strict() {
     let ok = r#"{"schema":1,"version":"1.2.3","file":"Tenfoot-Setup-1.2.3.exe","size":10,"sha256":"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"}"#;
-    let m = Manifest::parse(ok.as_bytes()).unwrap();
+    let m = Manifest::parse(ok.as_bytes(), &Package::WindowsSetup).unwrap();
     assert_eq!(m.sha256, "ab".repeat(32));
     for bad in [
         ok.replace("\"schema\":1", "\"schema\":2"),
@@ -275,7 +280,10 @@ fn manifests_are_strict() {
         ok.replace("1.2.3\",\"file", "1.2\",\"file"),
         "[]".into(),
     ] {
-        assert!(matches!(Manifest::parse(bad.as_bytes()), Err(UpdateError::BadManifest(_))), "{bad}");
+        assert!(
+            matches!(Manifest::parse(bad.as_bytes(), &Package::WindowsSetup), Err(UpdateError::BadManifest(_))),
+            "{bad}"
+        );
     }
 }
 
@@ -283,11 +291,13 @@ fn manifests_are_strict() {
 fn a_manifests_notes_are_read_as_plain_lines() {
     let ok = r#"{"schema":1,"version":"1.2.3","file":"Tenfoot-Setup-1.2.3.exe","size":10,"sha256":"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB""#;
     let with = |notes: &str| format!("{ok},\"notes\":{}}}", serde_json::to_string(notes).unwrap());
-    assert_eq!(Manifest::parse(format!("{ok}}}").as_bytes()).unwrap().notes, None);
-    let m = Manifest::parse(with("- **New**: rows.\n\n- See [the guide](https://x).").as_bytes()).unwrap();
+    assert_eq!(Manifest::parse(format!("{ok}}}").as_bytes(), &Package::WindowsSetup).unwrap().notes, None);
+    let m =
+        Manifest::parse(with("- **New**: rows.\n\n- See [the guide](https://x).").as_bytes(), &Package::WindowsSetup)
+            .unwrap();
     assert_eq!(m.notes.as_deref(), Some("New: rows.\nSee the guide."));
-    assert_eq!(Manifest::parse(with(" \n- ").as_bytes()).unwrap().notes, None);
-    assert_eq!(Manifest::parse(m.to_json().as_bytes()).unwrap(), m);
+    assert_eq!(Manifest::parse(with(" \n- ").as_bytes(), &Package::WindowsSetup).unwrap().notes, None);
+    assert_eq!(Manifest::parse(m.to_json().as_bytes(), &Package::WindowsSetup).unwrap(), m);
 }
 
 #[test]
@@ -405,17 +415,17 @@ proptest! {
 
     #[test]
     fn a_manifest_round_trips(m in manifest()) {
-        prop_assert_eq!(Manifest::parse(m.to_json().as_bytes()), Ok(m));
+        prop_assert_eq!(Manifest::parse(m.to_json().as_bytes(), &Package::WindowsSetup), Ok(m));
     }
 
     #[test]
     fn any_bytes_are_a_bad_manifest_never_a_panic(bytes in proptest::collection::vec(any::<u8>(), 0..300)) {
-        let _ = Manifest::parse(&bytes);
+        let _ = Manifest::parse(&bytes, &Package::WindowsSetup);
     }
 
     #[test]
     fn any_text_as_a_signature_or_key_never_panics(sig in "\\PC{0,200}", key in "\\PC{0,120}") {
-        let _ = verify_manifest(b"{}", &sig, &key);
+        let _ = verify_manifest(b"{}", &sig, &key, &Package::WindowsSetup);
     }
 }
 
@@ -432,11 +442,11 @@ proptest! {
         let key = TestKey::new();
         let json = m.to_json();
         let sig = key.sign(json.as_bytes());
-        prop_assert_eq!(verify_manifest(json.as_bytes(), &sig, &key.public), Ok(m));
+        prop_assert_eq!(verify_manifest(json.as_bytes(), &sig, &key.public, &Package::WindowsSetup), Ok(m));
         let mut changed = json.into_bytes();
         let at = flip.index(changed.len());
         changed[at] ^= 1 << bit;
-        prop_assert_eq!(verify_manifest(&changed, &sig, &key.public), Err(UpdateError::BadSignature));
+        prop_assert_eq!(verify_manifest(&changed, &sig, &key.public, &Package::WindowsSetup), Err(UpdateError::BadSignature));
     }
 
     #[test]
@@ -452,7 +462,244 @@ proptest! {
         if let Ok(text) = String::from_utf8(sig)
             && at > comment_end
         {
-            prop_assert!(verify_manifest(json.as_bytes(), &text, &key.public).is_err());
+            prop_assert!(verify_manifest(json.as_bytes(), &text, &key.public, &Package::WindowsSetup).is_err());
         }
     }
+}
+
+// ----- Linux: the package and the part that installs it as root ------------------------------
+
+fn amd64() -> Package {
+    Package::Deb("amd64".into())
+}
+
+/// A manifest for both systems, as `installer\build.ps1` writes it.
+fn json_with_deb(version: Version, deb: &[u8]) -> Vec<u8> {
+    let hash: String = Sha256::digest(deb).iter().map(|b| format!("{b:02x}")).collect();
+    let mut json: serde_json::Value =
+        serde_json::from_str(&manifest_for(version, b"the Windows installer").to_json()).unwrap();
+    let file = amd64().file_name(&version);
+    json["linux"] = serde_json::json!({ "amd64": { "file": file, "size": deb.len(), "sha256": hash } });
+    serde_json::to_vec(&json).unwrap()
+}
+
+impl Site {
+    fn publish_deb(&self, version: Version, deb: &[u8]) {
+        let json = json_with_deb(version, deb);
+        let manifest = Manifest::parse(&json, &amd64()).unwrap();
+        self.release.put(latest_url(REPO, SIGNATURE_NAME), self.key.sign(&json));
+        self.release.put(latest_url(REPO, MANIFEST_NAME), json);
+        self.release.put(installer_url(REPO, &manifest), deb.to_vec());
+    }
+
+    fn check_deb(&self, arch: &str, current: Version) -> Result<CheckOutcome, UpdateError> {
+        let input = CheckInput {
+            fetch: &self.release,
+            package: &Package::Deb(arch.into()),
+            key: &self.key.public,
+            repo: REPO,
+            current,
+            downloads: &self.dir,
+            skip: None,
+        };
+        check(&input, &mut |_, _| {})
+    }
+
+    /// What `install-update` would do with this folder: its answer, and what apt was given.
+    fn apply(&self, key: &str, current: Version, back: bool) -> (Result<Version, String>, Vec<(String, How)>) {
+        self.root(
+            key,
+            current,
+            true,
+            |apply, install| {
+                if back { apply.go_back(install) } else { apply.update(&self.dir, install) }
+            },
+        )
+    }
+
+    fn root(
+        &self,
+        key: &str,
+        current: Version,
+        whole: bool,
+        run: impl Fn(&apply::Apply, apply::Install) -> Result<Version, String>,
+    ) -> (Result<Version, String>, Vec<(String, How)>) {
+        let kept = self.dir.join("kept");
+        let mut ran = Vec::new();
+        let apply = apply::Apply { key, package: amd64(), current, whole, kept: &kept };
+        let mut install = |path: &Path, how: How| {
+            assert!(path.is_file());
+            ran.push((path.file_name().unwrap().to_string_lossy().into_owned(), how));
+            Ok(())
+        };
+        let answer = run(&apply, &mut install);
+        (answer, ran)
+    }
+
+    fn kept(&self) -> Vec<String> {
+        let entries = std::fs::read_dir(self.dir.join("kept")).into_iter().flatten().flatten();
+        let mut names: Vec<String> = entries.map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    }
+}
+
+#[test]
+fn one_manifest_serves_windows_and_linux() {
+    let json = json_with_deb(V020, b"the package");
+    assert_eq!(Manifest::parse(&json, &Package::WindowsSetup).unwrap().file, "Tenfoot-Setup-0.2.0.exe");
+    assert_eq!(Manifest::parse(&json, &amd64()).unwrap().file, "tenfoot_0.2.0_amd64.deb");
+    assert_eq!(Manifest::other_packages(&json), vec![amd64()]);
+    let path = String::from_utf8(json).unwrap().replace("tenfoot_0.2.0_amd64.deb", "../tenfoot_0.2.0_amd64.deb");
+    assert!(matches!(Manifest::parse(path.as_bytes(), &amd64()), Err(UpdateError::BadManifest(_))));
+}
+
+#[test]
+fn the_same_manifest_serves_android() {
+    let mut json: serde_json::Value = serde_json::from_slice(&json_with_deb(V020, b"the package")).unwrap();
+    assert_eq!(Manifest::parse(json.to_string().as_bytes(), &Package::Apk), Err(UpdateError::NoPackage(V020)));
+    json["android"] = json["linux"]["amd64"].clone();
+    assert!(matches!(Manifest::parse(json.to_string().as_bytes(), &Package::Apk), Err(UpdateError::BadManifest(_))));
+    json["android"]["file"] = "tenfoot_0.2.0_android.apk".into();
+    let bytes = json.to_string().into_bytes();
+    assert_eq!(Manifest::parse(&bytes, &Package::Apk).unwrap().file, "tenfoot_0.2.0_android.apk");
+    assert_eq!(Manifest::other_packages(&bytes), vec![amd64(), Package::Apk]);
+    assert_eq!(Package::Apk.version_in("tenfoot_0.2.0_android.apk"), Some(V020));
+    assert_eq!(Package::Apk.version_in("tenfoot_0.2.0_amd64.deb"), None);
+}
+
+#[test]
+fn a_release_without_this_computers_package_says_so_only_when_it_is_newer() {
+    let site = Site::new("no-package");
+    site.publish_deb(V020, b"the package");
+    assert_eq!(site.check_deb("arm64", V010), Err(UpdateError::NoPackage(V020)));
+    assert_eq!(site.check_deb("arm64", V020), Ok(CheckOutcome::UpToDate { latest: V020 }));
+}
+
+#[test]
+fn a_downloaded_package_is_checked_again_and_installed_and_the_one_before_it_stays() {
+    let site = Site::new("deb");
+    for minor in 2..=4 {
+        let version = Version::new(0, minor, 0);
+        let before = Version::new(0, minor - 1, 0);
+        site.publish_deb(version, format!("package {version}").as_bytes());
+        assert!(matches!(site.check_deb("amd64", before), Ok(CheckOutcome::Ready { .. })));
+        let (answer, ran) = site.apply(&site.key.public, before, false);
+        assert_eq!(answer, Ok(version));
+        assert_eq!(ran, vec![(amd64().file_name(&version), How::Newer)]);
+    }
+    assert_eq!(site.kept(), vec!["tenfoot_0.3.0_amd64.deb", "tenfoot_0.4.0_amd64.deb"]);
+    let (answer, ran) = site.apply(&site.key.public, Version::new(0, 4, 0), true);
+    assert_eq!(answer, Ok(Version::new(0, 3, 0)));
+    assert_eq!(ran, vec![("tenfoot_0.3.0_amd64.deb".to_string(), How::Back)]);
+    // Nothing older is left after that.
+    assert!(site.apply(&site.key.public, Version::new(0, 3, 0), true).0.is_err());
+}
+
+#[test]
+fn going_back_never_leads_to_a_version_that_was_left_before() {
+    let site = Site::new("deb-back-twice");
+    let v = |minor| Version::new(0, minor, 0);
+    let update = |from: Version, to: Version| {
+        site.publish_deb(to, format!("package {to}").as_bytes());
+        site.check_deb("amd64", from).unwrap();
+        assert_eq!(site.apply(&site.key.public, from, false).0, Ok(to));
+    };
+    update(v(1), v(2));
+    update(v(2), v(3));
+    // 0.3.0 is broken, and so is the 0.4.0 that should repair it.
+    assert_eq!(site.apply(&site.key.public, v(3), true).0, Ok(v(2)));
+    assert_eq!(site.kept(), vec!["tenfoot_0.2.0_amd64.deb"]);
+    update(v(2), v(4));
+    assert_eq!(site.apply(&site.key.public, v(4), true).0, Ok(v(2)));
+}
+
+#[test]
+fn an_update_that_is_already_installed_is_done_without_apt() {
+    let site = Site::new("deb-already");
+    site.publish_deb(V020, b"the package");
+    site.check_deb("amd64", V010).unwrap();
+    assert_eq!(site.apply(&site.key.public, V020, false), (Ok(V020), Vec::new()));
+}
+
+/// The new `install-update` is in place, but the power went before the package was whole.
+#[test]
+fn an_update_cut_off_halfway_is_installed_again() {
+    let site = Site::new("deb-cut-off");
+    let v = |minor| Version::new(0, minor, 0);
+    for minor in 2..=3 {
+        site.publish_deb(v(minor), format!("package {minor}").as_bytes());
+        site.check_deb("amd64", v(minor - 1)).unwrap();
+        site.apply(&site.key.public, v(minor - 1), false).0.unwrap();
+    }
+    let both = vec!["tenfoot_0.2.0_amd64.deb".to_string(), "tenfoot_0.3.0_amd64.deb".to_string()];
+    let again = vec![(both[1].clone(), How::Again)];
+    let update = |apply: &apply::Apply, install: apply::Install| apply.update(&site.dir, install);
+    assert_eq!(site.root(&site.key.public, v(3), false, update), (Ok(v(3)), again));
+    assert_eq!(site.kept(), both, "going back still works");
+    // Being cut off opens no way round the signature.
+    let (answer, ran) = site.root(&TestKey::new().public, v(3), false, update);
+    assert!(answer.is_err() && ran.is_empty());
+}
+
+#[test]
+fn a_repair_uses_only_what_was_kept_and_never_an_older_version() {
+    let site = Site::new("deb-repair");
+    let v = |minor| Version::new(0, minor, 0);
+    let repair = |current, whole| {
+        site.root(&site.key.public, current, whole, |apply: &apply::Apply, install: apply::Install| {
+            apply.repair(install)
+        })
+    };
+    assert!(repair(v(3), false).0.is_err(), "nothing is kept yet");
+    std::fs::create_dir_all(site.dir.join("kept")).unwrap();
+    for minor in [2, 3] {
+        std::fs::write(site.dir.join("kept").join(amd64().file_name(&v(minor))), "kept").unwrap();
+    }
+    let again = |minor| vec![(amd64().file_name(&v(minor)), How::Again)];
+    assert_eq!(repair(v(3), true), (Ok(v(3)), Vec::new()), "a whole package is left alone");
+    assert_eq!(repair(v(3), false), (Ok(v(3)), again(3)));
+    assert_eq!(repair(v(2), false), (Ok(v(2)), again(2)), "its own version first");
+    std::fs::remove_file(site.dir.join("kept/tenfoot_0.2.0_amd64.deb")).unwrap();
+    assert_eq!(repair(v(2), false), (Ok(v(3)), again(3)), "the update that was going in");
+    let (answer, ran) = repair(v(4), false);
+    assert!(answer.is_err() && ran.is_empty(), "only an older one is kept");
+}
+
+#[test]
+fn root_installs_nothing_that_is_not_a_newer_signed_tenfoot() {
+    let site = Site::new("deb-refused");
+    site.publish_deb(V020, b"the package");
+    site.check_deb("amd64", V010).unwrap();
+    let deb = site.dir.join("tenfoot_0.2.0_amd64.deb");
+    let refused = |key: &str, current: Version, why: &str| {
+        let (answer, ran) = site.apply(key, current, false);
+        assert!(answer.is_err() && ran.is_empty(), "{why}: {answer:?}");
+        assert!(site.kept().is_empty(), "{why} left {:?}", site.kept());
+    };
+    refused(&TestKey::new().public, V010, "another key");
+    refused(&site.key.public, Version::new(1, 0, 0), "an older version");
+    for (bytes, why) in
+        [(&b"the packagX"[..], "a changed package"), (b"the package!", "a longer one"), (b"the", "a cut one")]
+    {
+        std::fs::write(&deb, bytes).unwrap();
+        refused(&site.key.public, V010, why);
+    }
+    std::fs::remove_file(&deb).unwrap();
+    refused(&site.key.public, V010, "a missing package");
+    std::fs::write(&deb, "the package").unwrap();
+    let manifest = std::fs::read_to_string(site.dir.join(MANIFEST_NAME)).unwrap();
+    std::fs::write(site.dir.join(MANIFEST_NAME), manifest.replace("0.2.0", "0.9.0")).unwrap();
+    refused(&site.key.public, V010, "a changed manifest");
+}
+
+#[test]
+fn a_package_apt_refused_is_not_kept() {
+    let site = Site::new("deb-apt");
+    site.publish_deb(V020, b"the package");
+    site.check_deb("amd64", V010).unwrap();
+    let kept = site.dir.join("kept");
+    let apply = apply::Apply { key: &site.key.public, package: amd64(), current: V010, whole: true, kept: &kept };
+    assert_eq!(apply.update(&site.dir, &mut |_, _| Err("no".into())), Err("no".to_string()));
+    assert!(site.kept().is_empty());
 }

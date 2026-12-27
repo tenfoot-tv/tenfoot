@@ -4,6 +4,18 @@
 
 The Slint UI is the product and is merged into `main`. Still open before a release: the test-machine run, the screen-reader checks.
 
+- **Tenfoot on Linux, first version (26 December).** The daemon and the TV screen run together on Ubuntu 24.04 (X11 with
+  Openbox) on an invisible test screen; `crates/launcherd/tests/real_linux.rs` moves real windows, sends test keys and
+  controls a stand-in player there. `docs/port-checklist.md` has every feature's state. **Needs device test:** all of
+  it on a real TV PC: a remote (Home, a held Back, its rare buttons), a gamepad, a browser and mpv full screen, sound for
+  the visualizer, a microphone, Wi-Fi, a USB stick, sleep and wake, starting at sign-in, Debian 13, Fedora and CachyOS.
+- **Tenfoot on Android TV, first version (26 December).** The daemon runs inside the app; the TV's own apps can be added and
+  opened, with their icons. Only run in the Android TV 16 emulator, where it updated itself from 0.3.0 to 0.3.1 and
+  refused an older version, a wrong signature, a changed file and an app signed with another key. **Needs device test:** all of it on a real TV or box:
+  the remote, an ARM processor, Tenfoot as the home app, an update with and without Android's question.
+- **Tenfoot updates itself on Debian and Ubuntu (26 December).** One signature covers the Windows installer and the
+  Linux package (`docs/releasing.md`). **Needs device test:** an update and going back in the Tenfoot session and inside
+  a desktop, and an update with no internet halfway.
 - **System screens polished (19 December, owner approved every sketch).** Music, the player, the visualizer's
   controls, Files, Games, Themes, Settings (one grouped panel, also on Network and Buttons), Add an app, the tile
   menu and Setup follow the approved sketches. One shared phone-style number pad (`NumberPad` in

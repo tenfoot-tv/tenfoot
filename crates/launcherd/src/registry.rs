@@ -240,6 +240,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// Makes a file impossible to write, or possible again. On Linux the folder
+    /// decides that: a read-only file there can still be replaced.
+    fn set_locked(file: &std::path::Path, locked: bool) {
+        let place = if cfg!(windows) { file } else { file.parent().unwrap() };
+        let mut allowed = std::fs::metadata(place).unwrap().permissions();
+        #[cfg(windows)]
+        allowed.set_readonly(locked);
+        #[cfg(not(windows))]
+        std::os::unix::fs::PermissionsExt::set_mode(&mut allowed, if locked { 0o500 } else { 0o700 });
+        std::fs::set_permissions(place, allowed).unwrap();
+    }
+
     /// Second review 12 December, #6: when `rows.json` cannot be written, the
     /// app is not removed either, as the refusal says.
     #[test]
@@ -247,13 +259,9 @@ mod tests {
         let (dir, paths) = paths("remove-locked");
         paths.save_app(&app("kodi")).unwrap();
         save_rows(&paths, &RowsFile::single_row(vec!["kodi".into()])).unwrap();
-        let mut locked = std::fs::metadata(paths.rows_file()).unwrap().permissions();
-        locked.set_readonly(true);
-        std::fs::set_permissions(paths.rows_file(), locked.clone()).unwrap();
+        set_locked(&paths.rows_file(), true);
         let result = remove_app_files(&paths, "kodi");
-        #[allow(clippy::permissions_set_readonly_false)]
-        locked.set_readonly(false);
-        std::fs::set_permissions(paths.rows_file(), locked).unwrap();
+        set_locked(&paths.rows_file(), false);
         assert!(result.is_err(), "the write was refused");
         assert!(paths.app_file("kodi").exists(), "so the app is still there");
         let _ = std::fs::remove_dir_all(dir);
