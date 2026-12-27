@@ -24,7 +24,7 @@ use launcher_core::protocol::{
 use launcher_core::theme::{self, SkinSource};
 use launcher_core::{admin, weather};
 
-use super::{Daemon, Desktop, SelfTest, State};
+use super::{Daemon, Desktop, SelfTest, State, phone_look};
 use crate::ipc::{Incoming, JobDone};
 use crate::media::MediaCommand;
 use crate::state::Millis;
@@ -224,6 +224,19 @@ impl<D: Desktop> Daemon<D> {
         DaemonMessage::Skin { shell, skin, safe: self.safe_theme }
     }
 
+    /// The look in use, for the TV and for the phone remote.
+    pub(super) fn send_skin(&mut self) {
+        self.phone_dress();
+        let skin = self.skin_message();
+        self.send(skin);
+    }
+
+    pub(super) fn phone_dress(&self) {
+        if let Some(phone) = &self.phone {
+            phone.show_look(phone_look::look(&theme::load_active_skin(&self.opts.paths, self.safe_theme).skin));
+        }
+    }
+
     pub(super) fn display_message(&self) -> DaemonMessage {
         DaemonMessage::Display {
             text_scale: self.config.text_scale,
@@ -301,8 +314,7 @@ impl<D: Desktop> Daemon<D> {
                     self.config_changed(ConfigFile::Config);
                 }
                 self.config_changed(ConfigFile::Skin);
-                let skin = self.skin_message();
-                self.send(skin);
+                self.send_skin();
                 // Saving, importing and resetting change what each shell comes back with.
                 let shells = self.shell_settings_message();
                 self.send(shells);
@@ -606,8 +618,7 @@ impl<D: Desktop> Daemon<D> {
                     self.reload();
                     self.config.text_scale = snap_text_scale(text_scale);
                     self.save_config_and_tell();
-                    let skin = self.skin_message();
-                    self.send(skin);
+                    self.send_skin();
                     let display = self.display_message();
                     self.send(display);
                     self.send(ok_null(id));

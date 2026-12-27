@@ -163,3 +163,8 @@ Playing has 10 seconds back and forward. The album's name stays out: the cover s
 The same day, after a second review: a picture shows only when what plays has one, never a made-up cover; Use pointer
 and Use arrows are words only; the tabs and Edit stay in one spot on every screen. The page always shows that it is
 connected, without a coloured dot: the cat of the logo is whole, and an empty outline once the connection is lost.
+
+The phone remote matches the TV (owner, 27 December 2026): it wears the colours and corners of the home screen in
+use, with the person's own colours, and changes when the TV does. Living Room and One row keep the page's own navy and
+yellow. The cat stays yellow everywhere, the letters stay the page's own, and pictures stay on the TV. Every text is
+raised to 7:1 whatever colours were chosen (`crates/launcherd/src/supervisor/phone_look.rs`).

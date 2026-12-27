@@ -132,6 +132,8 @@ struct View {
     shelves: u32,
     /// The last answer to the page, and which one it is.
     said: (u32, String),
+    /// The colours and corners of the TV's home screen (`phone_look`).
+    look: String,
 }
 
 impl View {
@@ -151,7 +153,7 @@ impl View {
             })
         });
         serde_json::json!({
-            "field": self.field, "playing": playing, "front": self.front, "apps": self.shelves,
+            "field": self.field, "playing": playing, "front": self.front, "apps": self.shelves, "look": self.look,
             "said": { "n": self.said.0, "text": self.said.1 },
         })
         .to_string()
@@ -162,10 +164,10 @@ fn unix_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
-/// The page for one session: its own addresses and this PC's name.
-fn page(code: &str, name: &str) -> String {
+/// The page for one session: its own addresses, this PC's name and the TV's look.
+fn page(code: &str, name: &str, look: &str) -> String {
     let name = name.replace('&', "&amp;").replace('<', "&lt;");
-    PAGE.replace("{base}", &format!("/{code}")).replace("{name}", &name)
+    PAGE.replace("{base}", &format!("/{code}")).replace("{name}", &name).replace("{look}", look)
 }
 
 fn same_network(ip: Ipv4Addr, peer: Ipv4Addr, prefix: u8) -> bool {
@@ -406,7 +408,8 @@ fn request(
         let len = match asked {
             Some(Request::Page) => {
                 let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Tenfoot".into());
-                answer(stream, "200 OK", &page(code, &name))?;
+                let look = view.lock().unwrap_or_else(PoisonError::into_inner).look.clone();
+                answer(stream, "200 OK", &page(code, &name, &look))?;
                 return Ok(Heard::Press);
             }
             Some(Request::Part(name)) => {
@@ -450,6 +453,10 @@ impl Remote {
         let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
         view.shelf = shelf;
         view.shelves += 1;
+    }
+
+    pub(super) fn show_look(&self, look: String) {
+        self.view.lock().unwrap_or_else(PoisonError::into_inner).look = look;
     }
 
     /// One sentence for the page: what became of its last change.
@@ -605,10 +612,11 @@ mod tests {
 
     #[test]
     fn the_page_gets_its_own_addresses_and_the_pcs_name() {
-        let html = page("0341", "Den <TV> & co");
+        let html = page("0341", "Den <TV> & co", "--bg:#621824;");
+        assert!(html.contains("<html lang=\"en\" style=\"--bg:#621824;\">"));
         assert!(html.contains("<h1>Den &lt;TV> &amp; co</h1>"));
         assert!(html.contains("url(\"/0341/lexend.ttf\")") && html.contains("const base='/0341'"));
-        assert!(!html.contains("{base}") && !html.contains("{name}"));
+        assert!(!html.contains("{base}") && !html.contains("{name}") && !html.contains("{look}"));
         for (font, bytes) in FONTS {
             assert!(html.contains(&format!("/0341/{font}")), "{font}");
             let (answer, _) = ask(&Mutex::default(), &format!("GET /0341/{font}"), "");
@@ -639,6 +647,7 @@ mod tests {
                 ..NowPlaying::default()
             }),
             app: Some("Spotify".into()),
+            look: "--bg:#621824;".into(),
             ..View::default()
         });
         let read =
@@ -647,6 +656,7 @@ mod tests {
         assert_eq!(read(90_000)["playing"]["position"], 9_000, "never past the end");
         assert_eq!(read(0)["field"]["text"], "Mov");
         assert_eq!(read(0)["playing"]["app"], "Spotify");
+        assert_eq!(read(0)["look"], "--bg:#621824;");
         assert_eq!(read(0)["playing"]["art"], "art-7.jpg", "a name, not a path on the PC");
         assert!(ask(&view, "GET /0341/state", "").0.starts_with(b"HTTP/1.1 200 OK"));
         assert!(ask(&view, "GET /0341/art-7.jpg", "").0.ends_with(b"cover"));

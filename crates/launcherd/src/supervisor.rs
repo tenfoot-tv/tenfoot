@@ -32,6 +32,7 @@ mod films;
 mod games;
 pub mod phone;
 mod phone_apps;
+mod phone_look;
 mod radio;
 mod requests;
 mod sleep_timer;
@@ -1283,6 +1284,7 @@ impl<D: Desktop> Daemon<D> {
             {
                 self.phone = Some(server);
                 self.phone_song();
+                self.phone_dress();
                 self.show_phone_apps();
                 // The phone can reach the page only once Windows Firewall allows
                 // it: the first time, Windows asks (UAC) to add that one rule.
@@ -1308,8 +1310,7 @@ impl<D: Desktop> Daemon<D> {
                 self.last_heartbeat = Some(now);
                 self.feed(Event::UiReady, now);
                 self.send_running();
-                let skin = self.skin_message();
-                self.send(skin);
+                self.send_skin();
                 let display = self.display_message();
                 self.send(display);
                 let settings = self.ui_settings_message();
@@ -1727,8 +1728,7 @@ impl<D: Desktop> Daemon<D> {
                 self.config_changed(what);
                 match what {
                     ConfigFile::Skin => {
-                        let skin = self.skin_message();
-                        self.send(skin);
+                        self.send_skin();
                     }
                     ConfigFile::Config => {
                         let display = self.display_message();

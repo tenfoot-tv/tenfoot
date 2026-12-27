@@ -67,6 +67,7 @@ test. What is not built is in `docs/BACKLOG.md`.
 | Phone remote: buttons, live typing, what is playing | `crates/launcherd/src/supervisor/phone.rs`, `crates/launcherd/assets/phone.html` | `launcher/slint/tests/phone.rs` |
 | Phone remote's pad: swipes, hold for Back, the dial that winds a film, a pointer, volume; also inside apps | `crates/launcherd/assets/phone.html`, `crates/launcherd/src/platform/windows/hand.rs` | `scripts/phone-page.mjs`, `crates/launcherd/tests/run_loop.rs` |
 | Phone remote's apps: open, reorder, hide, show, add a website; typing into the app in front | `crates/launcherd/src/supervisor/phone_apps.rs`, `crates/launcherd/assets/phone.html` | `scripts/phone-page.mjs`, `crates/launcherd/tests/run_loop.rs` |
+| Phone remote wears the TV's home screen: colours and corners | `crates/launcherd/src/supervisor/phone_look.rs`, `crates/launcherd/assets/phone.html` | `phone_look.rs` tests, `scripts/phone-page.mjs` |
 | Android app for the phone remote: aiming by turning the phone, volume keys | `phone/android` | `phone/android/app/src/test` |
 | Setup wizard | `launcher/slint/src/screens/setup`, `crates/launcherd/src/setup.rs` | `launcher/slint/tests/random` |
 | Settings code (parental lock, kids) | `crates/core/src/admin.rs`, `launcher/slint/src/screens/settings/code.rs` | `launcher/slint/tests/settings_code.rs` |

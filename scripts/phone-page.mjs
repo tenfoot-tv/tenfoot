@@ -20,6 +20,10 @@ const film = { title: "Night Train", artist: null, app: "Jellyfin", art: null, p
 let said = [];
 let state = { field: null, playing: null };
 let front = null;
+let look = "";
+// A light home screen, as the daemon would send it.
+const paper =
+  "--bg:#f8df72;--sheet:#fffdf5;--field:#fffdf5;--raised:#fffdf5;--pressed:#d6d3d0;--line:#1a162540;--text:#1a1625;--muted:#3b334d;--text-2:#2a2439;--rail:#87785c;--accent:#1a1625;--ink:#fffdf5;--accent-low:#3c3944;--accent-2:#4e4a54;--indigo:#cdcac7;--bad:#8a1c0c;--r-in:6px;--r-s:12px;--r-m:16px;--r-l:24px;--logo-edge:#1a1625;--keys-gap:10px;--stick:0 0 0 2px #1a1625,3px 4px 0 2px #1a1625;color-scheme:light;";
 let answer = { n: 0, text: "" };
 const app = (id, name, icon = null) => ({ id, name, icon });
 const shelves = {
@@ -44,8 +48,8 @@ const server = createServer((req, res) => {
     });
   } else if (name === "") {
     const html = readFileSync(join(root, "crates/launcherd/assets/phone.html"), "utf8");
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html.replaceAll("{base}", "/0341").replaceAll("{name}", "Living room"));
-  } else if (name === "state") res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ front, apps: 1, said: answer, ...state }));
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html.replaceAll("{base}", "/0341").replaceAll("{name}", "Living room").replaceAll("{look}", look));
+  } else if (name === "state") res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ front, apps: 1, said: answer, look, ...state }));
   else if (name === "apps") res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(shelves));
   else if (name === "app-tube-1") res.writeHead(200, { "content-type": "image/svg+xml" }).end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#c33"/></svg>');
   else if (fonts[name]) res.writeHead(200, { "content-type": "font/ttf" }).end(readFileSync(join(root, "launcher/slint/ui/fonts", fonts[name])));
@@ -406,6 +410,29 @@ function measure(whole) {
   }
   return out;
 }
+
+await check("the page takes the TV's look, at once when it changes, and the logo stays yellow", async () => {
+  state = { field: null, playing: { ...film } };
+  for (const [w, h] of [[390, 760], [320, 568]]) {
+    look = "";
+    const p = await open(w, h);
+    const ground = () => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    const own = await ground();
+    look = paper;
+    await p.waitForTimeout(700);
+    assert.equal(await ground(), "rgb(248, 223, 114)");
+    assert.equal(await p.locator("meta[name=theme-color]").getAttribute("content"), "#f8df72");
+    assert.equal(await p.locator(".cat .sun").evaluate((e) => getComputedStyle(e).fill), "rgb(255, 201, 77)");
+    assert.deepEqual(await p.evaluate(measure, true), []);
+    await p.screenshot({ path: join(shots, `${w}x${h}-paper.png`) });
+    await p.reload();
+    assert.equal(await ground(), "rgb(248, 223, 114)", "from the first moment");
+    look = "";
+    await p.waitForTimeout(700);
+    assert.equal(await ground(), own);
+    await p.close();
+  }
+});
 
 const sizes = [[390, 760], [360, 560], [320, 568], [430, 860], [820, 1180], [1280, 800], [780, 360]];
 for (const [w, h] of sizes) {

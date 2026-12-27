@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="{look}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -12,13 +12,13 @@
 @font-face{font-family:Lexend;src:url("{base}/lexend.ttf")}
 @font-face{font-family:Atkinson;font-weight:450;src:url("{base}/atkinson.ttf")}
 @font-face{font-family:Atkinson;font-weight:650;src:url("{base}/atkinson-bold.ttf")}
-/* Every colour, size and duration of the page. */
+/* Every colour, size and duration of the page. The TV's home screen lays its own over them (phone_look.rs). */
 :root{
  --bg:#0a0e1c;--sheet:#1a2146;--field:#161e34;--raised:#1d2741;--pressed:#2b3960;--line:#ffffff1f;--rail:#818eb0;
- --text:#fff;--text-2:#d6dcf0;--muted:#aab5d1;--accent:#ffc94d;--accent-low:#ffdb85;--accent-2:#c96f4a;--indigo:#3d4a8f;--ink:#0d1226;--bad:#ff9d8a;--logo:#ffc94d;--logo-ink:#0a0f24;
+ --text:#fff;--text-2:#d6dcf0;--muted:#aab5d1;--accent:#ffc94d;--accent-low:#ffdb85;--accent-2:#c96f4a;--indigo:#3d4a8f;--ink:#0d1226;--bad:#ff9d8a;--logo:#ffc94d;--logo-ink:#0a0f24;--logo-edge:none;
  --r-in:6px;--r-s:12px;--r-m:16px;--r-l:24px;--gap-xs:4px;--gap-s:8px;--gap:12px;--gap-m:16px;--gap-l:20px;--gap-xl:32px;
  --t-s:1rem;--t:1.125rem;--t-m:1.25rem;--t-field:1.375rem;--t-l:1.625rem;--t-xl:2rem;--target:48px;--key:72px;--sound:56px;--bar:56px;
- --page:430px;--wide:1064px;--ring:3px;--pad-low:200px;--pad-high:440px;--ok:112px;--side:20px;--quick:120ms;--hold:370ms
+ --page:430px;--wide:1064px;--ring:3px;--pad-low:200px;--pad-high:440px;--ok:112px;--side:20px;--quick:120ms;--hold:370ms;--stick:none;--keys-gap:var(--gap-xs)
 }
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
@@ -35,7 +35,7 @@ svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;strok
 .quiet{color:var(--muted);font-size:var(--t-s)}
 header{display:flex;align-items:center;gap:var(--gap);min-height:var(--target)}
 /* Tenfoot's logo (assets/logo/tenfoot-icon-small.svg): whole while connected, an empty outline when not. */
-.cat{width:36px;height:36px;flex:none;stroke:none}.cat .sun{fill:var(--logo)}.cat path{fill:var(--logo-ink);vector-effect:non-scaling-stroke}.cat .edge{fill:none}
+.cat{width:36px;height:36px;flex:none;stroke:none}.cat .sun{fill:var(--logo)}.cat path{fill:var(--logo-ink);vector-effect:non-scaling-stroke}.cat .edge{fill:none;stroke:var(--logo-edge);stroke-width:24}
 .lost .cat .sun,.lost .cat path{fill:none}.lost .cat path{stroke:var(--bad);stroke-width:2}.lost .cat .edge{stroke:var(--bad);stroke-width:30}
 header div{min-width:0;flex:1}h1,header .quiet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status.off{color:var(--bad);font-weight:650}
@@ -78,11 +78,13 @@ body{--edge:max(var(--gap-s),env(safe-area-inset-bottom))}.tabs{padding-bottom:v
 .under{display:flex;align-items:center;gap:var(--gap);min-height:var(--target)}#hint{flex:1;line-height:1.3}
 #point{display:flex;align-items:center;gap:var(--gap-s);min-height:var(--target);padding:0 var(--gap);border-radius:var(--r-s);background:var(--raised);font-size:var(--t-s);white-space:nowrap}#point svg{width:20px;height:20px}
 /* Keys that belong together share an outline: round outside, nearly square between. */
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap-xs)}.sound{grid-template-columns:repeat(3,1fr);margin-top:var(--gap-xs)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--keys-gap)}.sound{grid-template-columns:repeat(3,1fr);margin-top:var(--gap-xs)}
 .keys button{min-height:var(--key);border-radius:var(--r-in);background:var(--raised);font-size:var(--t-s);line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap-xs)}
 .sound button{min-height:var(--sound);gap:2px}
 .keys button:first-child{border-radius:var(--r-m) var(--r-in) var(--r-in) var(--r-m)}.keys button:last-child{border-radius:var(--r-in) var(--r-m) var(--r-m) var(--r-in)}
 .keys svg{color:var(--text-2)}
+/* Paper with an ink edge, on a light home screen only. */
+.pad,.keys button,.btn,.times button,#point,#now .round,.line{box-shadow:var(--stick)}
 .go:focus-visible{outline-offset:var(--gap-xs)}
 .line{width:100%;height:64px;border-radius:var(--r-s);background:var(--field);border:2px solid var(--rail);padding:0 var(--gap-m);font-size:var(--t-field)}
 .line:focus-visible{outline-offset:-2px}
@@ -501,6 +503,15 @@ function show(){
  line();
 }
 
+// The colours and corners of the TV's home screen.
+const html=document.documentElement;let worn='';
+function dress(look){
+ if(look===worn)return;
+ worn=look;html.setAttribute('style',look);
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(html).getPropertyValue('--bg').trim();
+}
+dress(html.getAttribute('style'));
+
 // What the TV shows, twice a second while this page is on screen.
 let looking=false;
 async function look(){
@@ -509,7 +520,7 @@ async function look(){
  try{
   const r=await fetch(base+'/state',{cache:'no-store'});if(!r.ok)throw 0;
   const s=await r.json(),was=field,old=song,at=old&&old.position!=null&&(dial||Date.now()<keep)?place():null,quiet=!busy&&!waiting&&Date.now()-edited>1200;
-  front=s.front;
+  front=s.front;dress(s.look||'');
   if(heardSaid!==null&&s.said.n!==heardSaid&&s.said.text){say(s.said.text);if(tab==='remote')note(s.said.text)}
   heardSaid=s.said.n;
   if(s.apps!==shelved){const a=await fetch(base+'/apps',{cache:'no-store'});if(a.ok){shelf=await a.json();shelved=s.apps;drawShelf()}}

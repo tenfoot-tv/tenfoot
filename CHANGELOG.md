@@ -14,6 +14,7 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 - Type into websites and other apps from the phone.
 - The phone remote has a new look: OK is a large yellow disc that never moves, the tabs are under your thumb, and the volume buttons have words.
 - The cat at the top of the phone remote shows that it is connected; its empty outline means it is not.
+- The phone remote takes on the colours and corners of the TV's home screen, and changes when it does.
 - 10 seconds back and forward beside the time, for films and music that can be wound.
 - A straight swipe near OK no longer winds the film.
 
