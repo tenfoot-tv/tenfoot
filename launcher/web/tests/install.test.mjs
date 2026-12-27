@@ -79,12 +79,12 @@ test('registers the worker beside it, and never throws', async () => {
   assert.equal(await create(page({ serviceWorker: broken })).startOffline(), null);
 });
 
-test('the manifest fits /app/ and its icons exist at the size it says', () => {
+test('the manifest fits any folder the page is put in, and its icons exist at the size it says', () => {
   const at = new URL('../page/manifest.webmanifest', import.meta.url);
   const m = JSON.parse(readFileSync(at, 'utf8'));
-  assert.equal(m.id, '/app/');
-  assert.equal(m.scope, '/app/');
-  assert.ok(m.start_url.startsWith('/app/'));
+  assert.equal(m.id, 'tenfoot');
+  assert.equal(m.scope, './');
+  assert.ok(m.start_url.startsWith('./'));
   assert.equal(m.display, 'fullscreen');
   assert.equal(m.orientation, 'any');
   for (const purpose of ['any', 'maskable']) {

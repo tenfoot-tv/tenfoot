@@ -49,9 +49,9 @@ read it before saying what is left.
 
 ## Not built
 
-- **Tenfoot in a web browser** (owner, 26 December): built (`launcher/web`) and on a separate test address. Left: a
-  run on a real phone, a foldable, with a controller, and in Safari and Firefox; how fast the visualizers are;
-  fonts for other scripts; a place in the interface to install it; a link from the website as a beta.
+- **Tenfoot in a web browser** (owner, 26 December): built (`launcher/web`) and linked from the website as a beta
+  (`tenfoot-app.derpasticous.com`). Left: a run on a real phone, a foldable, with a controller, and in Safari and Firefox; how fast the visualizers are;
+  fonts for other scripts; a place in the interface to install it.
 
 *Built since this list was made (13 December): sites that refuse ad blockers (needs device test); the
 driver help for any PC's maker; the starting-up wording; the README pictures; LibreWolf and Waterfox
