@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Tenfoot Remote</string>
     <color name="background">#0a0e1c</color>
+    <color name="logo">#ffc94d</color>
     <style name="Remote" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>

@@ -152,3 +152,14 @@ in the sketches (the radio's Drift button and "Broadcasting from", the code boxe
 Pop Sticker's focused app is the design's large "hero" sticker (16 rem against 11.2 rem for the others), well past
 rule 5's 6 % growth. It stays as designed (the owner left the call to the review, which kept it): a per-screen
 exception to rule 5's growth limit only. The focus move still takes 150 ms.
+
+## The phone remote's look (owner, 27 December 2026)
+
+The owner approved the redesign of the phone page, 13 of its 14 changes. OK is a flat disc in the logo's yellow and
+the only bright thing on the Remote screen; a small disc follows the finger in the dial. OK never moves: the row for
+what is playing is always there, or on short phones never. The tabs sit at the bottom without a box around them.
+Settings and Add a website are pages, not dialog boxes. The volume keys have words, the smallest text is 16 px, and
+Playing has 10 seconds back and forward. The album's name stays out: the cover shows it and small phones have no room.
+The same day, after a second review: a picture shows only when what plays has one, never a made-up cover; Use pointer
+and Use arrows are words only; the tabs and Edit stay in one spot on every screen. The page always shows that it is
+connected, without a coloured dot: the cat of the logo is whole, and an empty outline once the connection is lost.

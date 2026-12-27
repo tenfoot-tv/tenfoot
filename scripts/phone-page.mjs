@@ -181,6 +181,86 @@ await check("a straight swipe past the middle still steps while a film plays", a
   assert.ok(all.length >= 4 && all.every((k) => k === "right"), String(all));
 });
 
+for (const off of [-80, -70, 70, 80]) {
+  await check(`a straight swipe ${off} from OK steps and never winds`, async () => {
+    await drag([cx - 130, cy + off], [cx + 130, cy + off]);
+    await m.up();
+    const all = await heard(page);
+    assert.ok(all.length >= 4 && all.every((k) => k === "right"), String(all));
+  });
+}
+await check("OK stays in its place when a film starts, stops or the pointer comes on", async () => {
+  const spot = async () => middle(await box(page, "#pad .ok")).map(Math.round);
+  const was = await spot();
+  state.playing = null;
+  await page.waitForTimeout(700);
+  assert.deepEqual(await spot(), was);
+  state.playing = { ...film };
+  await page.waitForTimeout(700);
+  assert.deepEqual(await spot(), was);
+});
+await check("no made-up cover: a picture shows only when what plays has one", async () => {
+  assert.equal(await page.locator("#now .cover").isVisible(), false);
+  await page.locator("#tab-playing").click();
+  assert.equal(await page.locator("#cover").isVisible(), false);
+  state.playing.art = "cover-1";
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator("#cover").isVisible(), true);
+  state.playing = null;
+  await page.waitForTimeout(700);
+  assert.equal(await page.locator("#playing .cover:visible").count(), 0);
+  state.playing = { ...film };
+  await page.waitForTimeout(700);
+  await page.locator("#tab-remote").click();
+});
+await check("the tabs stay in one spot on every page", async () => {
+  const at = async (tab) => {
+    await page.locator(tab).click();
+    return Math.round((await box(page, "#tab-remote")).y);
+  };
+  const spots = [await at("#tab-apps"), await at("#tab-playing"), await at("#tab-remote")];
+  assert.equal(new Set(spots).size, 1, String(spots));
+});
+await check("the 10-second buttons skip, and stop at both ends", async () => {
+  await page.locator("#tab-playing").click();
+  state.playing.position = 1_800_000;
+  await page.waitForTimeout(2300);
+  said = [];
+  await page.locator("[data-skip='10000']").click();
+  assert.deepEqual(await heard(page), ["seek:1810000"]);
+  state.playing.position = 4_000;
+  await page.waitForTimeout(2300);
+  await page.locator("[data-skip='-10000']").click();
+  assert.deepEqual(await heard(page), ["seek:0"]);
+  state.playing.canSeek = false;
+  await page.waitForTimeout(2300);
+  assert.equal(await page.locator("[data-skip='10000']").isVisible(), false);
+  state.playing = { ...film };
+  await page.locator("#tab-remote").click();
+  await page.waitForTimeout(700);
+});
+await check("Settings is a page with a slider as wide as the page", async () => {
+  await page.locator("#about").click();
+  assert.equal(await page.locator("#pad").isVisible(), false);
+  assert.ok((await box(page, "#speed")).width > 300);
+  await page.screenshot({ path: join(shots, "settings.png") });
+  await page.locator("#close").click();
+  assert.equal(await page.locator("#pad").isVisible(), true);
+});
+await check("without the TV, the remote says so and its buttons rest", async () => {
+  const p = await open(390, 760);
+  await p.route("**/state", (r) => r.abort());
+  await p.waitForTimeout(2200);
+  assert.equal(await p.locator("#gone").isVisible(), true);
+  assert.equal(await p.locator("#status").textContent(), "Not connected");
+  assert.equal(await p.locator(".cat .sun").evaluate((e) => getComputedStyle(e).fill), "none", "the cat is an outline");
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll("[data-key]")].every((b) => !b.checkVisibility() || b.closest("[inert]"))), true);
+  await p.unroute("**/state");
+  await p.waitForTimeout(900);
+  assert.equal(await p.locator("#gone").isVisible(), false);
+  await p.close();
+});
+
 await check("the pointer follows a drag, a tap clicks, a hold goes back", async () => {
   await page.locator("#point").click();
   assert.deepEqual(await heard(page), [], "switching it on presses nothing");
@@ -232,19 +312,22 @@ await check("Edit moves, hides and shows apps, and leaves the TV's own order alo
   await page.screenshot({ path: join(shots, "apps-edit.png"), fullPage: true });
   for (const act of ["later:tube", "earlier:spotify", "hide:jellyfin", "show:news"]) await page.locator(`[data-act="${act}"]`).click();
   assert.deepEqual(await heard(page), ["later:tube", "earlier:spotify", "hide:jellyfin", "show:news"]);
-  for (const act of ["earlier:tube", "later:spotify", "earlier:retro", "later:steam"]) assert.equal(await page.locator(`[data-act="${act}"]`).isDisabled(), true, act);
+  for (const act of ["earlier:tube", "later:spotify"]) assert.equal(await page.locator(`[data-act="${act}"]`).isDisabled(), true, act);
+  assert.equal(await page.locator('[data-act$=":steam"], [data-act$=":retro"]').count(), 2, "only Hide in the row the TV sorts");
   answer = { n: 1, text: "YouTube moved." };
   await page.waitForTimeout(700);
   assert.equal(await page.locator("#said").textContent(), "YouTube moved.");
 });
 await check("a website is added with its address and name", async () => {
-  await page.locator('[data-act="site"]').click();
+  await page.locator("#more").click();
+  await page.locator("#site .go").click();
+  assert.match(await page.locator("#wrong").textContent(), /Type an address/);
   await page.locator("#url").fill("example.com/tv");
   await page.locator("#name").fill("My news");
   await page.screenshot({ path: join(shots, "add.png") });
-  await page.locator("#site .light").click();
+  await page.locator("#site .go").click();
   assert.deepEqual(await heard(page), ["site:example.com/tv My news"]);
-  assert.equal(await page.locator("#add").isVisible(), false);
+  assert.equal(await page.locator("#site").isVisible(), false);
 });
 await check("with a settings code, apps are changed on the TV only", async () => {
   shelves.locked = true;

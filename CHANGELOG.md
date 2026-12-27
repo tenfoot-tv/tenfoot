@@ -12,6 +12,10 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 - The phone remote works inside apps and websites too, and has volume buttons.
 - Apps, on the phone remote: tap an app to open it on the TV. Edit moves, hides or shows apps and adds a website.
 - Type into websites and other apps from the phone.
+- The phone remote has a new look: OK is a large yellow disc that never moves, the tabs are under your thumb, and the volume buttons have words.
+- The cat at the top of the phone remote shows that it is connected; its empty outline means it is not.
+- 10 seconds back and forward beside the time, for films and music that can be wound.
+- A straight swipe near OK no longer winds the film.
 
 ## 0.2.0 (21 December 2026)
 
