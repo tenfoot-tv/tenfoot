@@ -143,6 +143,10 @@ fn platform_main(opts: Options, hooks: Hooks) -> i32 {
     run_with_desktop(desk, opts, hooks)
 }
 
+/// How long a window manager may take to start before it counts as missing.
+#[cfg(target_os = "linux")]
+const WINDOW_MANAGER_WAIT: Duration = Duration::from_secs(3);
+
 #[cfg(target_os = "linux")]
 fn platform_main(opts: Options, hooks: Hooks) -> i32 {
     use crate::platform::linux::{desktop::LinuxDesktop, processes::LinuxProcesses, x11::X11};
@@ -162,6 +166,11 @@ fn platform_main(opts: Options, hooks: Hooks) -> i32 {
             return 1;
         }
     };
+    // The Tenfoot session starts the window manager at the same moment.
+    let waited = Instant::now();
+    while !x11.has_window_manager() && waited.elapsed() < WINDOW_MANAGER_WAIT {
+        std::thread::sleep(Duration::from_millis(100));
+    }
     if !x11.has_window_manager() {
         println!("{}", missing_line("a window manager", "sign in to the Tenfoot session, or start openbox"));
     }

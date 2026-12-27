@@ -9,6 +9,9 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
   controls a stand-in player there. `docs/port-checklist.md` has every feature's state. **Needs device test:** all of
   it on a real TV PC: a remote (Home, a held Back, its rare buttons), a gamepad, a browser and mpv full screen, sound for
   the visualizer, a microphone, Wi-Fi, a USB stick, sleep and wake, starting at sign-in, Debian 13, Fedora and CachyOS.
+- **Tenfoot updates itself on Debian and Ubuntu (26 December).** One signature covers the Windows installer and the
+  Linux package (`docs/releasing.md`). **Needs device test:** an update and going back in the Tenfoot session and inside
+  a desktop, and an update with no internet halfway.
 - **System screens polished (19 December, owner approved every sketch).** Music, the player, the visualizer's
   controls, Files, Games, Themes, Settings (one grouped panel, also on Network and Buttons), Add an app, the tile
   menu and Setup follow the approved sketches. One shared phone-style number pad (`NumberPad` in

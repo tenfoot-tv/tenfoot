@@ -83,7 +83,7 @@ follows with the plan's step named.
 | Start at sign-in | Built and tested in its files; no real sign-in tried | By being the home app |
 | TV-only mode | The Tenfoot session (Openbox) comes with the Debian package. Its script started on an invisible screen; never chosen on a real sign-in screen | By being the home app |
 | Go to the desktop | Built | The TV's own home, when Tenfoot is not it |
-| Updates and What's new | What's new: shared. Updates: **missing**; packages update with the system | The store |
+| Updates and What's new | What's new: shared. Updates: built for the Debian and Ubuntu package, with going back; tested in its rules, a real update still to be tried | The store |
 | Text size, Lite mode, focus ring, contrast | Shared | Shared |
 | Screen reader names | Shared through AT-SPI, not tried with Orca | TalkBack not tried |
 

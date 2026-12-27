@@ -71,6 +71,7 @@ impl Site {
     fn check(&self, current: Version) -> Result<CheckOutcome, UpdateError> {
         let input = CheckInput {
             fetch: &self.release,
+            package: &Package::WindowsSetup,
             key: &self.key.public,
             repo: REPO,
             current,
@@ -101,6 +102,7 @@ fn a_newer_signed_release_is_downloaded_and_checked() {
     let mut seen = Vec::new();
     let input = CheckInput {
         fetch: &site.release,
+        package: &Package::WindowsSetup,
         key: &site.key.public,
         repo: REPO,
         current: V010,
@@ -135,6 +137,7 @@ fn the_rolled_back_version_is_skipped_when_asked() {
     site.publish(&manifest_for(V020, &installer), &installer, &site.key);
     let input = CheckInput {
         fetch: &site.release,
+        package: &Package::WindowsSetup,
         key: &site.key.public,
         repo: REPO,
         current: V010,
@@ -229,6 +232,7 @@ fn no_network_is_offline() {
 fn a_build_without_a_key_never_fetches() {
     let site = Site::new("nokey");
     let input = CheckInput {
+        package: &Package::WindowsSetup,
         fetch: &site.release,
         key: RELEASE_KEY_PLACEHOLDER_FOR_TESTS,
         repo: REPO,
@@ -263,7 +267,7 @@ fn an_earlier_right_download_is_reused_and_old_ones_are_removed() {
 #[test]
 fn manifests_are_strict() {
     let ok = r#"{"schema":1,"version":"1.2.3","file":"Tenfoot-Setup-1.2.3.exe","size":10,"sha256":"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"}"#;
-    let m = Manifest::parse(ok.as_bytes()).unwrap();
+    let m = Manifest::parse(ok.as_bytes(), &Package::WindowsSetup).unwrap();
     assert_eq!(m.sha256, "ab".repeat(32));
     for bad in [
         ok.replace("\"schema\":1", "\"schema\":2"),
@@ -275,7 +279,10 @@ fn manifests_are_strict() {
         ok.replace("1.2.3\",\"file", "1.2\",\"file"),
         "[]".into(),
     ] {
-        assert!(matches!(Manifest::parse(bad.as_bytes()), Err(UpdateError::BadManifest(_))), "{bad}");
+        assert!(
+            matches!(Manifest::parse(bad.as_bytes(), &Package::WindowsSetup), Err(UpdateError::BadManifest(_))),
+            "{bad}"
+        );
     }
 }
 
@@ -283,11 +290,13 @@ fn manifests_are_strict() {
 fn a_manifests_notes_are_read_as_plain_lines() {
     let ok = r#"{"schema":1,"version":"1.2.3","file":"Tenfoot-Setup-1.2.3.exe","size":10,"sha256":"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB""#;
     let with = |notes: &str| format!("{ok},\"notes\":{}}}", serde_json::to_string(notes).unwrap());
-    assert_eq!(Manifest::parse(format!("{ok}}}").as_bytes()).unwrap().notes, None);
-    let m = Manifest::parse(with("- **New**: rows.\n\n- See [the guide](https://x).").as_bytes()).unwrap();
+    assert_eq!(Manifest::parse(format!("{ok}}}").as_bytes(), &Package::WindowsSetup).unwrap().notes, None);
+    let m =
+        Manifest::parse(with("- **New**: rows.\n\n- See [the guide](https://x).").as_bytes(), &Package::WindowsSetup)
+            .unwrap();
     assert_eq!(m.notes.as_deref(), Some("New: rows.\nSee the guide."));
-    assert_eq!(Manifest::parse(with(" \n- ").as_bytes()).unwrap().notes, None);
-    assert_eq!(Manifest::parse(m.to_json().as_bytes()).unwrap(), m);
+    assert_eq!(Manifest::parse(with(" \n- ").as_bytes(), &Package::WindowsSetup).unwrap().notes, None);
+    assert_eq!(Manifest::parse(m.to_json().as_bytes(), &Package::WindowsSetup).unwrap(), m);
 }
 
 #[test]
@@ -405,17 +414,17 @@ proptest! {
 
     #[test]
     fn a_manifest_round_trips(m in manifest()) {
-        prop_assert_eq!(Manifest::parse(m.to_json().as_bytes()), Ok(m));
+        prop_assert_eq!(Manifest::parse(m.to_json().as_bytes(), &Package::WindowsSetup), Ok(m));
     }
 
     #[test]
     fn any_bytes_are_a_bad_manifest_never_a_panic(bytes in proptest::collection::vec(any::<u8>(), 0..300)) {
-        let _ = Manifest::parse(&bytes);
+        let _ = Manifest::parse(&bytes, &Package::WindowsSetup);
     }
 
     #[test]
     fn any_text_as_a_signature_or_key_never_panics(sig in "\\PC{0,200}", key in "\\PC{0,120}") {
-        let _ = verify_manifest(b"{}", &sig, &key);
+        let _ = verify_manifest(b"{}", &sig, &key, &Package::WindowsSetup);
     }
 }
 
@@ -432,11 +441,11 @@ proptest! {
         let key = TestKey::new();
         let json = m.to_json();
         let sig = key.sign(json.as_bytes());
-        prop_assert_eq!(verify_manifest(json.as_bytes(), &sig, &key.public), Ok(m));
+        prop_assert_eq!(verify_manifest(json.as_bytes(), &sig, &key.public, &Package::WindowsSetup), Ok(m));
         let mut changed = json.into_bytes();
         let at = flip.index(changed.len());
         changed[at] ^= 1 << bit;
-        prop_assert_eq!(verify_manifest(&changed, &sig, &key.public), Err(UpdateError::BadSignature));
+        prop_assert_eq!(verify_manifest(&changed, &sig, &key.public, &Package::WindowsSetup), Err(UpdateError::BadSignature));
     }
 
     #[test]
@@ -452,7 +461,144 @@ proptest! {
         if let Ok(text) = String::from_utf8(sig)
             && at > comment_end
         {
-            prop_assert!(verify_manifest(json.as_bytes(), &text, &key.public).is_err());
+            prop_assert!(verify_manifest(json.as_bytes(), &text, &key.public, &Package::WindowsSetup).is_err());
         }
     }
+}
+
+// ----- Linux: the package and the part that installs it as root ------------------------------
+
+fn amd64() -> Package {
+    Package::Deb("amd64".into())
+}
+
+/// A manifest for both systems, as `installer\build.ps1` writes it.
+fn json_with_deb(version: Version, deb: &[u8]) -> Vec<u8> {
+    let hash: String = Sha256::digest(deb).iter().map(|b| format!("{b:02x}")).collect();
+    let mut json: serde_json::Value =
+        serde_json::from_str(&manifest_for(version, b"the Windows installer").to_json()).unwrap();
+    let file = amd64().file_name(&version);
+    json["linux"] = serde_json::json!({ "amd64": { "file": file, "size": deb.len(), "sha256": hash } });
+    serde_json::to_vec(&json).unwrap()
+}
+
+impl Site {
+    fn publish_deb(&self, version: Version, deb: &[u8]) {
+        let json = json_with_deb(version, deb);
+        let manifest = Manifest::parse(&json, &amd64()).unwrap();
+        self.release.put(latest_url(REPO, SIGNATURE_NAME), self.key.sign(&json));
+        self.release.put(latest_url(REPO, MANIFEST_NAME), json);
+        self.release.put(installer_url(REPO, &manifest), deb.to_vec());
+    }
+
+    fn check_deb(&self, arch: &str, current: Version) -> Result<CheckOutcome, UpdateError> {
+        let input = CheckInput {
+            fetch: &self.release,
+            package: &Package::Deb(arch.into()),
+            key: &self.key.public,
+            repo: REPO,
+            current,
+            downloads: &self.dir,
+            skip: None,
+        };
+        check(&input, &mut |_, _| {})
+    }
+
+    /// What `install-update` would do with this folder: its answer, and what apt was given.
+    fn apply(&self, key: &str, current: Version, back: bool) -> (Result<Version, String>, Vec<(String, bool)>) {
+        let kept = self.dir.join("kept");
+        let mut ran = Vec::new();
+        let apply = apply::Apply { key, package: amd64(), current, kept: &kept };
+        let mut install = |path: &Path, back: bool| {
+            assert!(path.is_file());
+            ran.push((path.file_name().unwrap().to_string_lossy().into_owned(), back));
+            Ok(())
+        };
+        let answer = if back { apply.go_back(&mut install) } else { apply.update(&self.dir, &mut install) };
+        (answer, ran)
+    }
+
+    fn kept(&self) -> Vec<String> {
+        let entries = std::fs::read_dir(self.dir.join("kept")).into_iter().flatten().flatten();
+        let mut names: Vec<String> = entries.map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    }
+}
+
+#[test]
+fn one_manifest_serves_windows_and_linux() {
+    let json = json_with_deb(V020, b"the package");
+    assert_eq!(Manifest::parse(&json, &Package::WindowsSetup).unwrap().file, "Tenfoot-Setup-0.2.0.exe");
+    assert_eq!(Manifest::parse(&json, &amd64()).unwrap().file, "tenfoot_0.2.0_amd64.deb");
+    assert_eq!(Manifest::linux_packages(&json), vec![amd64()]);
+    let path = String::from_utf8(json).unwrap().replace("tenfoot_0.2.0_amd64.deb", "../tenfoot_0.2.0_amd64.deb");
+    assert!(matches!(Manifest::parse(path.as_bytes(), &amd64()), Err(UpdateError::BadManifest(_))));
+}
+
+#[test]
+fn a_release_without_this_computers_package_says_so_only_when_it_is_newer() {
+    let site = Site::new("no-package");
+    site.publish_deb(V020, b"the package");
+    assert_eq!(site.check_deb("arm64", V010), Err(UpdateError::NoPackage(V020)));
+    assert_eq!(site.check_deb("arm64", V020), Ok(CheckOutcome::UpToDate { latest: V020 }));
+}
+
+#[test]
+fn a_downloaded_package_is_checked_again_and_installed_and_the_one_before_it_stays() {
+    let site = Site::new("deb");
+    for minor in 2..=4 {
+        let version = Version::new(0, minor, 0);
+        let before = Version::new(0, minor - 1, 0);
+        site.publish_deb(version, format!("package {version}").as_bytes());
+        assert!(matches!(site.check_deb("amd64", before), Ok(CheckOutcome::Ready { .. })));
+        let (answer, ran) = site.apply(&site.key.public, before, false);
+        assert_eq!(answer, Ok(version));
+        assert_eq!(ran, vec![(amd64().file_name(&version), false)]);
+    }
+    assert_eq!(site.kept(), vec!["tenfoot_0.3.0_amd64.deb", "tenfoot_0.4.0_amd64.deb"]);
+    let (answer, ran) = site.apply(&site.key.public, Version::new(0, 4, 0), true);
+    assert_eq!(answer, Ok(Version::new(0, 3, 0)));
+    assert_eq!(ran, vec![("tenfoot_0.3.0_amd64.deb".to_string(), true)]);
+    // Nothing older is left after that.
+    assert!(site.apply(&site.key.public, Version::new(0, 3, 0), true).0.is_err());
+}
+
+#[test]
+fn root_installs_nothing_that_is_not_a_newer_signed_tenfoot() {
+    let site = Site::new("deb-refused");
+    site.publish_deb(V020, b"the package");
+    site.check_deb("amd64", V010).unwrap();
+    let deb = site.dir.join("tenfoot_0.2.0_amd64.deb");
+    let refused = |key: &str, current: Version, why: &str| {
+        let (answer, ran) = site.apply(key, current, false);
+        assert!(answer.is_err() && ran.is_empty(), "{why}: {answer:?}");
+        assert!(site.kept().is_empty(), "{why} left {:?}", site.kept());
+    };
+    refused(&TestKey::new().public, V010, "another key");
+    refused(&site.key.public, V020, "the same version");
+    refused(&site.key.public, Version::new(1, 0, 0), "an older version");
+    for (bytes, why) in
+        [(&b"the packagX"[..], "a changed package"), (b"the package!", "a longer one"), (b"the", "a cut one")]
+    {
+        std::fs::write(&deb, bytes).unwrap();
+        refused(&site.key.public, V010, why);
+    }
+    std::fs::remove_file(&deb).unwrap();
+    refused(&site.key.public, V010, "a missing package");
+    std::fs::write(&deb, "the package").unwrap();
+    let manifest = std::fs::read_to_string(site.dir.join(MANIFEST_NAME)).unwrap();
+    std::fs::write(site.dir.join(MANIFEST_NAME), manifest.replace("0.2.0", "0.9.0")).unwrap();
+    refused(&site.key.public, V010, "a changed manifest");
+}
+
+#[test]
+fn a_package_apt_refused_is_not_kept() {
+    let site = Site::new("deb-apt");
+    site.publish_deb(V020, b"the package");
+    site.check_deb("amd64", V010).unwrap();
+    let kept = site.dir.join("kept");
+    let apply = apply::Apply { key: &site.key.public, package: amd64(), current: V010, kept: &kept };
+    assert_eq!(apply.update(&site.dir, &mut |_, _| Err("no".into())), Err("no".to_string()));
+    assert!(site.kept().is_empty());
 }

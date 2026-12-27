@@ -19,7 +19,7 @@ the same features as on Windows.
 | Screen system | X11 with Openbox in Tenfoot's own session. A Wayland session of its own (labwc) later | Inside someone's GNOME or KDE on Wayland Tenfoot will run with less, and say what is off, never refuse. To check: does Fedora's sign-in screen still start X11 sessions? |
 | Remotes and keyboards | X11's raw key events (XInput 2), with the Home button for Tenfoot alone. A rule for one remote's rare buttons only when a person asks for it | Not the `input` group (sections 3 and 5 say so; no longer): it lets every program of that person read every key |
 | Gamepads | The kernel's joystick devices, which the person at the screen may read | No extra rights |
-| Packages | Signed apt, dnf and pacman repositories, updated by the system; Tenfoot's own updater is off there | A plain archive that updates itself, for other systems |
+| Packages | Debian and Ubuntu: a package that Tenfoot updates itself, under the same signature as the Windows installer | Signed apt, dnf and pacman repositories need a second key and hosting; they stay an idea for Fedora and Arch |
 | Secure connections | rustls with the system's certificates | OpenSSL's version differs per system |
 
 Sizes below are rough guesses in working days for one agent with tests. They will move once the first
@@ -134,10 +134,9 @@ little or no `unsafe`. CLAUDE.md rule 9 still applies to any that is needed.
 **Recommendation: a .deb**, built on this Windows PC in WSL (Debian or Ubuntu) with `cargo deb`, or in a
 Debian 13 container for the exact library versions.
 
-The updater keeps working as it is: the same signed `tenfoot-update.json` (minisign, Ed25519) gains a Linux
-entry (the `.deb`'s URL, size and SHA-256). On Linux it downloads and checks the `.deb` the same way and
-installs it with `pkexec apt install ./tenfoot.deb` (a password prompt), or, once trusted, through a small
-root helper installed with the package. Rollback keeps the previous `.deb` in the cache folder.
+**Built (26 December 2026):** the same signed `tenfoot-update.json` (minisign, Ed25519) has a `linux` entry with the
+`.deb`'s name, size and SHA-256. A small helper installed with the package checks everything again and installs it, and
+keeps the previous `.deb` for going back. How it works: `docs/releasing.md`, "On Linux".
 
 ### Where each program comes from, so it keeps updating (owner, 17 December 2026; a list, nothing checked yet)
 

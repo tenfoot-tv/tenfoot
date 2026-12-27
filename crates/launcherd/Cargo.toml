@@ -1,6 +1,6 @@
 [package]
 name = "launcherd"
-version = "0.2.0"
+version = "0.3.0"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
@@ -17,6 +17,11 @@ path = "src/main.rs"
 [[bin]]
 name = "launcherctl"
 path = "src/bin/launcherctl.rs"
+
+# Linux only: puts a checked update in place as root (src/update/apply.rs).
+[[bin]]
+name = "install-update"
+path = "src/bin/install-update.rs"
 
 [dependencies]
 launcher-core = { path = "../core" }

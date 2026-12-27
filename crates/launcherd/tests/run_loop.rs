@@ -534,6 +534,21 @@ fn online_pictures_wait_for_the_ok_and_remember_it() {
 /// The tile menu's "Browser": Describe offers Automatic and the browsers
 /// here (in Auto's order); the choice is saved in the app file and used.
 #[test]
+fn an_added_program_gets_its_picture_at_once_and_a_website_is_not_looked_up() {
+    let mut r = Rig::new("added-icon", &[], &[]);
+    let mut kodi = program("kodi", FullscreenMode::Auto);
+    kodi.name = "Kodi".into();
+    r.ui(UiMessage::AddApp { app: Box::new(kodi), row_id: None });
+    r.ui(UiMessage::AddApp { app: Box::new(website("site", BrowserChoice::Auto)), row_id: None });
+    let icon = |id: &str| -> Option<launcher_core::apps::ResolvedIcon> {
+        let file = ConfigPaths::new(&r.root).app_file(id);
+        launcher_core::config::read_json::<AppEntry>(&file).unwrap().unwrap().icon.resolved
+    };
+    assert!(icon("kodi").is_some());
+    assert!(icon("site").is_none());
+}
+
+#[test]
 fn a_website_tile_chooses_its_browser() {
     use launcher_core::icons::requests::{IconsReply, IconsRequest};
     let browsers = [(BrowserKind::Edge, r"C:\Edge\msedge.exe"), (BrowserKind::Brave, r"C:\Brave\brave.exe")];

@@ -145,6 +145,7 @@ impl Rig {
         d.set_services(Services {
             jobs,
             update: UpdateServices {
+                package: launcherd::update::Package::WindowsSetup,
                 fetch: release.clone(),
                 runner: installer.clone(),
                 key: Some(key.public.clone()),

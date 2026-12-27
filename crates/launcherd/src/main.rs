@@ -71,9 +71,12 @@ fn main() {
         keyboard: Some(std::sync::Arc::new(launcherd::platform::linux::keyboard::LinuxSystemKeyboard::default())),
         microphones: Some(std::sync::Arc::new(launcherd::platform::linux::sound::LinuxMicrophones)),
         played: Some(std::sync::Arc::new(launcherd::platform::linux::sound::LinuxPlayedSound)),
-        ..Default::default()
+        installer: Some(std::sync::Arc::new(launcherd::platform::linux::installer::DebInstaller)),
     };
     #[cfg(not(any(windows, target_os = "linux")))]
     let hooks = launcherd::supervisor::Hooks::default();
-    std::process::exit(launcherd::supervisor::run_daemon_with(std::env::args().skip(1).collect(), hooks));
+    let code = launcherd::supervisor::run_daemon_with(std::env::args().skip(1).collect(), hooks);
+    #[cfg(target_os = "linux")]
+    launcherd::platform::linux::installer::start_the_new_version();
+    std::process::exit(code);
 }

@@ -25,7 +25,7 @@ use crate::ipc::Incoming;
 use crate::state::Millis;
 use crate::update::{
     CHECK_EVERY_SECS, CheckInput, CheckOutcome, Manifest, Pending, Record, StartKind, UpdateError, UpdateEvent,
-    Version, installer_matches, previous_version, remove_downloads, retry_after, start_kind,
+    Version, installer_matches, remove_downloads, retry_after, start_kind,
 };
 
 /// An automatic install waits until no button was pressed for this long.
@@ -132,7 +132,7 @@ impl<D: Desktop> Daemon<D> {
         self.update.rollback_due = false;
         self.update.probation = false;
         let services = self.services.update.clone();
-        match services.install_dir.as_deref().and_then(|d| previous_version(d, services.current)) {
+        match services.previous() {
             Some((version, installer)) => self.run_installer(&installer, version, true),
             None => {
                 self.log("update: no earlier version is kept on this TV; staying on this one");
@@ -230,6 +230,7 @@ impl<D: Desktop> Daemon<D> {
         let work = move |send: &dyn Fn(UpdateEvent)| {
             let input = CheckInput {
                 fetch: services.fetch.as_ref(),
+                package: &services.package,
                 key: &key,
                 repo: &services.repo,
                 current: services.current,
@@ -424,7 +425,7 @@ impl<D: Desktop> Daemon<D> {
             return Err("Tenfoot is already installing.".into());
         }
         let services = self.services.update.clone();
-        let previous = services.install_dir.as_deref().and_then(|d| previous_version(d, services.current));
+        let previous = services.previous();
         let Some((version, installer)) = previous else {
             return Err("No earlier version is kept on this PC.".into());
         };
@@ -498,11 +499,7 @@ impl<D: Desktop> Daemon<D> {
 
     pub fn update_status(&self) -> UpdateStatus {
         let services = &self.services.update;
-        let previous = services
-            .install_dir
-            .as_deref()
-            .and_then(|d| previous_version(d, services.current))
-            .map(|(v, _)| v.to_string());
+        let previous = services.previous().map(|(v, _)| v.to_string());
         // The notes go with the version on offer, as long as it is on offer.
         let offered = matches!(
             self.update.state,

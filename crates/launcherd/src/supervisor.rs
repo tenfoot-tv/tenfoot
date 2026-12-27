@@ -1473,7 +1473,9 @@ impl<D: Desktop> Daemon<D> {
                 if changed {
                     self.config_changed(ConfigFile::Apps);
                 }
+                let id = if let DaemonMessage::AppAdded { app_id, .. } = &reply { app_id.clone() } else { None };
                 self.send(reply);
+                self.icon_of_added(id);
             }
             UiMessage::CallForHelp { .. } => {
                 self.send(DaemonMessage::HelpFailed { message: "Call for help is not built yet.".into() })

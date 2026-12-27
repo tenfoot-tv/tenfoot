@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 
-use launcher_core::apps::BrowserChoice;
+use launcher_core::apps::{AppEntry, BrowserChoice, Launch};
 use launcher_core::browsers::BrowserKind;
 use launcher_core::config::clean_shell_options;
 use launcher_core::config::{ConfigPaths, HomeWidgets, OnScreenKeyboard, clean_home_widgets, snap_text_scale};
@@ -176,6 +176,18 @@ impl<D: Desktop> Daemon<D> {
             fill_tile_reply(&mut done, self.browser_choices(), online_ok);
             self.job_done(done);
         }
+    }
+
+    /// A tile just added gets its program's own picture at once, not its first letters. Nothing is said about
+    /// it, and nothing is downloaded: a website keeps its letters until a picture is asked for.
+    pub(super) fn icon_of_added(&mut self, app_id: Option<String>) {
+        let local = |a: &AppEntry| a.icon.custom.is_none() && !matches!(a.launch, Launch::Website { .. });
+        let Some(app_id) = app_id.filter(|id| self.apps.get(id).is_some_and(local)) else { return };
+        let paths = self.opts.paths.clone();
+        self.in_turn(move || {
+            let handled = run_icons(&paths, &IconsRequest::Refresh { app_id: Some(app_id) }, false);
+            JobDone { messages: Vec::new(), ..icons_done(handled) }
+        });
     }
 
     /// Runs `work` on the icons' own thread, after every earlier piece of work

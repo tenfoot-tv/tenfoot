@@ -10,7 +10,9 @@ use std::time::{Duration, Instant};
 
 use launcher_core::protocol::{UpdateRequest, UpdateState, UpdateStatus};
 
-use crate::update::{MANIFEST_NAME, SIGNATURE_NAME, installer_matches, release_key, verify_manifest};
+use crate::update::{
+    MANIFEST_NAME, Manifest, Package, SIGNATURE_NAME, installer_matches, release_key, verify_manifest,
+};
 
 pub const HELP: &str =
     "  launcherctl update status | check | install | rollback | auto on|off | verify <folder> [--key <file>]";
@@ -119,13 +121,25 @@ fn verify(folder: &Path, key_file: Option<&Path>) -> Result<(), String> {
     let read = |name: &str| std::fs::read(folder.join(name)).map_err(|e| format!("{name}: {e}"));
     let manifest_bytes = read(MANIFEST_NAME)?;
     let signature = String::from_utf8(read(SIGNATURE_NAME)?).map_err(|_| format!("{SIGNATURE_NAME} is not text"))?;
-    let manifest = verify_manifest(&manifest_bytes, &signature, &key).map_err(|e| format!("{e:?}: {}", e.message()))?;
-    println!("Signature: good. Version {}, {} ({} bytes).", manifest.version, manifest.file, manifest.size);
-    let installer = folder.join(&manifest.file);
-    if !installer_matches(&installer, &manifest) {
-        return Err(format!("{} is missing or its size or SHA-256 is not the manifest's", installer.display()));
+    let read_for = |package: &Package| {
+        verify_manifest(&manifest_bytes, &signature, &key, package).map_err(|e| format!("{e:?}: {}", e.message()))
+    };
+    let windows = read_for(&Package::WindowsSetup)?;
+    println!("Signature: good. Version {}.", windows.version);
+    let version = windows.version;
+    let linux = Manifest::linux_packages(&manifest_bytes);
+    if linux.is_empty() {
+        println!("No Linux package: Tenfoot on Linux is not offered this version.");
     }
-    println!("Installer: size and SHA-256 match. Ready to publish as release v{}.", manifest.version);
+    let others = linux.iter().map(read_for).collect::<Result<Vec<_>, _>>()?;
+    for one in std::iter::once(windows).chain(others) {
+        let file = folder.join(&one.file);
+        if !installer_matches(&file, &one) {
+            return Err(format!("{} is missing or its size or SHA-256 is not the manifest's", file.display()));
+        }
+        println!("{} ({} bytes): size and SHA-256 match.", one.file, one.size);
+    }
+    println!("Ready to publish as release v{version}.");
     Ok(())
 }
 

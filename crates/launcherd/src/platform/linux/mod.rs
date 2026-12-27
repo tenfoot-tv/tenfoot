@@ -8,6 +8,7 @@
 pub mod apps;
 pub mod desktop;
 pub mod hidden_process;
+pub mod installer;
 pub mod keyboard;
 pub mod media;
 pub mod network;

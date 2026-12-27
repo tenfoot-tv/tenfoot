@@ -375,6 +375,10 @@ impl Takeover {
         }
         run.target = Some(Target { id: best_id, found_at: scene.now, applied: false });
         run.problem = None;
+        // What a splash screen would not do says nothing about this window.
+        run.use_f11 = false;
+        run.gave_up = false;
+        run.restores.clear();
         desk.raise(best_id);
         if !run.announced {
             run.announced = true;
@@ -707,6 +711,20 @@ mod tests {
         assert_eq!(w.fs.target(), Some(("app", 6)));
         assert!(w.desk.is_fullscreen(6));
         assert_eq!(w.desk.foreground, Some(6));
+    }
+
+    #[test]
+    fn a_splash_that_refuses_fullscreen_does_not_spoil_the_main_window() {
+        let mut w = World::launch(FullscreenMode::Auto, AppKind::Program);
+        w.open(5, w.pid, 400, 300);
+        w.desk.window_mut(5).unwrap().rejects_borderless = true;
+        w.run_to(1_000);
+        assert!(w.desk.calls.contains(&Call::F11(5)));
+        w.open(6, w.pid, 1280, 720);
+        w.run_to(2_000);
+        assert_eq!(w.fs.target(), Some(("app", 6)));
+        assert!(w.desk.calls.contains(&Call::Borderless(6)) && !w.desk.calls.contains(&Call::F11(6)));
+        assert!(w.desk.is_fullscreen(6));
     }
 
     #[test]
