@@ -555,7 +555,10 @@ export component ChoiceRow inherits Rectangle {
 // words as `keyboard::CHOICES` in Rust). Option ids `<fid-prefix>-tenfoot`,
 // `-system`, `-off`. In the setup wizard and in Settings.
 export component KeyboardChoiceRow inherits ChoiceRow {
-    choices: [
+    choices: Nav.android ? [
+        { value: "tenfoot", label: "Tenfoot keyboard" },
+        { value: "off", label: "None, use a real keyboard" },
+    ] : [
         { value: "tenfoot", label: "Tenfoot keyboard" },
         { value: "system", label: Nav.linux ? "This PC’s keyboard" : "Windows keyboard" },
         { value: "off", label: "None, use a real keyboard" },

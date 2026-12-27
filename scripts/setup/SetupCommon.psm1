@@ -1,6 +1,6 @@
 # Shared helpers for the component installers in scripts\setup\ (first-time
 # setup wizard, step 2). The daemon (launcherd) runs these scripts; the UI never
-# does (CLAUDE.md rule 1). Windows PowerShell 5.1 compatible.
+# does (CONTRIBUTING.md rule 1). Windows PowerShell 5.1 compatible.
 #
 # Output contract, one line each, read by the daemon:
 #   STAGE: downloading | checking | installing | done | failed

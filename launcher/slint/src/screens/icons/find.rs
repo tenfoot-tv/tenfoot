@@ -1,7 +1,7 @@
 //! Finding a tile's picture by name (owner, 20 December 2026): App logos
 //! (Simple Icons, shipped with Tenfoot, searched here as the person types)
 //! and Find a picture online (Iconify; asked once, and only the daemon goes
-//! online, CLAUDE.md rule 1).
+//! online, CONTRIBUTING.md rule 1).
 
 use std::rc::Rc;
 

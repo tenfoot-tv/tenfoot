@@ -1,4 +1,4 @@
-//! A row or an app named with an emoji stays readable (CLAUDE.md rule 8: text
+//! A row or an app named with an emoji stays readable (CONTRIBUTING.md rule 8: text
 //! at least 7:1). The software renderer draws a colour emoji (a `COLR` glyph,
 //! Segoe UI Emoji on Windows) in the glyph's own colours, whatever the text's
 //! colour is: a dark emoji such as 🎵 measured 1.35:1 on a dock. The app now
@@ -22,7 +22,7 @@ use common::appearance::contrast;
 
 const SHELLS: [&str; 5] = ["living-room", "one-row", "lavender", "guide", "split"];
 const TITLE: &str = "🎵";
-/// Text against its background (CLAUDE.md rule 8).
+/// Text against its background (CONTRIBUTING.md rule 8).
 const TEXT_CONTRAST: f64 = 7.0;
 
 /// The glyph's solid core: of the pixels that differ from the background, the

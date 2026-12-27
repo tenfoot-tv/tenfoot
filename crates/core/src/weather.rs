@@ -614,7 +614,12 @@ pub fn tls() -> ureq::tls::TlsConfig {
         let _ = rustls::crypto::ring::default_provider().install_default();
         TlsProvider::Rustls
     };
-    TlsConfig::builder().provider(provider).root_certs(RootCerts::PlatformVerifier).build()
+    #[cfg(not(target_os = "android"))]
+    let roots = RootCerts::PlatformVerifier;
+    #[cfg(target_os = "android")]
+    let roots: RootCerts =
+        crate::android::certificates().iter().filter_map(|c| ureq::tls::Certificate::from_pem(c).ok()).into();
+    TlsConfig::builder().provider(provider).root_certs(roots).build()
 }
 
 /// [`http_get_within`] with the client name the service asks for.

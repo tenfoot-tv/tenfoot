@@ -4,7 +4,7 @@
 //! its own folders: `ui/screens/<id>/` and `src/screens/<id_with_underscores>/`.
 //!
 //! A screen never starts anything itself and never touches another window
-//! (CLAUDE.md rule 1): it asks the core through `Ctx` (send a message to the
+//! (CONTRIBUTING.md rule 1): it asks the core through `Ctx` (send a message to the
 //! daemon, open or close a screen, focus an item, take Back for a sub-view).
 
 pub mod add_app;

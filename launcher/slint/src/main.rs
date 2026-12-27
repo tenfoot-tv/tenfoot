@@ -1,6 +1,6 @@
 //! Tenfoot: the launcher's own window (plan §3.2), in Rust and Slint.
 //!
-//! It never starts, closes or moves another program (CLAUDE.md rule 1):
+//! It never starts, closes or moves another program (CONTRIBUTING.md rule 1):
 //! choosing a tile only sends `launch` to launcherd over
 //! `\\.\pipe\tv-launcher-ui`. It reads the config folder to draw the home
 //! screen but writes nothing there except the weather cache (and, with shell

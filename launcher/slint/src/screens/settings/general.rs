@@ -26,9 +26,13 @@ impl Settings {
         self.show_autolaunch(ctx);
         self.show(ctx, GENERAL);
         ctx.push_back(GENERAL);
+        ctx.focus_item("settings-back");
+        // A TV has neither, and no rows for them.
+        if cfg!(target_os = "android") {
+            return;
+        }
         ctx.send(UiMessage::Autolaunch(AutolaunchRequest::Status));
         ctx.send(UiMessage::ShellMode(ShellModeRequest::Status));
-        ctx.focus_item("settings-back");
         // "Waiting…" is not for ever: with no answer, the switch says what to do.
         if self.autolaunch.is_none() {
             let weak = ctx.ui.as_weak();

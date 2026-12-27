@@ -1,5 +1,5 @@
 // The settings screen's icon messages (feature A). The UI only asks; the
-// daemon reads disks, downloads and writes app files (CLAUDE.md rule 1).
+// daemon reads disks, downloads and writes app files (CONTRIBUTING.md rule 1).
 //   UI -> daemon   { type: "icons", request: IconsRequest }
 //   daemon -> UI   { type: "icons", reply: IconsReply }
 // Types are core/protocol.ts's (mirror of crates/core/src/icons/requests.rs);

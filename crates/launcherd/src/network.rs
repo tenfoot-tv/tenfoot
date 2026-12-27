@@ -73,6 +73,7 @@ pub fn tidy(networks: Vec<WifiNetwork>) -> Vec<WifiNetwork> {
 /// The plain sentence for a failed request about `ssid`.
 pub fn error_message(error: &WifiError, ssid: &str) -> String {
     match error {
+        _ if cfg!(target_os = "android") => "Change the Wi-Fi in the TV's own settings.".into(),
         WifiError::NoAdapter => "This PC has no Wi-Fi. Use a network cable.".into(),
         WifiError::ServiceMissing => if cfg!(windows) {
             "Wi-Fi is not set up in Windows on this PC."

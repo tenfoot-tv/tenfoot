@@ -50,6 +50,11 @@ windows-sys = { workspace = true, features = [
 # Android lacks: rustls, as for the icons, with the system's certificates.
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+# Android's Java classes: app names and icons (already in the build through
+# Slint's Android backend, whose Java machine it shares).
+jni = "0.22"
+
 [dev-dependencies]
 # The app library's search, IDs and program options (catalog.rs).
 proptest = { version = "1", default-features = false, features = ["std"] }

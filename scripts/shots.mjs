@@ -4,7 +4,7 @@
 // screenshots to shots/ and runs the shell contract test on every shell in
 // full and Lite mode, and the same checks on settings and every setup step
 // (scripts/shell-contract.mjs).
-// Run it after every UI change (CLAUDE.md) and look at the pictures.
+// Run it after every UI change (CONTRIBUTING.md) and look at the pictures.
 //
 // Usage: node scripts/shots.mjs [--no-tour]
 //   Uses installed Microsoft Edge if present, otherwise Playwright's Chromium

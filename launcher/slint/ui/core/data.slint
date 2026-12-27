@@ -59,6 +59,8 @@ export global Nav {
     in property <string> screen;
     // Not Windows: some texts name the system, and a few choices differ.
     in property <bool> linux: false;
+    // Android TV: what an app there cannot do is left out.
+    in property <bool> android: false;
     // The home screen of the active shell.
     in property <string> home;
     // An app is starting: its name ("Opening YouTube").

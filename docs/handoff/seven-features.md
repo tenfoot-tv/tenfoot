@@ -4,7 +4,7 @@ The owner picked these from a feature survey (sleep timer, power menu, home afte
 film, fit to the TV's edges, backup). First step: **bare skeletons only**, one branch, no polish. A skeleton is
 the types, the messages, an empty or minimal screen wired into navigation, and `todo` notes where the real work
 goes; it compiles and passes `cargo check`, but is not tested on a TV and not merged into `main` until the owner
-says. Read `CLAUDE.md`, `AGENTS.md`, `docs/MAP.md` and `docs/FEATURES.md` first.
+says. Read `CONTRIBUTING.md`, `AGENTS.md`, `docs/MAP.md` and `docs/FEATURES.md` first.
 
 ## Ground rules for this work
 

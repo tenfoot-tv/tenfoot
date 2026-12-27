@@ -1,5 +1,5 @@
 //! The Windows calls of the launcher window. Each unsafe block has a SAFETY
-//! comment (CLAUDE.md rule 9).
+//! comment (CONTRIBUTING.md rule 9).
 
 #![allow(unsafe_code)]
 

@@ -1,5 +1,5 @@
 //! What a screen reader is told on the screens added on 11 December 2026
-//! (CLAUDE.md rule 8, the accessibility review): a pair of choices says
+//! (CONTRIBUTING.md rule 8, the accessibility review): a pair of choices says
 //! chosen or not on both, an item that can't be used now says so, a line of
 //! notes is text rather than a button, and Themes' status line is read aloud
 //! when it changes. Read from Slint's item tree, as the focus walk does.

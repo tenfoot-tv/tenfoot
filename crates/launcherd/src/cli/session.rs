@@ -24,11 +24,19 @@ pub fn run_autolaunch(args: &[String]) -> Result<(), String> {
         let mut ctl = crate::platform::windows::session::WindowsSession::default();
         autolaunch(args, &mut ctl, &daemon_path()?, &mut |line| println!("{line}"))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
         let mut ctl = crate::platform::linux::session::LinuxSession::from_env();
         autolaunch(args, &mut ctl, &daemon_path()?, &mut |line| println!("{line}"))
     }
+    #[cfg(target_os = "android")]
+    not_here(args)
+}
+
+/// Android has no `launcherctl`: Tenfoot starts with the TV by being its home app.
+#[cfg(target_os = "android")]
+fn not_here(_: &[String]) -> Result<(), String> {
+    Err("choose Tenfoot as the home app in the TV's settings instead".into())
 }
 
 pub fn run_shell(args: &[String]) -> Result<(), String> {
@@ -38,7 +46,7 @@ pub fn run_shell(args: &[String]) -> Result<(), String> {
         let paths = ConfigPaths::from_env();
         shell(args, &mut ctl, &daemon_path()?, paths.as_ref(), &mut |line| println!("{line}"), &mut ask_yes)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
         if !matches!(args, [word] if word == "off" || word == "status") {
             return Err("on Linux, choose the Tenfoot session on the sign-in screen instead".into());
@@ -47,6 +55,8 @@ pub fn run_shell(args: &[String]) -> Result<(), String> {
         let paths = ConfigPaths::from_env();
         shell(args, &mut ctl, &daemon_path()?, paths.as_ref(), &mut |line| println!("{line}"), &mut ask_yes)
     }
+    #[cfg(target_os = "android")]
+    not_here(args)
 }
 
 /// `launcherd.exe` next to `launcherctl.exe`.

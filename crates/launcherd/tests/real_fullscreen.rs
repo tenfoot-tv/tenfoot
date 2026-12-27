@@ -10,7 +10,7 @@
 //! rectangle against the monitor, foreground, time taken), then closes what it
 //! started and checks that nothing is left. A missing target prints
 //! `MISSING: <what>  How to fix: <how>` and is skipped. Results on this laptop
-//! are a baseline only; the Wyse decides (CLAUDE.md rule 6).
+//! are a baseline only; the Wyse decides (CONTRIBUTING.md rule 6).
 //!
 //! It changes no registry value, shell or autolaunch setting. Browser profiles
 //! go to a temporary folder that is deleted afterwards. The taskbar is shown

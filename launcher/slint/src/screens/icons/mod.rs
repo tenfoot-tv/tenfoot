@@ -1,7 +1,7 @@
 //! Icons (launcher/ui/src/settings/icons/): feature A in settings, "Change
 //! icon" for a tile and the tile's colour. Nothing here reads a disk or the
 //! network: it asks the daemon (`icons {request}`) and shows its replies
-//! (`icons {reply}`), CLAUDE.md rule 1. In offline mode (`--sample`, tests,
+//! (`icons {reply}`), CONTRIBUTING.md rule 1. In offline mode (`--sample`, tests,
 //! screenshots) a mock answers like the daemon, as React's link.ts did.
 //!
 //! Views: "" (every app tile), "menu", "bundled", "browse", "crop", "colour",
@@ -85,9 +85,9 @@ const PICK_PROGRAM: &str = "program";
 const ZOOM_STEP: f64 = 1.25;
 const MAX_ZOOM: f64 = 4.0;
 const MOVE_STEP: f64 = 0.1;
-/// The smallest label contrast on a tile (CLAUDE.md rule 8).
+/// The smallest label contrast on a tile (CONTRIBUTING.md rule 8).
 const LABEL_CONTRAST: f64 = 4.5;
-/// Text on its background (CLAUDE.md rule 8): "Easy to read" from here.
+/// Text on its background (CONTRIBUTING.md rule 8): "Easy to read" from here.
 const TEXT_CONTRAST: f64 = 7.0;
 
 /// The bundled set (resources/icons), built in so the picker needs no disk.
@@ -189,7 +189,7 @@ impl Swatch {
     }
 
     /// In words: "Easy to read" only at the text floor (7:1), "Readable" at
-    /// the label floor (4.5:1), otherwise "Hard to read" (CLAUDE.md rule 8).
+    /// the label floor (4.5:1), otherwise "Hard to read" (CONTRIBUTING.md rule 8).
     fn verdict(&self) -> &'static str {
         verdict(self.ratio)
     }

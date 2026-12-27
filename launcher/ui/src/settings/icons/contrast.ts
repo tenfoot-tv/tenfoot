@@ -1,4 +1,4 @@
-// The live contrast check for tile colours (CLAUDE.md rule 8: labels at
+// The live contrast check for tile colours (CONTRIBUTING.md rule 8: labels at
 // least 4.5:1). Same formula as crates/core/src/skin.rs (HexColor::contrast).
 // Colours are read from the theme tokens at run time, never written here.
 

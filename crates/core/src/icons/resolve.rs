@@ -1,6 +1,6 @@
 //! Runs the icon order for one tile (`apps::icon_source_order`) and applies
 //! the owner's "Change icon" choices. The caller saves the changed app file
-//! (`ConfigPaths::save_app`); the daemon is the only writer (CLAUDE.md rule 1).
+//! (`ConfigPaths::save_app`); the daemon is the only writer (CONTRIBUTING.md rule 1).
 
 use std::path::{Path, PathBuf};
 
@@ -210,6 +210,8 @@ pub fn program_path(launch: &Launch) -> Result<PathBuf, String> {
     match launch {
         Launch::Program { command, .. } => find_program(command).ok_or_else(|| format!("{command} was not found")),
         Launch::Shortcut { path } => Ok(PathBuf::from(path)),
+        // Not a file there: the ID is what Android finds the icon by.
+        Launch::StoreApp { app_user_model_id } if cfg!(target_os = "android") => Ok(PathBuf::from(app_user_model_id)),
         Launch::StoreApp { .. } => Err("icons of Store apps are not read yet".into()),
         Launch::Website { .. } => Err("a website has no program".into()),
         Launch::BuiltIn { .. } => Err("Tenfoot's own screens have no program".into()),

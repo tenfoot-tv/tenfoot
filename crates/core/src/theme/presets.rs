@@ -1030,7 +1030,7 @@ mod tests {
     use crate::theme::contrast::meets_floor;
     use crate::theme::{shells, validate_skin};
 
-    /// CLAUDE.md rule 8 on every set: the skin floor (text 7:1, labels 4.5:1,
+    /// CONTRIBUTING.md rule 8 on every set: the skin floor (text 7:1, labels 4.5:1,
     /// text on the accent and the chosen colour, the ring against its inner
     /// ring 3:1), the ring also 3:1 against the background and the surfaces it
     /// sits on, and a valid skin for its home screen.

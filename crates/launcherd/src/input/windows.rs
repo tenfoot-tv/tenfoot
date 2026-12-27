@@ -11,7 +11,7 @@
 //!   the daemon turns the latter on unless `TV_LAUNCHER_LAPTOP_TEST` is set).
 //!
 //! This is a Windows platform module: unsafe code is allowed here only, each
-//! block with a `SAFETY` comment (CLAUDE.md rule 9).
+//! block with a `SAFETY` comment (CONTRIBUTING.md rule 9).
 #![allow(unsafe_code)]
 
 use std::cell::{Cell, RefCell};

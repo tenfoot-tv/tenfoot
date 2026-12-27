@@ -1,7 +1,7 @@
 # Real-app launch test, 8 December 2026 (the owner's gaming desktop)
 
 A short, repeated test of starting real apps from Tenfoot, on the owner's own PC (Windows 11 Pro), with the
-owner's permission to open and close real apps. **A baseline only (CLAUDE.md rule 6): the Wyse decides.**
+owner's permission to open and close real apps. **A baseline only (CONTRIBUTING.md rule 6): the Wyse decides.**
 The intended behaviour is in `app-launch-behaviour.md`.
 
 ## How it was run

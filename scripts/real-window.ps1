@@ -4,7 +4,7 @@
   from a tile, Home comes back through Tenfoot's own channel, and read-only
   Windows queries check that Tenfoot is in front with the focus on the right
   tile (docs/testing.md, "Real-window test"). A baseline on a build PC; the
-  Wyse decides (CLAUDE.md rule 6).
+  Wyse decides (CONTRIBUTING.md rule 6).
 
 .DESCRIPTION
   Builds (release) launcherd, launcherctl, tenfoot.exe and the test app

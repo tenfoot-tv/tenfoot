@@ -127,11 +127,14 @@ fn verify(folder: &Path, key_file: Option<&Path>) -> Result<(), String> {
     let windows = read_for(&Package::WindowsSetup)?;
     println!("Signature: good. Version {}.", windows.version);
     let version = windows.version;
-    let linux = Manifest::linux_packages(&manifest_bytes);
-    if linux.is_empty() {
+    let others = Manifest::other_packages(&manifest_bytes);
+    if !others.iter().any(|p| matches!(p, Package::Deb(_))) {
         println!("No Linux package: Tenfoot on Linux is not offered this version.");
     }
-    let others = linux.iter().map(read_for).collect::<Result<Vec<_>, _>>()?;
+    if !others.contains(&Package::Apk) {
+        println!("No Android package: Tenfoot on Android TV is not offered this version.");
+    }
+    let others = others.iter().map(read_for).collect::<Result<Vec<_>, _>>()?;
     for one in std::iter::once(windows).chain(others) {
         let file = folder.join(&one.file);
         if !installer_matches(&file, &one) {

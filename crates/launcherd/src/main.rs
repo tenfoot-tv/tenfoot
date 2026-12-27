@@ -77,6 +77,9 @@ fn main() {
     let hooks = launcherd::supervisor::Hooks::default();
     let code = launcherd::supervisor::run_daemon_with(std::env::args().skip(1).collect(), hooks);
     #[cfg(target_os = "linux")]
-    launcherd::platform::linux::installer::start_the_new_version();
+    if launcherd::platform::linux::installer::start_the_new_version() {
+        // An error, so the Tenfoot session tries again instead of signing out.
+        std::process::exit(1);
+    }
     std::process::exit(code);
 }

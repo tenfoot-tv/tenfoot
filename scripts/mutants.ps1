@@ -28,7 +28,7 @@
   every missed mutant) to <Out>\summary.txt. Missed mutants are explained or
   covered in docs/testing/mutants.md.
 
-  Safety (CLAUDE.md): this is a heavy job; run nothing else heavy at the same
+  Safety (CONTRIBUTING.md): this is a heavy job; run nothing else heavy at the same
   time. On the Wyse, run it with -Jobs 1 from a copy of the repository, or
   better on a build PC: the Wyse's small flash drive may not hold the copies.
 

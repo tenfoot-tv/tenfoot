@@ -1,6 +1,6 @@
 # Handoff: start Phase 1 with parallel agents
 
-You're picking up the TV launcher in this repo. Read `CLAUDE.md` and everything in `docs/` (status, decisions, plan-amendments, phase0-runbook, phase0-results) before doing anything. Attached in this folder:
+You're picking up the TV launcher in this repo. Read `CONTRIBUTING.md` and everything in `docs/` (status, decisions, plan-amendments, phase0-runbook, phase0-results) before doing anything. Attached in this folder:
 - `themes-and-shells-brief.md`: the theme system ("skins + shells").
 - `design-reference-living-room.dc.html`: an interactive HTML prototype of the Living Room shell that I approved as the design reference. Match its layout and behaviour. It's a reference to port to React and the theme tokens, not code to copy.
 - My two inspiration images (attached separately).
@@ -49,7 +49,7 @@ The taskbar is hidden while an app is open. If the window leaves fullscreen or l
 Shell mode is **off by default** and turned on from settings only after a self-check passes (autolaunch works, WebView2 present, the admin account exists).
 
 ## 3. How to run the work: waves of parallel agents
-Use subagents with **git worktrees**, one branch per agent. Each agent gets `CLAUDE.md`, this file, the themes brief and the design reference, plus an explicit list of the folders it may change. An agent that needs a change outside its folders writes it into its report instead of making it. You (the lead) merge one branch at a time, running `check` and the screenshot script after each merge.
+Use subagents with **git worktrees**, one branch per agent. Each agent gets `CONTRIBUTING.md`, this file, the themes brief and the design reference, plus an explicit list of the folders it may change. An agent that needs a change outside its folders writes it into its report instead of making it. You (the lead) merge one branch at a time, running `check` and the screenshot script after each merge.
 
 **Wave 1: foundation (one agent, you; nothing in parallel):**
 - shared contracts: tile/app registry schema with the icon fields, skin token schema, shell interface, theme-code format, and the IPC messages for fullscreen/autolaunch/shell mode

@@ -39,8 +39,12 @@ impl Apply<'_> {
         let signature = String::from_utf8(signature).map_err(|_| UpdateError::BadSignature.message())?;
         let manifest =
             verify_manifest(&manifest_bytes, &signature, self.key, &self.package).map_err(|e| e.message())?;
-        if manifest.version <= self.current {
-            return Err(format!("Version {} is not newer than {}.", manifest.version, self.current));
+        // An install that was cut off and has been finished since: there is nothing left to do.
+        if manifest.version == self.current {
+            return Ok(self.current);
+        }
+        if manifest.version < self.current {
+            return Err(format!("Version {} is older than {}.", manifest.version, self.current));
         }
         let disk = |e: std::io::Error| UpdateError::Disk(e.to_string()).message();
         std::fs::create_dir_all(self.kept).map_err(disk)?;
@@ -73,24 +77,25 @@ impl Apply<'_> {
             let _ = std::fs::remove_file(&dest);
             return Err(message);
         }
-        self.keep_two(manifest.version);
+        // The package just installed and the one before it.
+        self.keep_only(&[manifest.version, self.current]);
         Ok(manifest.version)
     }
 
-    /// Installs the kept version before this one again.
+    /// Installs the kept version before this one again. The one left behind is not kept: going back must never
+    /// lead to it later.
     pub fn go_back(&self, install: Install) -> Result<Version, String> {
         let (version, path) =
             self.package.newest_before(self.kept, self.current).ok_or("No earlier version is kept on this PC.")?;
         install(&path, true)?;
+        self.keep_only(&[version]);
         Ok(version)
     }
 
-    /// Leaves the package just installed and the one before it.
-    fn keep_two(&self, installed: Version) {
-        let before = self.package.newest_before(self.kept, installed).map(|(v, _)| v);
+    fn keep_only(&self, versions: &[Version]) {
         for entry in std::fs::read_dir(self.kept).into_iter().flatten().flatten() {
             let version = self.package.version_in(&entry.file_name().to_string_lossy());
-            if version.is_some_and(|v| v != installed && Some(v) != before) {
+            if version.is_some_and(|v| !versions.contains(&v)) {
                 let _ = std::fs::remove_file(entry.path());
             }
         }

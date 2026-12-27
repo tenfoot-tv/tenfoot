@@ -46,7 +46,12 @@ impl HttpFetcher {
         // which icon downloads do not need.
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let client = reqwest::blocking::Client::builder()
+        let client = reqwest::blocking::Client::builder();
+        #[cfg(target_os = "android")]
+        let client = client.tls_certs_only(
+            crate::android::certificates().iter().filter_map(|c| reqwest::Certificate::from_pem(c).ok()),
+        );
+        let client = client
             .timeout(TIMEOUT)
             .connect_timeout(TIMEOUT)
             .redirect(reqwest::redirect::Policy::limited(5))

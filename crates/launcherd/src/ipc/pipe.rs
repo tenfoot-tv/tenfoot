@@ -216,7 +216,7 @@ pub fn read_answer(stream: &mut impl Read) -> Result<CtlResponse, CtlError> {
 pub use windows::{CtlClient, start, start_named};
 
 #[cfg(unix)]
-pub use super::socket::{CtlClient, start, start_named};
+pub use super::socket::{CtlClient, serve_stream, start, start_named};
 
 #[cfg(windows)]
 #[allow(unsafe_code)]

@@ -72,6 +72,7 @@ impl Fetch for FakeRelease {
 pub struct FakeInstaller {
     pub runs: Mutex<Vec<(PathBuf, PathBuf)>>,
     pub fail: Mutex<Option<String>>,
+    pub waits: std::sync::atomic::AtomicBool,
 }
 
 impl FakeInstaller {
@@ -87,5 +88,9 @@ impl RunInstaller for FakeInstaller {
         }
         self.runs.lock().unwrap().push((installer.to_path_buf(), install_dir.to_path_buf()));
         Ok(())
+    }
+
+    fn waits(&self) -> bool {
+        self.waits.load(std::sync::atomic::Ordering::Relaxed)
     }
 }

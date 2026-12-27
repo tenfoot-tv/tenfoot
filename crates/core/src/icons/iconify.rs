@@ -2,7 +2,7 @@
 //! search (https://iconify.design). Only icon sets whose licence asks for no
 //! credit line are searched, and only the word typed is sent. Nothing here
 //! runs before the person said OK once (config.json `onlinePictures`), and
-//! only the daemon downloads (CLAUDE.md rule 1), through a [`Fetcher`] with
+//! only the daemon downloads (CONTRIBUTING.md rule 1), through a [`Fetcher`] with
 //! its size limits and timeouts; the tests use a fake one.
 //!
 //! A search is two kinds of request: `/search` for the names, then one

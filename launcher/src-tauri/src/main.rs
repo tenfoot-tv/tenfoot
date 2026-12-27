@@ -2,7 +2,7 @@
 //!
 //! A borderless full-screen window that shows the built UI (embedded, no
 //! development server). It never starts, closes or moves another program
-//! (CLAUDE.md rule 1): choosing a tile only sends `launch` to `launcherd`
+//! (CONTRIBUTING.md rule 1): choosing a tile only sends `launch` to `launcherd`
 //! over `\\.\pipe\tv-launcher-ui` (bridge.rs). It reads the config folder to
 //! draw the home screen (home.rs) but writes nothing there except the weather
 //! cache; settings changes go to the daemon as messages.

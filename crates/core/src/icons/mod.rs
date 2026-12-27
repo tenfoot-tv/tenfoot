@@ -49,7 +49,7 @@ pub use store::IconStore;
 /// §4.2); a smaller picture keeps its own size, so it is never blown up.
 pub const ICON_SIZE: u32 = 512;
 
-/// The extractor for this platform: the .exe reader on Windows, a menu entry's icon on Linux.
+/// The extractor for this platform: the .exe reader on Windows, a menu entry's icon on Linux, the app's on Android.
 pub fn platform_exe_icons() -> &'static dyn ExeIcons {
     #[cfg(windows)]
     {
@@ -59,7 +59,11 @@ pub fn platform_exe_icons() -> &'static dyn ExeIcons {
     {
         &linux::LinuxIcons
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "android")]
+    {
+        &crate::android::AndroidIcons
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     {
         &resolve::NoExeIcons
     }

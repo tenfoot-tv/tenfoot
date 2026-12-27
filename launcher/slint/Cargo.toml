@@ -1,6 +1,6 @@
 # Tenfoot: the launcher's own window, in Rust and Slint (the Slint rebuild,
 # docs/handoff/slint-rebuild.md). It replaces launcher/src-tauri + launcher/ui.
-# It never starts, closes or moves another program (CLAUDE.md rule 1): it only
+# It never starts, closes or moves another program (CONTRIBUTING.md rule 1): it only
 # sends messages to launcherd over \\.\pipe\tv-launcher-ui.
 
 [package]

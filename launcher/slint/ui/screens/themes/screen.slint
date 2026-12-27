@@ -1,6 +1,6 @@
 // Settings -> Look and colours (launcher/ui/src/settings/themes/): choose the
 // look (shell), change its colours (each change is used at once: the daemon
-// saves it, CLAUDE.md rule 1), undo them or reset, and theme codes. The text
+// saves it, CONTRIBUTING.md rule 1), undo them or reset, and theme codes. The text
 // size is Settings, General's alone (owner, 12 December 2026).
 // src/screens/themes/mod.rs fills ThemesState.
 //
@@ -636,16 +636,16 @@ component ThemesPage inherits ScreenFrame {
                     fixed-width: Tokens.large-text ? root.controls-w : 0;
                 }
             }
-            // ----- Background picture (your own, from a folder or USB stick) -----
-            Rectangle {
+            // ----- Background picture (your own, from a folder or USB stick; not on Android TV yet) -----
+            if !Nav.android: Rectangle {
                 height: ThemesTokens.heading-top - ThemesTokens.row-gap;
             }
 
-            Section {
+            if !Nav.android: Section {
                 title: "Background picture";
             }
 
-            HorizontalLayout {
+            if !Nav.android: HorizontalLayout {
                 alignment: start;
                 ThemeButton {
                     fid: "themes-own-picture";
@@ -656,7 +656,7 @@ component ThemesPage inherits ScreenFrame {
             }
 
             // What it does, right under it as a plain hint.
-            Label {
+            if !Nav.android: Label {
                 text: "A photo from this PC or a USB stick. Tenfoot keeps a copy and picks a matching color for the focus.";
                 font-size: Tokens.font-size-body;
                 color: Tokens.color-text-muted;

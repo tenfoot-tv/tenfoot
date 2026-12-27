@@ -130,7 +130,11 @@ fn shown(status: Option<&UpdateStatus>) -> Shown {
             s.install_waiting = true;
         }
         UpdateState::Installing { version } => {
-            s.line = format!("Installing version {version}. Tenfoot closes and starts again.");
+            s.line = if cfg!(target_os = "android") {
+                format!("Installing version {version}. If Tenfoot does not come back by itself, open it again.")
+            } else {
+                format!("Installing version {version}. Tenfoot closes and starts again.")
+            };
             s.waiting = true;
             s.busy = true;
             s.can_check = false;

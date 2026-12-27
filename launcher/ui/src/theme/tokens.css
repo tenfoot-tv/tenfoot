@@ -58,7 +58,7 @@
   --radius-dock: 1.8rem;
   --hairline: 0.05rem;
 
-  /* Focus ring: thick outline, dark inner ring (CLAUDE.md rule 8). */
+  /* Focus ring: thick outline, dark inner ring (CONTRIBUTING.md rule 8). */
   --focus-ring-width: 0.3rem;
   --focus-inner-width: 0.2rem;
   --focus-ring-offset: 0.25rem;

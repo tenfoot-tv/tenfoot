@@ -1,4 +1,4 @@
-//! Raising a skin's contrast to the floor (CLAUDE.md rule 8) when a theme code
+//! Raising a skin's contrast to the floor (CONTRIBUTING.md rule 8) when a theme code
 //! brings colours that would make text hard to read. The colour editor only
 //! warns (`SkinV1::contrast_warnings`); a code from someone else is corrected
 //! before it is used, and the person is told.
@@ -51,7 +51,7 @@ const fn pair(ink: Ink, ground: Ground, min: f64, what: &'static str) -> Pair {
     Pair { ink, ground, min, what }
 }
 
-/// Every pair the screens draw (CLAUDE.md rule 8): text, quiet text and
+/// Every pair the screens draw (CONTRIBUTING.md rule 8): text, quiet text and
 /// warnings on the background and on both panels (tile names, monograms,
 /// the weather card and chips sit on the panels), text on the highlight and
 /// the chosen colour, and the focus outline against its inner ring. The

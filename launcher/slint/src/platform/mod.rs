@@ -1,5 +1,5 @@
 //! Calls into the operating system. Unsafe code lives only in the Windows
-//! module (CLAUDE.md rule 9). Linux reads `/proc`; what it has no safe call for
+//! module (CONTRIBUTING.md rule 9). Linux reads `/proc`; what it has no safe call for
 //! does nothing there.
 
 #[cfg(windows)]

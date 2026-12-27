@@ -59,7 +59,7 @@ fn monogram_letters_read_on_every_app_colour() {
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
-/// The focus ring on every tile colour (redesign §6; CLAUDE.md rule 8),
+/// The focus ring on every tile colour (redesign §6; CONTRIBUTING.md rule 8),
 /// in every built-in skin and on the system screens with each skin's
 /// accent. The ring sits a gap away from the item, so the gap shows what
 /// the tile stands on (the background or a surface). The ring stands out

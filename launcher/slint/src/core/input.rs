@@ -115,6 +115,10 @@ impl KeyMap {
         {
             return digit(c);
         }
+        // On a PC the daemon reads this key.
+        if cfg!(target_os = "android") && is(&press.text, Key::Menu) {
+            return Some(Action::Menu);
+        }
         KEYS.iter().find(|(k, _)| is(&press.text, *k)).map(|(_, a)| *a)
     }
 }

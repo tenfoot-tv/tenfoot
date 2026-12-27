@@ -20,6 +20,10 @@ static REPLACED: AtomicBool = AtomicBool::new(false);
 pub struct DebInstaller;
 
 impl RunInstaller for DebInstaller {
+    fn waits(&self) -> bool {
+        true
+    }
+
     fn run(&self, installer: &Path, install_dir: &Path) -> Result<(), String> {
         if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
             return Err("Tenfoot does not install updates in laptop test mode.".into());
@@ -56,10 +60,13 @@ impl RunInstaller for DebInstaller {
     }
 }
 
-/// After an install: this process becomes the new version. Returns when nothing was replaced or it cannot start.
-pub fn start_the_new_version() {
+/// After an install: this process becomes the new version. Returns false when nothing was replaced, and true when
+/// the new version could not start.
+pub fn start_the_new_version() -> bool {
     if REPLACED.load(Ordering::Relaxed) {
         let e = Command::new(Path::new(INSTALLED).join("launcherd")).exec();
         eprintln!("launcherd: the new version could not start ({e})");
+        return true;
     }
+    false
 }

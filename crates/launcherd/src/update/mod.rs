@@ -144,12 +144,17 @@ pub enum Package {
     WindowsSetup,
     /// `tenfoot_<version>_<arch>.deb`, for one of Debian's names for a processor (`amd64`, `arm64`).
     Deb(String),
+    /// `tenfoot_<version>_android.apk`, for every processor a TV has.
+    Apk,
 }
 
 impl Package {
     pub fn of_this_system() -> Package {
         if cfg!(windows) {
             return Package::WindowsSetup;
+        }
+        if cfg!(target_os = "android") {
+            return Package::Apk;
         }
         Package::Deb(
             match std::env::consts::ARCH {
@@ -165,6 +170,7 @@ impl Package {
         match self {
             Package::WindowsSetup => installer_name(version),
             Package::Deb(arch) => format!("tenfoot_{version}_{arch}.deb"),
+            Package::Apk => format!("tenfoot_{version}_android.apk"),
         }
     }
 
@@ -172,6 +178,7 @@ impl Package {
     pub fn version_in(&self, name: &str) -> Option<Version> {
         match self {
             Package::WindowsSetup => installer_version(name),
+            Package::Apk => name.strip_prefix("tenfoot_")?.strip_suffix("_android.apk")?.parse().ok(),
             Package::Deb(arch) => name
                 .strip_prefix("tenfoot_")?
                 .strip_suffix(".deb")?
@@ -223,6 +230,8 @@ struct ManifestFile {
     /// The Linux packages, by Debian's name for the processor. A Tenfoot from before 0.3.0 does not read them.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     linux: BTreeMap<String, PackageFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    android: Option<PackageFile>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -244,6 +253,7 @@ impl Manifest {
         let entry = match package {
             Package::WindowsSetup => PackageFile { file: raw.file, size: raw.size, sha256: raw.sha256 },
             Package::Deb(arch) => raw.linux.get(arch).cloned().ok_or(UpdateError::NoPackage(version))?,
+            Package::Apk => raw.android.ok_or(UpdateError::NoPackage(version))?,
         };
         if entry.file != package.file_name(&version) {
             return Err(bad(format!("the file must be called {}", package.file_name(&version))));
@@ -259,10 +269,10 @@ impl Manifest {
         Ok(Manifest { version, file: entry.file, size: entry.size, sha256, notes })
     }
 
-    /// The Linux packages a signed manifest names.
-    pub fn linux_packages(bytes: &[u8]) -> Vec<Package> {
-        let raw = serde_json::from_slice::<ManifestFile>(bytes).ok();
-        raw.into_iter().flat_map(|r| r.linux.into_keys()).map(Package::Deb).collect()
+    /// The packages a signed manifest names beside the Windows installer.
+    pub fn other_packages(bytes: &[u8]) -> Vec<Package> {
+        let Ok(raw) = serde_json::from_slice::<ManifestFile>(bytes) else { return Vec::new() };
+        raw.linux.into_keys().map(Package::Deb).chain(raw.android.map(|_| Package::Apk)).collect()
     }
 
     /// The manifest's JSON, as `installer\build.ps1` writes it (tests sign this).
@@ -275,6 +285,7 @@ impl Manifest {
             sha256: self.sha256.clone(),
             notes: self.notes.clone(),
             linux: BTreeMap::new(),
+            android: None,
         };
         serde_json::to_string_pretty(&raw).unwrap_or_default()
     }
@@ -329,13 +340,17 @@ impl UpdateError {
             }
             UpdateError::BadManifest(_) => "The update's description could not be read, so it was not used.".into(),
             UpdateError::NoPackage(version) => {
-                format!("Version {version} is not out for this kind of computer yet. Try again later.")
+                let device = if cfg!(target_os = "android") { "TV" } else { "kind of computer" };
+                format!("Version {version} is not out for this {device} yet. Try again later.")
             }
             UpdateError::TooLarge | UpdateError::BadHash => {
                 "The download was not the right file, so it was refused and deleted.".into()
             }
             UpdateError::Incomplete | UpdateError::Interrupted(_) => {
                 "The download stopped before the end. Tenfoot will try again later.".into()
+            }
+            UpdateError::Disk(_) if cfg!(target_os = "android") => {
+                "The update could not be saved. Free some space on this TV, then try again.".into()
             }
             UpdateError::Disk(_) => "The update could not be saved on this PC. Is the disk full?".into(),
             UpdateError::NoKey => {
@@ -550,7 +565,7 @@ pub fn remove_downloads(dir: &Path, keep: Option<&str>) {
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let ours = (name.starts_with(INSTALLER_PREFIX) && name.ends_with(INSTALLER_SUFFIX))
-            || (name.starts_with("tenfoot_") && name.ends_with(".deb"))
+            || (name.starts_with("tenfoot_") && (name.ends_with(".deb") || name.ends_with(".apk")))
             || ((name.starts_with(INSTALLER_PREFIX) || name.starts_with("tenfoot_")) && name.ends_with(".part"));
         if ours && keep != Some(name.as_str()) && entry.path().is_file() {
             let _ = std::fs::remove_file(entry.path());
@@ -680,8 +695,19 @@ pub fn start_kind(record: &mut Record, current: Version) -> StartKind {
 /// What the check job sends back to the run loop (`Incoming::Update`).
 #[derive(Debug)]
 pub enum UpdateEvent {
-    Progress { version: Version, percent: u8 },
-    Checked { result: Result<CheckOutcome, UpdateError>, automatic: bool },
+    Progress {
+        version: Version,
+        percent: u8,
+    },
+    Checked {
+        result: Result<CheckOutcome, UpdateError>,
+        automatic: bool,
+    },
+    /// An installer that ran beside the loop is done ([`RunInstaller::waits`]).
+    Installed {
+        version: Version,
+        result: Result<(), String>,
+    },
 }
 
 // ----- running the installer -----------------------------------------------------------------
@@ -691,6 +717,11 @@ pub enum UpdateEvent {
 /// `platform/windows/installer.rs` on Windows; tests record the calls.
 pub trait RunInstaller: Send + Sync {
     fn run(&self, installer: &Path, install_dir: &Path) -> Result<(), String>;
+
+    /// True when `run` returns only after the install, which can take minutes: the loop must not wait for it.
+    fn waits(&self) -> bool {
+        false
+    }
 }
 
 /// Runs nothing (the default; other platforms).
@@ -765,6 +796,8 @@ impl UpdateServices {
         match &self.package {
             Package::WindowsSetup => previous_version(self.install_dir.as_deref()?, self.current),
             Package::Deb(_) => self.package.newest_before(Path::new(apply::KEPT), self.current),
+            // Android installs no older version over a newer one.
+            Package::Apk => None,
         }
     }
 }

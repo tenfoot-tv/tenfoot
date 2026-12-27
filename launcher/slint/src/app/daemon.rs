@@ -158,7 +158,7 @@ impl App {
                 self.shared.screen_mode = *screen_mode;
                 // An install from before the choice existed is told once
                 // (Saturday item 1); Setup asks a new one in its start-up step.
-                if screen_mode.is_none() && !self.options.setup {
+                if screen_mode.is_none() && !self.options.setup && !cfg!(target_os = "android") {
                     self.link.send(&UiMessage::ScreenMode { mode: launcher_core::config::ScreenMode::SharedPc });
                     self.show_notice(
                         "New: Tenfoot can keep itself in front, like a TV box. Choose it in Settings, General.",
@@ -264,7 +264,8 @@ impl App {
                 }
                 if self.visible {
                     self.visible = false;
-                    if self.options.manage_window {
+                    // Android puts the window away by itself.
+                    if self.options.manage_window && !cfg!(target_os = "android") {
                         let _ = self.ui.hide();
                         crate::platform::trim_memory();
                     }

@@ -249,7 +249,7 @@ component ShellPanel inherits Section {
 component SoundsRow inherits ToggleRow {
     fid: "general-sounds";
     text: "Tenfoot sounds";
-    hint: "A short sound when you move, choose or go back. Each home screen has its own.";
+    hint: Nav.linux ? "Tenfoot can't play these on Linux yet." : "A short sound when you move, choose or go back. Each home screen has its own.";
     on: SettingsState.sounds;
 }
 
@@ -397,8 +397,8 @@ export component SettingsScreen inherits Rectangle {
     // id), and the plain look's list, so both say the same words. The plain
     // list picks them by place: keep this order -----
     property <[SideItem]> sections: [
-        { fid: "settings-general", text: "General", hint: "Starting up, text size, movement, sounds, the weather, how apps fill the screen.", value: "Text size " + SettingsState.text-scale-short },
-        { fid: "settings-network", text: "Network", hint: "Cable or Wi-Fi. Join a Wi-Fi network." },
+        { fid: "settings-general", text: "General", hint: Nav.android ? "Text size, movement and the weather." : "Starting up, text size, movement, sounds, the weather, how apps fill the screen.", value: "Text size " + SettingsState.text-scale-short },
+        { fid: "settings-network", text: "Network", hint: Nav.android ? "Cable or Wi-Fi, and whether the internet works." : "Cable or Wi-Fi. Join a Wi-Fi network." },
         { fid: "settings-music", text: "Music", hint: "Radio, your favorite stations, your own music, and the visualizer." },
         { fid: "settings-files", text: "Files", hint: "Videos, music and pictures on this PC and on USB sticks." },
         { fid: "settings-games", text: "Games", hint: "The games on this PC, which of them show, and the stores they come from." },
@@ -408,11 +408,20 @@ export component SettingsScreen inherits Rectangle {
         { fid: "settings-widgets", text: "Home screen widgets", hint: "Clock, date, weather and network: on or off, and where they go." },
         { fid: "settings-code", text: "Settings code", hint: "What asks for the 4-digit code, and changing or removing it.", value: SettingsState.code-set ? "Set" : "Not set" },
         { fid: "settings-voice", text: "Voice", hint: "Speak instead of typing. The speech model and the microphone.", value: VoiceSettings.enabled ? "On" : "Off" },
-        { fid: "settings-updates", text: "Updates", hint: "New versions of Tenfoot, and going back to the one before.", value: UpdatesState.current },
+        { fid: "settings-updates", text: "Updates", hint: Nav.android ? "New versions of Tenfoot." : "New versions of Tenfoot, and going back to the one before.", value: UpdatesState.current },
         { fid: "settings-computer", text: "This PC", hint: "Browsers, players and helpers Tenfoot uses. Add what is missing." },
         { fid: "settings-setup", text: "Run setup again", hint: "Go through the first-time steps once more." },
         { fid: "settings-about", text: "About Tenfoot", hint: "Tenfoot is free and open source.", words: true },
         { fid: "settings-close", text: "Back to home", hint: "Close Settings." },
+    ];
+    // The same places in the list on Android TV: the rest needs a PC, or a player Android does not have.
+    property <[int]> android-sections: [1, 6, 7, 8, 9, 11];
+    property <[SideItem]> sections-android: [
+        root.sections[0], root.sections[1], root.sections[6], root.sections[7], root.sections[8], root.sections[9], root.sections[11], root.sections[14], root.sections[15],
+    ];
+    property <[SideItem]> general-groups-android: [
+        { fid: "group-general-screen", text: "Screen" },
+        { fid: "group-general-weather", text: "Weather" },
     ];
     property <[SideItem]> general-groups: [
         { fid: "group-general-starting", text: "Starting up" },
@@ -440,6 +449,12 @@ export component SettingsScreen inherits Rectangle {
         { fid: "group-widgets-weather", text: "Weather" },
         { fid: "group-widgets-network", text: "Network status" },
         { fid: "group-widgets-playing", text: "What’s playing" },
+    ];
+    property <[SideItem]> widget-groups-android: [
+        { fid: "group-widgets-clock", text: "Clock" },
+        { fid: "group-widgets-date", text: "Date" },
+        { fid: "group-widgets-weather", text: "Weather" },
+        { fid: "group-widgets-network", text: "Network status" },
     ];
     property <[SideItem]> code-groups: [
         { fid: "group-code-asks", text: "What asks" },
@@ -579,7 +594,7 @@ export component SettingsScreen inherits Rectangle {
         overview: root.view == "list";
         about: SettingsState.about;
         heading: root.view == "list" ? "Set up Tenfoot" : self.title;
-        side: root.view == "list" ? root.sections : root.view == "general" ? (SettingsState.shell == "on" ? root.general-groups-tv : root.general-groups) : root.view == "code-asks" ? root.code-groups : root.view == "widgets" ? root.widget-groups : [];
+        side: root.view == "list" ? (Nav.android ? root.sections-android : root.sections) : root.view == "general" ? (Nav.android ? root.general-groups-android : SettingsState.shell == "on" ? root.general-groups-tv : root.general-groups) : root.view == "code-asks" ? root.code-groups : root.view == "widgets" ? (Nav.android ? root.widget-groups-android : root.widget-groups) : [];
 
         // ----- The glass look's list: the left column has the sections; these
         // are the words over the picture while About is focused -----
@@ -625,11 +640,11 @@ export component SettingsScreen inherits Rectangle {
             }
 
             // Network to This PC.
-            for n[i] in 12: PushRow {
-                fid: root.sections[i + 1].fid;
-                text: root.sections[i + 1].text;
-                hint: root.sections[i + 1].hint;
-                value: root.sections[i + 1].value;
+            for i in Nav.android ? root.android-sections : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]: PushRow {
+                fid: root.sections[i].fid;
+                text: root.sections[i].text;
+                hint: root.sections[i].hint;
+                value: root.sections[i].value;
             }
         }
 
@@ -647,7 +662,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             // Run setup again, and Back to home.
-            PushRow {
+            if !Nav.android: PushRow {
                 fid: root.sections[13].fid;
                 text: root.sections[13].text;
                 hint: root.sections[13].hint;
@@ -665,7 +680,7 @@ export component SettingsScreen inherits Rectangle {
         // While "keep these changes?" waits, it comes first, right under Back.
         if root.view == "general" && SettingsState.shell == "pending" && GlassNav.shows("general-tv"): ShellPanel { }
 
-        if root.view == "general" && GlassNav.shows("general-starting"): Section {
+        if root.view == "general" && !Nav.android && GlassNav.shows("general-starting"): Section {
             title: "Starting up";
             ToggleRow { fid: "general-wake"; text: "Go Home when this PC wakes"; on: SettingsState.wake; }
             ToggleRow {
@@ -690,7 +705,7 @@ export component SettingsScreen inherits Rectangle {
             }
         }
 
-        if root.view == "general" && GlassNav.shows("general-tools"): Section {
+        if root.view == "general" && !Nav.android && GlassNav.shows("general-tools"): Section {
             title: "Power and tools";
             SettingsButton { fid: "power-open"; text: "Power"; }
             SettingsButton {
@@ -704,7 +719,7 @@ export component SettingsScreen inherits Rectangle {
         }
 
         // Not in TV-only mode: there is no desktop to go to.
-        if root.view == "general" && SettingsState.shell != "on" && GlassNav.shows("general-desktop"): Section {
+        if root.view == "general" && !Nav.android && SettingsState.shell != "on" && GlassNav.shows("general-desktop"): Section {
             title: Nav.linux ? "The desktop" : "The Windows desktop";
             if !Tokens.glass: ScreenModeRow {
                 text: "When another program comes in front";
@@ -749,8 +764,8 @@ export component SettingsScreen inherits Rectangle {
                 on: SettingsState.reduce-motion;
             }
 
-            if !Tokens.glass: SoundsRow { }
-            if !Tokens.glass: MusicFolderRow { }
+            if !Tokens.glass && !Nav.android: SoundsRow { }
+            if !Tokens.glass && !Nav.android: MusicFolderRow { }
             // The other looks have these two elsewhere on their longer pages.
             if Tokens.glass: KeyboardChoiceRow {
                 text: "On-screen keyboard";
@@ -758,12 +773,12 @@ export component SettingsScreen inherits Rectangle {
                 fid-prefix: "settings-keyboard";
                 value: SettingsState.keyboard;
             }
-            if Tokens.glass && SettingsState.shell != "on": ScreenModeRow {
+            if Tokens.glass && !Nav.android && SettingsState.shell != "on": ScreenModeRow {
                 text: "When another program covers Tenfoot";
             }
         }
 
-        if Tokens.glass && root.view == "general" && GlassNav.shows("general-sound"): Section {
+        if Tokens.glass && root.view == "general" && !Nav.android && GlassNav.shows("general-sound"): Section {
             SoundsRow { }
             MusicFolderRow { }
         }
@@ -853,7 +868,7 @@ export component SettingsScreen inherits Rectangle {
             }
         }
 
-        if root.view == "general" && GlassNav.shows("general-filling"): Section {
+        if root.view == "general" && !Nav.android && GlassNav.shows("general-filling"): Section {
             title: "Filling the screen";
             if !Tokens.glass: NoteRow {
                 text: "How each app fills the TV. Automatic works for most apps. Choose “Leave it alone” for games that set up the screen themselves.";
@@ -876,7 +891,7 @@ export component SettingsScreen inherits Rectangle {
             }
         }
 
-        if root.view == "general" && SettingsState.shell != "pending" && GlassNav.shows("general-tv"): ShellPanel { }
+        if root.view == "general" && !Nav.android && SettingsState.shell != "pending" && GlassNav.shows("general-tv"): ShellPanel { }
 
         // ----- The settings code: what asks for it, changing and removing it -----
         if root.view == "code-asks": Section {
@@ -938,7 +953,7 @@ export component SettingsScreen inherits Rectangle {
 
         // Now playing (Windows media sessions): one switch for every home
         // screen that has the card, so it stays out of the slot lists.
-        if root.view == "widgets" && GlassNav.shows("widgets-playing"): Section {
+        if root.view == "widgets" && !Nav.android && GlassNav.shows("widgets-playing"): Section {
             title: "What’s playing";
             ToggleRow {
                 fid: "widgets-now-playing";

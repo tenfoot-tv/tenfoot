@@ -5,11 +5,14 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
-## 0.3.0 (not released yet)
+## 0.3.0 (26 December 2026)
 
+- Tenfoot for Android TV: one app for Android TV 8 and newer. The home screens, themes, icons and widgets, with the TV's own apps in your rows. What needs a PC, such as the media player and the phone remote, is not part of it.
+- Linux and Android TV are betas: they were tested on virtual machines and a simulated TV, not on real devices yet.
 - Tenfoot for Linux: a package for Debian 13, Ubuntu 24.04 and newer. The same home screens, themes, settings, music, player and remote control as on Windows, and your apps from the system's own menu.
 - On a Linux computer that is only a TV box, choose "Tenfoot" on the sign-in screen and it starts straight into the home screen.
-- Tenfoot updates itself on Linux too, with the same signed check as on Windows, and can go back to the version before.
+- Tenfoot updates itself on Linux and Android TV too, with the same signed check as on Windows. Linux can also go back to the version before, once it has updated itself twice; Android TV can't.
+- Tenfoot's own sounds don't play on Linux and Android TV yet.
 - An app you add shows its own picture at once instead of its first letter.
 - An app that opens with a small loading window first now fills the screen when its real window comes.
 

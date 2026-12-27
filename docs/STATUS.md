@@ -9,6 +9,10 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
   controls a stand-in player there. `docs/port-checklist.md` has every feature's state. **Needs device test:** all of
   it on a real TV PC: a remote (Home, a held Back, its rare buttons), a gamepad, a browser and mpv full screen, sound for
   the visualizer, a microphone, Wi-Fi, a USB stick, sleep and wake, starting at sign-in, Debian 13, Fedora and CachyOS.
+- **Tenfoot on Android TV, first version (26 December).** The daemon runs inside the app; the TV's own apps can be added and
+  opened, with their icons. Only run in the Android TV 16 emulator, where it updated itself from 0.3.0 to 0.3.1 and
+  refused an older version, a wrong signature, a changed file and an app signed with another key. **Needs device test:** all of it on a real TV or box:
+  the remote, an ARM processor, Tenfoot as the home app, an update with and without Android's question.
 - **Tenfoot updates itself on Debian and Ubuntu (26 December).** One signature covers the Windows installer and the
   Linux package (`docs/releasing.md`). **Needs device test:** an update and going back in the Tenfoot session and inside
   a desktop, and an update with no internet halfway.
@@ -1729,7 +1733,7 @@ Each one writes its results to a file, so the same scripts run on the Wyse. Deta
 - `npm run check` (8 checks) and `npm run shots` (picture check) pass on the laptop.
 - Spike 0.1 has the plan's grid and the wallpaper-and-rows layout, plus four themes (Calm, Console 2001,
   Desktop 2001, Sunset).
-- Review tools set up and `CLAUDE.md` written (rules, phase scope, review order).
+- Review tools set up and `CONTRIBUTING.md` written (rules, phase scope, review order).
 - Plans recorded for later phases in `plan-amendments.md`: background apps, more app types, remote help,
   and the full themes-and-shells brief (Living Room default shell, five later shells, theme codes and
   packs, now playing, first-run setup) with the Phase 1 design that makes it fit.

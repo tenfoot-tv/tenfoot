@@ -4,7 +4,7 @@
   built, run or edited. Paths are relative to `launcher/slint/` unless they start with `docs/` or `shots/`.
 - Lens: how several moving parts move together. It covers how several moving parts relate to each other on
   one event (order, overlap, shared clock, what stays still). It does not cover one animation's curve.
-- Bar: CLAUDE.md rule 5. Tokens: `Tokens.motion-focus` 150 ms and `Tokens.motion-screen` 200 ms (both
+- Bar: CONTRIBUTING.md rule 5. Tokens: `Tokens.motion-focus` 150 ms and `Tokens.motion-screen` 200 ms (both
   0 ms under reduced motion, `ui/tokens.slint:262-264`), `MotionTokens.ease` (`ui/tokens.slint:348`).
   Screen tokens: `PlayerTokens.calm-move` 500 ms (`player/tokens.slint:57`), `CrossbarTokens.move`
   280 ms and `turn` 240 ms (`crossbar/tokens.slint:70-71`), and Estuary's `scroll-time` 500 ms and

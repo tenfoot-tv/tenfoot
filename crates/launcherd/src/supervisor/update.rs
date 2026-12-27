@@ -218,7 +218,7 @@ impl<D: Desktop> Daemon<D> {
             return Err(message);
         };
         let Some(downloads) = services.downloads.clone() else {
-            let message = "Tenfoot has no folder for downloads on this PC.".to_string();
+            let message = "Tenfoot has no folder for downloads.".to_string();
             self.update.state = UpdateState::Failed { message: message.clone() };
             return Err(message);
         };
@@ -279,6 +279,7 @@ impl<D: Desktop> Daemon<D> {
                 }
                 self.update.state = UpdateState::Downloading { version: version.to_string(), percent };
             }
+            UpdateEvent::Installed { version, result } => self.installer_done(version, result),
             UpdateEvent::Checked { result, automatic } => {
                 self.update.checking = false;
                 // A check that reached the release waits a day; a failed one is
@@ -306,7 +307,9 @@ impl<D: Desktop> Daemon<D> {
                         self.log(format!("update: version {version} is downloaded and checked"));
                         self.update.ready = Some((manifest, installer));
                         self.update.state = UpdateState::Ready { version };
-                        if automatic && self.config.updates.automatic && self.update.want.is_none() {
+                        // Android asks the person, so there it waits for them to choose Install.
+                        let by_itself = automatic && !cfg!(target_os = "android");
+                        if by_itself && self.config.updates.automatic && self.update.want.is_none() {
                             self.update.want = Some(Want::Automatic);
                         }
                     }
@@ -398,16 +401,32 @@ impl<D: Desktop> Daemon<D> {
         }
         self.update.record = record;
         let version = to.to_string();
-        self.update.state = if rollback {
-            UpdateState::RollingBack { version: version.clone() }
-        } else {
-            UpdateState::Installing { version: version.clone() }
-        };
+        self.update.state =
+            if rollback { UpdateState::RollingBack { version } } else { UpdateState::Installing { version } };
         self.send_update_status();
-        match services.runner.run(installer, &dir) {
+        if let (true, Some(tx)) = (services.runner.waits(), self.services.jobs.clone()) {
+            // Nothing else about updates starts meanwhile.
+            self.update.leaving = true;
+            let installer = installer.to_path_buf();
+            let spawned = std::thread::Builder::new().name("update-install".into()).spawn(move || {
+                let result = services.runner.run(&installer, &dir);
+                let _ = tx.send(Incoming::Update(UpdateEvent::Installed { version: to, result }));
+            });
+            if spawned.is_err() {
+                self.installer_done(to, Err("The install could not start.".into()));
+            }
+            return;
+        }
+        let result = services.runner.run(installer, &dir);
+        self.installer_done(to, result);
+    }
+
+    /// The installer started (Windows), is done, or refused.
+    fn installer_done(&mut self, version: Version, result: Result<(), String>) {
+        self.update.leaving = result.is_ok();
+        match result {
             Ok(()) => {
-                self.log(format!("update: {} started for version {version}; leaving", installer.display()));
-                self.update.leaving = true;
+                self.log(format!("update: the installer for version {version} ran; leaving"));
                 self.exit_requested = true;
             }
             Err(message) => {

@@ -40,8 +40,11 @@ const WEATHER_EVERY: Duration = Duration::from_secs(30 * 60);
 /// How long a notice stays on screen.
 const NOTICE_FOR: Duration = Duration::from_secs(6);
 /// OK on an app while the daemon is gone: nobody can start it.
-pub const NO_DAEMON_NOTICE: &str =
-    "Apps cannot open just now: Tenfoot’s helper is not running. Restarting this PC starts it again.";
+pub const NO_DAEMON_NOTICE: &str = if cfg!(target_os = "android") {
+    "Apps cannot open just now. Close Tenfoot and open it again."
+} else {
+    "Apps cannot open just now: Tenfoot’s helper is not running. Restarting this PC starts it again."
+};
 /// How long what was heard (or why not) stays on screen.
 const VOICE_RESULT_FOR: Duration = Duration::from_secs(5);
 /// Commands a screen may chain in one go (a guard against loops).
@@ -253,6 +256,7 @@ impl App {
     /// Creates the app around a window and wires every callback.
     pub fn new(ui: AppWindow, options: Options, link: Box<dyn DaemonLink>, inbox: Inbox) -> AppRc {
         ui.global::<Nav>().set_linux(!cfg!(windows));
+        ui.global::<Nav>().set_android(cfg!(target_os = "android"));
         // Emoji in names draw in the text colour (main.rs reports a missing font).
         crate::fonts::prefer_monochrome_symbols();
         // Names in every script draw real letters (main.rs reports a missing one).

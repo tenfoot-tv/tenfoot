@@ -123,7 +123,8 @@ export struct RailEntry {
 // The rails the system screens share.
 export global Rails {
     // Settings and the screens it opens (Buttons, Network, Icons, Look).
-    out property <[RailEntry]> settings: [
+    out property <[RailEntry]> settings: Nav.android ? settings-android : settings-pc;
+    out property <[RailEntry]> settings-pc: [
         { id: "general", glyph: "general", label: "General", short: "General" },
         { id: "network", glyph: "network", label: "Network", short: "Network" },
         { id: "buttons", glyph: "buttons", label: "Buttons", short: "Buttons" },
@@ -134,12 +135,24 @@ export global Rails {
         { id: "voice", glyph: "voice", label: "Voice", short: "Voice" },
         { id: "updates", glyph: "updates", label: "Updates", short: "Updates" },
     ];
+    out property <[RailEntry]> settings-android: [
+        { id: "general", glyph: "general", label: "General", short: "General" },
+        { id: "network", glyph: "network", label: "Network", short: "Network" },
+        { id: "icons", glyph: "icons", label: "Tiles", short: "Tiles" },
+        { id: "themes", glyph: "look", label: "Look and colors", short: "Look" },
+        { id: "widgets", glyph: "widgets", label: "Home screen widgets", short: "Widgets" },
+        { id: "code", glyph: "code", label: "Settings code", short: "Code" },
+        { id: "updates", glyph: "updates", label: "Updates", short: "Updates" },
+    ];
     // Add an app: where a new tile can come from.
     out property <[RailEntry]> add-app: [
         { id: "library", glyph: "library", label: "Tenfoot’s app list", short: "App list" },
         { id: "installed", glyph: "pc", label: "Apps on this PC", short: "This PC" },
         { id: "website", glyph: "website", label: "A website", short: "Website" },
         { id: "program", glyph: "program", label: "A program or shortcut", short: "Program" },
+    ];
+    out property <[RailEntry]> add-app-android: [
+        { id: "installed", glyph: "pc", label: "Apps on this PC", short: "This PC" },
     ];
 }
 

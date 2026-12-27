@@ -11,7 +11,7 @@
   screensaver with movement off, the Living Room/One Row notice exit (audit #8), the Blue Bar shelf and
   retract, the Lavender/Split crossfades, the visualizer line, the picker delay, the cat, and the video
   controls (audit "Cleared": instant show is right, no fade-out on auto-hide).
-- Bar: CLAUDE.md rule 5 (only position and opacity move; 150 ms focus moves; at most 6 % growth; no blur;
+- Bar: CONTRIBUTING.md rule 5 (only position and opacity move; 150 ms focus moves; at most 6 % growth; no blur;
   nothing runs when nothing changes; motion can be switched off). Every duration and curve comes from
   `Tokens.motion-focus` (150 ms), `Tokens.motion-screen` (200 ms), `Tokens.motion-none` and
   `MotionTokens.ease` (`cubic-bezier(0.2, 0.8, 0.2, 1)`, `ui/tokens.slint:348`). Both durations go to 0 ms

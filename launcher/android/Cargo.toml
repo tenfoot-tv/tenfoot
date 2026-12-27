@@ -18,6 +18,8 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "backend-android-activity-06",
     "renderer-software",
 ] }
+launcher-core = { path = "../../crates/core" }
+launcherd = { path = "../../crates/launcherd" }
 tenfoot-ui = { path = "../slint" }
 
 [lints]

@@ -182,7 +182,7 @@ fn platform_main(opts: Options, hooks: Hooks) -> i32 {
 
 #[cfg(not(any(windows, target_os = "linux")))]
 fn platform_main(_opts: Options, _hooks: Hooks) -> i32 {
-    eprintln!("launcherd runs on Windows and Linux only.");
+    eprintln!("launcherd runs by itself on Windows and Linux only.");
     1
 }
 
@@ -205,7 +205,10 @@ pub fn run_with_desktop<D: Desktop>(desk: D, opts: Options, hooks: Hooks) -> i32
         .media
         .map(|sessions| crate::media::start(sessions, opts.paths.now_playing_dir(), incoming_tx.clone()))
         .unwrap_or_default();
+    #[cfg(not(target_os = "android"))]
     let clock = RealClock::new();
+    #[cfg(target_os = "android")]
+    let clock = crate::platform::android::desktop::AwakeClock::new();
     let mut daemon = Daemon::new(desk, opts, outbox, handler, clock.now());
     let wifi: Arc<dyn NetworkControl> = hooks.network.unwrap_or_else(|| Arc::new(NoNetworkControl));
     crate::network::watch(wifi.clone(), incoming_tx.clone());

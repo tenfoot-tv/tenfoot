@@ -19,7 +19,7 @@ only when a part is added, removed or moved. `scripts/check_map.py` fails when a
 
 | Program | Code | Job |
 |---|---|---|
-| `launcherd` | `crates/launcherd` | Everything that touches other programs or the system. Only it may (CLAUDE.md rule 1). |
+| `launcherd` | `crates/launcherd` | Everything that touches other programs or the system. Only it may (CONTRIBUTING.md rule 1). |
 | `tenfoot` | `launcher/slint` | Draws the screens, moves the focus, sends requests. Works offline without the daemon. |
 | `launcherctl` | `crates/launcherd/src/bin/launcherctl.rs` | The same requests from a command line. |
 | shared library | `crates/core` | File formats, messages, themes, icons. No windows, no processes. |
@@ -78,6 +78,9 @@ Everything above is written against traits. `crates/launcherd/src/platform/mod.r
 | The window's few system calls | `launcher/slint/src/platform` | the same file |
 | Setup scripts and the installer | `scripts/setup`, `installer` | `crates/launcherd/src/platform/linux/scripts.rs`, `installer/linux` |
 
+Android TV replaces the same parts in `crates/launcherd/src/platform/android`; there the daemon is a thread of the app
+(`launcher/android/src/lib.rs`), and `launcher/android/build.mjs` builds the package.
+
 What works where, feature by feature: `docs/port-checklist.md`. The plans: `docs/linux-plan.md` and
 `docs/android-tv-plan.md`; Android's app is `launcher/android`.
 
@@ -91,7 +94,7 @@ What works where, feature by feature: `docs/port-checklist.md`. The plans: `docs
 | Question | File |
 |---|---|
 | Did we already talk about this? | run `python scripts/recall.py <words>` |
-| What are the rules? | `CLAUDE.md` |
+| What are the rules? | `CONTRIBUTING.md` |
 | What already exists? | `docs/FEATURES.md` |
 | What is left to do? | `docs/BACKLOG.md` |
 | What works, and what was never tested on a device? | `docs/STATUS.md` |

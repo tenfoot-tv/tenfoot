@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-tops = ("crates", "launcher", "docs", "scripts", "installer", "spikes", "CLAUDE.md")
+tops = ("crates", "launcher", "docs", "scripts", "installer", "spikes", "CONTRIBUTING.md")
 bad = False
 for page in ("docs/MAP.md", "docs/FEATURES.md"):
     text = (root / page).read_text(encoding="utf-8")

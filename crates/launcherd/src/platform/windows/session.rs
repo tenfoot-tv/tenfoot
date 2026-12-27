@@ -14,7 +14,7 @@
 //!
 //! Every external program runs with `CREATE_NO_WINDOW`, so nothing flashes on
 //! the TV. Unsafe code only in this file's Win32 calls, each with a `SAFETY`
-//! comment (CLAUDE.md rule 9).
+//! comment (CONTRIBUTING.md rule 9).
 #![allow(unsafe_code)]
 
 use std::os::windows::process::CommandExt;

@@ -31,6 +31,14 @@ done
 install -m 755 "$root/installer/linux/tenfoot-session" "$app/tenfoot-session"
 install -m 644 "$root/installer/linux/openbox.xml" "$app/openbox.xml"
 
+# A build left over from another version would never count as updated.
+said=$("$built/launcherd" --version)
+case " $said " in *" $version "*) ;; *)
+    echo "MISSING: launcherd $version (this one says: $said)  How to fix: build again, then make the package" >&2
+    exit 1
+    ;;
+esac
+
 # The same files as on Windows, next to the programs.
 mkdir -p "$app/resources" "$app/themes/default/wallpapers" "$app/licenses"
 cp -r "$root/resources/icons" "$root/resources/logos" "$root/resources/catalog.json" "$app/resources/"

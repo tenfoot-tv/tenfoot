@@ -90,7 +90,7 @@ The uninstaller refuses to delete a folder whose name is not `Tenfoot`.
 ## Linux
 
 `installer/linux/build-deb.sh` makes a package for Debian 13, Ubuntu 24.04 and newer from a finished release build
-(`dist/tenfoot_<version>_amd64.deb`; `installer/add-linux-package.mjs` puts it under the release's one signature). Everything goes to `/usr/lib/tenfoot`, laid out as on Windows. It adds
+(`dist/tenfoot_<version>_amd64.deb`; `installer/add-package.mjs` puts it under the release's one signature). Everything goes to `/usr/lib/tenfoot`, laid out as on Windows. It adds
 Tenfoot to the menu, and a "Tenfoot" session to the sign-in screen for a computer that is only a TV box. `install-update` in the
 same folder installs signed updates (`docs/releasing.md`, "On Linux"). Needs a device test: installing it, starting that
 session, updating in it, and signing out by closing Tenfoot.

@@ -531,9 +531,23 @@ fn one_manifest_serves_windows_and_linux() {
     let json = json_with_deb(V020, b"the package");
     assert_eq!(Manifest::parse(&json, &Package::WindowsSetup).unwrap().file, "Tenfoot-Setup-0.2.0.exe");
     assert_eq!(Manifest::parse(&json, &amd64()).unwrap().file, "tenfoot_0.2.0_amd64.deb");
-    assert_eq!(Manifest::linux_packages(&json), vec![amd64()]);
+    assert_eq!(Manifest::other_packages(&json), vec![amd64()]);
     let path = String::from_utf8(json).unwrap().replace("tenfoot_0.2.0_amd64.deb", "../tenfoot_0.2.0_amd64.deb");
     assert!(matches!(Manifest::parse(path.as_bytes(), &amd64()), Err(UpdateError::BadManifest(_))));
+}
+
+#[test]
+fn the_same_manifest_serves_android() {
+    let mut json: serde_json::Value = serde_json::from_slice(&json_with_deb(V020, b"the package")).unwrap();
+    assert_eq!(Manifest::parse(json.to_string().as_bytes(), &Package::Apk), Err(UpdateError::NoPackage(V020)));
+    json["android"] = json["linux"]["amd64"].clone();
+    assert!(matches!(Manifest::parse(json.to_string().as_bytes(), &Package::Apk), Err(UpdateError::BadManifest(_))));
+    json["android"]["file"] = "tenfoot_0.2.0_android.apk".into();
+    let bytes = json.to_string().into_bytes();
+    assert_eq!(Manifest::parse(&bytes, &Package::Apk).unwrap().file, "tenfoot_0.2.0_android.apk");
+    assert_eq!(Manifest::other_packages(&bytes), vec![amd64(), Package::Apk]);
+    assert_eq!(Package::Apk.version_in("tenfoot_0.2.0_android.apk"), Some(V020));
+    assert_eq!(Package::Apk.version_in("tenfoot_0.2.0_amd64.deb"), None);
 }
 
 #[test]
@@ -565,6 +579,32 @@ fn a_downloaded_package_is_checked_again_and_installed_and_the_one_before_it_sta
 }
 
 #[test]
+fn going_back_never_leads_to_a_version_that_was_left_before() {
+    let site = Site::new("deb-back-twice");
+    let v = |minor| Version::new(0, minor, 0);
+    let update = |from: Version, to: Version| {
+        site.publish_deb(to, format!("package {to}").as_bytes());
+        site.check_deb("amd64", from).unwrap();
+        assert_eq!(site.apply(&site.key.public, from, false).0, Ok(to));
+    };
+    update(v(1), v(2));
+    update(v(2), v(3));
+    // 0.3.0 is broken, and so is the 0.4.0 that should repair it.
+    assert_eq!(site.apply(&site.key.public, v(3), true).0, Ok(v(2)));
+    assert_eq!(site.kept(), vec!["tenfoot_0.2.0_amd64.deb"]);
+    update(v(2), v(4));
+    assert_eq!(site.apply(&site.key.public, v(4), true).0, Ok(v(2)));
+}
+
+#[test]
+fn an_update_that_is_already_installed_is_done_without_apt() {
+    let site = Site::new("deb-already");
+    site.publish_deb(V020, b"the package");
+    site.check_deb("amd64", V010).unwrap();
+    assert_eq!(site.apply(&site.key.public, V020, false), (Ok(V020), Vec::new()));
+}
+
+#[test]
 fn root_installs_nothing_that_is_not_a_newer_signed_tenfoot() {
     let site = Site::new("deb-refused");
     site.publish_deb(V020, b"the package");
@@ -576,7 +616,6 @@ fn root_installs_nothing_that_is_not_a_newer_signed_tenfoot() {
         assert!(site.kept().is_empty(), "{why} left {:?}", site.kept());
     };
     refused(&TestKey::new().public, V010, "another key");
-    refused(&site.key.public, V020, "the same version");
     refused(&site.key.public, Version::new(1, 0, 0), "an older version");
     for (bytes, why) in
         [(&b"the packagX"[..], "a changed package"), (b"the package!", "a longer one"), (b"the", "a cut one")]

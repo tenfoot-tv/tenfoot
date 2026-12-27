@@ -6,7 +6,6 @@
 //! Needs device test: no computer with Wi-Fi has run this yet.
 
 use std::collections::HashMap;
-use std::io::Read;
 use std::net::{Ipv4Addr, UdpSocket};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -16,6 +15,7 @@ use zbus::blocking::connection::Builder;
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
+pub use crate::platform::pairing_code;
 use crate::platform::{NetworkControl, WifiError};
 
 const NM: &str = "org.freedesktop.NetworkManager";
@@ -95,14 +95,6 @@ pub fn phone_address() -> Option<(Ipv4Addr, u8)> {
         r.card == out.card && r.gateway.is_unspecified() && !r.mask.is_unspecified() && (ip & r.mask) == r.to
     })?;
     ip.is_private().then(|| (ip, u8::try_from(near.mask.to_bits().leading_ones()).unwrap_or(32)))
-}
-
-/// Four random digits from the system's generator.
-pub fn pairing_code() -> Option<String> {
-    let mut random = std::fs::File::open("/dev/urandom").ok()?;
-    let mut bytes = [0; 4];
-    random.read_exact(&mut bytes).ok()?;
-    Some(format!("{:04}", u32::from_ne_bytes(bytes) % 10_000))
 }
 
 // ----- NetworkManager ------------------------------------------------------------

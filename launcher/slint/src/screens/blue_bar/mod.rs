@@ -266,7 +266,8 @@ impl BlueBar {
     fn jobs(&self) -> &'static [(&'static str, Job)] {
         match self.rows.get(self.word) {
             None => SYSTEM_JOBS,
-            Some(row) if row.title.trim().eq_ignore_ascii_case(MUSIC_ROW) => MUSIC_JOBS,
+            // Android TV has no player of Tenfoot's own.
+            Some(row) if row.title.trim().eq_ignore_ascii_case(MUSIC_ROW) && !cfg!(target_os = "android") => MUSIC_JOBS,
             Some(_) => &[],
         }
     }

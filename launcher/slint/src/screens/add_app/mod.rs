@@ -61,6 +61,8 @@ const STORE_MIN_CHARS: usize = 2;
 const SUB: &str = "add-sub";
 /// The program's file, from the file picker (`Ctx::pick`).
 const PROGRAM_FILE: &str = "program";
+/// On Android TV only the TV's own apps can be added: Tenfoot's list holds websites and Windows programs.
+const ANDROID: bool = cfg!(target_os = "android");
 /// The most apps on this PC listed at once (a long list is slow to walk with
 /// the remote; the filter finds the rest).
 const MAX_INSTALLED: usize = 60;
@@ -91,6 +93,7 @@ impl View {
     fn title(self) -> &'static str {
         match self {
             View::Library => "Add an app",
+            View::Installed if ANDROID => "Add an app",
             View::Installed => "Apps on this PC",
             View::Website => "Add a website",
             View::Program => "Add a program",
@@ -469,7 +472,7 @@ impl AddApp {
     fn escape(&self, installed_total: usize) -> &'static str {
         match self.view {
             View::Library if self.entries.is_empty() && !self.searching => "website",
-            View::Installed if self.installed.is_some() && installed_total == 0 => "program",
+            View::Installed if !ANDROID && self.installed.is_some() && installed_total == 0 => "program",
             _ => "",
         }
     }
@@ -479,11 +482,21 @@ impl AddApp {
             View::Library if self.entries.is_empty() && self.searching => "Looking…".into(),
             View::Library if self.entries.is_empty() => "Nothing found. Try a shorter name.".into(),
             View::Installed => match &self.installed {
-                None => "Looking for the apps on this PC…".into(),
+                None => {
+                    if ANDROID { "Looking for the apps on this TV…" } else { "Looking for the apps on this PC…" }.into()
+                }
                 Some(_) => {
                     let mut note = match installed_total {
-                        0 if self.filter.is_empty() => "No apps were found on this PC.".to_string(),
-                        0 => "No app on this PC has that name.".to_string(),
+                        0 if self.filter.is_empty() => {
+                            if ANDROID { "No apps were found on this TV." } else { "No apps were found on this PC." }
+                                .to_string()
+                        }
+                        0 => if ANDROID {
+                            "No app on this TV has that name."
+                        } else {
+                            "No app on this PC has that name."
+                        }
+                        .to_string(),
                         n if n > MAX_INSTALLED => {
                             format!("Showing {MAX_INSTALLED} of {n}. Type part of a name to find the others.")
                         }
@@ -528,6 +541,9 @@ impl AddApp {
     }
 
     fn back_to_library(&mut self, ctx: &mut Ctx) {
+        if ANDROID {
+            return ctx.close();
+        }
         let from = self.view;
         ctx.pop_back(SUB);
         self.view = View::Library;
@@ -645,6 +661,7 @@ impl Screen for AddApp {
         self.find_packages(ctx);
         self.show(ctx);
         match view {
+            _ if ANDROID => self.open_view(ctx, View::Installed),
             "installed" => self.open_view(ctx, View::Installed),
             "website" => self.open_view(ctx, View::Website),
             "program" => self.open_view(ctx, View::Program),

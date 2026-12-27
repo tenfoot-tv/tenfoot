@@ -15,7 +15,7 @@ React/WebView2 Living Room shell, while using clearly less memory and starting f
   timing was lost in a laptop freeze, and GPU tests no longer run on this laptop (see "Measurements").
 
 Everything below was measured on this laptop on 6 December 2026. **Nothing here has been run on the
-Dell Wyse 5020** (CLAUDE.md rule 6): the "weak device" row is an approximation only.
+Dell Wyse 5020** (CONTRIBUTING.md rule 6): the "weak device" row is an approximation only.
 
 ## What was built
 
@@ -106,7 +106,7 @@ Wyse.**
 an unexpected shutdown with no crash code). It happened during the OpenGL runs, while a full build check
 was also running. The cause is not proven; the laptop's AMD driver had a hang before, on 30 November.
 Since then, the project rules forbid GPU renderer benchmarks and parallel heavy jobs on this laptop
-(CLAUDE.md, "Safety on the build laptop"). The rest of the measurements belong on the Wyse.
+(CONTRIBUTING.md, "Safety on the build laptop"). The rest of the measurements belong on the Wyse.
 
 ## Screenshots
 

@@ -1,4 +1,4 @@
-// The wizard's only way to the outside world (CLAUDE.md rule 1: the UI never
+// The wizard's only way to the outside world (CONTRIBUTING.md rule 1: the UI never
 // installs, reads disks or starts programs; the daemon does). Two
 // implementations: the daemon link (Tauri app) and a mock (browser preview,
 // picture check), chosen by setupApi().

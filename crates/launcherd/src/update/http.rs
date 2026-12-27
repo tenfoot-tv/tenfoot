@@ -110,10 +110,11 @@ impl Fetch for UreqFetch {
                 Ok(n) => n,
                 Err(e) => {
                     // ureq reports its own errors (the limit among them) inside io errors.
+                    let said = e.to_string();
                     return Err(match e.into_inner().and_then(|i| i.downcast::<ureq::Error>().ok()) {
                         Some(inner) if matches!(*inner, ureq::Error::BodyExceedsLimit(_)) => FetchError::TooLarge,
                         Some(inner) => FetchError::Broken(inner.to_string()),
-                        None => FetchError::Broken("the connection broke off".into()),
+                        None => FetchError::Broken(format!("the connection broke off ({said})")),
                     });
                 }
             };

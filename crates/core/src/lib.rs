@@ -5,6 +5,8 @@
 //! lines (`browsers`) and the UI–daemon messages (`protocol`).
 
 pub mod admin;
+#[cfg(target_os = "android")]
+pub mod android;
 pub mod apps;
 pub mod backup;
 pub mod browsers;

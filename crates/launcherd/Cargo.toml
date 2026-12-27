@@ -92,6 +92,11 @@ rustix = { version = "1.1", features = ["event", "fs", "process"] }
 # build through Slint's accessibility support).
 zbus = "5"
 
+[target.'cfg(target_os = "android")'.dependencies]
+# The list of apps, starting one, and the network's state (already in the
+# build through Slint's Android backend).
+jni = "0.22"
+
 [dev-dependencies]
 # Random event sequences for the session, the watchdog and the run loop
 # (tests/props.rs, tests/stress.rs), seeded and shrunk to minimal cases.

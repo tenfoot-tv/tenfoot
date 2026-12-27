@@ -54,8 +54,11 @@ impl BundledSet {
         if let Some(dir) = std::env::var_os("TV_LAUNCHER_RESOURCES") {
             return Some(BundledSet::new(Path::new(&dir).join("icons")));
         }
-        let exe = std::env::current_exe().ok()?;
-        exe.ancestors()
+        #[cfg(target_os = "android")]
+        let app = crate::android::home()?.join("resources");
+        #[cfg(not(target_os = "android"))]
+        let app = std::env::current_exe().ok()?;
+        app.ancestors()
             .skip(1)
             .take(5)
             .map(|d| d.join("resources").join("icons"))

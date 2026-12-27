@@ -1,6 +1,6 @@
 # Installs one package from the Windows app store for "Add an app" on the TV
 # (plan amendment "App search and install from the TV", owner's request of
-# 12 December 2026). Run by launcherd, never by the UI (CLAUDE.md rule 1),
+# 12 December 2026). Run by launcherd, never by the UI (CONTRIBUTING.md rule 1),
 # after the viewer chose the package in a Find-Package.ps1 list. By hand:
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Install-Package.ps1 -Id VideoLAN.VLC -Source winget [-DryRun]

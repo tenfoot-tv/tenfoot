@@ -1,5 +1,5 @@
 //! The Linux parts (windows through X11, processes) as one `Desktop`, with the
-//! same laptop-test gate as on Windows (CLAUDE.md, safety on a shared PC).
+//! same laptop-test gate as on Windows (CONTRIBUTING.md, safety on a shared PC).
 
 use std::collections::BTreeSet;
 use std::path::Path;

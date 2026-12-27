@@ -53,6 +53,14 @@ pub fn start_named(
     Ok(())
 }
 
+/// Serves the UI on a line that is open already (Android: both ends are in
+/// one app, so there is no socket to find and no `launcherctl`).
+pub fn serve_stream(ui: UnixStream, incoming: Sender<Incoming>, outbox: Receiver<DaemonMessage>) -> io::Result<()> {
+    let mut ui = UiSocket::new(ui)?;
+    std::thread::Builder::new().name("ipc-ui".into()).spawn(move || serve_ui(&mut ui, &incoming, &outbox))?;
+    Ok(())
+}
+
 fn lock(ui_path: &Path) -> io::Result<File> {
     let dir = ui_path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     DirBuilder::new().recursive(true).mode(0o700).create(dir)?;

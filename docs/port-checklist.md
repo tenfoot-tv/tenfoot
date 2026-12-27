@@ -10,8 +10,8 @@ left out quietly. Change a line when its state changes.
 - **Built:** written for Linux, but not seen working yet.
 - **Missing:** still to do. **Not possible:** the system does not allow it; the closest match is named.
 
-Android TV is at its first test (`android-tv-plan.md`): "shared" there means the screen comes along and its data
-follows with the plan's step named.
+Android TV (`android-tv-plan.md`): **tested** there means in the Android TV 16 emulator, never on a real TV. "Shared" means
+the same screen and code; a step is the plan's. What is missing is left out of its Settings, not shown broken.
 
 ## Home screens and looks
 
@@ -19,11 +19,11 @@ follows with the plan's step named.
 |---|---|---|
 | Every home screen (14) | Shared; Living Room seen working | Shared |
 | Color editor, color sets, theme codes, theme packs | Shared | Shared; step 3 |
-| Own picture as the background | Shared | Step 6 (Android's file picker) |
+| Own picture as the background | Shared | Hidden until step 6 (Android's file picker) |
 | Icons in the theme's color | Shared | Shared; step 2 |
 | Settings in the look of the home screen | Shared | Shared |
 | Tenfoot sounds | **Missing:** the window has no way to play them yet | Missing |
-| Widgets: clock, date, weather, network | Tested (weather's connection changed for Linux: built) | Step 3 |
+| Widgets: clock, date, weather, network | Tested (weather's connection changed for Linux: built) | Clock, date and network tested; weather built |
 | Now playing with its buttons | Tested with a stand-in player; every player that speaks MPRIS (browsers, Spotify, VLC) | Step 5, after the person allows it once |
 | Internet radio | Built (needs mpv) | Missing; plays inside the app |
 | Music screen, music player | Shared | Shared; step 6 |
@@ -38,16 +38,16 @@ follows with the plan's step named.
 
 | Feature | Linux | Android TV |
 |---|---|---|
-| Rows: add, rename, move, remove; move tiles; most used; recently used | Shared | Step 3 |
-| Add an app: apps already on this computer | Tested: apt, dnf, pacman, AUR, Flatpak, Snap and AppImage, however they were installed. Flatpak is never needed | Step 2 |
-| Add an app: Tenfoot's list (Kodi, VLC, Steam and others) | Built: found when installed | Step 2; the store's page for the rest |
+| Rows: add, rename, move, remove; move tiles; most used; recently used | Shared | Shared |
+| Add an app: apps already on this computer | Tested: apt, dnf, pacman, AUR, Flatpak, Snap and AppImage, however they were installed. Flatpak is never needed | Tested: the TV's own apps |
+| Add an app: Tenfoot's list (Kodi, VLC, Steam and others) | Built: found when installed | Left out: the list holds websites and PC programs |
 | Add an app: websites | Built (Helium, Brave, Chrome, Firefox, LibreWolf, Waterfox) | Step 7 |
 | Add an app: Store apps | Not possible: no Microsoft Store. Closest: the line above | The TV's own apps |
 | Install from the list | **Missing on purpose for now:** the first version lists what is there and shows the system's install command | Opens the store's page |
-| Rename, remove, repicture a tile; App logos; Iconify | Shared; an app's own icon tested | Step 2 |
+| Rename, remove, repicture a tile; App logos; Iconify | Shared; an app's own icon tested | Shared; an app's own icon tested |
 | Choose a website's browser; ad blocking per website | Built | Not possible per website; the browser's own setting |
 | Keep an app open; its tile brings it back; close it | Built | Android keeps apps open itself; closing: opens the app's settings page |
-| Start an app full screen, close it, bring home back | Tested as one run, with a program and with an entry from the system's menu | Step 2; home comes back with the Home button |
+| Start an app full screen, close it, bring home back | Tested as one run, with a program and with an entry from the system's menu | Tested: opens, and Back or Home comes back |
 
 ## Control
 
@@ -80,10 +80,10 @@ follows with the plan's step named.
 | Wi-Fi and network | Built through NetworkManager; cable seen working | Android's own Wi-Fi page |
 | Questions before closing; held arrows | Shared | Shared |
 | This computer | Built (as the setup wizard) | Step 3 |
-| Start at sign-in | Built and tested in its files; no real sign-in tried | By being the home app |
+| Start at sign-in | Built and tested in its files; no real sign-in tried | By being the home app: built |
 | TV-only mode | The Tenfoot session (Openbox) comes with the Debian package. Its script started on an invisible screen; never chosen on a real sign-in screen | By being the home app |
 | Go to the desktop | Built | The TV's own home, when Tenfoot is not it |
-| Updates and What's new | What's new: shared. Updates: built for the Debian and Ubuntu package, with going back; tested in its rules, a real update still to be tried | The store |
+| Updates and What's new | What's new: shared. Updates: built for the Debian and Ubuntu package, with going back; tested in its rules, a real update still to be tried | Built: Tenfoot updates itself (tried in the emulator); Android has no way back to an older version |
 | Text size, Lite mode, focus ring, contrast | Shared | Shared |
 | Screen reader names | Shared through AT-SPI, not tried with Orca | TalkBack not tried |
 

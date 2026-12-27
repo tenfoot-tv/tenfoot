@@ -409,7 +409,7 @@ impl SkinV1 {
         if p.is_empty() { Ok(()) } else { Err(p) }
     }
 
-    /// Accessibility floor (CLAUDE.md rule 8): returns warnings, never blocks,
+    /// Accessibility floor (CONTRIBUTING.md rule 8): returns warnings, never blocks,
     /// one per colour for its weakest pair in `theme::contrast::PAIRS`. The
     /// editor shows them; safe theme mode does not depend on them.
     pub fn contrast_warnings(&self) -> Vec<String> {

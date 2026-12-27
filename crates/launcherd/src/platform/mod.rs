@@ -19,6 +19,8 @@ use launcher_core::protocol::{
 
 use crate::watchdog::{Window, WindowId};
 
+#[cfg(any(target_os = "android", test))]
+pub mod android;
 pub mod fake;
 #[cfg(target_os = "linux")]
 pub mod linux;
@@ -35,7 +37,7 @@ pub struct Rect {
     pub height: i32,
 }
 
-/// Reading and moving other programs' windows (rule 1 of CLAUDE.md: only the
+/// Reading and moving other programs' windows (rule 1 of CONTRIBUTING.md: only the
 /// daemon does this).
 pub trait WindowSystem {
     /// Visible top-level windows, front to back.
@@ -375,6 +377,16 @@ impl HiddenProcess for NoHiddenProcess {
     fn ended(&self) -> Option<i32> {
         None
     }
+}
+
+/// Four random digits from the system's generator, for the phone remote.
+#[cfg(unix)]
+pub fn pairing_code() -> Option<String> {
+    use std::io::Read;
+    let mut random = std::fs::File::open("/dev/urandom").ok()?;
+    let mut bytes = [0; 4];
+    random.read_exact(&mut bytes).ok()?;
+    Some(format!("{:04}", u32::from_ne_bytes(bytes) % 10_000))
 }
 
 /// The name behind an address (reverse DNS), `None` when it has none.

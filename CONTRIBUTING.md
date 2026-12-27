@@ -1,4 +1,4 @@
-# Tenfoot: contributor instructions
+# Contributing to Tenfoot
 
 A 10-foot launcher for any Windows PC under a TV (Linux later) that is easy to use and good to look at,
 for anyone. The test target is a low-spec Dell Wyse 5020 (AMD GX-415GA, Radeon HD 8330E, 6 GB, small flash
@@ -53,12 +53,12 @@ finds: the documents, commits and past discussions of this project. Add to the e
 ## Safety on a shared work PC
 
 On a PC that is also used for other work, nothing may freeze it, crash it or disturb its windows.
-Per-PC exceptions live in `CLAUDE.local.md`.
+Per-PC exceptions live in local notes (`*.local.md`, not published).
 
 - **No GPU stress tests or renderer comparisons.** Slint runs on the software renderer on build PCs;
   GPU measurements belong on the test machine. (A hard freeze once followed an OpenGL benchmark during a build.)
 - **One heavy job at a time** (builds, `npm run check`, benchmarks, several app instances) unless
-  `CLAUDE.local.md` says the PC allows more.
+  the local notes say the PC allows more.
 - **No synthetic input to the desktop:** no SendInput, keybd_event, SendKeys or similar. The key goes to
   whatever window is in front. Drive programs from inside themselves or in headless browsers.
 - **The daemon runs on a build PC only with `TV_LAUNCHER_LAPTOP_TEST=1` and `TV_LAUNCHER_WINDOWED=1`**, and
@@ -83,4 +83,4 @@ Per-PC exceptions live in `CLAUDE.local.md`.
 
 - Repository: `https://github.com/tenfoot-tv/tenfoot` (public: Tenfoot is open source and for anyone; no
   personal details in the repository). Commit only when the maintainer asks; push after each finished batch.
-- Never commit `.claude/`, `CLAUDE.local.md`, `dist/`, `shots/`, `target/` or `node_modules/`.
+- Never commit local notes or tool folders, `dist/`, `shots/`, `target/` or `node_modules/`.

@@ -7,7 +7,6 @@
 spikes/0.1-home-screen/ui/dist/
 launcher/ui/dist/
 spikes/0.1-home-screen/src-tauri/gen/
-.claude/settings.local.json
 *.log
 
 # Owner-kept build plan (local copy for agents, not committed)
@@ -16,8 +15,6 @@ spikes/0.1-home-screen/src-tauri/gen/
 # Third-party screenshots (direction only): commit once the repository is private
 docs/handoff/inspiration-*.png
 
-# Agent worktrees (Wave 2+)
-.claude/worktrees/
 launcher/src-tauri/gen/
 
 spikes/0.13-slint-home/shots/
@@ -26,10 +23,7 @@ spikes/0.14-shell-packs/shots/
 # Build tools fetched by installer/get-nsis.ps1 (checked, never committed)
 /.tools/
 
-# Local AI tool folders and notes (kept on the owner's PC, not published)
-.claude/skills/
-.claude/agents/
-.claude/PROGRESS.md
-CLAUDE.local.md
+# Local notes (kept on the owner's PC, not published)
+*.local.md
 docs/research/2026-12-18-tools-and-skills.md
 skills-lock.json

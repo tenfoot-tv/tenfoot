@@ -742,7 +742,12 @@ impl<D: Desktop> Daemon<D> {
         if self.opts.echo_log {
             println!("{line}");
         }
-        Err("No web browser is installed. Ask your helper to install one.".into())
+        Err(if cfg!(target_os = "android") {
+            "Websites can't open from Tenfoot on this TV."
+        } else {
+            "No web browser is installed. Ask your helper to install one."
+        }
+        .into())
     }
 
     /// The program and arguments for an app (plan §3.6 step 1).
@@ -1222,6 +1227,8 @@ impl<D: Desktop> Daemon<D> {
         }
         self.phone = None;
         if on {
+            #[cfg(target_os = "android")]
+            use crate::platform::android::network;
             #[cfg(target_os = "linux")]
             use crate::platform::linux::network;
             #[cfg(windows)]
@@ -1391,6 +1398,8 @@ impl<D: Desktop> Daemon<D> {
                     self.log(error);
                     self.notice(if cfg!(windows) {
                         "Windows could not do that. Save your work and try again."
+                    } else if cfg!(target_os = "android") {
+                        "Tenfoot can't do that on this TV."
                     } else {
                         "This PC could not do that. Save your work and try again."
                     });
@@ -2149,7 +2158,7 @@ fn browser_name(kind: BrowserKind) -> &'static str {
     }
 }
 
-/// `MISSING: <what>  How to fix: <how>` (CLAUDE.md).
+/// `MISSING: <what>  How to fix: <how>` (CONTRIBUTING.md).
 pub fn missing_line(what: &str, how: &str) -> String {
     format!("MISSING: {what}  How to fix: {how}")
 }
@@ -2232,7 +2241,7 @@ fn browsers_in(path: &[PathBuf]) -> (HashMap<BrowserKind, PathBuf>, Vec<(Browser
     (found, too_old)
 }
 
-/// The laptop-test gate (CLAUDE.md, safety on the build laptop): outside laptop test mode every
+/// The laptop-test gate (CONTRIBUTING.md, safety on the build laptop): outside laptop test mode every
 /// window may be changed; in it, only a window whose process the daemon started (`ours`), and never
 /// one it cannot find.
 pub fn touch_allowed(laptop_test: bool, window_pid: Option<u32>, ours: &BTreeSet<u32>) -> bool {

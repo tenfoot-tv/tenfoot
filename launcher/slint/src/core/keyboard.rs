@@ -190,7 +190,8 @@ impl Typing {
 
 /// The voice-to-text key ("Speak", bottom row). Never on a password field:
 /// a password said aloud is heard by the room.
-pub const VOICE_KEY: bool = true;
+/// Not on Android TV, whose own keyboard has it.
+pub const VOICE_KEY: bool = !cfg!(target_os = "android");
 /// Every key's focus id starts with this (the core keeps the focus on them while open).
 pub const KEY_PREFIX: &str = "kb-";
 /// Longest text the keyboard takes (a Wi-Fi password is at most 64 characters).

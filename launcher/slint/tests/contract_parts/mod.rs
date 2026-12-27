@@ -123,7 +123,7 @@ pub fn appearance_of(app: &AppRc, name: &str, id: &str, failures: &mut Vec<Strin
     }
 }
 
-/// The type roles keep their readable floors after scaling (CLAUDE.md rule
+/// The type roles keep their readable floors after scaling (CONTRIBUTING.md rule
 /// 8, visual redesign §3.1): no text under 1 rem (raised from 0.75 rem by
 /// the design audit, 12 December 2026) and no label (nor any
 /// larger role) under 1 rem at the smallest sizes; nothing grows below 1x;

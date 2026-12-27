@@ -3955,6 +3955,7 @@ dependencies = [
  "crc32fast",
  "flate2",
  "image",
+ "jni 0.22.4",
  "proptest",
  "reqwest",
  "resvg 0.50.0",
@@ -3975,6 +3976,7 @@ version = "0.3.0"
 dependencies = [
  "cpal",
  "image",
+ "jni 0.22.4",
  "launcher-core",
  "minisign",
  "minisign-verify",
@@ -7569,6 +7571,8 @@ dependencies = [
 name = "tenfoot-android"
 version = "0.3.0"
 dependencies = [
+ "launcher-core",
+ "launcherd",
  "slint",
  "tenfoot-ui",
 ]

@@ -230,7 +230,7 @@ component TilePreview inherits VerticalLayout {
 export component AddAppScreen inherits ConsoleFrame {
     title: AddAppState.title;
     back-fid: "add-back";
-    rail: Rails.add-app;
+    rail: Nav.android ? Rails.add-app-android : Rails.add-app;
     rail-title: "Add an app";
     rail-current: AddAppState.view;
     property <length> preview-w: root.pane-width * AddAppTokens.preview-share;
@@ -340,14 +340,14 @@ export component AddAppScreen inherits ConsoleFrame {
     // ----- The apps on this PC -----
     if AddAppState.view == "installed": Section {
         NoteLine {
-            text: "Programs, shortcuts and Store apps already on this PC. Press OK to put one on the home screen.";
+            text: Nav.android ? "Press OK to put an app on the home screen." : "Programs, shortcuts and Store apps already on this PC. Press OK to put one on the home screen.";
         }
 
         TextRow {
             fid: "add-installed-filter";
             text: "Search";
             value: AddAppState.filter;
-            placeholder: "For example: Steam";
+            placeholder: Nav.android ? "For example: YouTube" : "For example: Steam";
         }
 
         StatusLine {
