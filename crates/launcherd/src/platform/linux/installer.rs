@@ -60,6 +60,45 @@ impl RunInstaller for DebInstaller {
     }
 }
 
+/// What dpkg says about the installed package: true when it is whole, or not from a package at all.
+pub fn package_is_whole(mut dpkg_query: Command) -> bool {
+    match dpkg_query.args(["--show", "--showformat=${db:Status-Eflag} ${db:Status-Status}", "tenfoot"]).output() {
+        Ok(out) if out.status.success() => says_whole(&String::from_utf8_lossy(&out.stdout)),
+        _ => true,
+    }
+}
+
+fn says_whole(status: &str) -> bool {
+    let cut_off = ["reinstreq", "half-installed", "unpacked", "half-configured"];
+    !status.split_whitespace().any(|word| cut_off.contains(&word))
+}
+
+/// At the start: a power cut while an update replaced the files leaves a mix of two versions, and apt refusing
+/// everything. The helper finishes it, and this process becomes the version that is whole.
+pub fn finish_a_cut_off_install() {
+    let ours = std::env::current_exe().is_ok_and(|exe| exe.parent() == Some(Path::new(INSTALLED)));
+    if !ours || std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
+        return;
+    }
+    let whole = || package_is_whole(Command::new("dpkg-query"));
+    if whole() {
+        return;
+    }
+    eprintln!("launcherd: update: an install was cut off; finishing it");
+    let helper = Path::new(INSTALLED).join("install-update");
+    let mut command = Command::new("pkexec");
+    command.arg("--disable-internal-agent").arg(helper).arg("--repair").stdin(Stdio::null());
+    match command.output() {
+        // Only when that worked, so a start can never go round in circles.
+        Ok(out) if out.status.success() && whole() => {
+            let e = Command::new(Path::new(INSTALLED).join("launcherd")).args(std::env::args_os().skip(1)).exec();
+            eprintln!("launcherd: the repaired version could not start ({e})");
+        }
+        Ok(out) => eprintln!("launcherd: install-update: {}", String::from_utf8_lossy(&out.stderr).trim()),
+        Err(e) => eprintln!("MISSING: pkexec ({e})  How to fix: sudo apt install pkexec"),
+    }
+}
+
 /// After an install: this process becomes the new version. Returns false when nothing was replaced, and true when
 /// the new version could not start.
 pub fn start_the_new_version() -> bool {
@@ -69,4 +108,20 @@ pub fn start_the_new_version() -> bool {
         return true;
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::says_whole;
+
+    #[test]
+    fn a_half_installed_package_is_not_whole() {
+        assert!(says_whole("ok installed"));
+        assert!(says_whole("ok config-files"), "removed, and Tenfoot started from a folder");
+        for cut in
+            ["reinstreq half-installed", "ok half-installed", "ok unpacked", "ok half-configured", "reinstreq unpacked"]
+        {
+            assert!(!says_whole(cut), "{cut}");
+        }
+    }
 }

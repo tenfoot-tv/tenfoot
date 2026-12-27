@@ -13,3 +13,7 @@ Build a test app (Android SDK with NDK, build-tools and platform 36; a JDK 17 or
 Processors: `aarch64` and `armv7` for TV boxes, `x86_64` for the emulator. Add `--release` for a small, fast one.
 The app lands in `target/android/<processor>/` and is signed with a throwaway debug key: for testing only. A release for
 every TV is one package: `docs/releasing.md`.
+
+32-bit TVs (`armv7`) can't be built yet: Slint draws with Skia here, and Skia has no ready-made 32-bit ARM file for
+Android, so it would have to be built from its source first. Many cheap boxes and sticks run 32-bit Android, also on a
+64-bit chip. Until then a release is `build.mjs aarch64`, and Android refuses to install it on those TVs.

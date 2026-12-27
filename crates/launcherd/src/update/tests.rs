@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use proptest::prelude::*;
 
+use super::apply::How;
 use super::fake::FakeRelease;
 use super::*;
 
@@ -505,16 +506,33 @@ impl Site {
     }
 
     /// What `install-update` would do with this folder: its answer, and what apt was given.
-    fn apply(&self, key: &str, current: Version, back: bool) -> (Result<Version, String>, Vec<(String, bool)>) {
+    fn apply(&self, key: &str, current: Version, back: bool) -> (Result<Version, String>, Vec<(String, How)>) {
+        self.root(
+            key,
+            current,
+            true,
+            |apply, install| {
+                if back { apply.go_back(install) } else { apply.update(&self.dir, install) }
+            },
+        )
+    }
+
+    fn root(
+        &self,
+        key: &str,
+        current: Version,
+        whole: bool,
+        run: impl Fn(&apply::Apply, apply::Install) -> Result<Version, String>,
+    ) -> (Result<Version, String>, Vec<(String, How)>) {
         let kept = self.dir.join("kept");
         let mut ran = Vec::new();
-        let apply = apply::Apply { key, package: amd64(), current, kept: &kept };
-        let mut install = |path: &Path, back: bool| {
+        let apply = apply::Apply { key, package: amd64(), current, whole, kept: &kept };
+        let mut install = |path: &Path, how: How| {
             assert!(path.is_file());
-            ran.push((path.file_name().unwrap().to_string_lossy().into_owned(), back));
+            ran.push((path.file_name().unwrap().to_string_lossy().into_owned(), how));
             Ok(())
         };
-        let answer = if back { apply.go_back(&mut install) } else { apply.update(&self.dir, &mut install) };
+        let answer = run(&apply, &mut install);
         (answer, ran)
     }
 
@@ -568,12 +586,12 @@ fn a_downloaded_package_is_checked_again_and_installed_and_the_one_before_it_sta
         assert!(matches!(site.check_deb("amd64", before), Ok(CheckOutcome::Ready { .. })));
         let (answer, ran) = site.apply(&site.key.public, before, false);
         assert_eq!(answer, Ok(version));
-        assert_eq!(ran, vec![(amd64().file_name(&version), false)]);
+        assert_eq!(ran, vec![(amd64().file_name(&version), How::Newer)]);
     }
     assert_eq!(site.kept(), vec!["tenfoot_0.3.0_amd64.deb", "tenfoot_0.4.0_amd64.deb"]);
     let (answer, ran) = site.apply(&site.key.public, Version::new(0, 4, 0), true);
     assert_eq!(answer, Ok(Version::new(0, 3, 0)));
-    assert_eq!(ran, vec![("tenfoot_0.3.0_amd64.deb".to_string(), true)]);
+    assert_eq!(ran, vec![("tenfoot_0.3.0_amd64.deb".to_string(), How::Back)]);
     // Nothing older is left after that.
     assert!(site.apply(&site.key.public, Version::new(0, 3, 0), true).0.is_err());
 }
@@ -602,6 +620,50 @@ fn an_update_that_is_already_installed_is_done_without_apt() {
     site.publish_deb(V020, b"the package");
     site.check_deb("amd64", V010).unwrap();
     assert_eq!(site.apply(&site.key.public, V020, false), (Ok(V020), Vec::new()));
+}
+
+/// The new `install-update` is in place, but the power went before the package was whole.
+#[test]
+fn an_update_cut_off_halfway_is_installed_again() {
+    let site = Site::new("deb-cut-off");
+    let v = |minor| Version::new(0, minor, 0);
+    for minor in 2..=3 {
+        site.publish_deb(v(minor), format!("package {minor}").as_bytes());
+        site.check_deb("amd64", v(minor - 1)).unwrap();
+        site.apply(&site.key.public, v(minor - 1), false).0.unwrap();
+    }
+    let both = vec!["tenfoot_0.2.0_amd64.deb".to_string(), "tenfoot_0.3.0_amd64.deb".to_string()];
+    let again = vec![(both[1].clone(), How::Again)];
+    let update = |apply: &apply::Apply, install: apply::Install| apply.update(&site.dir, install);
+    assert_eq!(site.root(&site.key.public, v(3), false, update), (Ok(v(3)), again));
+    assert_eq!(site.kept(), both, "going back still works");
+    // Being cut off opens no way round the signature.
+    let (answer, ran) = site.root(&TestKey::new().public, v(3), false, update);
+    assert!(answer.is_err() && ran.is_empty());
+}
+
+#[test]
+fn a_repair_uses_only_what_was_kept_and_never_an_older_version() {
+    let site = Site::new("deb-repair");
+    let v = |minor| Version::new(0, minor, 0);
+    let repair = |current, whole| {
+        site.root(&site.key.public, current, whole, |apply: &apply::Apply, install: apply::Install| {
+            apply.repair(install)
+        })
+    };
+    assert!(repair(v(3), false).0.is_err(), "nothing is kept yet");
+    std::fs::create_dir_all(site.dir.join("kept")).unwrap();
+    for minor in [2, 3] {
+        std::fs::write(site.dir.join("kept").join(amd64().file_name(&v(minor))), "kept").unwrap();
+    }
+    let again = |minor| vec![(amd64().file_name(&v(minor)), How::Again)];
+    assert_eq!(repair(v(3), true), (Ok(v(3)), Vec::new()), "a whole package is left alone");
+    assert_eq!(repair(v(3), false), (Ok(v(3)), again(3)));
+    assert_eq!(repair(v(2), false), (Ok(v(2)), again(2)), "its own version first");
+    std::fs::remove_file(site.dir.join("kept/tenfoot_0.2.0_amd64.deb")).unwrap();
+    assert_eq!(repair(v(2), false), (Ok(v(3)), again(3)), "the update that was going in");
+    let (answer, ran) = repair(v(4), false);
+    assert!(answer.is_err() && ran.is_empty(), "only an older one is kept");
 }
 
 #[test]
@@ -637,7 +699,7 @@ fn a_package_apt_refused_is_not_kept() {
     site.publish_deb(V020, b"the package");
     site.check_deb("amd64", V010).unwrap();
     let kept = site.dir.join("kept");
-    let apply = apply::Apply { key: &site.key.public, package: amd64(), current: V010, kept: &kept };
+    let apply = apply::Apply { key: &site.key.public, package: amd64(), current: V010, whole: true, kept: &kept };
     assert_eq!(apply.update(&site.dir, &mut |_, _| Err("no".into())), Err("no".to_string()));
     assert!(site.kept().is_empty());
 }

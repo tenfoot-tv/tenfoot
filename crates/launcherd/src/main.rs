@@ -49,6 +49,9 @@ fn main() {
         )),
     };
     #[cfg(target_os = "linux")]
+    launcherd::platform::linux::installer::finish_a_cut_off_install();
+
+    #[cfg(target_os = "linux")]
     let hooks = launcherd::supervisor::Hooks {
         start_pipes: Some(Box::new(|incoming, outbox| {
             if let Err(e) = launcherd::ipc::pipe::start(incoming, outbox) {

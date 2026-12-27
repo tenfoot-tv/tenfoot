@@ -27,3 +27,7 @@ spikes/0.14-shell-packs/shots/
 *.local.md
 docs/research/2026-12-18-tools-and-skills.md
 skills-lock.json
+
+# Signing keys never belong here
+*.keystore
+*.jks

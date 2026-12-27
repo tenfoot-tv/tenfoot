@@ -1,5 +1,6 @@
-//! `install-update <folder>` or `install-update --back`: started as root by Tenfoot through its polkit rule. What it
-//! accepts and why is in `launcherd::update::apply`; this file is only the root check and apt.
+//! `install-update <folder>`, `install-update --back` or `install-update --repair`: started as root by Tenfoot through
+//! its polkit rule. What it accepts and why is in `launcherd::update::apply`; this file is only the root check, apt
+//! and dpkg.
 
 #[cfg(target_os = "linux")]
 fn main() {
@@ -27,6 +28,7 @@ mod linux {
     use std::path::Path;
     use std::process::{Command, Stdio};
 
+    use launcherd::platform::linux::installer::package_is_whole;
     use launcherd::update::{Package, Version, apply, release_key};
     use rustix::fs::Mode;
 
@@ -45,12 +47,14 @@ mod linux {
             key: release_key().ok_or("This copy of Tenfoot was built without the release key.")?,
             package: Package::of_this_system(),
             current: Version::this_build(),
+            whole: package_is_whole(root_command("/usr/bin/dpkg-query")),
             kept: Path::new(apply::KEPT),
         };
         match args.as_slice() {
-            [word] if word == "--back" => apply.go_back(&mut apt),
-            [folder] => apply.update(Path::new(folder), &mut apt),
-            _ => Err("Usage: install-update <folder> | --back".into()),
+            [word] if word == "--back" => apply.go_back(&mut install),
+            [word] if word == "--repair" => apply.repair(&mut install),
+            [folder] => apply.update(Path::new(folder), &mut install),
+            _ => Err("Usage: install-update <folder> | --back | --repair".into()),
         }
     }
 
@@ -76,12 +80,30 @@ mod linux {
         command
     }
 
-    fn apt(package: &Path, back: bool) -> Result<(), String> {
+    fn install(package: &Path, how: apply::How) -> Result<(), String> {
+        let back = match how {
+            apply::How::Newer => false,
+            apply::How::Back => true,
+            apply::How::Again => return dpkg_install(package),
+        };
         apt_install(package, back).or_else(|_| {
             // A package the new version needs may be newer than the lists on this PC.
             let _ = root_command("/usr/bin/apt-get").args(["update", "-o", "DPkg::Lock::Timeout=120"]).output();
             apt_install(package, back)
         })
+    }
+
+    /// For a half-installed package only: apt refuses to do anything while there is one, and what it needs was
+    /// installed before its files were touched.
+    fn dpkg_install(package: &Path) -> Result<(), String> {
+        let mut command = root_command("/usr/bin/dpkg");
+        let out = command.args(["--force-confold", "--install"]).arg(package).output();
+        let out = out.map_err(|e| format!("dpkg could not start ({e})."))?;
+        if out.status.success() {
+            return Ok(());
+        }
+        eprintln!("{}", String::from_utf8_lossy(&out.stderr).trim());
+        Err("Linux could not finish the update. Is another program installing something, or is the disk full?".into())
     }
 
     /// apt rather than dpkg: it also brings a package a new version needs, and refuses before it changes anything.

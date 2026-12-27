@@ -286,6 +286,9 @@ fn run(
     }
     ui.show()?;
     app.borrow_mut().sounds.open();
+    if cfg!(target_os = "linux") {
+        app.borrow_mut().mouse.expect();
+    }
     app.borrow_mut().start();
     start_notice(&app);
     if let Some((screen, view)) = open {

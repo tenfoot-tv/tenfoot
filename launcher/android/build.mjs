@@ -3,6 +3,7 @@
 //   node launcher/android/build.mjs [x86_64|aarch64|armv7] [--release]    for testing, one processor
 //   node launcher/android/build.mjs --key <keystore>                      a release, for every TV (docs/releasing.md)
 //   node launcher/android/build.mjs --unsigned                            the same, to be signed later
+//   node launcher/android/build.mjs aarch64 --unsigned                    only for TVs with 64-bit Android (README.md)
 //
 // Needs the Android SDK (ANDROID_HOME) with the NDK, build-tools and platform
 // 36, a JDK 17 or newer (JAVA_HOME), and Rust's target for the processor. A
@@ -21,7 +22,8 @@ const releaseKey = keyAt < 0 ? null : (args[keyAt + 1] ?? "");
 const toSign = args.includes("--unsigned");
 const everyTv = releaseKey !== null || toSign;
 const release = everyTv || args.includes("--release");
-const kinds = everyTv ? ["aarch64", "armv7"] : [args.find((a) => !a.startsWith("--")) ?? "aarch64"];
+const asked = args.filter((a, i) => !a.startsWith("--") && (keyAt < 0 || i !== keyAt + 1));
+const kinds = asked.length > 0 ? asked : everyTv ? ["aarch64", "armv7"] : ["aarch64"];
 const name = kinds.length > 1 ? "tv" : kinds[0];
 const API = 26;
 const PLATFORM = "android-36";

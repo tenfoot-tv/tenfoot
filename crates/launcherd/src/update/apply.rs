@@ -19,8 +19,17 @@ use sha2::{Digest, Sha256};
 /// Where the installed package and the one before it are kept. Only root writes here.
 pub const KEPT: &str = "/var/lib/tenfoot/versions";
 
-/// What `install-update` does with a checked package: `(package, going back)`.
-pub type Install<'a> = &'a mut dyn FnMut(&Path, bool) -> Result<(), String>;
+/// How a checked package goes in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum How {
+    Newer,
+    Back,
+    /// Over an install that was cut off halfway.
+    Again,
+}
+
+/// What `install-update` does with a checked package.
+pub type Install<'a> = &'a mut dyn FnMut(&Path, How) -> Result<(), String>;
 
 pub struct Apply<'a> {
     /// A `minisign.pub` file's text.
@@ -28,6 +37,9 @@ pub struct Apply<'a> {
     pub package: Package,
     /// The version installed now.
     pub current: Version,
+    /// The system says that the installed package is whole. False after a power cut while its files were replaced:
+    /// this program may be the new version already, and the rest still the old one.
+    pub whole: bool,
     pub kept: &'a Path,
 }
 
@@ -40,7 +52,7 @@ impl Apply<'_> {
         let manifest =
             verify_manifest(&manifest_bytes, &signature, self.key, &self.package).map_err(|e| e.message())?;
         // An install that was cut off and has been finished since: there is nothing left to do.
-        if manifest.version == self.current {
+        if manifest.version == self.current && self.whole {
             return Ok(self.current);
         }
         if manifest.version < self.current {
@@ -73,13 +85,35 @@ impl Apply<'_> {
             let _ = std::fs::remove_file(&part);
             return Err(message);
         }
-        if let Err(message) = install(&dest, false) {
+        let finishing = manifest.version == self.current;
+        if let Err(message) = install(&dest, if finishing { How::Again } else { How::Newer }) {
             let _ = std::fs::remove_file(&dest);
             return Err(message);
         }
         // The package just installed and the one before it.
-        self.keep_only(&[manifest.version, self.current]);
+        let before = if finishing { self.version_before() } else { Some(self.current) };
+        self.keep_only(&[manifest.version, before.unwrap_or(manifest.version)]);
         Ok(manifest.version)
+    }
+
+    /// Finishes an install that a power cut stopped, with the package kept for it: this version's own, or the newer
+    /// one that was going in. Each was checked before it was kept.
+    pub fn repair(&self, install: Install) -> Result<Version, String> {
+        if self.whole {
+            return Ok(self.current);
+        }
+        let entries = std::fs::read_dir(self.kept).into_iter().flatten().flatten();
+        let (version, path) = entries
+            .filter_map(|e| self.package.version_in(&e.file_name().to_string_lossy()).map(|v| (v, e.path())))
+            .filter(|(v, _)| *v >= self.current)
+            .min_by_key(|(v, _)| *v)
+            .ok_or("The package of this version is not kept on this PC.")?;
+        install(&path, How::Again)?;
+        Ok(version)
+    }
+
+    fn version_before(&self) -> Option<Version> {
+        self.package.newest_before(self.kept, self.current).map(|(version, _)| version)
     }
 
     /// Installs the kept version before this one again. The one left behind is not kept: going back must never
@@ -87,7 +121,7 @@ impl Apply<'_> {
     pub fn go_back(&self, install: Install) -> Result<Version, String> {
         let (version, path) =
             self.package.newest_before(self.kept, self.current).ok_or("No earlier version is kept on this PC.")?;
-        install(&path, true)?;
+        install(&path, How::Back)?;
         self.keep_only(&[version]);
         Ok(version)
     }

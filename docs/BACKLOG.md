@@ -236,6 +236,7 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   and Arch packages, signed repositories and updates, installing apps, running inside Wayland desktops.
 - Linux: the desktop app, Tenfoot OS, its desktop and start menu, ARM and the Pi.
 - Android TV / Google TV: step 2 and on of `docs/android-tv-plan.md`.
+- Android TVs with 32-bit Android: needs Skia built from source (`launcher/android/README.md`).
 - Games: RetroArch, Steam/GOG/Epic, Playnite/Heroic, a "Games" switch. **Owner, 16 December: wanted now, and
   in the video.** First step: the installed Steam games as tiles with Steam's own box art from the PC (no key,
   no account; parser from Sofa, MIT, notice kept), started through `steam://rungameid`. Then Epic and GOG's

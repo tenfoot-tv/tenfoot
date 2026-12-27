@@ -19,7 +19,7 @@ use launcher_core::voice::{VoiceCommand, for_text_field, interpret};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::core::browser::folder_name;
-use crate::core::focus::{FocusCore, Item, Outcome};
+use crate::core::focus::{FocusCore, Item, MouseAtRest, Outcome};
 use crate::core::input::{KeyMap, KeyPace, KeyPress, digit_of};
 use crate::core::keyboard::KEY_PREFIX;
 use crate::core::keyboard::{Keyboard, KeyboardChoice, TextRequest, Typing};
@@ -147,6 +147,7 @@ enum Fixed {
 pub struct App {
     ui: AppWindow,
     core: FocusCore,
+    pub mouse: MouseAtRest,
     keys: KeyMap,
     /// A held key steps at the gamepad's pace (review of 18 December).
     pace: KeyPace,
@@ -303,6 +304,7 @@ impl App {
             stack: Vec::new(),
             left_at: Vec::new(),
             core: FocusCore::default(),
+            mouse: MouseAtRest::default(),
             keys: KeyMap::default(),
             pace: KeyPace::default(),
             held_timer: Timer::default(),
@@ -383,7 +385,7 @@ impl App {
         screens::crossbar::wire(&ui, move |action| w(&|app| app.action(action)));
         let input = ui.global::<CoreInput>();
         let w = with.clone();
-        input.on_pointer_moved(move || w(&|app| app.pointer_moved()));
+        input.on_pointer_moved(move |x, y| w(&|app| app.pointer_moved((x, y))));
         let weak = Rc::downgrade(app);
         input.on_key(move |text, alt, control, meta, repeat| {
             let press = KeyPress { text: text.to_string(), alt, control, meta, repeat };
@@ -902,6 +904,9 @@ impl App {
     }
 
     pub fn hover(&mut self, id: &str) {
+        if !self.mouse.entered() {
+            return;
+        }
         self.set_pointer(true);
         self.refresh_focus(false);
         if self.core.hover(id) {
@@ -955,8 +960,10 @@ impl App {
         }
     }
 
-    pub fn pointer_moved(&mut self) {
-        self.set_pointer(true);
+    pub fn pointer_moved(&mut self, to: (f32, f32)) {
+        if self.mouse.moved(to) {
+            self.set_pointer(true);
+        }
     }
 
     fn set_pointer(&mut self, on: bool) {

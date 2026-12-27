@@ -80,9 +80,11 @@ Until step 4, every build has the placeholder: it says `canUpdate: false`, never
    password):
 
    ```
-   node launcher\android\build.mjs --key <path to tenfoot-android.keystore>
+   node launcher\android\build.mjs aarch64 --key <path to tenfoot-android.keystore>
    node installer\add-package.mjs <path it printed>
    ```
+
+   `aarch64` is for TVs with 64-bit Android, the only ones that work yet (`launcher/android/README.md`).
 
    `add-package.mjs` copies the package into `dist` and adds its name, size and SHA-256 to `tenfoot-update.json`, so the one
    signature below covers every system. **Every release needs all of them from 0.3.0 on:** Linux and Android TVs read
@@ -142,6 +144,8 @@ Until step 4, every build has the placeholder: it says `canUpdate: false`, never
   lets apt install that one package.
 - It keeps the installed package and the one before in `/var/lib/tenfoot/versions` for "Go back to the previous
   version". A version installed by hand isn't kept, so going back works once Tenfoot has updated itself twice.
+- When the power goes while the files are being replaced, the next start of Tenfoot notices that Linux calls the package
+  half-installed, and `install-update --repair` finishes it from the package kept there.
 - Afterwards the daemon replaces itself with the new one in the same process, so a Tenfoot session stays open.
 
 ### On Android TV

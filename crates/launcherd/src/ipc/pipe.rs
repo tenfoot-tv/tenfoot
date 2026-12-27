@@ -187,7 +187,8 @@ impl std::fmt::Display for CtlError {
             CtlError::NotRunning => write!(
                 f,
                 "the launcher is not running (no launcherd found). It starts when the TV account signs in; \
-                 to start it by hand, run launcherd.exe"
+                 to start it by hand, run {}",
+                if cfg!(windows) { "launcherd.exe" } else { "Tenfoot from the menu" }
             ),
             CtlError::Io(e) => write!(f, "could not talk to the launcher: {e}"),
             CtlError::BadAnswer(e) => {

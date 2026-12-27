@@ -9,7 +9,8 @@ for it.
 - One app (`launcher/android`, package `tv.tenfoot.launcher`), no second program. It shows the same screens as
   `tenfoot.exe`: the same Slint files and the same Rust core. Slint draws them with Skia on the graphics chip there;
   its Android half offers no software renderer.
-- Android 8 (API 26) or later, 64-bit and 32-bit ARM, because many cheap TV boxes still run 32-bit.
+- Android 8 (API 26) or later. 64-bit ARM now; 32-bit ARM is still to come, and matters because many cheap TV boxes run
+  32-bit (`launcher/android/README.md` says what is missing).
 - The daemon itself (`launcherd`) runs inside the app on its own thread, over the same messages as on a PC
   (`docs/contracts.md`). Its Android half is `crates/launcherd/src/platform/android`.
 - Rust calls Android's own Java classes for the apps, their icons, the network and updates. One small Java class of
