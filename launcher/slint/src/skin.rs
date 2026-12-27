@@ -10,11 +10,13 @@
 
 use std::path::{Path, PathBuf};
 
+use launcher_core::host;
 use launcher_core::skin::{ColorRoles, HexColor, SkinV1, WallpaperRef};
 use launcher_core::theme::system::{accent_ring, system_palette};
 use launcher_core::theme::{safe_skin, share, validate_skin};
 use slint::{Color, ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 
+use crate::core::pictures::open as open_picture;
 use crate::look::{palette, system_look};
 use crate::{AppWindow, FocusStyle, GlassNav, PackStyle, SystemLook, Tokens, style};
 
@@ -37,7 +39,7 @@ impl Look {
 
 /// Reads a `skin.json` or a theme code file (`TVL1-`, `TVL2-`).
 pub fn load(path: &Path) -> Result<Look, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = host::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let skin: SkinV1 = if text.trim_start().get(..3).is_some_and(|p| p.eq_ignore_ascii_case("TVL")) {
         share::read_code(text.trim()).map_err(|e| e.message())?.look.skin
     } else {
@@ -67,6 +69,9 @@ pub fn token_rem(skin: &SkinV1, name: &str) -> Option<f32> {
 /// The launcher's own files: the folder that holds `themes/default/wallpapers`
 /// (next to tenfoot.exe when installed; the repository when built here).
 pub fn find_assets() -> Option<PathBuf> {
+    if cfg!(target_arch = "wasm32") {
+        return Some(PathBuf::from(host::ASSETS_DIR));
+    }
     let has = |d: &Path| d.join("themes/default/wallpapers").is_dir();
     if let Some(dir) = std::env::var_os("TENFOOT_ASSETS").map(PathBuf::from)
         && has(&dir)
@@ -83,7 +88,7 @@ pub fn find_assets() -> Option<PathBuf> {
 
 fn wallpaper(skin: &SkinV1, folder: Option<&Path>, assets: Option<&Path>) -> Result<Option<Image>, String> {
     let find = |dir: PathBuf, stem: &str| {
-        ["jpg", "png", "webp"].iter().map(|e| dir.join(format!("{stem}.{e}"))).find(|p| p.is_file())
+        ["jpg", "png", "webp"].iter().map(|e| dir.join(format!("{stem}.{e}"))).find(|p| host::is_file(p))
     };
     let path = match skin.wallpaper.parse_ref() {
         Some(WallpaperRef::None) => return Ok(None),
@@ -92,16 +97,16 @@ fn wallpaper(skin: &SkinV1, folder: Option<&Path>, assets: Option<&Path>) -> Res
             find(assets.join("themes/default/wallpapers"), id)
         }
         Some(WallpaperRef::Pack(file)) => {
-            folder.and_then(|f| [f.join("wallpapers").join(file), f.join(file)].into_iter().find(|p| p.is_file()))
+            folder.and_then(|f| [f.join("wallpapers").join(file), f.join(file)].into_iter().find(|p| host::is_file(p)))
         }
         Some(WallpaperRef::User(file)) => launcher_core::config::ConfigPaths::from_env()
             .map(|p| p.wallpapers_dir().join(file))
-            .filter(|p| p.is_file()),
+            .filter(|p| host::is_file(p)),
         None => return Err(format!("\"{}\" is not a wallpaper reference", skin.wallpaper.reference)),
     };
     let path =
         path.ok_or_else(|| format!("the wallpaper {} is missing; showing the color", skin.wallpaper.reference))?;
-    Image::load_from_path(&path).map(Some).map_err(|_| format!("{} cannot be read", path.display()))
+    open_picture(&path).map(Some).ok_or_else(|| format!("{} cannot be read", path.display()))
 }
 
 /// The accent focus style's colour: the skin's accent where it keeps 3:1
@@ -241,8 +246,7 @@ pub fn apply(ui: &AppWindow, look: &Look, assets: Option<&Path>) -> Vec<String> 
 pub fn apply_style(ui: &AppWindow, folder: Option<&Path>, css: Option<&Path>) -> Vec<String> {
     let p = ui.global::<PackStyle>();
     let path = css.map(Path::to_path_buf).or_else(|| folder.map(|f| f.join("pack.css")));
-    let (sheet, mut notes) = match path.as_ref().and_then(|path| std::fs::read_to_string(path).ok().map(|t| (path, t)))
-    {
+    let (sheet, mut notes) = match path.as_ref().and_then(|path| host::read_to_string(path).ok().map(|t| (path, t))) {
         None => (style::Sheet::default(), Vec::new()),
         Some((path, css)) => {
             let base = path.parent().unwrap_or(Path::new("."));

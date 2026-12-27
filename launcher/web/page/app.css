@@ -1,0 +1,55 @@
+/* The page around the interface: one canvas on black. Fonts and colours are the website's (site/style.css). */
+@font-face{font-family:Atkinson;font-weight:450;src:url(fonts/atkinson-450.ttf) format("truetype");font-display:swap}
+
+:root{
+  --bg:#000;--text:#fff;
+  --ease:cubic-bezier(.22,1,.36,1);--quick:150ms;--fade:300ms;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font:450 clamp(1.125rem,2.2vmin,3rem)/1.4 Atkinson,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+
+/* The interface fills the window inside the safe areas. The link row takes its own height, so it covers nothing. */
+main{
+  position:fixed;inset:0 0 auto;height:100vh;height:100dvh;
+  display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+#stage{position:relative;grid-area:1/1;overflow:hidden}
+/* The interface sets a size on the canvas itself; the window decides instead. */
+#canvas{
+  position:absolute;inset:0;display:block;width:100%!important;height:100%!important;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+/* The interface always draws its own outline on the item in focus. */
+#canvas:focus{outline:none}
+
+#limit{grid-area:2/1;text-align:center;animation:show var(--fade) var(--ease)}
+#limit[hidden]{display:none}
+#limit a,.aside a,#cover a{display:inline-flex;align-items:center;min-height:max(48px,2.4em);padding-inline:16px}
+
+/* For screen readers; it comes into view when the keyboard reaches its link. */
+.aside:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aside:focus-within{position:absolute;z-index:3;inset:env(safe-area-inset-top,0px) 0 auto;padding:8px 24px;background:var(--bg);text-align:center;text-wrap:pretty}
+
+/* Before the first picture: the cat on black, nothing else */
+#cover{
+  position:fixed;inset:0;z-index:2;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+  padding:24px;text-align:center;overflow:auto;transition:opacity var(--fade) var(--ease);
+}
+.cat{width:max(96px,12vmin);height:max(96px,12vmin);flex:none}
+#cover p{max-width:34em;text-wrap:pretty}
+#cover p:empty{display:none}
+#cover[hidden]{display:none}
+#cover.gone{opacity:0;pointer-events:none}
+
+@keyframes show{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  #limit{animation:none}
+  #cover{transition:none}
+}

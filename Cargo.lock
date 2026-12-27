@@ -3966,6 +3966,7 @@ dependencies = [
  "sha2 0.11.3",
  "ureq",
  "url",
+ "web-time",
  "windows-sys 0.101.0",
  "zip",
 ]
@@ -7597,6 +7598,22 @@ dependencies = [
  "tokio",
  "unicode-segmentation",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "tenfoot-web"
+version = "0.3.0"
+dependencies = [
+ "i-slint-backend-winit",
+ "js-sys",
+ "launcher-core",
+ "serde",
+ "serde_json",
+ "slint",
+ "tenfoot-ui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

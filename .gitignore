@@ -23,6 +23,13 @@ spikes/0.14-shell-packs/shots/
 # Build tools fetched by installer/get-nsis.ps1 (checked, never committed)
 /.tools/
 
+# Made by launcher/web/build.mjs
+/launcher/web/dist/
+/launcher/web/page/pkg/
+/launcher/web/page/assets/
+/launcher/web/page/assets.json
+/launcher/web/page/fonts/
+
 # Local notes (kept on the owner's PC, not published)
 *.local.md
 docs/research/2026-12-18-tools-and-skills.md

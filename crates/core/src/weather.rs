@@ -523,7 +523,7 @@ pub fn iso_utc(secs: u64) -> String {
 }
 
 pub fn now_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    crate::clock::SystemTime::now().duration_since(crate::clock::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 // ---- With the config folder ----
@@ -559,6 +559,13 @@ pub fn refresh(
     Ok(to_ui(&cache, now))
 }
 
+/// In a browser the page fetches the forecast and keeps `weather.json`; this
+/// is what the card shows of it.
+#[cfg(target_arch = "wasm32")]
+pub fn cached(paths: &ConfigPaths, now: u64) -> Option<UiWeather> {
+    load_cache(&paths.weather_file()).and_then(|cache| to_ui(&cache, now))
+}
+
 /// Looks a place up by name (launcherctl, the setup wizard's list).
 pub fn search_places(
     name: &str,
@@ -590,18 +597,21 @@ fn split_town(name: &str) -> Option<(&str, &str)> {
 }
 
 /// One HTTPS GET with a short timeout, using the system's certificate store.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn http_get(url: &str) -> Result<String, String> {
     http_get_within(url, 15).map_err(|e| format!("could not reach the weather service: {e}"))
 }
 
 /// One GET with a timeout in seconds (also the Jellyfin address check). The
 /// error is the bare reason; callers put it in plain words.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn http_get_within(url: &str, seconds: u64) -> Result<String, String> {
     http_get_as(url, seconds, "tenfoot-launcher")
 }
 
 /// Secure connections checked against the system's own certificates: Windows'
 /// TLS there, rustls elsewhere.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn tls() -> ureq::tls::TlsConfig {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     #[cfg(windows)]
@@ -623,6 +633,7 @@ pub fn tls() -> ureq::tls::TlsConfig {
 }
 
 /// [`http_get_within`] with the client name the service asks for.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn http_get_as(url: &str, seconds: u64, client: &str) -> Result<String, String> {
     use std::time::Duration;
     let agent: ureq::Agent = ureq::Agent::config_builder()

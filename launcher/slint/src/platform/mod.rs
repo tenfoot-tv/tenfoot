@@ -134,7 +134,9 @@ pub fn release_heap() -> bool {
 pub fn play_wav(wav: &'static [u8]) -> bool {
     #[cfg(windows)]
     return windows::play_wav(wav);
-    #[cfg(not(windows))]
+    #[cfg(target_arch = "wasm32")]
+    return launcher_core::host::play_wav(wav);
+    #[cfg(not(any(windows, target_arch = "wasm32")))]
     {
         let _ = wav;
         false

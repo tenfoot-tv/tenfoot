@@ -22,6 +22,7 @@ only when a part is added, removed or moved. `scripts/check_map.py` fails when a
 | `launcherd` | `crates/launcherd` | Everything that touches other programs or the system. Only it may (CONTRIBUTING.md rule 1). |
 | `tenfoot` | `launcher/slint` | Draws the screens, moves the focus, sends requests. Works offline without the daemon. |
 | `launcherctl` | `crates/launcherd/src/bin/launcherctl.rs` | The same requests from a command line. |
+| Tenfoot in a browser | `launcher/web` | The same interface as a web page. A small daemon in JavaScript (`launcher/web/page/daemon`) stands in for `launcherd`; `launcher/web/CONTRACT.md` says how they meet. |
 | shared library | `crates/core` | File formats, messages, themes, icons. No windows, no processes. |
 
 Settings live in one folder: `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-launcher` elsewhere

@@ -59,6 +59,8 @@ export global Nav {
     in property <string> screen;
     // Not Windows: some texts name the system, and a few choices differ.
     in property <bool> linux: false;
+    // In a web browser (`linux` is true there too): nothing runs on this PC but links.
+    in property <bool> web: false;
     // Android TV: what an app there cannot do is left out.
     in property <bool> android: false;
     // The home screen of the active shell.

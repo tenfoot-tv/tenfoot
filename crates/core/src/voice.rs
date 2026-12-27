@@ -155,6 +155,7 @@ pub fn save_verified(
 
 /// Downloads the pinned model into the config folder (a blocking call: run it
 /// as a background job).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn download_model(
     paths: &ConfigPaths,
     pin: &ModelPin,

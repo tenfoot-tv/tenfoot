@@ -196,7 +196,20 @@ fn tags(e: &CatalogEntry) -> String {
 }
 
 /// What a typed file is, in words.
+/// In a browser a link starts an app; there are no files to start.
+const WEB: bool = cfg!(target_arch = "wasm32");
+const LINK_WANTED: &str = "Type a link that starts with steam:, spotify: or tidal:.";
+
+/// The name a program's tile gets when none is typed.
+fn program_name(path: &str) -> String {
+    let link = if WEB { catalog::app_link_name(path) } else { None };
+    link.map_or_else(|| catalog::name_from_path(path), str::to_owned)
+}
+
 fn file_kind(path: &str) -> &'static str {
+    if WEB {
+        return if path.trim().is_empty() || catalog::app_link_name(path).is_some() { "" } else { LINK_WANTED };
+    }
     let lower = path.trim().trim_matches('"').to_ascii_lowercase();
     if lower.is_empty() {
         ""
@@ -360,6 +373,8 @@ impl AddApp {
             ("Installing…", false, "Installing now.")
         } else if catalog::can_install(e) {
             ("Install", true, "Not on this PC yet. Press OK to install it and add it.")
+        } else if WEB {
+            ("Needs the app", false, "A web browser can’t start it. Get the Tenfoot app to use it.")
         } else {
             ("Install first", false, "Not on this PC yet. Install it first.")
         };
@@ -456,7 +471,7 @@ impl AddApp {
                 .or_else(|| catalog::normalise_url(&self.web_address).map(|u| catalog::name_from_url(&u))),
             View::Program => {
                 let path = self.prog_path.trim().trim_matches('"');
-                typed(&self.prog_name).or_else(|| (!path.is_empty()).then(|| catalog::name_from_path(path)))
+                typed(&self.prog_name).or_else(|| (!path.is_empty()).then(|| program_name(path)))
             }
             _ => None,
         }
@@ -573,6 +588,10 @@ impl AddApp {
             return self.say(ctx, format!("Installing {}…", e.name), false);
         }
         if e.kind == CatalogKind::WindowsApp && !self.here.contains(&e.id) {
+            if WEB {
+                let text = format!("A web browser can’t start {}. Get the Tenfoot app to use it.", e.name);
+                return self.say(ctx, text, true);
+            }
             let from = if cfg!(windows) {
                 "from its maker’s website or the Microsoft Store"
             } else {
@@ -619,11 +638,15 @@ impl AddApp {
     fn add_program(&mut self, ctx: &mut Ctx) {
         let path = self.prog_path.trim().trim_matches('"').to_string();
         let lower = path.to_ascii_lowercase();
-        if !(lower.ends_with(".exe") || lower.ends_with(".lnk") || lower.ends_with(".url")) {
+        if WEB {
+            if catalog::app_link_name(&path).is_none() {
+                return self.say(ctx, LINK_WANTED, true);
+            }
+        } else if !(lower.ends_with(".exe") || lower.ends_with(".lnk") || lower.ends_with(".url")) {
             return self.say(ctx, "Type the full path of an .exe, .lnk or .url file first.", true);
         }
         let name = Some(catalog::tidy_name(&self.prog_name)).filter(|n| !n.is_empty());
-        let name = name.unwrap_or_else(|| catalog::name_from_path(&path));
+        let name = name.unwrap_or_else(|| program_name(&path));
         self.add(ctx, catalog::program_app(&name, &path, catalog::split_args(&self.prog_args)));
     }
 
@@ -708,9 +731,13 @@ impl Screen for AddApp {
                 self.show(ctx);
             }
             "add-web-add" => self.add_website(ctx),
-            "add-prog-path" => {
-                Self::ask(ctx, "prog-path", "Program or shortcut file", TextMode::Text, &self.prog_path.clone())
-            }
+            "add-prog-path" => Self::ask(
+                ctx,
+                "prog-path",
+                if WEB { "App link" } else { "Program or shortcut file" },
+                TextMode::Text,
+                &self.prog_path.clone(),
+            ),
             "add-prog-args" => Self::ask(ctx, "prog-args", "Options", TextMode::Text, &self.prog_args.clone()),
             "add-prog-name" => Self::ask(ctx, "prog-name", "Name on the tile", TextMode::Text, &self.prog_name.clone()),
             "add-prog-add" => self.add_program(ctx),

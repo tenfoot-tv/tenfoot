@@ -34,10 +34,12 @@ pub trait Fetcher {
 }
 
 /// The real network client.
+#[cfg(not(target_arch = "wasm32"))]
 pub struct HttpFetcher {
     client: reqwest::blocking::Client,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl HttpFetcher {
     pub fn new() -> Result<HttpFetcher, String> {
         // reqwest is built without a crypto provider (no aws-lc build step);
@@ -62,6 +64,7 @@ impl HttpFetcher {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Fetcher for HttpFetcher {
     fn get(&self, url: &str, max_bytes: usize) -> Result<Fetched, String> {
         if !(url.starts_with("https://") || url.starts_with("http://")) {

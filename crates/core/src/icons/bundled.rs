@@ -51,6 +51,9 @@ impl BundledSet {
     /// Finds `resources/icons`: `TV_LAUNCHER_RESOURCES` first, then next to the
     /// program and in the folders above it (a development build in `target/`).
     pub fn locate() -> Option<BundledSet> {
+        if cfg!(target_arch = "wasm32") {
+            return Some(BundledSet::new(Path::new(crate::host::ASSETS_DIR).join("icons")));
+        }
         if let Some(dir) = std::env::var_os("TV_LAUNCHER_RESOURCES") {
             return Some(BundledSet::new(Path::new(&dir).join("icons")));
         }
@@ -86,7 +89,7 @@ impl BundledSet {
     /// Draws a bundled icon at 512 x 512.
     pub fn render(&self, name: &str) -> Result<RgbaImage, String> {
         let path = self.path(name).ok_or_else(|| format!("there is no bundled icon called \"{name}\""))?;
-        let bytes = std::fs::read(&path).map_err(|e| format!("{} could not be read ({e})", path.display()))?;
+        let bytes = crate::host::read(&path).map_err(|e| format!("{} could not be read ({e})", path.display()))?;
         picture::render_svg(&bytes, ICON_SIZE)
     }
 

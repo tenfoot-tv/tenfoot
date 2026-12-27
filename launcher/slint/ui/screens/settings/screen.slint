@@ -249,7 +249,7 @@ component ShellPanel inherits Section {
 component SoundsRow inherits ToggleRow {
     fid: "general-sounds";
     text: "Tenfoot sounds";
-    hint: Nav.linux ? "Tenfoot can't play these on Linux yet." : "A short sound when you move, choose or go back. Each home screen has its own.";
+    hint: Nav.linux && !Nav.web ? "Tenfoot can't play these on Linux yet." : "A short sound when you move, choose or go back. Each home screen has its own.";
     on: SettingsState.sounds;
 }
 
@@ -734,7 +734,7 @@ export component SettingsScreen inherits Rectangle {
             SettingsButton {
                 fid: "general-exit";
                 text: "Close Tenfoot";
-                hint: Nav.linux ? "To come back, open Tenfoot from the apps menu." : "To come back, open Tenfoot from the Start menu.";
+                hint: Nav.web ? "To come back, open this page again." : Nav.linux ? "To come back, open Tenfoot from the apps menu." : "To come back, open Tenfoot from the Start menu.";
             }
         }
 

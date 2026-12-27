@@ -377,7 +377,7 @@ impl Canyon {
         std::thread::scope(|s| {
             let this = &*self;
             for (i, columns) in light.chunks_mut(part * h).enumerate() {
-                s.spawn(move || this.columns(columns, i * part, w, h));
+                on_a_thread(s, move || this.columns(columns, i * part, w, h));
             }
         });
         self.light = light;
@@ -559,7 +559,7 @@ fn enlarge(small: &[[i32; 3]], sw: usize, sh: usize, out: &mut [u8], w: usize, h
     std::thread::scope(|s| {
         for (i, rows) in out[..w * h * 3].chunks_mut(part * w * 3).enumerate() {
             let across = &across;
-            s.spawn(move || {
+            on_a_thread(s, move || {
                 let mut line = vec![[0_i32; 3]; sw];
                 let mut grain = 0x2545_F491_u32.wrapping_add((i as u32).wrapping_mul(0x9E37_79B9));
                 for (y, row) in rows.chunks_exact_mut(w * 3).enumerate() {
@@ -582,6 +582,18 @@ fn enlarge(small: &[[i32; 3]], sw: usize, sh: usize, out: &mut [u8], w: usize, h
             });
         }
     });
+}
+
+/// Runs a piece of the work on a thread of its own; a browser has one thread,
+/// so there it runs here, before the next piece.
+pub(super) fn on_a_thread<'scope>(scope: &'scope std::thread::Scope<'scope, '_>, work: impl FnOnce() + Send + 'scope) {
+    #[cfg(not(target_arch = "wasm32"))]
+    scope.spawn(work);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = scope;
+        work();
+    }
 }
 
 /// How many threads paint: never all of a PC's, at most four.

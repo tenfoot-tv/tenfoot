@@ -33,7 +33,9 @@ impl App {
         let mut look_again = true;
         match &message {
             DaemonMessage::SleepTimer { ends_at } => {
-                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+                let now = launcher_core::clock::SystemTime::now()
+                    .duration_since(launcher_core::clock::UNIX_EPOCH)
+                    .unwrap_or_default();
                 let minutes = ends_at.unwrap_or_default().saturating_sub(now.as_secs()).div_ceil(60);
                 self.ui.global::<crate::Nav>().set_sleep_minutes(minutes.min(90) as i32);
             }
@@ -264,8 +266,7 @@ impl App {
                 }
                 if self.visible {
                     self.visible = false;
-                    // Android puts the window away by itself.
-                    if self.options.manage_window && !cfg!(target_os = "android") {
+                    if self.hides_window() {
                         let _ = self.ui.hide();
                         crate::platform::trim_memory();
                     }
@@ -284,7 +285,7 @@ impl App {
                 }
                 if !self.visible && !matches!(state, SessionState::Booting) {
                     self.visible = true;
-                    if self.options.manage_window {
+                    if self.hides_window() {
                         let _ = self.ui.show();
                     }
                     self.refresh_weather();

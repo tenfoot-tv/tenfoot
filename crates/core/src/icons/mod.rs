@@ -39,7 +39,9 @@ pub mod windows;
 
 pub use bundled::BundledSet;
 pub use color::{TileColors, dominant_color, monogram_color, monogram_letters, tile_colors};
-pub use fetch::{Fetched, Fetcher, HttpFetcher};
+#[cfg(not(target_arch = "wasm32"))]
+pub use fetch::HttpFetcher;
+pub use fetch::{Fetched, Fetcher};
 pub use image::RgbaImage;
 pub use picture::{Crop, FitMode};
 pub use resolve::{ExeIcons, IconSources, Resolution, TileLook, TileLookIcon};

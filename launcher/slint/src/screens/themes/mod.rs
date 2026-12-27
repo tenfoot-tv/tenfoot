@@ -205,7 +205,9 @@ struct Themes {
     /// Safe theme mode sends no saved skin to match, so the save's answer
     /// is the skin file changing (`configChanged skin`) while Save waits.
     skin_file_changed: bool,
+    #[cfg(not(target_arch = "wasm32"))]
     paste_requests: i32,
+    #[cfg(not(target_arch = "wasm32"))]
     copy_requests: i32,
     /// Wallpapers by reference, loaded once (`None`: not on this computer).
     pictures: HashMap<String, Option<Image>>,
@@ -671,6 +673,62 @@ impl Themes {
     }
 }
 
+/// Copy and Paste in a browser. The text boxes' own clipboard functions work
+/// there only inside the browser's copy and paste events, so the page is asked;
+/// it answers later, and only then does the screen say what happened.
+#[cfg(target_arch = "wasm32")]
+mod clipboard {
+    use launcher_core::host;
+    use slint::ComponentHandle;
+
+    use crate::{AppWindow, ThemesState};
+
+    /// Changes the screen on the event loop's next turn.
+    fn show(ui: slint::Weak<AppWindow>, change: impl FnOnce(&ThemesState) + Send + 'static) {
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = ui.upgrade() else { return };
+            change(&ui.global::<ThemesState>());
+            crate::app::look_again();
+        });
+    }
+
+    pub fn copy(ui: &AppWindow) {
+        let code = ui.global::<ThemesState>().get_code();
+        let ui = ui.as_weak();
+        let copied = move |done: bool| {
+            show(ui, move |state| {
+                let said = if done {
+                    "The code is copied."
+                } else {
+                    "The browser did not copy the code. Type it on the other TV."
+                };
+                state.set_export_status(said.into());
+                state.set_export_warning(!done);
+            });
+        };
+        host::copy_text(&code, Box::new(copied));
+    }
+
+    pub fn paste(ui: &AppWindow) {
+        let ui = ui.as_weak();
+        let pasted = move |text: Option<String>| {
+            show(ui, move |state| {
+                let (said, warning) = match text.as_deref().map(str::trim) {
+                    Some("") => ("Nothing to paste. Copy a theme code first.", true),
+                    Some(code) => {
+                        state.set_pasted(code.into());
+                        ("Pasted. Choose “Use this code”.", false)
+                    }
+                    None => ("The browser did not let Tenfoot paste. Type the code instead.", true),
+                };
+                state.set_share_status(said.into());
+                state.set_share_warning(warning);
+            });
+        };
+        host::paste_text(Box::new(pasted));
+    }
+}
+
 /// The tiles the previews show: the Living Room's rows without the Settings
 /// tile (its header has the Settings button).
 fn show_tiles(ctx: &Ctx) {
@@ -750,21 +808,21 @@ pub(crate) fn preview_look(
 /// A wallpaper by its reference (`bundled:<id>`, or the person's own
 /// `user:<file>` in the config folder's `wallpapers`), loaded, or None.
 pub(crate) fn load_wallpaper(reference: &str) -> Option<Image> {
-    bundled_wallpaper(reference).or_else(|| user_wallpaper(reference)).and_then(|p| Image::load_from_path(&p).ok())
+    bundled_wallpaper(reference).or_else(|| user_wallpaper(reference)).and_then(|p| crate::core::pictures::open(&p))
 }
 
 /// `user:<file>` as a file of the config folder's `wallpapers`, if it is there.
 fn user_wallpaper(reference: &str) -> Option<PathBuf> {
     let file = reference.strip_prefix("user:").filter(|f| !f.contains(['/', '\\']) && !f.contains(".."))?;
     let path = launcher_core::config::ConfigPaths::from_env()?.wallpapers_dir().join(file);
-    path.is_file().then_some(path)
+    launcher_core::host::is_file(&path).then_some(path)
 }
 
 /// `bundled:<id>` as a file of themes/default/wallpapers, if it is there.
 fn bundled_wallpaper(reference: &str) -> Option<PathBuf> {
     let id = reference.strip_prefix("bundled:")?;
     let dir = crate::skin::find_assets()?.join("themes/default/wallpapers");
-    ["jpg", "png", "webp"].iter().map(|e| dir.join(format!("{id}.{e}"))).find(|p| p.is_file())
+    ["jpg", "png", "webp"].iter().map(|e| dir.join(format!("{id}.{e}"))).find(|p| launcher_core::host::is_file(p))
 }
 
 impl Screen for Themes {
@@ -890,11 +948,17 @@ impl Screen for Themes {
             }
             "themes-reset" => self.reset(ctx),
             "themes-export" => self.export(ctx),
+            #[cfg(target_arch = "wasm32")]
+            "themes-copy" => clipboard::copy(ctx.ui),
+            #[cfg(target_arch = "wasm32")]
+            "themes-paste" => clipboard::paste(ctx.ui),
+            #[cfg(not(target_arch = "wasm32"))]
             "themes-copy" => {
                 self.copy_requests += 1;
                 ctx.ui.global::<ThemesState>().set_copy_request(self.copy_requests);
                 self.export_say(ctx, "The code is copied.", false);
             }
+            #[cfg(not(target_arch = "wasm32"))]
             "themes-paste" => {
                 self.paste_requests += 1;
                 ctx.ui.global::<ThemesState>().set_paste_request(self.paste_requests);

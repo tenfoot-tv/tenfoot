@@ -29,6 +29,8 @@ path = "src/lib.rs"
 default = ["software"]
 software = ["slint/renderer-software"]
 femtovg = ["slint/renderer-femtovg", "slint/renderer-software"]
+# The browser build (launcher/web): Slint's software renderer has no window there.
+web = ["slint/renderer-femtovg"]
 # Spike 0.14: shell packs, a folder of .slint files compiled at run time
 # (`--shell-pack <folder>`), and the headless pack self-check
 # (`--check-pack <folder>`, on the testing backend's software renderer).
@@ -41,7 +43,6 @@ slint = { version = "=1.19.1", default-features = false, features = [
     "accessibility",
     # crate::fonts: a monochrome symbol font before the colour emoji font.
     "unstable-fontique-012",
-    "image-default-formats",
 ] }
 # The focus core reads item rectangles and ids from the live element tree
 # (src/core/walk.rs). No features: no test renderer ships in tenfoot.exe.
@@ -67,6 +68,11 @@ cssparser = "0.38"
 # The keyboard deletes and counts letters as a person sees them (an emoji or
 # an accented letter is one). Already in the build through Slint.
 unicode-segmentation = "1.13"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Every picture format. The browser build opens only those of launcher-core
+# (PNG, JPEG, WebP, ICO, BMP): the others would add to every visitor's download.
+slint = { version = "=1.19.1", default-features = false, features = ["image-default-formats"] }
 # The daemon pipe (src/link/pipe.rs): overlapped named-pipe I/O on one
 # background thread, as launcher/src-tauri/src/bridge.rs did.
 tokio = { version = "1.54", default-features = false, features = [
@@ -81,6 +87,13 @@ tokio = { version = "1.54", default-features = false, features = [
 # The window on a PC. Android's comes from launcher/android.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Local time from the browser.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "wasmbind"] }
+# Pictures are decoded here, as on a PC, and not later by an <img> element:
+# the interface asks for their pixels and sizes at once.
+i-slint-core = { version = "=1.19.1", default-features = false, features = ["image-decoders", "svg"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [

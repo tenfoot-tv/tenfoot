@@ -113,7 +113,7 @@ impl LogoPack {
 
     /// Reads the pack from `resources` (see [`locate`]).
     pub fn load() -> Option<LogoPack> {
-        LogoPack::parse(&std::fs::read(locate()?).ok()?).ok()
+        LogoPack::parse(&crate::host::read(&locate()?).ok()?).ok()
     }
 
     pub fn len(&self) -> usize {
@@ -221,6 +221,9 @@ fn rank(logo: &Logo, words: &[String]) -> Option<u8> {
 /// and in the folders above it, then (a development build) the repository's
 /// own `resources`.
 pub fn locate() -> Option<PathBuf> {
+    if cfg!(target_arch = "wasm32") {
+        return Some(Path::new(crate::host::ASSETS_DIR).join(PACK_FILE));
+    }
     if let Some(dir) = std::env::var_os("TV_LAUNCHER_RESOURCES") {
         let file = Path::new(&dir).join(PACK_FILE);
         if file.is_file() {

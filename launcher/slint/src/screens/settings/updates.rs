@@ -8,9 +8,8 @@
 //! (the signed manifest's, carried in `updateStatus.notes`) and of this one
 //! (its section of CHANGELOG.md, built in). Only when asked: no pop-up.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use launcher_core::changelog;
+use launcher_core::clock::{SystemTime, UNIX_EPOCH};
 use launcher_core::protocol::{UiMessage, UpdateRequest, UpdateState, UpdateStatus};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 

@@ -13,7 +13,7 @@
 
 use std::f32::consts::{PI, TAU};
 
-use super::canyon::{Sound, helpers, smooth};
+use super::canyon::{Sound, helpers, on_a_thread, smooth};
 
 type Rgb = [f32; 3];
 /// Red, green, blue and how many points.
@@ -309,7 +309,7 @@ fn spread<T: Send>(pieces: impl Iterator<Item = T>, work: impl Fn(usize, T) + Sy
         let mut last = None;
         for piece in pieces.enumerate() {
             if let Some((i, piece)) = last.replace(piece) {
-                s.spawn(move || work(i, piece));
+                on_a_thread(s, move || work(i, piece));
             }
         }
         if let Some((i, piece)) = last {
@@ -691,7 +691,7 @@ impl Dream {
     pub fn picture(&mut self, w: usize, h: usize, lite: bool, out: &mut [u8]) {
         let sh = if lite { 180 } else { 400 }.min(h.max(16));
         let sw = (sh * w / h.max(1)).clamp(16, 960);
-        let begun = std::time::Instant::now();
+        let begun = launcher_core::clock::Instant::now();
         if self.size != (sw, sh) {
             self.size = (sw, sh);
             self.light.clear();

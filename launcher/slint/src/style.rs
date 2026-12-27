@@ -18,9 +18,10 @@ use std::path::{Path, PathBuf};
 
 use cssparser::{ParseError, Parser, Token};
 use launcher_core::skin::HexColor;
-use slint::{Color, Image};
+use slint::Color;
 
 use crate::PartStyle;
+use crate::core::pictures::open as open_picture;
 use crate::skin::FONTS;
 
 const PARTS: [&str; 8] = ["tile", "tile:focus", "dock", "dock-title", "header", "clock", "weather-card", "chip"];
@@ -129,7 +130,7 @@ fn pack_file(t: &Tok, pack: &Path) -> Result<PathBuf, String> {
         return Err(format!("url({name}) must name a picture inside the pack (no web address, no \"..\")"));
     }
     let path = pack.join(&name);
-    if !path.is_file() {
+    if !launcher_core::host::is_file(&path) {
         return Err(format!("url({name}): the pack has no such file"));
     }
     Ok(path)
@@ -188,8 +189,7 @@ fn declaration(part: &mut PartStyle, sel: &str, name: &str, value: &[Tok], pack:
             Tok::Func(f, args) if f == "linear-gradient" => gradient(part, args)?,
             t @ (Tok::Url(_) | Tok::Func(..)) => {
                 let path = pack_file(t, pack)?;
-                part.bg_image =
-                    Image::load_from_path(&path).map_err(|_| format!("{} cannot be read", path.display()))?;
+                part.bg_image = open_picture(&path).ok_or_else(|| format!("{} cannot be read", path.display()))?;
                 part.set_bg_image = true;
             }
             t => {
@@ -268,7 +268,7 @@ fn declaration(part: &mut PartStyle, sel: &str, name: &str, value: &[Tok], pack:
             })?;
             let path = pack_file(t, pack)
                 .map_err(|e| format!("box-shadow may only name a prepared picture: url(shadow.png) ({e})"))?;
-            part.shadow = Image::load_from_path(&path).map_err(|_| format!("{} cannot be read", path.display()))?;
+            part.shadow = open_picture(&path).ok_or_else(|| format!("{} cannot be read", path.display()))?;
             part.set_shadow = true;
         }
         n if n.starts_with("outline") || n.starts_with("--focus") || n == "focus-ring" => {

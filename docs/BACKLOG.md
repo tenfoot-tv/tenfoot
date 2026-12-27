@@ -49,6 +49,10 @@ read it before saying what is left.
 
 ## Not built
 
+- **Tenfoot in a web browser** (owner, 26 December): built (`launcher/web`) and on a separate test address. Left: a
+  run on a real phone, a foldable, with a controller, and in Safari and Firefox; how fast the visualizers are;
+  fonts for other scripts; a place in the interface to install it; a link from the website as a beta.
+
 *Built since this list was made (13 December): sites that refuse ad blockers (needs device test); the
 driver help for any PC's maker; the starting-up wording; the README pictures; LibreWolf and Waterfox
 recognised as browsers (needs device test); the Pop Sticker home screen (needs device test); the support link (a Ko-fi QR code and one line on Settings, above the licence buttons; the licence note, which sat under the last button where a remote could never scroll, moved up with it); the

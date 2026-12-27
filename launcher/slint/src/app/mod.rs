@@ -6,9 +6,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use i_slint_backend_testing::ElementHandle;
+use launcher_core::clock::Instant;
 use launcher_core::config::ConfigPaths;
 use launcher_core::files::{MediaKind, media_kind};
 use launcher_core::protocol::{
@@ -253,10 +254,23 @@ pub fn link_changed(connected: bool) {
     }
 }
 
+/// The browser answered later (the clipboard) and a line on the screen changed
+/// outside every press: the items may have moved.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn look_again() {
+    let app = CURRENT.with(|c| c.borrow().as_ref().and_then(std::rc::Weak::upgrade));
+    if let Some(app) = app
+        && let Ok(mut app) = app.try_borrow_mut()
+    {
+        app.refresh_focus(false);
+    }
+}
+
 impl App {
     /// Creates the app around a window and wires every callback.
     pub fn new(ui: AppWindow, options: Options, link: Box<dyn DaemonLink>, inbox: Inbox) -> AppRc {
         ui.global::<Nav>().set_linux(!cfg!(windows));
+        ui.global::<Nav>().set_web(cfg!(target_arch = "wasm32"));
         ui.global::<Nav>().set_android(cfg!(target_os = "android"));
         // Emoji in names draw in the text colour (main.rs reports a missing font).
         crate::fonts::prefer_monochrome_symbols();
@@ -278,7 +292,9 @@ impl App {
             .unwrap_or_else(|| screens::DEFAULT_HOME.to_string());
         let mut display = options.display;
         if let Some(c) = &config {
-            display = Display { text_scale: c.text_scale, reduce_motion: c.reduce_motion, lite: c.lite };
+            // In a browser the device's own wish for less movement counts too.
+            let device = cfg!(target_arch = "wasm32") && options.display.reduce_motion;
+            display = Display { text_scale: c.text_scale, reduce_motion: c.reduce_motion || device, lite: c.lite };
         }
         // Offline (`--sample`, tests) the code is the preview's, as if set in setup.
         let admin_code_hash = match &config {
@@ -629,10 +645,16 @@ impl App {
             return;
         }
         let Some(running) = self.weather_busy.start() else { return };
+        #[cfg(not(target_arch = "wasm32"))]
         let get = self.options.weather_get.unwrap_or(launcher_core::weather::http_get);
-        std::thread::spawn(move || {
+        let look = move || {
             let town = paths.load_config().ok().map(|c| c.weather.is_some());
-            let result = launcher_core::weather::refresh(&paths, launcher_core::weather::now_secs(), get);
+            let now = launcher_core::weather::now_secs();
+            #[cfg(not(target_arch = "wasm32"))]
+            let result = launcher_core::weather::refresh(&paths, now, get);
+            // In a browser the page asks the service and keeps the answer.
+            #[cfg(target_arch = "wasm32")]
+            let result = Ok::<_, String>(launcher_core::weather::cached(&paths, now));
             if let Err(e) = &result {
                 println!("weather: {e}");
             }
@@ -651,7 +673,11 @@ impl App {
                     }
                 }
             });
-        });
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        std::thread::spawn(look);
+        #[cfg(target_arch = "wasm32")]
+        look();
     }
 
     /// A forecast came back (`weather`, None when none was fetched) and
@@ -988,6 +1014,21 @@ impl App {
             self.focus_moved();
         }
         self.show_hint();
+        #[cfg(target_arch = "wasm32")]
+        self.tell_at_home();
+    }
+
+    /// Tells the page when the home screen comes to the front with nothing
+    /// open on it, and when that ends: the browser's Back button needs it.
+    #[cfg(target_arch = "wasm32")]
+    fn tell_at_home(&self) {
+        thread_local! {
+            static SAID: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+        }
+        let home = self.stack.len() == 1 && !self.keyboard.is_open();
+        if SAID.replace(Some(home)) != Some(home) {
+            launcher_core::host::at_home(home);
+        }
     }
 
     /// The focus on `id` of a screen that has just changed. When the item it
@@ -1555,6 +1596,12 @@ impl App {
         }
     }
 
+    /// Whether the window goes away while an app is in front. A browser shows
+    /// the app in a tab of its own; Android puts the window away by itself.
+    fn hides_window(&self) -> bool {
+        self.options.manage_window && !cfg!(any(target_arch = "wasm32", target_os = "android"))
+    }
+
     /// Whether the window is shown (false while an app is in front).
     pub fn visible(&self) -> bool {
         self.visible
@@ -1671,8 +1718,8 @@ fn first_request_id(started_millis: u64) -> u64 {
 
 /// Milliseconds since 1970 now (1 if the clock is before it).
 fn started_millis() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    launcher_core::clock::SystemTime::now()
+        .duration_since(launcher_core::clock::UNIX_EPOCH)
         .map_or(1, |d| u64::try_from(d.as_millis()).unwrap_or(1).max(1))
 }
 

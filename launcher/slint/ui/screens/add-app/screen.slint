@@ -440,18 +440,18 @@ export component AddAppScreen inherits ConsoleFrame {
         Section {
             width: root.form-w;
             NoteRow {
-                text: Nav.linux ? "A program with its options, an AppImage, or an app’s menu file (.desktop). Type its full path. With no name, the tile takes it from the file." : "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path. With no name, the tile takes it from the file.";
+                text: Nav.web ? "A link that opens an app on this device. Steam, Spotify and Tidal links work here. Other programs need the Tenfoot app." : Nav.linux ? "A program with its options, an AppImage, or an app’s menu file (.desktop). Type its full path. With no name, the tile takes it from the file." : "A program (.exe) with its options, or a shortcut (.lnk or .url). Type its full path. With no name, the tile takes it from the file.";
             }
 
             TextRow {
                 fid: "add-prog-path";
                 least-width: root.form-w;
-                text: "File";
+                text: Nav.web ? "App link" : "File";
                 value: AddAppState.prog-path;
-                placeholder: Nav.linux ? "For example: /usr/bin/vlc" : "For example: C:\\Games\\Game.exe";
+                placeholder: Nav.web ? "For example: steam://rungameid/620" : Nav.linux ? "For example: /usr/bin/vlc" : "For example: C:\\Games\\Game.exe";
             }
 
-            HorizontalLayout {
+            if !Nav.web: HorizontalLayout {
                 alignment: start;
                 PlainButton {
                     fid: "add-prog-browse";
@@ -463,7 +463,7 @@ export component AddAppScreen inherits ConsoleFrame {
                 text: AddAppState.prog-kind;
             }
 
-            TextRow {
+            if !Nav.web: TextRow {
                 fid: "add-prog-args";
                 least-width: root.form-w;
                 text: "Options (programs only)";

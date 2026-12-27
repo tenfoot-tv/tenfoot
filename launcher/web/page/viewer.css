@@ -1,0 +1,88 @@
+/* A film or picture on the whole screen, over the interface. */
+.viewer {
+  --viewer-ink: #fff;
+  --viewer-ground: #000;
+  --viewer-time: 150ms;
+  --viewer-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --viewer-edge: max(24px, 4vmin);
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--viewer-ground);
+  color: var(--viewer-ink);
+  font: 600 clamp(18px, 2.6vmin, 44px) / 1.3 system-ui, sans-serif;
+}
+/* The focused control or the picture itself shows where the person is. */
+.viewer:focus {
+  outline: none;
+}
+.viewer-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Solid black under the words: they stay readable over a bright film. */
+.viewer-bar {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 20px var(--viewer-edge) var(--viewer-edge);
+  background: var(--viewer-ground);
+  transition: opacity var(--viewer-time) var(--viewer-ease), transform var(--viewer-time) var(--viewer-ease);
+}
+.viewer[data-quiet='true'] .viewer-bar {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+.viewer[data-quiet='true'] {
+  cursor: none;
+}
+.viewer-title {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.viewer-line {
+  height: 4px;
+  margin-bottom: 12px;
+  background: #767676;
+}
+.viewer-done {
+  height: 100%;
+  background: var(--viewer-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.viewer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.viewer-button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.viewer-button:focus {
+  outline: 3px solid var(--viewer-ink);
+  outline-offset: 2px;
+}
+.viewer-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-bar {
+    transition: opacity var(--viewer-time) linear;
+  }
+  .viewer[data-quiet='true'] .viewer-bar {
+    transform: none;
+  }
+}

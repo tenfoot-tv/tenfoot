@@ -8,6 +8,43 @@ use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
 use crate::screens::Shared;
 
+/// The picture in a file, or None when there is none that can be drawn.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn open(path: &Path) -> Option<Image> {
+    Image::load_from_path(path).ok()
+}
+
+/// The picture in one of the page's files. Slint opens no files in a browser
+/// and so remembers none: the last ones are kept here, each with a mark of the
+/// content it was made from.
+#[cfg(target_arch = "wasm32")]
+pub fn open(path: &Path) -> Option<Image> {
+    use std::collections::HashMap;
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    use std::path::PathBuf;
+
+    const KEPT: usize = 128;
+    thread_local! {
+        static OPENED: std::cell::RefCell<HashMap<PathBuf, (u64, Image)>> = std::cell::RefCell::default();
+    }
+    let bytes = launcher_core::host::read(path).ok()?;
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    let mark = hasher.finish();
+    OPENED.with_borrow_mut(|opened| {
+        if let Some((_, image)) = opened.get(path).filter(|(of, _)| *of == mark) {
+            return Some(image.clone());
+        }
+        let format = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase());
+        let image = Image::load_from_data(&bytes, format.as_deref()).ok()?;
+        if opened.len() >= KEPT {
+            opened.clear();
+        }
+        opened.insert(path.to_path_buf(), (mark, image.clone()));
+        Some(image)
+    })
+}
+
 /// The picture the daemon made ready for `path`.
 pub fn load(shared: &Shared, path: &str, file: &str) -> Option<Image> {
     if shared.offline {
@@ -17,7 +54,7 @@ pub fn load(shared: &Shared, path: &str, file: &str) -> Option<Image> {
     if file.parent() != Some(folder.as_path()) {
         return None;
     }
-    Image::load_from_path(file).ok()
+    open(file)
 }
 
 /// A game's cover the daemon made ready; offline a drawn one.
@@ -29,7 +66,7 @@ pub fn load_cover(shared: &Shared, name: &str, file: &str) -> Option<Image> {
     if file.parent() != Some(folder.as_path()) {
         return None;
     }
-    Image::load_from_path(file).ok()
+    open(file)
 }
 
 /// A picture's pixels made smaller: each of the `w` by `h` is the mean of

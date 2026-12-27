@@ -10,12 +10,14 @@ use std::rc::Rc;
 use chrono::Local;
 use launcher_core::apps::{AppEntry, IconRef, Launch, RowOrder, TileBackground};
 use launcher_core::config::ConfigPaths;
+use launcher_core::host;
 use launcher_core::icons::picture::{self, VisibleBox};
 use launcher_core::icons::tint::{self, Tones};
 use launcher_core::protocol::{ConnectionKind, NetworkStatus, NowPlaying, signal_bars};
 use launcher_core::weather::{UiWeather, WeatherKind};
 use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
 
+use crate::core::pictures::open as open_picture;
 use crate::icons::{self, WeatherInk};
 use crate::{AppWindow, DayData, HomeData, RowData, TileData, Tokens};
 
@@ -276,7 +278,7 @@ fn app_tile(app: &AppEntry, icons_dir: &Path) -> Tile {
     let resolved = app.icon.resolved.as_ref();
     let found = |file: &str| {
         let path = icons_dir.join(file.trim_start_matches('/'));
-        (safe_relative(file) && path.is_file()).then_some(path)
+        (safe_relative(file) && host::is_file(&path)).then_some(path)
     };
     let picture = |file: &str| found(file).map(TileIcon::Picture);
     let icon = match &app.icon.custom {
@@ -478,7 +480,7 @@ fn toned_picture(path: &Path, tones: &Tones) -> Option<Image> {
         if let Some((_, image)) = pictures.get(path).filter(|(at, _)| *at == changed) {
             return Some(image.clone());
         }
-        let image = slint_image(&tint::icon(&picture::decode(&std::fs::read(path).ok()?).ok()?, tones));
+        let image = slint_image(&tint::icon(&picture::decode(&host::read(path).ok()?).ok()?, tones));
         pictures.insert(path.to_path_buf(), (changed, image.clone()));
         Some(image)
     })
@@ -507,12 +509,12 @@ fn tile_data(ui: &AppWindow, t: &Tile) -> TileData {
     let (kind, letters, icon) = match &t.icon {
         TileIcon::Monogram(l) => (0, l.clone(), Image::default()),
         TileIcon::Symbol(name) => (1, String::new(), icons::symbol(name).map(|s| icons::image(&s)).unwrap_or_default()),
-        TileIcon::Picture(path) | TileIcon::OwnPicture(path) => match Image::load_from_path(path) {
-            Ok(img) => {
+        TileIcon::Picture(path) | TileIcon::OwnPicture(path) => match open_picture(path) {
+            Some(img) => {
                 visible = visible_box_of(path);
                 (2, String::new(), img)
             }
-            Err(_) => match monogram(&t.name) {
+            None => match monogram(&t.name) {
                 TileIcon::Monogram(l) => (0, l, Image::default()),
                 _ => (0, String::new(), Image::default()),
             },
@@ -566,7 +568,7 @@ fn visible_box_of(path: &Path) -> Option<VisibleBox> {
         return found;
     }
     let found =
-        std::fs::read(path).ok().and_then(|bytes| picture::decode(&bytes).ok()).and_then(|p| picture::visible_box(&p));
+        host::read(path).ok().and_then(|bytes| picture::decode(&bytes).ok()).and_then(|p| picture::visible_box(&p));
     VISIBLE.with(|v| v.borrow_mut().insert(path.to_path_buf(), (changed, found)));
     found
 }
@@ -851,7 +853,7 @@ fn art_in(art: Option<&str>, art_dir: Option<&Path>) -> Option<Image> {
     if !inside {
         return None;
     }
-    Image::load_from_path(path).ok()
+    open_picture(path)
 }
 
 /// The now-playing card (the daemon's `nowPlaying`): `None` hides it.
@@ -929,8 +931,8 @@ thread_local! {
 }
 
 pub fn now_unix_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    launcher_core::clock::SystemTime::now()
+        .duration_since(launcher_core::clock::UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 

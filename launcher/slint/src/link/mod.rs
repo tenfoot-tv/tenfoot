@@ -12,6 +12,7 @@
 //! thread after every event, so no handler runs inside another.
 
 pub mod offline;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod pipe;
 
 use std::cell::RefCell;

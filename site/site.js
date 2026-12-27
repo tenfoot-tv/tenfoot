@@ -120,7 +120,7 @@ function walkTo() {
   if (!W.len) return;
   const p = clamp((scrollY - W.top) / (W.len * .8), 0, 1);
   /* things look bigger as one over the distance, so walk at an even pace and let the size follow */
-  const d = lerp(10, 10 * W.s0, p), s = 10 * W.s0 / d, t = (s - W.s0) / (1 - W.s0);
+  const d = lerp(10, 10 * W.s0, p), s = 10 * W.s0 / d;
   /* it rises ahead of its growth, into the space the words leave */
   set.style.transform = `translateY(${lerp(W.y0, W.y1, 1 - (1 - p) ** 2)}px) scale(${s})`;
   const words = clamp(1 - p / .22, 0, 1), keys = clamp((p - .72) / .16, 0, 1);
@@ -134,11 +134,31 @@ function walkTo() {
 const ring = $('#focus');
 let target = null, from = null, t0 = 0, raf = 0, still = 0, hover = null;
 const GAP = 5;
-let keys = false;
+let keys = false, cur = null;
+/* A pressed button shrinks for a moment; the outline keeps to its full size */
+const unpressed = el => {
+  const r = el.getBoundingClientRect(); if (!el.matches('.btn,.key')) return r;
+  const width = el.offsetWidth, height = el.offsetHeight;
+  return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
+};
+/* The outline lives in the page, or in the stage while that stays put during the walk. The browser then scrolls it
+   together with its item; following the item from here is always a frame or more behind. */
+const stage = $('.stage');
+let host = document.body;
+const corner = h => h === stage ? stage.getBoundingClientRect() : { left: -scrollX, top: -scrollY };
+function settle(el) {
+  const next = W.len && stage.contains(el) ? stage : document.body;
+  if (next === host) return;
+  const was = corner(host), now = corner(next);
+  if (cur) cur = { ...cur, x: cur.x + was.left - now.left, y: cur.y + was.top - now.top };
+  if (from) from = { ...from, x: from.x + was.left - now.left, y: from.y + was.top - now.top };
+  (host = next).append(ring);
+}
 const box = el => {
   el = el.closest('.compare,.frame') || el;
-  const r = el.getBoundingClientRect(), tv = el.matches('.tv,.compare,.frame'), g = tv ? 13 : el.matches('.reel') ? -12 : el.closest('.handset,.names') ? 0 : GAP;
-  return { x: r.left - g - 3, y: r.top - g - 3, w: r.width + 2 * g + 6, h: r.height + 2 * g + 6, r: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8, r.height / 2) + g + 3 };
+  const r = unpressed(el), tv = el.matches('.tv,.compare,.frame'), g = tv ? 13 : el.matches('.reel') ? -12 : el.closest('.handset,.names') ? 0 : GAP;
+  const c = corner(host);
+  return { x: r.left - c.left - g - 3, y: r.top - c.top - g - 3, w: r.width + 2 * g + 6, h: r.height + 2 * g + 6, r: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8, r.height / 2) + g + 3 };
 };
 const visible = el => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 70 && r.top < innerHeight - 10 && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden'; };
 function choose() {
@@ -154,20 +174,21 @@ function frame(now) {
   raf = 0;
   walkTo();
   const next = choose();
+  if (next) settle(next);
   if (next !== target) {
     from = target && ring.classList.contains('on') ? cur : null; target = next; t0 = now;
   }
   ring.classList.toggle('on', !!target);
   let moving = false;
   if (target) {
-    const to = box(target), k = from && !less ? clamp((now - t0) / (keys ? 150 : 300), 0, 1) : 1, e = 1 - Math.pow(1 - k, 4);
+    const to = box(target);
+    const k = from && !less ? clamp((now - t0) / (keys ? 150 : 300), 0, 1) : 1, e = 1 - Math.pow(1 - k, 4);
     cur = from ? { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e), w: lerp(from.w, to.w, e), h: lerp(from.h, to.h, e), r: lerp(from.r, to.r, e) } : to;
     ring.style.transform = `translate(${cur.x}px,${cur.y}px)`; ring.style.width = cur.w + 'px'; ring.style.height = cur.h + 'px'; ring.style.borderRadius = cur.r + 'px';
     moving = k < 1;
   }
   if (moving || now < still) raf = requestAnimationFrame(frame);
 }
-let cur = null;
 const wake = () => { still = performance.now() + 250; if (!raf) raf = requestAnimationFrame(frame); };
 addEventListener('scroll', wake, { passive: true });
 addEventListener('focusin', wake); addEventListener('focusout', wake); addEventListener('click', wake);
@@ -182,7 +203,7 @@ $('.stage').addEventListener('focusin', e => { if (W.len && e.target.matches(':f
 const reel = $('.reel');
 $('.turn').onclick = e => {
   const d = +e.target.closest('[data-turn]')?.dataset.turn; if (!d) return;
-  const [a, b] = reel.children; reel.scrollBy({ left: d * (b.offsetLeft - a.offsetLeft), behavior: less ? 'instant' : 'smooth' });
+  const [first, second] = reel.children; reel.scrollBy({ left: d * (second.offsetLeft - first.offsetLeft), behavior: less ? 'instant' : 'smooth' });
 };
 const cmp = $('.compare');
 $('input', cmp).addEventListener('input', e => cmp.style.setProperty('--cut', e.target.value + '%'));

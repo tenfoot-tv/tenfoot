@@ -56,6 +56,23 @@
     {
       "files": ["scripts/**/*", "*.config.ts", "*.config.js", "**/vite.config.ts"],
       "rules": { "no-console": "off", "no-await-in-loop": "off" }
+    },
+    {
+      "files": ["launcher/web/**/*"],
+      "rules": {
+        "no-await-in-loop": "off",
+        "no-control-regex": "off",
+        "react/rules-of-hooks": "off",
+        "eqeqeq": ["error", "always", { "null": "ignore" }]
+      }
+    },
+    {
+      "files": ["launcher/web/build.mjs"],
+      "rules": { "no-console": "off" }
+    },
+    {
+      "files": ["launcher/web/tests/**/*"],
+      "rules": { "typescript/no-extraneous-class": "off" }
     }
   ],
   "ignorePatterns": [

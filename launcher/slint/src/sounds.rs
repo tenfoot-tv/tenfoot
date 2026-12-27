@@ -3,6 +3,7 @@
 //! them on in Settings, General (config.json `uiSounds`). A home screen names
 //! its pack; a screen without one is silent.
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc::{Sender, channel};
 
 use launcher_core::protocol::Action;
@@ -100,9 +101,13 @@ pub fn pack_of(home: &str) -> Option<&'static Pack> {
 
 /// Plays on a thread of its own: opening the sound device can take a moment,
 /// and a press must never wait for it. Silent until `open` (tests stay silent).
+/// A browser starts a sound without waiting, so there is no thread there.
 #[derive(Default)]
 pub struct Player {
+    #[cfg(not(target_arch = "wasm32"))]
     speaker: Option<Sender<&'static [u8]>>,
+    #[cfg(target_arch = "wasm32")]
+    speaker: bool,
     played: Vec<Sound>,
 }
 
@@ -111,6 +116,13 @@ const REMEMBERED: usize = 32;
 
 impl Player {
     /// From now on sounds are heard.
+    #[cfg(target_arch = "wasm32")]
+    pub fn open(&mut self) {
+        self.speaker = true;
+    }
+
+    /// From now on sounds are heard.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(&mut self) {
         let (send, sounds) = channel::<&'static [u8]>();
         let thread = std::thread::Builder::new().name("sounds".into()).spawn(move || {
@@ -136,6 +148,11 @@ impl Player {
             self.played.remove(0);
         }
         self.played.push(sound);
+        #[cfg(target_arch = "wasm32")]
+        if self.speaker {
+            crate::platform::play_wav(pack.wav(sound));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(speaker) = &self.speaker {
             let _ = speaker.send(pack.wav(sound));
         }

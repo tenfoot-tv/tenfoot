@@ -422,7 +422,11 @@ impl ConfigPaths {
     /// `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-launcher` elsewhere
     /// (on Android, `config` in the app's own folder).
     /// `TV_LAUNCHER_CONFIG` overrides it (tests, a second test profile).
+    /// In a browser it is the page's virtual folder.
     pub fn from_env() -> Option<ConfigPaths> {
+        if cfg!(target_arch = "wasm32") {
+            return Some(ConfigPaths::new(crate::host::CONFIG_DIR));
+        }
         if let Some(dir) = std::env::var_os("TV_LAUNCHER_CONFIG") {
             return Some(ConfigPaths::new(dir));
         }
@@ -528,7 +532,7 @@ impl ConfigPaths {
 
 /// Reads a JSON file. A missing file is `Ok(None)`.
 pub fn read_json<T: DeserializeOwned>(path: &Path) -> io::Result<Option<T>> {
-    match fs::read(path) {
+    match crate::host::read(path) {
         Ok(bytes) => serde_json::from_slice(&bytes)
             .map(Some)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{}: {e}", path.display()))),
@@ -578,13 +582,12 @@ impl ConfigPaths {
     pub fn load_apps(&self) -> io::Result<(Vec<AppEntry>, Vec<String>)> {
         let mut apps = Vec::new();
         let mut broken = Vec::new();
-        let entries = match fs::read_dir(self.apps_dir()) {
-            Ok(e) => e,
+        let files = match crate::host::list(&self.apps_dir()) {
+            Ok(files) => files,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((apps, broken)),
             Err(e) => return Err(e),
         };
-        for entry in entries {
-            let path = entry?.path();
+        for path in files {
             if path.extension().and_then(|e| e.to_str()) != Some("json") {
                 continue;
             }

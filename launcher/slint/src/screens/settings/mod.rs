@@ -33,9 +33,10 @@ mod voice;
 mod widgets;
 
 use std::rc::Rc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use launcher_core::apps::{AppEntry, FullscreenMode};
+use launcher_core::clock::{Instant, SystemTime, UNIX_EPOCH};
 use launcher_core::icons::requests::BrowseWant;
 use launcher_core::protocol::{
     Action, AutolaunchRequest, AutolaunchStatus, CheckItem, ConfigFile, DaemonMessage, FilesReply, FilesRequest, Place,

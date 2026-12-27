@@ -1973,3 +1973,15 @@ Asked after seeing the first draft of the phone page:
 - Not everyone wants a Flatpak: Tenfoot never needs or pushes one; installed ones are listed.
 - Tenfoot starts with the computer, as on Windows.
 - The choices made for the first version: `docs/linux-plan.md`, section 0.
+
+## Website, and Tenfoot in a web browser (owner, 26 December 2026)
+- A website at tenfoot.derpasticous.com (`site/`): live since 26 December.
+- "What if made it a real demo/pwa people can literally just use in a web browser?" The real interface in any
+  browser, at `/app`, installable, with no account, no tracking and no server of ours. Parts and messages:
+  `launcher/web/CONTRACT.md`.
+- "People can just use it, and it'll tell them the limitations if they come across them": nothing is hidden and
+  nothing is warned about up front; a thing a browser can't do says one plain sentence, in place.
+- App links (Steam, Spotify, TIDAL) are in the first version. A helper on the PC that the page could talk to is
+  not decided: it is a security question for the owner.
+- Known limits: the canvas can't be read by a screen reader (published as a beta that says so); names in
+  scripts without a bundled font show as boxes; radio can't move the visualizer; no Home button over other sites.

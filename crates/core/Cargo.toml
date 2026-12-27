@@ -22,14 +22,17 @@ flate2 = "1.1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 # Pictures for theme packs and tile icons (plan §4.2).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "ico", "bmp"] }
-# Feature A (custom tile icons, plan §4.2): page and manifest download, HTML
-# parsing and the 512 x 512 PNG cache. TLS is rustls with the ring provider and
-# the Windows certificate store (no aws-lc build, no bundled roots).
-reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# Feature A (custom tile icons, plan §4.2): HTML parsing and the 512 x 512 PNG cache.
 url = "2"
 scraper = { version = "0.29", default-features = false }
 resvg = { version = "0.50", default-features = false }
+
+# What asks the network: not in the browser build, where the page does it.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Page and manifest download for the tile icons. TLS is rustls with the ring
+# provider and the Windows certificate store (no aws-lc build, no bundled roots).
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # TODO(wave 3): one HTTP stack; weather uses ureq + native TLS, icons reqwest + rustls.
 
 [target.'cfg(windows)'.dependencies]
@@ -45,7 +48,7 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
-[target.'cfg(not(windows))'.dependencies]
+[target.'cfg(not(any(windows, target_arch = "wasm32")))'.dependencies]
 # Elsewhere native TLS means OpenSSL, whose version differs per system and which
 # Android lacks: rustls, as for the icons, with the system's certificates.
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
@@ -54,6 +57,10 @@ ureq = { version = "3.6", default-features = false, features = ["rustls-no-provi
 # Android's Java classes: app names and icons (already in the build through
 # Slint's Android backend, whose Java machine it shares).
 jni = "0.22"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The page's clock (src/clock.rs). Already in the build through Slint.
+web-time = "1.1"
 
 [dev-dependencies]
 # The app library's search, IDs and program options (catalog.rs).

@@ -58,7 +58,7 @@ impl Catalog {
     /// was not used.
     pub fn load() -> (Catalog, Option<String>) {
         let Some(path) = resources_file() else { return (Catalog::builtin(), None) };
-        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| Catalog::parse(&t)) {
+        match crate::host::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| Catalog::parse(&t)) {
             Ok(c) => (c, None),
             Err(e) => (Catalog::builtin(), Some(format!("{} was not used: {e}", path.display()))),
         }
@@ -162,6 +162,9 @@ pub fn words(text: &str) -> Vec<String> {
 }
 
 fn resources_file() -> Option<std::path::PathBuf> {
+    if cfg!(target_arch = "wasm32") {
+        return Some(std::path::Path::new(crate::host::ASSETS_DIR).join("catalog.json"));
+    }
     if let Some(dir) = std::env::var_os("TV_LAUNCHER_RESOURCES") {
         let file = std::path::Path::new(&dir).join("catalog.json");
         return file.is_file().then_some(file);
@@ -239,6 +242,16 @@ pub fn name_from_url(url: &str) -> String {
         n => parts[n - 2],
     };
     capitalise(main)
+}
+
+/// The app an app link opens (`steam://rungameid/620` → `Steam`); `None` for
+/// anything else, such as a web address or a path. In a browser these links are
+/// all that can start a program; the page checks the rest of the link again.
+pub fn app_link_name(typed: &str) -> Option<&'static str> {
+    let (scheme, _) = typed.trim().split_once(':')?;
+    [("steam", "Steam"), ("spotify", "Spotify"), ("tidal", "Tidal")]
+        .into_iter()
+        .find_map(|(known, name)| scheme.eq_ignore_ascii_case(known).then_some(name))
 }
 
 /// A name from a file path: its name without the extension.
@@ -722,6 +735,11 @@ mod tests {
         assert_eq!(name_from_url("https://www.example.co/tv"), "Example");
         assert_eq!(name_from_url("https://watch.example.com"), "Example");
         assert_eq!(name_from_path(r#""C:\Games\My Game.exe""#), "My Game");
+        assert_eq!(app_link_name(" Steam://rungameid/620"), Some("Steam"));
+        assert_eq!(app_link_name("spotify:track:abc"), Some("Spotify"));
+        for not in ["https://example.com", r"C:\Games\a.exe", "/usr/bin/vlc", "steam", ""] {
+            assert_eq!(app_link_name(not), None, "{not}");
+        }
         assert!(is_helper_shortcut("Uninstall Example"));
         assert!(!is_helper_shortcut("Example Player"));
     }
