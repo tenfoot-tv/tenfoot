@@ -396,22 +396,13 @@ await check("in the Android app, the phone asks once to connect by itself", asyn
   const p = await browser.newPage({ viewport: { width: 390, height: 760 }, userAgent: "Mozilla/5.0 (Linux; Android 16)" });
   await p.addInitScript(() => {
     window.asked = [];
-    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, known: () => "", pair: (port) => window.asked.push(port), lost() {} };
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, paired: () => false, pair: (port) => window.asked.push(port), lost() {} };
   });
   await p.goto(url);
   await p.waitForTimeout(1300);
   assert.deepEqual(await p.evaluate(() => window.asked), [47811], "once, not at every look");
-  await p.evaluate(() => pairing("ask", "158 368"));
-  assert.equal(await p.locator("#number").textContent(), "158 368");
-  assert.equal(await p.locator("#number").getAttribute("aria-label"), "1 5 8 3 6 8");
-  assert.equal(await p.locator("#pad").isVisible(), false);
-  await p.evaluate(() => document.fonts.ready);
-  await p.screenshot({ path: join(shots, "pair.png") });
-  await p.evaluate(() => pairing("no"));
-  assert.match(await p.locator("#pair").textContent(), /Not allowed/);
-  assert.equal(await p.locator("#number").isVisible(), false);
-  await p.screenshot({ path: join(shots, "pair-no.png") });
-  await p.locator("#pair-close").click();
+  // The page is not encrypted: the number and the question are the app's own.
+  assert.equal(await p.evaluate(() => typeof window.pairing), "undefined");
   assert.equal(await p.locator("#pad").isVisible(), true);
   await p.locator("#about").click();
   await p.locator("#stay").click();
@@ -426,7 +417,7 @@ await check("a browser, or a phone that knows a TV, is not asked", async () => {
   const q = await browser.newPage({ viewport: { width: 390, height: 760 } });
   await q.addInitScript(() => {
     window.asked = [];
-    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, known: () => "Den", pair: (port) => window.asked.push(port), lost() {} };
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, paired: () => true, pair: (port) => window.asked.push(port), lost() {} };
   });
   await q.goto(url);
   await q.waitForTimeout(900);
@@ -437,7 +428,7 @@ await check("a paired phone says it is encrypted, looks for a lost TV and can fo
   const p = await browser.newPage({ viewport: { width: 390, height: 760 } });
   await p.addInitScript(() => {
     window.asked = [];
-    window.TenfootPhone = { canAim: () => false, aim() {}, leave: () => window.asked.push("leave"), known: () => "Den", pair: () => window.asked.push("pair"), lost: () => window.asked.push("lost") };
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave: (base) => window.asked.push("leave " + base), paired: () => true, pair: () => window.asked.push("pair"), lost: () => window.asked.push("lost") };
   });
   // The encrypted page, without a certificate: the browser never leaves this script.
   const sealed = "https://192.168.1.20:47811/0341";
@@ -465,7 +456,7 @@ await check("a paired phone says it is encrypted, looks for a lost TV and can fo
   said = [];
   await p.locator("#bye").click();
   assert.deepEqual(await heard(p), ["bye"]);
-  assert.equal(await p.evaluate(() => window.asked.at(-1)), "leave");
+  assert.equal(await p.evaluate(() => window.asked.at(-1)), "leave " + new URL(sealed).pathname);
   await p.close();
   delete state.door;
 });

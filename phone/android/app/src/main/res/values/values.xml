@@ -1,11 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tenfoot Remote</string>
+    <string name="pair_title">Connect by itself from now on?</string>
+    <string name="pair_how">The TV asks if this phone may connect. After that you need no code on your home network.</string>
+    <string name="pair_replaces">It takes the place of %1$s in this app.</string>
+    <string name="pair_yes">Ask the TV</string>
+    <string name="not_now">Not now</string>
+    <string name="same_title">Does the TV show this number?</string>
+    <string name="same_how">If it does, choose Yes here and Allow on the TV, with its remote, a controller or a mouse.</string>
+    <string name="same_yes">Yes</string>
+    <string name="same_no">No</string>
+    <string name="refused_title">The TV did not allow it</string>
+    <string name="refused_how">To try again, turn Phone remote off and on again on the TV, and scan the new code.</string>
+    <string name="different_title">This phone was not connected</string>
+    <string name="different_how">If the TV showed another number, choose Not now there. Someone else on your network may be trying to connect.</string>
+    <string name="lost_title">The TV did not answer</string>
+    <string name="lost_how">Check that this phone is on the same Wi-Fi, then try again from the gear.</string>
+    <string name="close">Close</string>
     <color name="background">#0a0e1c</color>
     <color name="logo">#ffc94d</color>
+    <color name="window">#161e34</color>
+    <color name="text">#ffffff</color>
     <style name="Remote" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">@color/logo</item>
+        <item name="android:colorBackgroundFloating">@color/window</item>
+        <item name="android:alertDialogTheme">@style/Window</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>
+    </style>
+    <style name="Window" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/logo</item>
+        <item name="android:colorBackgroundFloating">@color/window</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text</item>
+        <item name="android:buttonBarButtonStyle">@style/Button</item>
+    </style>
+    <!-- Buttons say what they do in small letters, at a size that is easy to tap. -->
+    <style name="Button" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">56dp</item>
+    </style>
+    <style name="Number">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">44sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">8dp</item>
     </style>
 </resources>

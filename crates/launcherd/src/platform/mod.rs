@@ -211,6 +211,15 @@ pub enum HandInput {
     Text(String),
 }
 
+/// This PC's address on the network its phones are on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HomeAddress {
+    pub ip: std::net::Ipv4Addr,
+    pub prefix: u8,
+    /// Whether Windows marks the network private; nothing when it cannot say.
+    pub private: Option<bool>,
+}
+
 /// The phone remote's hand on the PC. Used only while the phone remote is on.
 pub trait PhoneHand: Send + Sync {
     fn send(&self, input: HandInput);

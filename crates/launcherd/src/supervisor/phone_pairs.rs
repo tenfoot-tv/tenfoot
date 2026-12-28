@@ -2,6 +2,7 @@
 //! themselves: the question on the TV, the list, and when the way in is open.
 use super::phone_door::Book;
 use super::*;
+use crate::platform::HomeAddress;
 use launcher_core::protocol::{PairedPhone, PhoneAsk};
 use std::sync::{Mutex, PoisonError};
 
@@ -15,14 +16,22 @@ pub(super) struct Phones {
     looked: Millis,
     /// Phone remote is on (the four digits).
     session: bool,
+    /// The question on the TV.
+    asking: Option<u32>,
 }
 
 /// This PC's address on the home network.
-fn address() -> Option<(std::net::Ipv4Addr, u8)> {
+fn address() -> Option<HomeAddress> {
     #[cfg(windows)]
     return crate::platform::windows::network::phone_address();
     #[cfg(not(windows))]
     None
+}
+
+/// Where paired phones may connect: only where Windows itself says that the
+/// network is private.
+fn door_address(at: Option<HomeAddress>) -> Option<(std::net::Ipv4Addr, u8)> {
+    at.filter(|at| at.private == Some(true)).map(|at| (at.ip, at.prefix))
 }
 
 fn new_code() -> Option<String> {
@@ -66,8 +75,10 @@ impl<D: Desktop> Daemon<D> {
         self.phones.session = false;
         let (mut url, mut code) = (String::new(), String::new());
         if on {
-            let started = address().zip(new_code()).and_then(|((ip, prefix), code)| {
-                self.phone_page().start(ip, prefix, code.clone()).ok().map(|url| (url, code))
+            let at = address();
+            let public = at.is_some_and(|at| at.private == Some(false));
+            let started = at.filter(|_| !public).zip(new_code()).and_then(|(at, code)| {
+                self.phone_page().start(at.ip, at.prefix, code.clone()).ok().map(|url| (url, code))
             });
             if let Some(started) = started {
                 (url, code) = started;
@@ -76,6 +87,10 @@ impl<D: Desktop> Daemon<D> {
                 // it: the first time, Windows asks (UAC) to add that one rule.
                 #[cfg(windows)]
                 crate::platform::windows::firewall::ask_for_phone_rule();
+            } else if public {
+                self.notice(
+                    "Windows treats this network as public, so phones can't connect. If it is your home network, choose Private network in Windows Settings, Network & internet, and try again.",
+                );
             } else {
                 self.notice("Could not start the phone remote. Connect to your home network and try again.");
             }
@@ -96,7 +111,7 @@ impl<D: Desktop> Daemon<D> {
             let book = book.lock().unwrap_or_else(PoisonError::into_inner);
             book.on() && (self.phones.session || !book.phones().is_empty())
         };
-        let at = if wanted { address() } else { None };
+        let at = if wanted { door_address(address()) } else { None };
         if at.is_some() || self.phone.is_some() {
             let changed = self.phone_page().door(at, &book);
             if changed {
@@ -133,8 +148,17 @@ impl<D: Desktop> Daemon<D> {
         self.send(DaemonMessage::PhonePaired { on, listening: self.phone.is_some(), phones });
     }
 
-    pub(super) fn phone_ask(&mut self, ask: Option<PhoneAsk>) {
-        self.send(DaemonMessage::PhoneAsk { ask });
+    pub(super) fn phone_ask(&mut self, ask: PhoneAsk) {
+        self.phones.asking = Some(ask.id);
+        self.send(DaemonMessage::PhoneAsk { ask: Some(ask) });
+    }
+
+    /// A question is over; a newer one stays on the TV.
+    pub(super) fn phone_asked(&mut self, id: u32) {
+        if self.phones.asking == Some(id) {
+            self.phones.asking = None;
+            self.send(DaemonMessage::PhoneAsk { ask: None });
+        }
         self.phone_door();
         self.say_phones();
     }
@@ -162,5 +186,19 @@ impl<D: Desktop> Daemon<D> {
         }
         self.phone_door();
         self.say_phones();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paired_phones_connect_only_where_windows_says_private() {
+        let at = |private| Some(HomeAddress { ip: std::net::Ipv4Addr::new(192, 168, 1, 20), prefix: 24, private });
+        assert!(door_address(at(Some(true))).is_some());
+        for other in [at(Some(false)), at(None), None] {
+            assert!(door_address(other).is_none(), "{other:?}");
+        }
     }
 }

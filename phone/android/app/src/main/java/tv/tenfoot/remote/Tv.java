@@ -8,7 +8,16 @@ final class Tv {
     private static final Pattern ADDRESS = Pattern.compile(
             "\\s*(?:(?:http|tenfoot)://)?(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3}):(\\d{1,5})/(\\d{4})/?\\s*");
 
+    /** The page of a paired TV: encrypted, on one of its ports, with this phone's key. */
+    private static final Pattern PAIRED = Pattern.compile("https://([0-9.]+:4781[1-5])/[0-9a-f]{64}");
+
     private Tv() {}
+
+    /** Whether this is the address of a TV's page, with digits or with a key. */
+    static boolean ours(String url) {
+        Matcher m = PAIRED.matcher(url);
+        return url.equals(page(url)) || m.matches() && page(m.group(1) + "/0000") != null;
+    }
 
     /** The page's full address, or null for anything that is not a TV on a home network. */
     static String page(String typed) {

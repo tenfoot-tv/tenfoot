@@ -94,7 +94,7 @@ body{--edge:max(var(--gap-s),env(safe-area-inset-bottom))}.tabs{padding-bottom:v
 .back{align-self:flex-start;display:flex;align-items:center;gap:var(--gap-s);min-height:var(--target);padding-right:var(--gap);margin-left:-6px;color:var(--text-2);border-radius:var(--r-s)}
 .side h2+p{margin-top:var(--gap-s)}.side{gap:var(--gap-m)}
 .song{flex:1;display:flex;flex-direction:column;gap:var(--gap-m)}.top{flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--gap-m)}.top div{min-width:0}
-.number{font-size:var(--t-xl);font-weight:650;letter-spacing:.06em;font-variant-numeric:tabular-nums}#playing .top>[hidden]+div h2,.none h2{font-size:var(--t-xl)}#playing h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#playing .top p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#playing .top>[hidden]+div h2,.none h2{font-size:var(--t-xl)}#playing h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#playing .top p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #cover{width:min(100%,34vh,280px);width:min(100%,34dvh,280px);aspect-ratio:1;border-radius:var(--r-l)}
 .seek{display:block;width:100%;height:var(--target);-webkit-appearance:none;appearance:none;cursor:pointer;--at:0%}
 .seek::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--text) var(--at),var(--rail) var(--at))}
@@ -225,11 +225,6 @@ button:active:not(:disabled){background-color:var(--pressed);transition:none!imp
  </div>
  <div class="song none" id="silence"><div class="top"><div><h2>Nothing is playing</h2><p>Start something on the TV or open an app.</p><button class="btn" id="browse">Open apps</button></div></div></div>
 </section>
-<section class="side" id="pair" aria-labelledby="pair-title" hidden>
- <div role="status"><h2 id="pair-title">Asking the TV</h2><p id="pair-how">Look at the TV.</p></div>
- <p class="number" id="number" aria-label="" hidden></p>
- <button class="btn" id="pair-close">Not now</button>
-</section>
 <section class="side" id="info" aria-labelledby="info-title" hidden>
  <button class="back" id="close"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to the remote</button>
  <h2 id="info-title">Settings</h2>
@@ -251,7 +246,7 @@ button:active:not(:disabled){background-color:var(--pressed);transition:none!imp
 const kept=location.protocol==='https:',base='{base}',code=base.slice(1),$=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
 const PAUSE='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>',PLAY='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
 const NONE='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-let tab='remote',front=null,shelf={rows:[],hidden:[],locked:false},shelved=-1,heardSaid=null,editing=false,writing=false,setting=false,field=null,song=null,songAt=0,misses=0,over=false,asking=false,edited=0,waiting=null,queue=Promise.resolve(),busy=0,dragging=false,left=false,art='';
+let tab='remote',front=null,shelf={rows:[],hidden:[],locked:false},shelved=-1,heardSaid=null,editing=false,writing=false,setting=false,field=null,song=null,songAt=0,misses=0,over=false,edited=0,waiting=null,queue=Promise.resolve(),busy=0,dragging=false,left=false,art='';
 
 // One message at a time, in the order they were pressed.
 function send(body){
@@ -487,9 +482,9 @@ function show(){
  const typing=!!field&&!left,secret=typing&&field.secret;
  document.querySelector('main').className=typing?'typing':'';
  if(typing||!front)writing=false;if(typing)setting=false;
- const aside=typing||writing||setting||asking,now=beside();
+ const aside=typing||writing||setting,now=beside();
  document.querySelector('.tabs').hidden=aside;
- $('pair').hidden=!asking;$('typing').hidden=!typing||asking;$('write').hidden=!writing||setting||asking;$('info').hidden=!setting||asking;$('remote').hidden=aside||now!=='remote'&&!wide.matches;$('apps').hidden=aside||now!=='apps';$('playing').hidden=aside||now!=='playing';
+ $('typing').hidden=!typing;$('write').hidden=!writing||setting;$('info').hidden=!setting;$('remote').hidden=aside||now!=='remote'&&!wide.matches;$('apps').hidden=aside||now!=='apps';$('playing').hidden=aside||now!=='playing';
  for(const n of['remote','apps','playing']){const t=$('tab-'+n);t.setAttribute('aria-selected',n===now);t.tabIndex=n===now?0:-1}
  if(writing)$('where').textContent='Type in '+front;
  if(typing){
@@ -520,26 +515,15 @@ function dress(look){
 dress(html.getAttribute('style'));
 
 // Tenfoot's Android app connects by itself once the TV has allowed it (phone_door.rs).
+// The app asks and shows the number: this page is not encrypted, so it could be changed on its way.
 let door=null,offered=false;
 function offer(at){
  door=at||null;
  const can=!!door&&!kept&&!!hand&&!!hand.pair;
  $('stay').hidden=!can;
- if(can&&!offered&&!hand.known())stay();
+ if(can&&!offered&&!hand.paired())stay();
 }
 function stay(){offered=true;hand.pair(door)}
-function pairing(step,digits){
- asking=step==='ask'||step!=='gone'&&(asking||setting);
- const words={
-  ask:['Connect by itself from now on?','Check that the TV shows this number, then press Allow there.'],
-  no:['Not allowed','To try again, turn Phone remote off and on again on the TV, and scan the new code.'],
-  lost:['The TV did not answer','Check that this phone is on the same Wi-Fi, then try again from Settings.'],
- }[step];
- if(words){$('pair-title').textContent=words[0];$('pair-how').textContent=words[1]}
- $('number').hidden=step!=='ask';$('number').textContent=digits||'';$('number').setAttribute('aria-label',(digits||'').replace(' ','').split('').join(' '));
- $('pair-close').textContent=step==='ask'?'Not now':'Back to the remote';
- setting=false;show();
-}
 
 // What the TV shows, twice a second while this page is on screen.
 let looking=false;
@@ -584,11 +568,11 @@ paint();$('speed').oninput=paint;
 $('speed').onchange=()=>{try{localStorage.speed=$('speed').value}catch{}};
 $('buzz-row').hidden=!navigator.vibrate;
 $('app').hidden=!!hand||!/Android/.test(navigator.userAgent);$('app').href='tenfoot://'+location.host+base;
-$('stay').onclick=stay;$('pair-close').onclick=()=>pairing('gone');
+$('stay').onclick=stay;
 if(kept){$('reach').textContent='This phone connects by itself, on your home network only.';$('safe').textContent='The connection is encrypted. Passwords are still typed on the TV.';$('bye').textContent='Forget this TV'}
 $('about').onclick=()=>{setting=!setting;show();if(setting)$('close').focus({preventScroll:true})};
 $('close').onclick=()=>{setting=false;show();$('about').focus({preventScroll:true})};
-$('bye').onclick=()=>send('bye').then(()=>{if(hand){hand.leave();return}over=true;setting=false;field=song=front=null;show();alive(false);$('bye').disabled=true});
+$('bye').onclick=()=>send('bye').then(()=>{if(hand){hand.leave(base);return}over=true;setting=false;field=song=front=null;show();alive(false);$('bye').disabled=true});
 show();look();
 </script>
 </body>

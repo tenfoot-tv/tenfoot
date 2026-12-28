@@ -43,7 +43,8 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
 - Android app for the phone remote (`phone/android`, 0.3.0) needs device test: Open in the Tenfoot app from the phone
   page, aiming flat and upright, a steady tap, the volume keys, turning the phone, and Disconnect.
 - Phones that connect by themselves (0.3.0) need device test, on an Android phone and a TV PC: the first scan and the
-  question on the TV with the same number on both; Not now, Allow, and no answer for a minute; closing and opening the
+  question on the TV with the same number on both; Not now, Allow, and no answer for a minute, on the TV and in the
+  app; that the phone's own arrows and pointer do nothing while the TV asks; a network Windows marks public; closing and opening the
   app; restarting Tenfoot and the PC; a new address for the PC (the app looks through the Wi-Fi for it); Forget on the
   TV, and Forget this TV on the phone; the switch off and on again. Check that Windows Firewall lets it in, and what
   listening all the time costs. The app's own pairing code has run against the real server on a build PC only.

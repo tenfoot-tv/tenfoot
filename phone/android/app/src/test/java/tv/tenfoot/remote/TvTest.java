@@ -1,7 +1,9 @@
 package tv.tenfoot.remote;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -20,6 +22,20 @@ public class TvTest {
             "http://192.168.1.20:80@example.com/0341"
         }) {
             assertNull(wrong, Tv.page(wrong));
+        }
+    }
+
+    @Test
+    public void onlyATvsPageIsShown() {
+        String paired = "https://192.168.1.20:47811/" + "0a".repeat(32);
+        assertTrue(Tv.ours(paired));
+        assertTrue(Tv.ours("http://192.168.1.20:49155/0341"));
+        for (String other : new String[] {
+            "https://8.8.8.8:47811/" + "0a".repeat(32), paired.replace("47811", "443"), paired + "/state",
+            paired.replace("https", "http"), "https://example.com/", "http://example.com/0341", "about:blank",
+            "https://192.168.1.20:47811/0341"
+        }) {
+            assertFalse(other, Tv.ours(other));
         }
     }
 }

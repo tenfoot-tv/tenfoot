@@ -9,6 +9,7 @@ use crate::platform::HandInput;
 use launcher_core::buttons::vk;
 use launcher_core::protocol::{Action, MediaRequest, NowPlaying, PhoneField, PhoneKey};
 use rustls::{ServerConfig, ServerConnection, StreamOwned};
+use std::cell::Cell;
 use std::io::{self, BufRead, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -32,7 +33,10 @@ const NEXT: Duration = Duration::from_secs(5);
 /// How long one message, or the start of an encrypted connection, may take.
 const WHOLE: Duration = Duration::from_secs(2);
 /// How long the TV asks whether a phone may connect by itself.
-const ASK: Duration = Duration::from_secs(60);
+pub(super) const ASK: Duration = Duration::from_secs(60);
+/// An Allow sooner than this after the question appeared is not an answer to
+/// it: a click a phone sent just before could still land on the button.
+const SETTLE: Duration = Duration::from_millis(500);
 /// The furthest one message moves the pointer or the page.
 const REACH: i32 = 4000;
 
@@ -129,8 +133,8 @@ impl Drop for Listening {
 #[derive(Default)]
 struct Offer {
     session: Mutex<Option<(String, Arc<Mutex<Pairing>>)>>,
-    /// The question on the TV, by its number.
-    asking: Mutex<Option<(u32, Sender<bool>)>>,
+    /// The question on the TV: its number, who waits for the answer, since when.
+    asking: Mutex<Option<(u32, Sender<bool>, Instant)>>,
     asked: AtomicU32,
 }
 
@@ -150,26 +154,27 @@ impl Offer {
         right
     }
 
-    /// Asks on the TV; false for no, for no answer, and while another phone is asking.
-    fn ask(&self, name: &str, number: &str, tell: &dyn Fn(Event)) -> bool {
+    /// Asks on the TV: the question's number and the answer, no when there is
+    /// none. Nothing while another phone is asking.
+    fn ask(&self, name: &str, number: &str, tell: &dyn Fn(Event)) -> Option<(u32, bool)> {
         let id = self.asked.fetch_add(1, Ordering::Relaxed);
         let (say, said) = mpsc::channel();
         {
             let mut asking = held(&self.asking);
             if asking.is_some() {
-                return false;
+                return None;
             }
-            *asking = Some((id, say));
+            *asking = Some((id, say, Instant::now()));
         }
         // One question for each time Phone remote is turned on.
         *held(&self.session) = None;
         tell(Event::Ask { id, name: name.into(), number: number.into() });
         let yes = said.recv_timeout(ASK).unwrap_or(false);
         let mut asking = held(&self.asking);
-        if asking.as_ref().is_some_and(|(asked, _)| *asked == id) {
+        if asking.as_ref().is_some_and(|(asked, ..)| *asked == id) {
             *asking = None;
         }
-        yes
+        Some((id, yes))
     }
 }
 
@@ -194,10 +199,17 @@ pub(super) enum Event {
         name: String,
         number: String,
     },
-    /// The question is answered or out of time.
-    Asked,
+    /// The question with this number is answered or out of time.
+    Asked(u32),
     /// A paired phone disconnected for good.
     Forget(String),
+}
+
+impl Event {
+    /// Whether it does something on the TV that could answer a question there.
+    fn acts(&self) -> bool {
+        matches!(self, Event::Button(_) | Event::Hand(_) | Event::Key(_) | Event::Text(_) | Event::App(_))
+    }
 }
 
 /// What the page shows of the TV.
@@ -336,7 +348,7 @@ fn command(body: &str) -> Option<Event> {
 }
 
 /// A connection, plain or encrypted, whose every read ends in time.
-trait Wire: Read + Write {
+pub(super) trait Wire: Read + Write {
     fn until(&mut self, end: Instant);
     /// Waits for the next message; false when there is none.
     fn more(&mut self) -> bool;
@@ -399,13 +411,19 @@ impl Wire for Sealed {
     }
 }
 
+/// What the page may load and run.
+const PAGE_MAY: &str = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'";
+/// Everything else runs nothing: an app's SVG picture opened by itself could hold a script.
+const PART_MAY: &str = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
 fn reply(stream: &mut dyn Wire, status: &str, kind: &str, keep: &str, body: &[u8]) -> io::Result<()> {
     // One write for the whole answer: the next message never waits for the rest of it.
     let mut answer = Vec::with_capacity(body.len() + 512);
     let refused = if status.starts_with('4') { "Connection: close\r\n" } else { "" };
+    let may = if kind.starts_with("text/html") { PAGE_MAY } else { PART_MAY };
     write!(
         answer,
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nCache-Control: {keep}\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'\r\nContent-Length: {}\r\n{refused}\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nCache-Control: {keep}\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: {may}\r\nContent-Length: {}\r\n{refused}\r\n",
         body.len()
     )?;
     answer.extend_from_slice(body);
@@ -655,11 +673,16 @@ impl Remote {
         view.said = (view.said.0 + 1, text);
     }
 
+    /// The next thing a phone did. While the TV asks whether to let a phone in,
+    /// no phone presses, points or types there: it could allow itself.
     pub(super) fn poll(&self) -> Option<Event> {
-        match self.events.try_recv() {
-            Ok(e) => Some(e),
-            Err(mpsc::TryRecvError::Empty) => None,
-            Err(_) => Some(Event::End),
+        loop {
+            match self.events.try_recv() {
+                Ok(event) if event.acts() && held(&self.offer.asking).is_some() => {}
+                Ok(event) => return Some(event),
+                Err(mpsc::TryRecvError::Empty) => return None,
+                Err(_) => return Some(Event::End),
+            }
         }
     }
 
@@ -691,8 +714,8 @@ impl Remote {
     }
 
     pub(super) fn answer(&self, id: u32, allow: bool) {
-        if let Some((_, say)) = held(&self.offer.asking).as_ref().filter(|(asked, _)| *asked == id) {
-            let _ = say.send(allow);
+        if let Some((_, say, since)) = held(&self.offer.asking).as_ref().filter(|(asked, ..)| *asked == id) {
+            let _ = say.send(allow && since.elapsed() >= SETTLE);
         }
     }
 
@@ -785,20 +808,30 @@ impl Remote {
                 converse(&mut stream, &origin, &Entry::Phones(&book), &tell, &view, wake.as_ref(), ended, || {});
                 return;
             }
+            // These wait for room in the queue: a busy phone never hides a question or its end.
             let say = |event| {
-                let _ = tell.try_send(event);
+                let _ = tell.send(event);
                 if let Some(wake) = &wake {
                     let _ = wake.send(Incoming::Phone);
                 }
             };
+            let asked = Cell::new(None);
             let _ = phone_door::pair(
                 &mut stream,
                 &book,
                 &pc_name(),
                 |code| offer.code(code),
-                |name, number| offer.ask(name, number, &say),
+                |name, number| {
+                    offer.ask(name, number, &say).is_some_and(|(id, yes)| {
+                        asked.set(Some(id));
+                        yes
+                    })
+                },
             );
-            say(Event::Asked);
+            // Only the phone that asked ends its question.
+            if let Some(id) = asked.get() {
+                say(Event::Asked(id));
+            }
         };
         let door = listen(listener, "phones", Duration::from_millis(250), near, || true, talk)?;
         held(&self.view).door = Some(at.port());
@@ -1008,7 +1041,9 @@ mod tests {
         assert_eq!(json["hidden"][0], serde_json::json!({ "id": "kodi", "name": "KODI", "icon": null }));
         let picture = json["rows"][0]["apps"][0]["icon"].as_str().expect("a picture");
         let (answer, _) = ask(&view, &format!("GET /0341/{picture}"), "");
-        assert!(answer.ends_with(b"<svg/>") && String::from_utf8_lossy(&answer).contains("image/svg+xml"));
+        assert!(answer.ends_with(b"<svg/>"));
+        let answer = String::from_utf8_lossy(&answer);
+        assert!(answer.contains("image/svg+xml") && answer.contains("; sandbox") && !answer.contains("script-src"));
         for other in ["app-kodi-1", "app-tube", "app-", "app-../tv.svg"] {
             assert!(ask(&view, &format!("GET /0341/{other}"), "").0.starts_with(b"HTTP/1.1 404"), "{other}");
         }
@@ -1155,9 +1190,23 @@ mod tests {
                 break id;
             }
         };
+        // Whoever has the digits or a key cannot press Allow for a phone.
+        for press in ["up", "ok", "click", "enter", "type", "text:a", "open:kodi"] {
+            remote.tell.send(command(press).expect(press)).expect("sent");
+        }
+        remote.tell.send(Event::Media(MediaRequest::Next)).expect("sent");
+        assert!(matches!(remote.poll(), Some(Event::Media(MediaRequest::Next))), "only the music");
+        // Nor can a stranger end the question.
+        let mut stranger = sealed(at);
+        writeln!(stranger, "PAIR 1 0341 Stranger").expect("sent");
+        assert_eq!(heard(&mut stranger), "CODE");
+        std::thread::sleep(SETTLE);
+        assert!(remote.poll().is_none(), "the question is still there");
         remote.answer(id + 1, true);
         remote.answer(id, true);
+        writeln!(line, "YES").expect("sent");
         let ok = heard(&mut line);
+        assert!(matches!(event(&remote), Event::Asked(over) if over == id));
         let key = ok.split(' ').nth(1).expect("a key").to_string();
 
         // The same question can't be asked twice in one session.
@@ -1209,7 +1258,7 @@ mod tests {
             assert!(since.elapsed() < Duration::from_secs(120), "no phone paired");
             if let Some(Event::Ask { id, name, number }) = remote.poll() {
                 println!("{name} shows {number}");
-                assert_eq!(name, "Java phone");
+                std::thread::sleep(SETTLE);
                 remote.answer(id, true);
             }
             std::thread::sleep(Duration::from_millis(20));
@@ -1229,9 +1278,23 @@ mod tests {
             let asked = threads.spawn(|| offer.ask("Pixel", "123 456", &move |e| drop(tell.send(e))));
             assert!(matches!(told.recv(), Ok(Event::Ask { .. })));
             *held(&offer.asking) = None;
-            assert!(!asked.join().expect("an answer"));
+            assert!(matches!(asked.join().expect("an answer"), Some((_, false))));
         });
         assert!(!offer.code("0341"), "one question a session");
+    }
+
+    /// A click on its way before the question showed does not allow anyone.
+    #[test]
+    fn an_allow_that_comes_with_the_question_is_a_no() {
+        let remote = Remote::new(None);
+        std::thread::scope(|threads| {
+            let (tell, told) = mpsc::channel();
+            let offer = &remote.offer;
+            let asked = threads.spawn(move || offer.ask("Pixel", "123 456", &move |e| drop(tell.send(e))));
+            let Ok(Event::Ask { id, .. }) = told.recv() else { panic!("no question") };
+            remote.answer(id, true);
+            assert_eq!(asked.join().expect("an answer"), Some((id, false)));
+        });
     }
 
     /// Guesses over the encrypted way in count with those on the page.

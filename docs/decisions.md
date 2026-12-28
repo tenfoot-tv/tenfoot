@@ -176,8 +176,12 @@ without a code, encrypted, on the home network only. Settings on the TV lists th
 While one is paired Tenfoot always listens on the home network (the first free port of 47811 to 47815); it stops when
 the last one is forgotten. A switch stops it too, without forgetting any. Passwords are still typed on the TV.
 
-How it is kept safe: both screens show the same six digits, so nobody in between goes unseen; the app keeps the
-certificate's fingerprint and speaks to no other; the TV keeps only a hash of each phone's key (`phones.json`, left
-out of backups); the question shows on the Phone remote screen only, once each time it is turned on, and Not now has
-the focus. The browser page stays plain HTTP with four digits and never pairs. The certificate is made by `rcgen` (MIT
+How it is kept safe: both screens show the same six digits, and both people say yes, so nobody in between goes unseen;
+the app keeps the certificate's fingerprint and speaks to no other; the TV keeps only a hash of each phone's key
+(`phones.json`, left out of backups); the question shows on the Phone remote screen only, once each time it is turned
+on, and Not now has the focus. After a security review (27 December): while the TV asks, no phone can press, point or
+type there, so Allow needs a remote, a controller, a mouse or a keyboard; the app asks in windows of its own, because
+the page with the four digits is not encrypted and could be changed on its way; that page can neither pair, replace
+nor forget a TV by itself; and paired phones may connect only where Windows marks the network private. On a network
+Windows marks public, Phone remote says so and does not start. The browser page stays plain HTTP with four digits and never pairs. The certificate is made by `rcgen` (MIT
 or Apache-2.0); the encryption is `rustls` with `ring`, which Tenfoot already used.

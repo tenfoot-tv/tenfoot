@@ -1224,9 +1224,9 @@ impl<D: Desktop> Daemon<D> {
                 }
                 Some(phone::Event::End) => self.phone_remote(false),
                 Some(phone::Event::Ask { id, name, number }) => {
-                    self.phone_ask(Some(launcher_core::protocol::PhoneAsk { id, name, number }))
+                    self.phone_ask(launcher_core::protocol::PhoneAsk { id, name, number })
                 }
-                Some(phone::Event::Asked) => self.phone_ask(None),
+                Some(phone::Event::Asked(id)) => self.phone_asked(id),
                 Some(phone::Event::Forget(id)) => self.phone_forget(&id),
                 None => break,
             }

@@ -11,6 +11,10 @@ certificate's fingerprint in its own private storage, which is not backed up. To
 server, start `cargo test -p launcherd --lib a_phone_in_java -- --ignored`, then the tests below with
 `TENFOOT_DOOR=47815`.
 
+The page opened with four digits is not encrypted, so anyone on the network could change it on its way. The app
+therefore asks in its own windows whether to pair, whether the TV shows the same number, and names the TV that would be
+replaced; the functions it gives to pages (`MainActivity.Phone`) trust or forget no TV by themselves.
+
 Build it with JDK 17 or newer and the Android SDK (platform 36), from this folder:
 
     gradle testDebugUnitTest assembleDebug

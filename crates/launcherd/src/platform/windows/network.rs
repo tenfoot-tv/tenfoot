@@ -49,7 +49,7 @@ use windows_sys::Win32::System::Com::{
 use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows_sys::core::GUID;
 
-use crate::platform::{NetworkControl, WifiError};
+use crate::platform::{HomeAddress, NetworkControl, WifiError};
 use crate::supervisor::missing_line;
 
 /// How long a scan may take before the list is read anyway.
@@ -497,9 +497,52 @@ fn reason_error(reason: u32, gave_password: bool) -> WifiError {
 
 // ----- connectivity ---------------------------------------------------------------
 
-/// One connected Wi-Fi or Ethernet adapter with a private IPv4 address.
-pub fn phone_address() -> Option<(std::net::Ipv4Addr, u8)> {
+/// An adapter's number from the name Windows gives it: `{…}` with 32 digits.
+fn adapter_number(name: &str) -> Option<u128> {
+    let digits: String = name.strip_prefix('{')?.strip_suffix('}')?.split('-').collect();
+    (digits.len() == 32).then(|| u128::from_str_radix(&digits, 16).ok()).flatten()
+}
+
+/// Each connected adapter's number and whether Windows marks its network
+/// private. Nothing without the Network List Manager (a trimmed Windows).
+fn private_networks() -> Option<Vec<(u128, bool)>> {
+    use windows::Win32::Networking::NetworkListManager::{
+        INetworkListManager, NLM_NETWORK_CATEGORY_PRIVATE, NetworkListManager,
+    };
+    use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
+    let read = || -> windows::core::Result<Vec<(u128, bool)>> {
+        let mut found = Vec::new();
+        // SAFETY: COM is initialised on this thread by the caller below; the
+        // interfaces are counted by their types and gone before it is balanced.
+        unsafe {
+            let manager: INetworkListManager = CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL)?;
+            let connections = manager.GetNetworkConnections()?;
+            loop {
+                let (mut one, mut count) = ([None], 0);
+                connections.Next(&mut one, Some(&mut count))?;
+                let [Some(connection)] = one else { break };
+                let private = connection.GetNetwork()?.GetCategory()? == NLM_NETWORK_CATEGORY_PRIVATE;
+                found.push((connection.GetAdapterId()?.to_u128(), private));
+            }
+        }
+        Ok(found)
+    };
+    // SAFETY: a thread already in another mode still works; balanced below when it succeeded.
+    let init = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+    let found = read().ok();
+    if init >= 0 {
+        // SAFETY: balances the successful CoInitializeEx above.
+        unsafe { CoUninitialize() };
+    }
+    found
+}
+
+/// This PC's private IPv4 address on Wi-Fi or a cable: on a network Windows
+/// marks private if there is one.
+pub fn phone_address() -> Option<HomeAddress> {
     use windows_sys::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
+    let networks = private_networks();
+    let mut other = None;
     let mut size: u32 = 16384;
     for _ in 0..3 {
         let mut buf = vec![0u64; (size as usize).div_ceil(8)];
@@ -525,6 +568,12 @@ pub fn phone_address() -> Option<(std::net::Ipv4Addr, u8)> {
             {
                 continue;
             }
+            // SAFETY: Windows writes the name as a NUL-terminated string in the same buffer.
+            let name = unsafe { std::ffi::CStr::from_ptr(a.AdapterName.cast()) };
+            let number = name.to_str().ok().and_then(adapter_number);
+            let private = networks
+                .as_ref()
+                .and_then(|all| all.iter().find(|(adapter, _)| Some(*adapter) == number).map(|(_, private)| *private));
             let mut unicast = a.FirstUnicastAddress;
             while !unicast.is_null() {
                 // SAFETY: address nodes belong to the same buffer and AF_INET was requested.
@@ -537,13 +586,17 @@ pub fn phone_address() -> Option<(std::net::Ipv4Addr, u8)> {
                 // SAFETY: size checked above. S_addr contains the IPv4 octets in network order.
                 let ip = std::net::Ipv4Addr::from(unsafe { (*addr).sin_addr.S_un.S_addr }.to_ne_bytes());
                 if ip.is_private() {
-                    return Some((ip, u.OnLinkPrefixLength));
+                    let at = HomeAddress { ip, prefix: u.OnLinkPrefixLength, private };
+                    if private == Some(true) {
+                        return Some(at);
+                    }
+                    other = other.or(Some(at));
                 }
             }
         }
         break;
     }
-    None
+    other
 }
 
 pub fn pairing_code() -> Option<String> {
@@ -839,6 +892,21 @@ impl NetworkControl for WinNetwork {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_adapters_name_is_its_number() {
+        assert_eq!(adapter_number("{0A000000-0000-0000-0000-00000000001F}"), Some((0x0A << 120) + 0x1F));
+        for other in ["", "{}", "0A000000-0000-0000-0000-00000000001F", "{0A000000-0000-0000-0000-0000000000ZZ}"] {
+            assert_eq!(adapter_number(other), None, "{other}");
+        }
+    }
+
+    /// Reads this PC's networks: compare with `Get-NetConnectionProfile`.
+    #[test]
+    #[ignore = "depends on the PC's network"]
+    fn windows_says_whether_this_network_is_private() {
+        println!("private: {:?}", phone_address().and_then(|at| at.private));
+    }
 
     #[test]
     fn profiles_for_each_kind_of_network() {

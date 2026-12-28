@@ -50,8 +50,9 @@ version = "0.16"
 optional = true
 
 [target.'cfg(windows)'.dependencies]
-# Now playing: Windows' media sessions (WinRT, GlobalSystemMediaTransportControls).
-windows = { version = "0.62", features = ["Media_Control", "Foundation", "Storage_Streams"] }
+# Now playing: Windows' media sessions (WinRT, GlobalSystemMediaTransportControls);
+# whether Windows marks a network private (phones).
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Storage_Streams", "Win32_Networking_NetworkListManager", "Win32_System_Com"] }
 # The microphone (WASAPI), opened only while someone talks (voice to text).
 cpal = "0.18"
 windows-sys = { workspace = true, features = [

@@ -54,7 +54,10 @@ public class DoorTest {
         Assume.assumeNotNull(port);
         int at = Integer.parseInt(port);
         String[] shown = new String[1];
-        Door.Known tv = Door.pair("127.0.0.1", at, "0341", "Java phone", number -> shown[0] = number);
+        Door.Known tv = Door.pair("127.0.0.1", at, "0341", "Java phone", number -> {
+            shown[0] = number;
+            return true;
+        });
         assertNotNull(tv);
         assertEquals(7, shown[0].length());
         System.out.println("DIGITS " + shown[0]);

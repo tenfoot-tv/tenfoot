@@ -40,7 +40,7 @@ impl Settings {
                 s.set_phone_question("Let this phone connect by itself?".into());
                 s.set_phone_words(
                     format!(
-                        "Allow it only if {} shows this number. It can then control Tenfoot at any time.",
+                        "Allow it only if {} shows this number too. It can then control Tenfoot at any time. Answer with a remote, a controller or a mouse: phones can't.",
                         ask.name
                     )
                     .into(),

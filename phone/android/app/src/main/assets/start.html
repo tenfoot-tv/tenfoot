@@ -44,7 +44,7 @@ function choose(name){
 choose(TenfootPhone.known());
 // The app looked everywhere once; it goes on looking.
 function missing(){$('how').textContent='Not found yet. Check that the TV is on, and that this phone is on the same Wi-Fi.'}
-$('other').onclick=()=>{TenfootPhone.forget();choose('');$('address').focus()};
+$('other').onclick=()=>{TenfootPhone.another();choose('');$('address').focus()};
 document.getElementById('go').onsubmit=e=>{
  e.preventDefault();
  const ok=TenfootPhone.connect(document.getElementById('address').value);

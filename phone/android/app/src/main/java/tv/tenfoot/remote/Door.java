@@ -48,8 +48,9 @@ final class Door {
 
     enum Answer { YES, FORGOTTEN, NO }
 
-    interface Show {
-        void number(String digits);
+    /** Asks this phone's owner whether the TV shows these digits; waits for the answer. */
+    interface Compare {
+        boolean same(String digits);
     }
 
     private Door() {}
@@ -141,8 +142,8 @@ final class Door {
         sealed.getOutputStream().flush();
     }
 
-    /** Pairs with the TV at this address. Null when it said no. */
-    static Known pair(String ip, int port, String code, String phone, Show show) throws IOException {
+    /** Pairs with the TV at this address. Null when it, or this phone's owner, said no. */
+    static Known pair(String ip, int port, String code, String phone, Compare compare) throws IOException {
         try (SSLSocket sealed = open(ip, port, 2000)) {
             byte[] certificate = fingerprint(sealed);
             InputStream in = new BufferedInputStream(sealed.getInputStream());
@@ -154,7 +155,9 @@ final class Door {
             say(sealed, hex(mine));
             byte[] tv = unhex(line(in));
             if (!hex(hash(tv)).equals(promise)) throw new IOException("the TV changed its number");
-            show.number(digits(certificate, mine, tv));
+            boolean same = compare.same(digits(certificate, mine, tv));
+            say(sealed, same ? "YES" : "NO");
+            if (!same) return null;
             sealed.setSoTimeout(75_000); // the TV asks for a minute
             String[] answer = line(in).split(" ", 3);
             if (!answer[0].equals("OK") || answer.length < 2) return null;

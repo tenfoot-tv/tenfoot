@@ -2,8 +2,10 @@ package tv.tenfoot.remote;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -13,6 +15,7 @@ import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -22,14 +25,18 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * The TV's own remote page, with what a browser does not give it: aiming by
  * turning the phone, the phone's volume keys, and connecting by itself to a TV
- * that allowed this phone once ({@link Door}).
+ * that allowed this phone once ({@link Door}). A page opened with a code is not
+ * encrypted and may be changed on its way: whatever decides which TV this phone
+ * trusts is asked in the app's own windows, never by the page.
  */
 public final class MainActivity extends Activity implements SensorEventListener {
     private static final String START = "file:///android_asset/start.html";
@@ -38,7 +45,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private WebView web;
     private SensorManager sensors;
     /** The page shown, or null on the start screen. */
-    private String page;
+    private volatile String page;
     private boolean aiming;
     private boolean inFront;
     /** The TV this phone connects to by itself, or null. */
@@ -46,6 +53,10 @@ public final class MainActivity extends Activity implements SensorEventListener 
     /** Looks for that TV; one at a time. */
     private Thread search;
     private boolean pairing;
+    /** The start screen was asked for a code: the known TV is not looked for, and kept until another is paired. */
+    private volatile boolean another;
+    /** The window that asks something, and who waits for its answer. */
+    private AlertDialog asking;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled") // The page is Tenfoot's own: Tv allows home addresses only.
@@ -63,6 +74,12 @@ public final class MainActivity extends Activity implements SensorEventListener 
                 String to = Tv.page(request.getUrl().toString());
                 if (to != null) open(to);
                 return true;
+            }
+
+            /** Only a TV's page is shown, however the page before it tried to go elsewhere. */
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap icon) {
+                if (!url.equals(START) && !Tv.ours(url)) open(null);
             }
 
             /** The TV's certificate is its own: only the one seen while pairing is right. */
@@ -135,7 +152,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     /** Looks for the known TV until it answers, while it is what the screen waits for. */
     private void seek() {
-        if (known == null || !inFront || search != null || page != null && !byItself()) return;
+        if (known == null || another || !inFront || search != null || page != null && !byItself()) return;
         Door.Known tv = known;
         search = new Thread(() -> {
             try {
@@ -180,29 +197,72 @@ public final class MainActivity extends Activity implements SensorEventListener 
         runOnUiThread(() -> web.evaluateJavascript("if(window." + name + ")" + call, null));
     }
 
-    /** Asks the TV whose page is open to let this phone in from now on. */
+    /** Asks in a window of the app's own and waits; false when it is closed. Never on the main thread. */
+    private boolean ask(int title, String words, String digits, int yes, int no) {
+        CompletableFuture<Boolean> answer = new CompletableFuture<>();
+        runOnUiThread(() -> {
+            if (isDestroyed()) {
+                answer.complete(false);
+                return;
+            }
+            AlertDialog.Builder window = new AlertDialog.Builder(this).setTitle(title).setMessage(words)
+                    .setPositiveButton(yes, (d, which) -> answer.complete(true))
+                    .setOnDismissListener(d -> answer.complete(false));
+            if (no != 0) window.setNegativeButton(no, null);
+            if (digits != null) {
+                TextView number = new TextView(this, null, 0, R.style.Number);
+                number.setGravity(Gravity.CENTER);
+                number.setText(digits);
+                number.setContentDescription(String.join(" ", digits.replace(" ", "").split("")));
+                window.setView(number);
+            }
+            asking = window.create();
+            asking.setCanceledOnTouchOutside(false);
+            asking.show();
+        });
+        return answer.join();
+    }
+
+    /**
+     * Asks the TV whose page is open to let this phone in from now on. The TV
+     * is kept only once this phone's owner said that it shows the same number:
+     * anything on the way could have answered in its place.
+     */
     private void pair(int port) {
         String from = page;
         if (pairing || from == null || byItself() || port < Door.FIRST || port > Door.LAST) return;
         pairing = true;
         URI at = URI.create(from);
         new Thread(() -> {
+            Door.Known old = known;
+            String words = getString(R.string.pair_how);
+            if (old != null) words += "\n\n" + getString(R.string.pair_replaces, old.name());
+            if (!ask(R.string.pair_title, words, null, R.string.pair_yes, R.string.not_now)) {
+                runOnUiThread(() -> pairing = false);
+                return;
+            }
             Door.Known tv = null;
-            String how = "no";
+            int[] why = {R.string.refused_title, R.string.refused_how};
             try {
-                tv = Door.pair(at.getHost(), port, at.getPath().substring(1), Build.MODEL,
-                        digits -> script("pairing('ask','" + digits + "')"));
+                tv = Door.pair(at.getHost(), port, at.getPath().substring(1), Build.MODEL, digits -> {
+                    boolean same = ask(R.string.same_title, getString(R.string.same_how), digits,
+                            R.string.same_yes, R.string.same_no);
+                    if (!same) {
+                        why[0] = R.string.different_title;
+                        why[1] = R.string.different_how;
+                    }
+                    return same;
+                });
             } catch (IOException e) {
-                how = "lost";
+                why[0] = R.string.lost_title;
+                why[1] = R.string.lost_how;
             }
             Door.Known now = tv;
-            String said = "pairing('" + how + "')";
+            if (now == null) ask(why[0], getString(why[1]), null, R.string.close, 0);
             runOnUiThread(() -> {
                 pairing = false;
-                if (now == null) {
-                    script(said);
-                    return;
-                }
+                if (now == null) return;
+                another = false;
                 remember(now);
                 // Not over another TV's page, opened while this one was asking.
                 if (from.equals(page)) open(now.page());
@@ -239,6 +299,7 @@ public final class MainActivity extends Activity implements SensorEventListener 
 
     @Override
     protected void onDestroy() {
+        if (asking != null) asking.dismiss(); // whoever waits for it gets a no
         web.destroy();
         super.onDestroy();
     }
@@ -290,7 +351,11 @@ public final class MainActivity extends Activity implements SensorEventListener 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
-    /** What the pages may ask of the phone. */
+    /**
+     * What the pages may ask of the phone. Any page can call these, also one
+     * that was changed on its way here, so none of them trusts or forgets a TV
+     * by itself.
+     */
     private final class Phone {
         /** Whether this phone can feel itself turn. */
         @JavascriptInterface
@@ -306,38 +371,47 @@ public final class MainActivity extends Activity implements SensorEventListener 
         /** The start screen: a typed address. False when it is not a TV's. */
         @JavascriptInterface
         public boolean connect(String typed) {
-            String to = Tv.page(typed);
+            String to = page == null ? Tv.page(typed) : null;
             if (to != null) runOnUiThread(() -> open(to));
             return to != null;
         }
 
-        /** Back to the start screen, once the page has disconnected: a paired TV is forgotten. */
+        /**
+         * Back to the start screen, once the page has disconnected. A paired TV
+         * is forgotten when its own page asks: only that one has the key in its address.
+         */
         @JavascriptInterface
-        public void leave() {
+        public void leave(String base) {
             runOnUiThread(() -> {
-                if (byItself()) remember(null);
+                if (known != null && ("/" + known.key()).equals(base)) remember(null);
                 open(null);
             });
         }
 
-        /** The name of the TV this phone connects to by itself, or nothing. */
+        /** The start screen: the name of the TV this phone connects to by itself, or nothing. */
         @JavascriptInterface
         public String known() {
             Door.Known tv = known;
-            return tv == null ? "" : tv.name();
+            return tv == null || another || page != null ? "" : tv.name();
         }
 
-        /** The start screen: use a code instead. */
+        /** Whether this phone connects to a TV by itself, so that a page need not offer it. */
         @JavascriptInterface
-        public void forget() {
+        public boolean paired() {
+            return known != null && !another;
+        }
+
+        /** The start screen: use a code instead. The known TV is kept until another is paired. */
+        @JavascriptInterface
+        public void another() {
             runOnUiThread(() -> {
                 if (page != null) return;
+                another = true;
                 stopSearch();
-                remember(null);
             });
         }
 
-        /** Connect by itself from now on; the TV asks first. The page hears of it in pairing(). */
+        /** Connect by itself from now on: the app asks its owner, then the TV. */
         @JavascriptInterface
         public void pair(int port) {
             runOnUiThread(() -> MainActivity.this.pair(port));

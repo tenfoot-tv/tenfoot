@@ -10,20 +10,25 @@
 //! TV:    <SHA-256 of its random number>
 //! phone: <its random number>
 //! TV:    <the random number>          both now show the same six digits
-//! TV:    OK <the phone's key> <the PC's name>   once someone pressed Allow
+//! phone: YES                          its owner says the TV shows them too
+//! TV:    OK <the phone's key> <the PC's name>   and someone pressed Allow there
 //! ```
 //!
 //! The six digits come from both numbers and the certificate, and the TV fixes
 //! its number before it hears the phone's: someone in between would have to
-//! guess them, one time in a million, and is seen when they differ. The phone
+//! guess them, one time in a million, and is seen when they differ. No phone
+//! gets a key before both people said yes, and the TV takes no presses from
+//! phones while it asks (`Remote::poll`). The phone
 //! keeps the certificate's fingerprint and speaks to no other afterwards.
+use super::phone::{ASK, Wire};
 use rustls::ServerConfig;
 use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::io::{self, BufRead, Read, Write};
+use std::io::{self, BufRead, Read};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Instant;
 
 /// Where phones look for the TV: the first free one is used.
 pub(super) const PORTS: std::ops::RangeInclusive<u16> = 47811..=47815;
@@ -157,8 +162,8 @@ impl Book {
 
     /// Lets a phone in from now on; its key.
     fn allow(&mut self, name: &str) -> io::Result<String> {
-        if self.saved.phones.len() >= MOST {
-            return Err(io::Error::other("too many phones"));
+        if !self.saved.on || self.saved.phones.len() >= MOST {
+            return Err(io::Error::other("switched off, or too many phones"));
         }
         let key = hex(&random()?);
         let id = hex(&random()?[..8]);
@@ -202,7 +207,7 @@ fn read_line(from: &mut impl BufRead) -> io::Result<String> {
 /// The pairing talk. `code` says whether the four digits are the TV's;
 /// `ask` shows the question there and waits for the answer. True once paired.
 pub(super) fn pair(
-    line: &mut (impl BufRead + Write),
+    line: &mut (impl BufRead + Wire),
     book: &std::sync::Mutex<Book>,
     pc: &str,
     code: impl FnOnce(&str) -> bool,
@@ -227,7 +232,12 @@ pub(super) fn pair(
     writeln!(line, "{}", hex(&tv))?;
     line.flush()?;
     let number = digits(&lock().fingerprint(), &phone, &tv);
-    let key = if ask(&name, &number) { lock().allow(&name).ok() } else { None };
+    let agreed = ask(&name, &number) && {
+        // Its owner may still be comparing the two numbers.
+        line.until(Instant::now() + ASK);
+        read_line(line)? == "YES"
+    };
+    let key = if agreed { lock().allow(&name).ok() } else { None };
     let Some(key) = key else {
         line.write_all(b"NO\n")?;
         line.flush()?;
@@ -249,6 +259,7 @@ pub(super) fn pair(
 mod tests {
     use super::*;
     use std::collections::VecDeque;
+    use std::io::Write;
     use std::sync::Mutex;
 
     fn book(name: &str) -> Mutex<Book> {
@@ -272,6 +283,12 @@ mod tests {
             self.0.consume(n);
         }
     }
+    impl Wire for Line {
+        fn until(&mut self, _: Instant) {}
+        fn more(&mut self) -> bool {
+            true
+        }
+    }
     impl Write for Line {
         fn write(&mut self, b: &[u8]) -> io::Result<usize> {
             if self.2 && b.starts_with(b"OK") {
@@ -286,8 +303,19 @@ mod tests {
     }
 
     fn talk(book: &Mutex<Book>, hello: &str, allow: bool, hangs_up: bool) -> (VecDeque<String>, Option<String>) {
+        talk_and(book, hello, "YES\n", allow, hangs_up)
+    }
+
+    /// `same`: what its owner says of the number on the TV.
+    fn talk_and(
+        book: &Mutex<Book>,
+        hello: &str,
+        same: &str,
+        allow: bool,
+        hangs_up: bool,
+    ) -> (VecDeque<String>, Option<String>) {
         let phone = [7; 32];
-        let said = format!("{hello}\n{}\n", hex(&phone)).into_bytes();
+        let said = format!("{hello}\n{}\n{same}", hex(&phone)).into_bytes();
         let mut line = Line(io::Cursor::new(said), vec![], hangs_up);
         let mut shown = None;
         let _ = pair(
@@ -340,6 +368,14 @@ mod tests {
             assert_eq!((said, shown), (VecDeque::from(["CODE".to_string()]), None), "{hello}");
         }
         assert_eq!(talk(&book, "PAIR 1 0341 Phone", false, false).0.back().map(String::as_str), Some("NO"));
+        // The TV said yes, but the phone's owner saw another number, or left.
+        for same in ["NO\n", "", "YES"] {
+            let (said, _) = talk_and(&book, "PAIR 1 0341 Phone", same, true, false);
+            assert!(!said.iter().any(|l| l.starts_with("OK")), "{same:?}");
+        }
+        book.lock().expect("a book").set_on(false).expect("saved");
+        assert_eq!(talk(&book, "PAIR 1 0341 Phone", true, false).0.back().map(String::as_str), Some("NO"));
+        book.lock().expect("a book").set_on(true).expect("saved");
         talk(&book, "PAIR 1 0341 Phone", true, true);
         assert!(book.lock().expect("a book").phones().is_empty(), "a phone that never heard its key");
     }
