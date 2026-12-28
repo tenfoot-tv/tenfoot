@@ -340,6 +340,17 @@ mod tests {
         assert_eq!(lavender.check_options(&default), Ok(BTreeMap::new()));
     }
 
+    /// Rainy Window's rain is on by default (owner, 26 December 2026), so Off
+    /// is the choice that gets stored and kept, in config.json and in codes.
+    #[test]
+    fn rain_switched_off_is_stored() {
+        let rainy = find_shell("rainy-window").unwrap();
+        assert_eq!(rainy.resolve_options(None)["rain"], "on");
+        let off = BTreeMap::from([("rain".to_string(), "off".to_string())]);
+        assert_eq!(rainy.check_options(&off), Ok(off.clone()));
+        assert_eq!(rainy.resolve_options(Some(&off))["rain"], "off");
+    }
+
     /// Themed icons (owner, 20 December 2026): every look with app icons of
     /// its own offers them, off by default, with an Icon color that is the
     /// look's colour or one picked; Blue Bar keeps its own "Icon colors";

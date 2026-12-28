@@ -2,7 +2,7 @@
 //! December 2026) with the remote: Home lands on the first app, Left and
 //! Right go along the dock and stop at its ends, Down reaches Settings under
 //! the dock and Up comes back to the app, many apps slide to keep the focused
-//! one in view; and the rain: off by default, on with the shell's setting,
+//! one in view; and the rain: on by default, off with the shell's setting,
 //! never in Lite mode or with movement off. The shell contract test covers
 //! the rest (every item reachable, one ring, Lite, text sizes, the mouse).
 //!
@@ -21,6 +21,7 @@ mod random;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use i_slint_backend_testing::ElementHandle;
 use launcher_core::protocol::{Action, DaemonMessage, UiMessage};
 use slint::{ComponentHandle, Model};
 use tenfoot_ui::app::{AppRc, Options};
@@ -167,24 +168,37 @@ fn the_dock_is_five_across_at_the_bottom() {
     assert!(y0 + h > 1080.0 * 0.8, "at the bottom: {y0}");
 }
 
+/// How many layers of rain are drawn now.
+fn rain_layers(app: &AppRc) -> usize {
+    let a = app.borrow();
+    ElementHandle::find_by_element_type_name(a.ui(), "RainLayer").count()
+}
+
 #[test]
-fn the_rain_is_an_option_and_rests_in_lite_mode() {
+fn the_rain_falls_unless_it_is_off_or_movement_is() {
     common::init();
     let rig = random::Rig::named(OWNER_ROWS, Options::default());
     let app = &rig.app;
     on_rainy_window(app, 1.0, false);
-    assert!(!state(app, |s| s.get_rain()), "off by default (plan: live wallpapers)");
-    set_rain(app, true);
-    assert!(state(app, |s| s.get_rain()), "on with the shell's setting");
+    assert!(state(app, |s| s.get_rain()), "on by default (owner, 26 December 2026)");
+    assert!(rain_layers(app) > 0, "and it falls");
     // A key wakes it (its five minutes start over).
     let before = state(app, |s| s.get_wake());
     act(app, Action::Right);
     assert_ne!(state(app, |s| s.get_wake()), before, "a key wakes the rain");
-    // Lite mode: the picture stays still (the screen decides; the option stays).
+    // Less movement and Lite mode win over the setting.
+    let mut still = common::display(false, 1.0);
+    still.reduce_motion = true;
+    app.borrow_mut().set_display(still);
+    common::settle();
+    assert_eq!(rain_layers(app), 0, "no rain with movement off");
     on_rainy_window(app, 1.0, true);
-    assert!(state(app, |s| s.get_rain()));
+    assert_eq!(rain_layers(app), 0, "no rain in Lite mode");
+    // Off stays off.
+    on_rainy_window(app, 1.0, false);
     set_rain(app, false);
-    assert!(!state(app, |s| s.get_rain()));
+    assert!(!state(app, |s| s.get_rain()), "off with the shell's setting");
+    assert_eq!(rain_layers(app), 0, "nothing falls");
 }
 
 // ----- Pictures -----

@@ -21,6 +21,7 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 - Settings, Phone remote, Paired phones lists those phones: forget one, or switch them all off without forgetting any.
 - On a network that Windows marks public, Phone remote says so instead of showing a code that can't work.
 - Another screensaver: Bunchie the dog, bouncing like the logo. Choose it at each home screen's "Screensaver".
+- Rainy Window has its falling rain on from the start. Switch it off in Themes, Falling rain; Less movement and Lite mode keep it still.
 - On Linux, Home after waking and what's playing come back by themselves when the system cuts Tenfoot off for a moment.
 
 ## 0.3.0 (26 December 2026)

@@ -947,6 +947,10 @@ the command line when the TV screen won't work, and where to send it. Linux path
 The owner wants moving wallpapers later, for example rain falling on the "Rainy Window" design
 (`tenfoot-design/stitch-later/08-*`, outside the repository). Constraints from §6.4 and the Wyse:
 - **Optional, off by default, and off in Lite mode.** The static picture is always the fallback.
+  *Exception (owner, 26 December 2026, for 0.4.0):* Rainy Window's falling rain is on by default. The windows' glow changes by at
+  most 7 % either way, less than once a second, each on a spot 6 % of the screen's width: far below the three flashes a second that can harm.
+  An Off chosen before 0.4.0 was never written to config.json (it was the default), so those people see the rain once
+  and switch it off again; from 0.4.0 on, Off is stored. The same goes for theme codes made before.
 - **Cheap by construction:** a few pre-drawn sprite layers (rain streaks, drifting light) moved with
   transform and opacity only, at a low frame rate, or a short seamless loop decoded by the GPU only where
   the self-test says hardware decoding works. No shaders, no blur, no particle systems.
@@ -1975,7 +1979,7 @@ Asked after seeing the first draft of the phone page:
 - Tenfoot starts with the computer, as on Windows.
 - The choices made for the first version: `docs/linux-plan.md`, section 0.
 
-## Phone remote: what FSP TV Box does better (owner, 25 December 2026, for 0.3.0)
+## Phone remote: what FSP TV Box does better (owner, 25 December 2026, for 0.4.0)
 
 The owner asked to borrow everything FSP TV Box (github.com/FullStackProduct/FSP-TV-Box, MIT) does better, its
 remote included. Its code may be reused with its copyright notice (`resources/licenses`); its name, logo, icons and
