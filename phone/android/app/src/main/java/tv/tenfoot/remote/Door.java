@@ -180,6 +180,15 @@ final class Door {
         }
     }
 
+    /** Whether the TV at this address is the one this phone knows, and has forgotten the phone. */
+    static boolean forgot(Known tv, String ip) {
+        for (int port = FIRST; port <= LAST; port++) {
+            Answer answer = ask(tv, ip, port, 600);
+            if (answer != Answer.NO) return answer == Answer.FORGOTTEN;
+        }
+        return false;
+    }
+
     /** Where to look: the last address first, then this phone's own network. */
     static List<InetSocketAddress> places(Known tv, List<String> own) {
         List<InetSocketAddress> places = new ArrayList<>();

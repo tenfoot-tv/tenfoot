@@ -248,11 +248,16 @@ const PAUSE='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"
 const NONE='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 let tab='remote',front=null,shelf={rows:[],hidden:[],locked:false},shelved=-1,heardSaid=null,editing=false,writing=false,setting=false,field=null,song=null,songAt=0,misses=0,over=false,edited=0,waiting=null,queue=Promise.resolve(),busy=0,dragging=false,left=false,art='';
 
+// The TV, for 3 seconds: one that was switched off does not refuse, it never answers.
+function reach(path,how){
+ const limit=new AbortController();setTimeout(()=>limit.abort(),3000);
+ return fetch(base+path,{...how,signal:limit.signal});
+}
 // One message at a time, in the order they were pressed.
 function send(body){
  busy++;
  return queue=queue.then(async()=>{
-  try{const r=await fetch(base,{method:'POST',headers:{'X-Tenfoot':code},body});if(!r.ok&&r.status!==503)throw 0;alive(true)}catch{alive(false)}
+  try{const r=await reach('',{method:'POST',headers:{'X-Tenfoot':code},body});if(!r.ok&&r.status!==503)throw 0;alive(true)}catch{alive(false)}
   busy--;
  });
 }
@@ -531,12 +536,12 @@ async function look(){
  if(looking||over||document.hidden)return;
  looking=true;
  try{
-  const r=await fetch(base+'/state',{cache:'no-store'});if(!r.ok)throw 0;
+  const r=await reach('/state',{cache:'no-store'});if(!r.ok)throw 0;
   const s=await r.json(),was=field,old=song,at=old&&old.position!=null&&(dial||Date.now()<keep)?place():null,quiet=!busy&&!waiting&&Date.now()-edited>1200;
   front=s.front;dress(s.look||'');offer(s.door);
   if(heardSaid!==null&&s.said.n!==heardSaid&&s.said.text){say(s.said.text);if(tab==='remote')note(s.said.text)}
   heardSaid=s.said.n;
-  if(s.apps!==shelved){const a=await fetch(base+'/apps',{cache:'no-store'});if(a.ok){shelf=await a.json();shelved=s.apps;drawShelf()}}
+  if(s.apps!==shelved){const a=await reach('/apps',{cache:'no-store'});if(a.ok){shelf=await a.json();shelved=s.apps;drawShelf()}}
   field=s.field;song=s.playing;songAt=Date.now();
   if(at!=null&&song&&song.title===old.title&&song.position!=null)song.position=at; // the TV has not caught up with the dial yet
   if(dial&&!canWind())endDial();

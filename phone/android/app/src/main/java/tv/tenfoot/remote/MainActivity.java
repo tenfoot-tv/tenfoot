@@ -277,6 +277,24 @@ public final class MainActivity extends Activity implements SensorEventListener 
         aim(false);
         web.loadUrl(to == null ? START : to);
         if (to == null) seek();
+        else if (!byItself()) forgotten(to);
+    }
+
+    /**
+     * A page opened with a code offers to connect by itself only while no TV is known.
+     * If this is the known TV and it has forgotten this phone, the phone forgets it too.
+     * The TV itself says so, over the encrypted connection; the page can't.
+     */
+    private void forgotten(String at) {
+        Door.Known tv = known;
+        if (tv == null) return;
+        String ip = URI.create(at).getHost();
+        new Thread(() -> {
+            if (!Door.forgot(tv, ip)) return;
+            runOnUiThread(() -> {
+                if (known == tv) remember(null);
+            });
+        }, "still-known").start();
     }
 
     @Override

@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -64,7 +65,10 @@ public class DoorTest {
         assertEquals(Door.Answer.YES, Door.ask(tv, "127.0.0.1", at, 1000));
         Door.Known stranger = new Door.Known("x", tv.ip(), at, "0".repeat(64), tv.fingerprint());
         assertEquals(Door.Answer.FORGOTTEN, Door.ask(stranger, "127.0.0.1", at, 1000));
+        assertTrue("a new scan may ask again", Door.forgot(stranger, "127.0.0.1"));
+        assertFalse("still known", Door.forgot(tv, "127.0.0.1"));
         Door.Known impostor = new Door.Known("x", tv.ip(), at, tv.key(), "0".repeat(64));
         assertEquals("the key stays here", Door.Answer.NO, Door.ask(impostor, "127.0.0.1", at, 1000));
+        assertFalse("another TV says nothing about this one", Door.forgot(impostor, "127.0.0.1"));
     }
 }

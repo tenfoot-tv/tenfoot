@@ -265,6 +265,19 @@ await check("without the TV, the remote says so and its buttons rest", async () 
   await p.close();
 });
 
+await check("a TV that went away without a word is noticed too, and comes back by itself", async () => {
+  const p = await open(390, 760);
+  await p.route("**/0341/state", () => {}); // never answered, as when the TV's plug is pulled
+  await p.waitForTimeout(2500);
+  assert.equal(await p.locator("#status").textContent(), "Connected", "a short pause is no lost TV");
+  await p.locator("#gone").waitFor({ state: "visible", timeout: 12_000 });
+  assert.equal(await p.locator("#status").textContent(), "Not connected");
+  await p.unroute("**/0341/state");
+  await p.locator("#gone").waitFor({ state: "hidden", timeout: 5000 });
+  assert.equal(await p.locator("#status").textContent(), "Connected");
+  await p.close();
+});
+
 await check("the pointer follows a drag, a tap clicks, a hold goes back", async () => {
   await page.locator("#point").click();
   assert.deepEqual(await heard(page), [], "switching it on presses nothing");
@@ -423,6 +436,22 @@ await check("a browser, or a phone that knows a TV, is not asked", async () => {
   await q.waitForTimeout(900);
   assert.deepEqual(await q.evaluate(() => window.asked), []);
   await q.close();
+});
+await check("a phone that the TV forgot is asked again, as soon as the app knows", async () => {
+  state.door = 47811;
+  const p = await browser.newPage({ viewport: { width: 390, height: 760 } });
+  await p.addInitScript(() => {
+    window.asked = [];
+    window.known = true;
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, paired: () => window.known, pair: (port) => window.asked.push(port), lost() {} };
+  });
+  await p.goto(url);
+  await p.waitForTimeout(900);
+  assert.deepEqual(await p.evaluate(() => window.asked), []);
+  await p.evaluate(() => (window.known = false));
+  await p.waitForTimeout(1300);
+  assert.deepEqual(await p.evaluate(() => window.asked), [47811]);
+  await p.close();
 });
 await check("a paired phone says it is encrypted, looks for a lost TV and can forget it", async () => {
   const p = await browser.newPage({ viewport: { width: 390, height: 760 } });
