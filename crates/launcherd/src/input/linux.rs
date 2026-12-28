@@ -177,6 +177,11 @@ fn virtual_key(code: u32, letters: &BTreeMap<u32, u16>) -> Option<u16> {
     Some(key)
 }
 
+/// Whether a key, as X11 counts them, is a button to Tenfoot.
+pub(crate) fn means_something(code: u8) -> bool {
+    virtual_key(u32::from(code).saturating_sub(X_OFFSET), &BTreeMap::new()).is_some()
+}
+
 fn wait(fds: &[BorrowedFd<'_>], time: Duration) {
     let mut fds: Vec<PollFd<'_>> = fds.iter().map(|fd| PollFd::new(fd, PollFlags::IN)).collect();
     let time = Timespec { tv_sec: time.as_secs() as i64, tv_nsec: time.subsec_nanos().into() };

@@ -16,7 +16,7 @@ use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
 pub use crate::platform::pairing_code;
-use crate::platform::{NetworkControl, WifiError};
+use crate::platform::{HomeAddress, NetworkControl, WifiError};
 
 const NM: &str = "org.freedesktop.NetworkManager";
 const NM_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -83,7 +83,7 @@ fn routes() -> Vec<Route> {
 
 /// This computer's address on the home network, for the phone remote: a cable
 /// or Wi-Fi card with a gateway and a private address.
-pub fn phone_address() -> Option<(Ipv4Addr, u8)> {
+pub fn phone_address() -> Option<HomeAddress> {
     let routes = routes();
     let out = way_out(&routes, is_real)?;
     // Connecting a datagram socket sends nothing: the system only chooses
@@ -94,7 +94,8 @@ pub fn phone_address() -> Option<(Ipv4Addr, u8)> {
     let near = routes.iter().find(|r| {
         r.card == out.card && r.gateway.is_unspecified() && !r.mask.is_unspecified() && (ip & r.mask) == r.to
     })?;
-    ip.is_private().then(|| (ip, u8::try_from(near.mask.to_bits().leading_ones()).unwrap_or(32)))
+    let prefix = u8::try_from(near.mask.to_bits().leading_ones()).unwrap_or(32);
+    ip.is_private().then_some(HomeAddress { ip, prefix, private: None })
 }
 
 // ----- NetworkManager ------------------------------------------------------------

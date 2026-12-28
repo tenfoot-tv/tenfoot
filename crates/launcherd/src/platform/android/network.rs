@@ -9,7 +9,7 @@ use launcher_core::android::{java, text};
 use launcher_core::protocol::{ConnectionKind, NetworkStatus, WifiNetwork};
 
 pub use crate::platform::pairing_code;
-use crate::platform::{NetworkControl, WifiError};
+use crate::platform::{HomeAddress, NetworkControl, WifiError};
 
 /// `NetworkCapabilities.TRANSPORT_WIFI`, `TRANSPORT_ETHERNET` and `NET_CAPABILITY_VALIDATED`.
 const WIFI: i32 = 1;
@@ -40,8 +40,9 @@ impl NetworkControl for AndroidNetwork {
 }
 
 /// The TV's address on the home network, for the phone remote.
-pub fn phone_address() -> Option<(Ipv4Addr, u8)> {
-    java(addresses).ok()?.into_iter().find(|(ip, _)| ip.is_private())
+pub fn phone_address() -> Option<HomeAddress> {
+    let (ip, prefix) = java(addresses).ok()?.into_iter().find(|(ip, _)| ip.is_private())?;
+    Some(HomeAddress { ip, prefix, private: None })
 }
 
 /// The IPv4 addresses of the connection in use, when it is a cable or Wi-Fi.

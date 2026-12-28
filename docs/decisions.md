@@ -152,3 +152,36 @@ in the sketches (the radio's Drift button and "Broadcasting from", the code boxe
 Pop Sticker's focused app is the design's large "hero" sticker (16 rem against 11.2 rem for the others), well past
 rule 5's 6 % growth. It stays as designed (the owner left the call to the review, which kept it): a per-screen
 exception to rule 5's growth limit only. The focus move still takes 150 ms.
+
+## The phone remote's look (owner, 27 December 2026)
+
+The owner approved the redesign of the phone page, 13 of its 14 changes. OK is a flat disc in the logo's yellow and
+the only bright thing on the Remote screen; a small disc follows the finger in the dial. OK never moves: the row for
+what is playing is always there, or on short phones never. The tabs sit at the bottom without a box around them.
+Settings and Add a website are pages, not dialog boxes. The volume keys have words, the smallest text is 16 px, and
+Playing has 10 seconds back and forward. The album's name stays out: the cover shows it and small phones have no room.
+The same day, after a second review: a picture shows only when what plays has one, never a made-up cover; Use pointer
+and Use arrows are words only; the tabs and Edit stay in one spot on every screen. The page always shows that it is
+connected, without a coloured dot: the cat of the logo is whole, and an empty outline once the connection is lost.
+
+The phone remote matches the TV (owner, 27 December 2026): it wears the colours and corners of the home screen in
+use, with the person's own colours, and changes when the TV does. Living Room and One row keep the page's own navy and
+yellow. The cat stays yellow everywhere, the letters stay the page's own, and pictures stay on the TV. Every text is
+raised to 7:1 whatever colours were chosen (`crates/launcherd/src/supervisor/phone_look.rs`).
+
+## Phones that connect by themselves (owner, 27 December 2026)
+
+The Android app scans the code once and the TV asks whether that phone may connect by itself. After Allow it connects
+without a code, encrypted, on the home network only. Settings on the TV lists the phones and forgets any of them.
+While one is paired Tenfoot always listens on the home network (the first free port of 47811 to 47815); it stops when
+the last one is forgotten. A switch stops it too, without forgetting any. Passwords are still typed on the TV.
+
+How it is kept safe: both screens show the same six digits, and both people say yes, so nobody in between goes unseen;
+the app keeps the certificate's fingerprint and speaks to no other; the TV keeps only a hash of each phone's key
+(`phones.json`, left out of backups); the question shows on the Phone remote screen only, once each time it is turned
+on, and Not now has the focus. After a security review (27 December): while the TV asks, no phone can press, point or
+type there, so Allow needs a remote, a controller, a mouse or a keyboard; the app asks in windows of its own, because
+the page with the four digits is not encrypted and could be changed on its way; that page can neither pair, replace
+nor forget a TV by itself; and paired phones may connect only where Windows marks the network private. On a network
+Windows marks public, Phone remote says so and does not start. The browser page stays plain HTTP with four digits and never pairs. The certificate is made by `rcgen` (MIT
+or Apache-2.0); the encryption is `rustls` with `ring`, which Tenfoot already used.

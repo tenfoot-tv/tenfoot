@@ -1,6 +1,6 @@
 [package]
 name = "launcherd"
-version = "0.3.0"
+version = "0.4.0"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
@@ -35,6 +35,11 @@ minisign-verify = "0.3"
 # connections per system (`weather::tls`), so nothing new is built.
 ureq = { version = "3.6", default-features = false }
 sha2 = "0.11"
+# Phones that connect by themselves: the encrypted connection. The same rustls
+# and ring as launcher-core's icon downloads; rcgen (MIT or Apache-2.0) makes
+# the TV's own certificate once.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 # Now playing: the album art made small (a JPEG of at most 256 pixels) for the
 # home screen. Decoders only for what players give.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "ico", "bmp"] }
@@ -50,8 +55,9 @@ version = "0.16"
 optional = true
 
 [target.'cfg(windows)'.dependencies]
-# Now playing: Windows' media sessions (WinRT, GlobalSystemMediaTransportControls).
-windows = { version = "0.62", features = ["Media_Control", "Foundation", "Storage_Streams"] }
+# Now playing: Windows' media sessions (WinRT, GlobalSystemMediaTransportControls);
+# whether Windows marks a network private (phones).
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Storage_Streams", "Win32_Networking_NetworkListManager", "Win32_System_Com"] }
 # The microphone (WASAPI), opened only while someone talks (voice to text).
 cpal = "0.18"
 windows-sys = { workspace = true, features = [

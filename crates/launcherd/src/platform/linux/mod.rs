@@ -7,6 +7,7 @@
 
 pub mod apps;
 pub mod desktop;
+pub mod hand;
 pub mod hidden_process;
 pub mod installer;
 pub mod keyboard;

@@ -192,6 +192,61 @@ impl SystemKeyboard for NoSystemKeyboard {
     }
 }
 
+/// What the phone remote does in the window in front (0.3.0): what a mouse or
+/// a TV remote plugged into the PC would do.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HandInput {
+    /// Move the pointer, in pixels of a screen 1920 wide.
+    Move {
+        dx: i32,
+        dy: i32,
+    },
+    Click,
+    /// Turn the wheel, in pixels of page; positive `dy` goes down the page.
+    Scroll {
+        dx: i32,
+        dy: i32,
+    },
+    /// Press and release a key (a `vk` code).
+    Key(u16),
+    /// Type these letters, whatever the keyboard's language.
+    Text(String),
+}
+
+/// Where the pointer goes on a TV `size` pixels wide and high: `from`, moved by
+/// `by` in pixels of a screen 1920 wide, never off the TV.
+pub fn moved(from: (i32, i32), by: (i32, i32), size: (i32, i32)) -> (i32, i32) {
+    let along = |at: i32, by: i32, end: i32| {
+        // Rounded away from zero, so the slowest move still moves on a small TV.
+        let part = by.saturating_mul(size.0);
+        let step = (part.abs().saturating_add(1919) / 1920) * part.signum();
+        at.saturating_add(step).clamp(0, (end - 1).max(0))
+    };
+    (along(from.0, by.0, size.0), along(from.1, by.1, size.1))
+}
+
+/// This PC's address on the network its phones are on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HomeAddress {
+    pub ip: std::net::Ipv4Addr,
+    pub prefix: u8,
+    /// Whether the system marks the network private; nothing when it cannot say.
+    /// Linux and Android have no such mark.
+    pub private: Option<bool>,
+}
+
+/// The phone remote's hand on the PC. Used only while the phone remote is on.
+pub trait PhoneHand: Send + Sync {
+    fn send(&self, input: HandInput);
+}
+
+/// Stands in where there is none (other platforms, tests).
+pub struct NoPhoneHand;
+
+impl PhoneHand for NoPhoneHand {
+    fn send(&self, _: HandInput) {}
+}
+
 /// The apps already on this PC, read only (the app library, added on
 /// slint-rebuild): nothing is written, installed or started. Windows: the
 /// Start menu's and the desktop's shortcuts and the Store apps; later on
@@ -397,5 +452,19 @@ pub fn host_name_of(ip: std::net::IpAddr) -> Option<String> {
     {
         let _ = ip;
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pointer_moves_by_the_tvs_own_size_and_stays_on_it() {
+        assert_eq!(moved((100, 100), (10, -5), (1920, 1080)), (110, 95));
+        assert_eq!(moved((100, 100), (10, -5), (3840, 2160)), (120, 90), "twice as many pixels on 4K");
+        assert_eq!(moved((100, 100), (1, -1), (1280, 720)), (101, 99), "the slowest move still moves");
+        assert_eq!(moved((5, 5), (-900, -900), (1920, 1080)), (0, 0));
+        assert_eq!(moved((1900, 1000), (i32::MAX, i32::MAX), (1920, 1080)), (1919, 1079));
     }
 }

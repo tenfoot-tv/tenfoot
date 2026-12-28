@@ -7,6 +7,7 @@
 //! extend only its own file.
 
 pub mod apps;
+pub mod hand;
 pub mod keyboard;
 pub mod media;
 pub mod network;

@@ -60,8 +60,8 @@ const FULLSCREEN_WAIT: Duration = Duration::from_millis(400);
 const XK_F11: u32 = 0xffc8;
 
 pub struct X11 {
-    conn: RustConnection,
-    root: XWindow,
+    pub(super) conn: RustConnection,
+    pub(super) root: XWindow,
     atoms: Atoms,
     /// The program behind a process ID, kept while a window of it is open.
     names: RefCell<BTreeMap<u32, String>>,
@@ -277,7 +277,7 @@ impl X11 {
         self.conn.flush().map_err(|e| e.to_string())
     }
 
-    fn keycode(&self, keysym: u32) -> Option<u8> {
+    pub(super) fn keycode(&self, keysym: u32) -> Option<u8> {
         let (first, last) = (self.conn.setup().min_keycode, self.conn.setup().max_keycode);
         let map = self.conn.get_keyboard_mapping(first, last - first + 1).ok()?.reply().ok()?;
         let per_key = usize::from(map.keysyms_per_keycode).max(1);

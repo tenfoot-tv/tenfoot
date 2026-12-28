@@ -256,8 +256,11 @@ impl App {
         self.tell_phone();
     }
 
-    /// The phone remote was turned on or off.
+    /// Phones can reach the page now, or no longer can.
     pub(super) fn phone_connected(&mut self, on: bool) {
+        if self.phone.is_some() == on {
+            return;
+        }
         self.phone = on.then_some(None);
         self.tell_phone();
     }
@@ -313,6 +316,18 @@ impl App {
             PhoneKey::Done if open => self.end_typing(true),
             _ => {}
         }
+    }
+
+    /// An app chosen on the phone page opens as OK on its tile would.
+    pub(super) fn phone_open(&mut self, app_id: &str) {
+        if self.shared.gate().startup_locked() {
+            return;
+        }
+        let Some(tile) = self.shared.find_tile(app_id).cloned() else { return };
+        let top = self.top();
+        self.run_screen(top, |_, ctx| ctx.open_tile(&tile));
+        self.refresh_focus(false);
+        self.pump();
     }
 
     /// Text typed in place (tests): the request's key and the text.

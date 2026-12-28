@@ -147,6 +147,76 @@ fn keys_arrive_while_another_program_holds_the_keyboard() {
     while next() != (RawEvent::Key { vk: 0x1B, down: false }) {}
 }
 
+/// The phone remote's pointer, keys and letters reach the window in front.
+#[test]
+#[ignore = "moves the pointer; only on an invisible test screen"]
+fn the_phone_moves_clicks_scrolls_and_types() {
+    use launcher_core::buttons::vk;
+    use launcherd::platform::linux::hand::LinuxHand;
+    use launcherd::platform::{HandInput, PhoneHand};
+    use x11rb::protocol::xproto::ChangeWindowAttributesAux;
+    asked();
+    let desk = X11::connect().unwrap();
+    let (x, screen) = x11rb::connect(None).unwrap();
+    let window = open(&x, screen, "Page");
+    let all = EventMask::KEY_PRESS | EventMask::BUTTON_PRESS;
+    x.change_window_attributes(window, &ChangeWindowAttributesAux::new().event_mask(all)).unwrap();
+    x.flush().unwrap();
+    until("the window", || desk.windows().len() == 1);
+    let tv = desk.tv_monitor();
+    desk.make_fullscreen(window.into(), tv).unwrap();
+    assert!(desk.raise(window.into()));
+
+    let hand = LinuxHand::default();
+    let root = x.setup().roots[screen].root;
+    let pointer = || x.query_pointer(root).unwrap().reply().unwrap();
+    hand.send(HandInput::Move { dx: -9_999, dy: -9_999 });
+    hand.send(HandInput::Move { dx: 300, dy: 200 });
+    until("the pointer", || (pointer().root_x, pointer().root_y) == (300, 200));
+
+    hand.send(HandInput::Click);
+    hand.send(HandInput::Scroll { dx: 0, dy: 60 });
+    hand.send(HandInput::Scroll { dx: 0, dy: 60 });
+    hand.send(HandInput::Scroll { dx: -100, dy: -120 });
+    let mut buttons = Vec::new();
+    until("a click, then down, up and left on the wheel", || {
+        while let Some(event) = x.poll_for_event().unwrap() {
+            if let Event::ButtonPress(b) = event {
+                buttons.push(b.detail);
+            }
+        }
+        buttons.len() == 4
+    });
+    assert_eq!(buttons, [1, 5, 4, 6]);
+
+    // What each key means when it arrives, as a program reads it.
+    hand.send(HandInput::Key(vk::UP));
+    hand.send(HandInput::Text("aAé ž😀a".into()));
+    hand.send(HandInput::Key(vk::ENTER));
+    hand.send(HandInput::Text("b".into()));
+    let mut typed = Vec::new();
+    until("every letter", || {
+        while let Some(event) = x.poll_for_event().unwrap() {
+            if let Event::KeyPress(key) = event {
+                typed.push(x.get_keyboard_mapping(key.detail, 1).unwrap().reply().unwrap().keysyms[0]);
+            }
+        }
+        typed.len() == 10
+    });
+    let wanted = [0xff52, 0x61, 0x41, 0xe9, 0x20, 0x0100_017e, 0x0101_f600, 0x61, 0xff0d, 0x62];
+    assert_eq!(typed, wanted);
+
+    // The spare keys are empty again.
+    let (first, last) = (x.setup().min_keycode, x.setup().max_keycode);
+    until("empty keys", || {
+        let map = x.get_keyboard_mapping(first, last - first + 1).unwrap().reply().unwrap();
+        !map.keysyms.contains(&0x0101_f600) && !map.keysyms.contains(&0x0100_017e)
+    });
+    x.destroy_window(window).unwrap();
+    x.flush().unwrap();
+    until("gone", || desk.windows().is_empty());
+}
+
 /// A player as browsers and music programs publish one.
 struct Player {
     status: Arc<Mutex<&'static str>>,

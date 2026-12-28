@@ -2581,3 +2581,111 @@ fn windows_app_store_search_and_install() {
         !replies.iter().any(|x| matches!(x, CatalogReply::Failed { message, .. } if message.starts_with("Another")))
     );
 }
+
+/// The phone remote (0.3.0): its buttons are the remote's on Tenfoot's own
+/// screens, and the keys a TV remote sends in the window in front of an app.
+#[test]
+fn the_phones_buttons_reach_the_app_in_front() {
+    use launcher_core::buttons::vk;
+    use launcherd::platform::HandInput::Key;
+    use launcherd::platform::fake::hand::FakeHand;
+    let apps = [program("kodi", FullscreenMode::Off), website("tube", BrowserChoice::Auto)];
+    let mut r = Rig::new("phone-hand", &apps, &[(BrowserKind::Edge, "msedge.exe")]);
+    let hand = Arc::new(FakeHand::default());
+    r.d.set_services(Services { hand: hand.clone(), ..Services::default() });
+
+    // At home: the screen gets the button, Windows gets nothing but the volume.
+    r.d.phone_button(Action::Down, r.now);
+    assert!(r.drain().contains(&DaemonMessage::Input { action: Action::Down }));
+    assert_eq!(hand.take(), []);
+    r.d.phone_button(Action::VolumeUp, r.now);
+    assert_eq!(hand.take(), [Key(vk::VOLUME_UP)]);
+
+    for (app, back) in [("kodi", vk::ESCAPE), ("tube", vk::BROWSER_BACK)] {
+        r.ui(UiMessage::Launch { app_id: app.into() });
+        let pid = r.app_pid(app);
+        r.d.desktop_mut().open_sized(50, pid, "app.exe", 1920, 1080);
+        r.wait(1_000);
+        assert!(matches!(r.d.state(), State::App { .. }), "{app}: {:?}", r.d.state());
+        r.drain();
+        for action in [Action::Up, Action::Ok, Action::Back] {
+            r.d.phone_button(action, r.now);
+        }
+        assert_eq!(hand.take(), [Key(vk::UP), Key(vk::ENTER), Key(back)], "{app}");
+        assert!(!r.drain().iter().any(|m| matches!(m, DaemonMessage::Input { .. })), "{app}");
+        // Home is always Tenfoot's.
+        r.d.phone_button(Action::Home, r.now);
+        assert_eq!(hand.take(), []);
+        r.wait(CLOSE_GRACE + 2_000);
+        assert_eq!(*r.d.state(), State::Home, "{app}");
+    }
+}
+
+/// The phone's Apps tab: opening goes through the screen, from home or from
+/// another app; moving, hiding and websites are the daemon's.
+#[test]
+fn the_phone_opens_moves_hides_and_adds_apps() {
+    use launcherd::supervisor::phone::AppChange;
+    let apps = [program("kodi", FullscreenMode::Off), program("steam", FullscreenMode::Off)];
+    let mut r = Rig::new("phone-apps", &apps, &[]);
+    let opened =
+        |m: &[DaemonMessage]| m.iter().any(|m| matches!(m, DaemonMessage::PhoneOpen { app_id } if app_id == "steam"));
+
+    assert_eq!(r.d.phone_apps(AppChange::Open("steam".into()), r.now), "Opening steam.");
+    assert!(opened(&r.drain()), "at home the screen opens it at once");
+    assert!(r.d.phone_apps(AppChange::Open("nope".into()), r.now).starts_with("There is no app"));
+
+    // From another app: that one closes first, as Home does.
+    r.ui(UiMessage::Launch { app_id: "kodi".into() });
+    let pid = r.app_pid("kodi");
+    r.d.desktop_mut().open_sized(50, pid, "app.exe", 1920, 1080);
+    r.wait(1_000);
+    assert!(matches!(r.d.state(), State::App { .. }), "{:?}", r.d.state());
+    assert_eq!(r.d.phone_apps(AppChange::Open("kodi".into()), r.now), "kodi is open already.");
+    r.drain();
+    r.d.phone_apps(AppChange::Open("steam".into()), r.now);
+    r.wait(CLOSE_GRACE + 2_000);
+    assert_eq!(*r.d.state(), State::Home);
+    assert!(opened(&r.drain()), "once Tenfoot is back in front");
+
+    let names = |r: &Rig| -> (Vec<String>, Vec<String>) {
+        let shelf = r.d.phone_shelf();
+        let ids = |apps: &[launcherd::supervisor::phone::PhoneApp]| apps.iter().map(|a| a.id.clone()).collect();
+        (shelf.rows.iter().flat_map(|row| ids(&row.apps)).collect::<Vec<String>>(), ids(&shelf.hidden))
+    };
+    let list = |ids: &[&str]| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
+    assert_eq!(names(&r), (list(&["kodi", "steam"]), vec![]));
+    assert_eq!(r.d.phone_apps(AppChange::Earlier("steam".into()), r.now), "steam moved.");
+    assert_eq!(names(&r).0, list(&["steam", "kodi"]));
+    assert_eq!(r.d.phone_apps(AppChange::Hide("kodi".into()), r.now), "kodi hidden.");
+    assert_eq!(names(&r), (list(&["steam"]), list(&["kodi"])));
+    r.d.phone_apps(AppChange::Show("kodi".into()), r.now);
+    assert_eq!(names(&r), (list(&["steam", "kodi"]), vec![]));
+
+    let site = |url: &str| AppChange::Site { url: url.into(), name: String::new() };
+    assert!(r.d.phone_apps(site("not an address"), r.now).starts_with("That is not a website"));
+    r.d.phone_apps(site("http://localhost/tv"), r.now);
+    assert_eq!(names(&r).0, list(&["steam", "kodi", "localhost"]), "named after its address");
+}
+
+/// Paired phones: the screen hears of the list, the switch is kept, and with
+/// no phone paired nothing listens.
+#[test]
+fn the_switch_for_paired_phones_is_kept_and_nothing_listens_without_a_phone() {
+    let mut r = Rig::new("phone-pairs", &[], &[]);
+    let paired = |m: &[DaemonMessage]| {
+        m.iter().rev().find_map(|m| match m {
+            DaemonMessage::PhonePaired { on, listening, phones } => Some((*on, *listening, phones.len())),
+            _ => None,
+        })
+    };
+    r.drain();
+    r.ui(UiMessage::PhoneByItself { on: false });
+    assert_eq!(paired(&r.drain()), Some((false, false, 0)));
+    r.ui(UiMessage::PhoneByItself { on: true });
+    assert_eq!(paired(&r.drain()), Some((true, false, 0)));
+    r.ui(UiMessage::PhoneForget { id: "nobody".into() });
+    r.ui(UiMessage::PhoneAnswer { id: 7, allow: true });
+    r.wait(20_000);
+    assert_eq!(paired(&r.drain()), Some((true, false, 0)), "an answer nobody asked for lets nobody in");
+}

@@ -5,6 +5,23 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
+## 0.4.0 (not released)
+
+- The phone remote has one large pad: tap or swipe to move, hold OK for Back, and circle around OK to wind a film.
+- Pointer, on the pad: drag to move the mouse pointer on the TV, tap to click, two fingers scroll.
+- The phone remote works inside apps and websites too, and has volume buttons.
+- Apps, on the phone remote: tap an app to open it on the TV. Edit moves, hides or shows apps and adds a website.
+- Type into websites and other apps from the phone.
+- The phone remote has a new look: OK is a large yellow disc that never moves, the tabs are under your thumb, and the volume buttons have words.
+- The cat at the top of the phone remote shows that it is connected; its empty outline means it is not.
+- The phone remote takes on the colours and corners of the TV's home screen, and changes when it does.
+- 10 seconds back and forward beside the time, for films and music that can be wound.
+- A straight swipe near OK no longer winds the film.
+- On Windows, with the Android app Tenfoot Remote: scan the code once, check that both show the same number and press Allow on the TV with its own remote. From then on the app connects by itself, encrypted, on your home network.
+- Settings, Phone remote, Paired phones lists those phones: forget one, or switch them all off without forgetting any.
+- On a network that Windows marks public, Phone remote says so instead of showing a code that can't work.
+- On Linux, Home after waking and what's playing come back by themselves when the system cuts Tenfoot off for a moment.
+
 ## 0.3.0 (26 December 2026)
 
 - Tenfoot for Android TV: one app for Android TV 8 and newer, on TVs with 64-bit Android. Many cheaper boxes and sticks have 32-bit Android and can't install it yet. The home screens, themes, icons and widgets, with the TV's own apps in your rows. What needs a PC, such as the media player and the phone remote, is not part of it.

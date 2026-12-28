@@ -106,6 +106,28 @@ fn pactl(args: &[&str]) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// Louder or quieter by so many percent, never past 100. False when the sound
+/// system does not answer.
+pub(super) fn volume_by(percent: i32) -> bool {
+    let Some(now) = pactl(&["get-sink-volume", "@DEFAULT_SINK@"]).and_then(|text| loudest(&text)) else { return false };
+    let new = format!("{}%", louder(now, percent));
+    pactl(&["set-sink-volume", "@DEFAULT_SINK@", &new]).is_some()
+}
+
+pub(super) fn mute_or_not() -> bool {
+    pactl(&["set-sink-mute", "@DEFAULT_SINK@", "toggle"]).is_some()
+}
+
+/// A volume someone set above 100 % stays until it is turned down.
+fn louder(now: i32, by: i32) -> i32 {
+    now.saturating_add(by).clamp(0, now.max(100))
+}
+
+/// The loudest channel in `pactl get-sink-volume`, in percent.
+fn loudest(text: &str) -> Option<i32> {
+    text.split_whitespace().filter_map(|word| word.strip_suffix('%')?.parse().ok()).max()
+}
+
 /// `pactl list sources`, without the "monitors" of what is played.
 fn sources(text: &str) -> Vec<MicrophoneInfo> {
     let mut found = Vec::new();
@@ -144,6 +166,15 @@ impl Microphones for LinuxMicrophones {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn the_volume_moves_within_its_range() {
+        let text = "Volume: front-left: 45875 /  70% / -9.29 dB,   front-right: 42598 /  65% / -11.22 dB\n";
+        assert_eq!(loudest(text), Some(70));
+        assert_eq!(loudest("Failure: No such entity"), None);
+        assert_eq!([louder(70, 5), louder(98, 5), louder(3, -5)], [75, 100, 0]);
+        assert_eq!([louder(130, 5), louder(130, -5)], [130, 125], "set louder elsewhere");
+    }
 
     #[test]
     fn microphones_are_listed_without_what_is_played() {

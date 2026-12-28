@@ -1973,3 +1973,29 @@ Asked after seeing the first draft of the phone page:
 - Not everyone wants a Flatpak: Tenfoot never needs or pushes one; installed ones are listed.
 - Tenfoot starts with the computer, as on Windows.
 - The choices made for the first version: `docs/linux-plan.md`, section 0.
+
+## Phone remote: what FSP TV Box does better (owner, 25 December 2026, for 0.3.0)
+
+The owner asked to borrow everything FSP TV Box (github.com/FullStackProduct/FSP-TV-Box, MIT) does better, its
+remote included. Its code may be reused with its copyright notice (`resources/licenses`); its name, logo, icons and
+fonts are not.
+
+- **Built first:** one large pad: tap or swipe to move, hold OK for Back, circle around OK to wind a film (slow turns
+  about a second a notch, fast ones minutes), and Pointer (drag to move it, tap to click, two fingers scroll).
+  Volume buttons. Every gesture has a plain button that does the same.
+- **Inside apps:** the phone's arrows, OK and Back used to work only on Tenfoot's own screens. In an app the daemon now
+  presses the key a TV remote would send. This is real Windows input (`SendInput`), only while the phone remote is on,
+  and never in laptop test mode.
+- **Apps tab (built 25 December):** a tap opens an app through the TV's own screen; Edit moves an app through the rows,
+  hides it (it leaves every row, its file stays), shows it again and adds a website. When adding apps asks for the
+  settings code, the phone changes nothing: the page is not encrypted, so the code is typed on the TV only.
+- **Typing into websites (built 25 December):** Type, in an app, sends finished words to the window in front.
+- **Aiming by tilting the phone** cannot work in the page: browsers give motion sensors only to encrypted pages, and
+  the page is plain HTTP on the home network. A small Android app (`phone/android`, built 25 December) shows the same
+  page and adds the sensors and the phone's volume keys. It opens home network addresses only. iPhones keep the pointer that is dragged.
+- **Pairing once (owner, 27 December, built):** the app connects by itself after one Allow on the TV, encrypted, with
+  a list of phones and a switch on the TV (`docs/decisions.md`).
+- **The app on its own (owner, 27 December):** a companion app, downloaded or used over Wi-Fi. To decide: who signs it
+  and where people get it.
+- **Later:** VPN (theirs drives Linux programs), TV power over HDMI-CEC (most PCs need a USB adapter; untested).
+- **With the Linux version:** Wi-Fi setup by code and a ready-to-flash Pi image.
