@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tenfoot, a TV home screen for Windows PCs</title>
+<title>Tenfoot, a home screen for your TV</title>
 <meta name="description" content="Tenfoot is a free, open source home screen for the PC under your TV. Open streaming sites, films, music and games with a remote, a gamepad or your phone.">
 <link rel="canonical" href="https://tenfoot.derpasticous.com/">
 <meta property="og:title" content="Tenfoot">
@@ -43,7 +43,7 @@
       <h1>A home screen for the PC under your TV</h1>
       <p class="lead">Open your streaming sites, films, music and games from the couch, with a remote, a gamepad or your phone.</p>
       <div class="actions">
-        <a class="btn main" data-stop href="#download">Download for Windows</a>
+        <a class="btn main" data-stop href="#download">Download</a>
         <a class="btn plain" href="https://tenfoot-app.derpasticous.com">Use it in your browser</a>
       </div>
     </div>
@@ -66,7 +66,7 @@
   <div class="wrap">
     <h2>See everything it does</h2>
     <div class="frame">
-      <video src="https://tenfoot-film.derpasticous.com/tenfoot-1.mp4" poster="video/tenfoot.jpg" width="1920" height="1080" preload="none" playsinline aria-label="A film of Tenfoot’s home screens and features, with music and no speech"></video>
+      <video src="https://tenfoot-film.derpasticous.com/tenfoot-2.mp4?v=0.3.0" poster="video/tenfoot.jpg" width="1920" height="1080" preload="none" playsinline aria-label="A film of Tenfoot’s home screens and features, with music and no speech"></video>
     </div>
     <button type="button" class="btn main" data-stop><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Play the film</button>
     <p class="small">3 minutes 21 seconds, with music</p>
@@ -139,7 +139,7 @@
 
 <section class="lean">
   <div class="wrap">
-    <h2>About 14 MB</h2>
+    <h2>About 16 MB</h2>
     <p class="lead">That’s the whole download. Tenfoot is a native program made to run well on a low-end PC. When nothing on the screen changes, it draws nothing.</p>
   </div>
 </section>
@@ -165,16 +165,17 @@
   <div class="wrap">
     <h2>Free, and nothing in it is locked</h2>
     <svg class="cat" viewBox="-14 108 720 712" aria-hidden="true"><use href="#cat"/></svg>
-    <a class="btn main" data-stop href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.2.0/Tenfoot-Setup-0.2.0.exe">Download for Windows</a>
-    <p class="small">64-bit Windows 10 and 11, about 14 MB</p>
+    <a class="btn main" data-stop href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/Tenfoot-Setup-0.3.0.exe">Download for Windows</a>
+    <p class="small">64-bit Windows 10 and 11, about 16 MB</p>
     <p class="warn"><strong>Windows will warn you.</strong> The installer isn’t code-signed yet. Choose More info, then Run anyway.</p>
     <table class="platforms"><caption class="vh">Where Tenfoot runs</caption>
-      <tr><th scope="row">Windows</th><td><a href="https://github.com/tenfoot-tv/tenfoot/releases/latest">Out now</a></td></tr>
-      <tr><th scope="row">Linux</th><td>Coming soon</td></tr>
-      <tr><th scope="row">Android TV</th><td>Coming soon</td></tr>
+      <tr><th scope="row">Windows</th><td><a href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/Tenfoot-Setup-0.3.0.exe">Installer, 16 MB</a></td></tr>
+      <tr><th scope="row">Linux</th><td><a href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/tenfoot_0.3.0_amd64.deb">Debian package, beta, 20 MB</a></td></tr>
+      <tr><th scope="row">Android TV</th><td><a href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/tenfoot_0.3.0_android.apk">APK, beta, 21 MB</a></td></tr>
       <tr><th scope="row">Web browser</th><td><a href="https://tenfoot-app.derpasticous.com">Open the beta</a></td></tr>
     </table>
     <div class="notes">
+      <p><strong>Linux and Android TV are betas.</strong> They have been tested on virtual machines and a simulated TV, not on real devices yet. Linux needs Debian 13, or Ubuntu 24.04 or newer. Android TV needs version 8 or newer and 64-bit Android on an ARM processor. Many cheaper boxes and sticks are 32-bit, and Android refuses the file there.</p>
       <p><strong>Tenfoot is early.</strong> Most of this version has been tested on development PCs, not on a real TV setup. If something breaks, <a href="https://github.com/tenfoot-tv/tenfoot/issues">report it on GitHub</a>.</p>
     </div>
   </div>
