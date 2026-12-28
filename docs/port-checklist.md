@@ -73,7 +73,8 @@ the same screen and code; a step is the plan's. What is missing is left out of i
 | Resume a film or start over | Shared (needs mpv) | With the app's own player |
 | Save and restore a setup | Shared | Step 3 |
 | Fit Tenfoot to the TV edges | Shared | Shared; most TVs do this themselves |
-| Phone remote | Built: the page, live typing and now playing | Step 8, for Tenfoot itself only |
+| Phone remote | Built: the page, live typing, now playing, its apps, and pointer, keys, typing and volume in the app in front (only run on an invisible test screen) | Step 8, for Tenfoot itself only |
+| Phones that connect by themselves | **Missing:** only where the system itself marks the network private, and Linux has no such mark. The four digits work | Missing, for the same reason |
 | Phone remote opens the firewall | Not possible without the administrator's password; Settings says what to check | Not needed |
 | Setup wizard | Built: checks browser, mpv and graphics driver, and names the install command | Shorter; step 3 |
 | Settings code, number pad | Shared | Step 3 |
@@ -95,15 +96,15 @@ the same screen and code; a step is the plan's. What is missing is left out of i
 | Notices, dependency check | Shared | Shared |
 | Works under Wayland | Not yet: Tenfoot's own X11 session first, then one of its own on Wayland. Inside GNOME or KDE on Wayland it will run with a list of what is off | Not needed |
 
-## What the port needs from the phone app (0.3.0)
+## The phone app and the port (0.4.0)
 
-The phone app and the new remote page are on their own branch and stay as they are. For Linux they need:
-
-- **The hand on the PC** (`PhoneHand`: pointer, wheel, keys, letters). Linux: X11's XTEST, already used for F11.
-  Letters outside the keyboard's language need a spare key set for a moment. Under Wayland it needs the desktop's
-  permission.
+- **The hand on the PC** (`PhoneHand`: pointer, wheel, keys, letters): built for Linux with X11's XTEST
+  (`crates/launcherd/src/platform/linux/hand.rs`). Letters outside the keyboard's language sit on a spare key for a
+  moment. Under Wayland it reaches X11 programs only. The volume goes to PulseAudio or PipeWire.
 - **The firewall:** Windows asks once. Fedora's firewall blocks the page by default and only an administrator can open
   it, so Settings has to say so.
+- **Phones that connect by themselves** need a way to know that a network is the person's own. NetworkManager's
+  connection zones or a question on the TV could give it; until then the door stays closed on Linux.
 - **Nothing in the phone app itself:** it finds a TV by address and code, which are the same on every system.
 
 On Android TV the hand can only reach Tenfoot's own screens.

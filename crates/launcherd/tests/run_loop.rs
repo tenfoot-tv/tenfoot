@@ -2582,7 +2582,7 @@ fn windows_app_store_search_and_install() {
     );
 }
 
-/// The phone remote (0.3.0): its buttons are the remote's on Tenfoot's own
+/// The phone remote (0.4.0): its buttons are the remote's on Tenfoot's own
 /// screens, and the keys a TV remote sends in the window in front of an app.
 #[test]
 fn the_phones_buttons_reach_the_app_in_front() {

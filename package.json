@@ -13,6 +13,7 @@
     "build:ui": "vite build --config launcher/ui/vite.config.ts",
     "dev:ui": "vite --config launcher/ui/vite.config.ts",
     "shots": "node scripts/shots.mjs",
+    "release": "node scripts/release.mjs",
     "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-dist.ps1",
     "tauri": "tauri",
     "push": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/push-to-github.ps1",

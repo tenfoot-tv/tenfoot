@@ -59,7 +59,7 @@ Settings live in one folder: `%APPDATA%\tv-launcher` on Windows, `~/.config/tv-l
 | Resume a film | `launcher/slint/src/screens/files` | `crates/launcherd/assets/video-controls.lua`, `crates/launcherd/src/supervisor/films.rs` | |
 | Backup and restore | `launcher/slint/src/screens/settings` | `crates/launcherd/src/supervisor.rs` | `crates/core/src/backup.rs` |
 | TV edges | `launcher/slint/src/screens/themes`, `launcher/slint/ui/app.slint` | `crates/launcherd/src/supervisor.rs` | `crates/core/src/config.rs` |
-| Phone remote | `launcher/slint/src/screens/settings/qr.rs` | `crates/launcherd/src/supervisor/phone.rs`, `crates/launcherd/assets/phone.html` | `crates/core/src/protocol.rs` |
+| Phone remote | `launcher/slint/src/screens/settings/qr.rs` | `crates/launcherd/src/supervisor/phone.rs`, `crates/launcherd/assets/phone.html`, `crates/launcherd/src/platform/linux/hand.rs` | `crates/core/src/protocol.rs` |
 | Paired phones | `launcher/slint/src/screens/settings/phones.rs` | `crates/launcherd/src/supervisor/phone_pairs.rs`, `crates/launcherd/src/supervisor/phone_door.rs` | `crates/core/src/protocol.rs` |
 | Updates | `launcher/slint/src/screens/settings` | `crates/launcherd/src/update` | `crates/core/src/changelog.rs` |
 

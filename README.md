@@ -7,7 +7,7 @@
 **A TV home screen for the PC under your TV.**<br>
 Made to run well on low-end hardware, and on a gaming desktop too.
 
-**Windows: out now · Linux: coming soon · Android TV: coming soon**
+**Windows: out now · Linux: beta · Android TV: beta**
 
 [![Latest release](https://img.shields.io/github/v/release/tenfoot-tv/tenfoot?label=release)](https://github.com/tenfoot-tv/tenfoot/releases/latest)
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2f6feb)](#install)
@@ -26,7 +26,7 @@ Windows may show a warning, because the installer isn't code-signed yet. Choose 
 Open your streaming sites, films, music and games from the couch, with a remote, a gamepad or your phone.
 Press Home to come back to Tenfoot.
 
-> **Tenfoot is early.** Most of 0.2.0 has been tested only on development PCs, not on a real TV setup with a
+> **Tenfoot is early.** Most of it has been tested only on development PCs, not on a real TV setup with a
 > real remote. The phone remote hasn't been tried on a real phone. Narrator and NVDA support is built in but
 > hasn't been tried either. The test on a low-end PC is still to come.
 
@@ -34,8 +34,8 @@ Press Home to come back to Tenfoot.
 | Platform | |
 |---|---|
 | **Windows 10 and 11** | [Out now](https://github.com/tenfoot-tv/tenfoot/releases/latest) |
-| **Linux** | Coming soon, not released yet |
-| **Android TV** | Coming soon, not released yet |
+| **Linux** (Debian 13, Ubuntu 24.04 and newer) | [Beta, out now](https://github.com/tenfoot-tv/tenfoot/releases/latest) |
+| **Android TV** (8 and newer, 64-bit) | [Beta, out now](https://github.com/tenfoot-tv/tenfoot/releases/latest) |
 
 **Jump to:** [Home screens](#home-screens) · [Looks](#looks) · [Apps](#apps) ·
 [Music and radio](#music-and-radio) · [Films](#films) · [Files and photos](#files-and-photos) · [Games](#games) ·
@@ -294,8 +294,13 @@ keeps working. When you need to type, there's an on-screen keyboard.
 
 Scan the code on the TV and the remote opens in your phone's browser, with nothing to install.
 
-- Arrows, OK, Back, Home and Menu, and what's playing with its buttons.
-- Type on the phone to fill in text on the TV. Passwords can be typed only on the TV.
+- One large pad: swipe to move, tap for OK, hold for Back, and circle around OK to wind a film. It also moves the
+  mouse pointer and scrolls.
+- It works inside apps and websites too, with volume buttons and what's playing.
+- Open an app from the phone, put your apps in order, or add a website.
+- Type on the phone to fill in text on the TV. Tenfoot's own passwords can be typed only on the TV.
+- There's an optional Android app for aiming by turning the phone and using its volume keys. With Tenfoot on Windows
+  it also connects by itself, once you allow it on the TV.
 - The phone and the PC must be on the same home network.
 - It's off until you turn it on, and turns off after 10 minutes without use.
 
@@ -304,7 +309,7 @@ Scan the code on the TV and the remote opens in your phone's browser, with nothi
 </p>
 
 <p>
-<img src="docs/images/phone-remote.jpg" alt="The remote on a phone: arrows, OK, Back, Home and Menu." width="260">
+<img src="docs/images/phone-remote.jpg" alt="The remote on a phone: one large pad with OK, then Back, Home, Menu, Type and the volume." width="260">
 <img src="docs/images/phone-playing.jpg" alt="What's playing on the phone, with its buttons." width="260">
 </p>
 

@@ -1,4 +1,4 @@
-//! The apps on the phone page (0.3.0): open one, put them in order, hide or
+//! The apps on the phone page (0.4.0): open one, put them in order, hide or
 //! show one, add a website. The page sees names and pictures, never a path or
 //! a command, and changes nothing the TV would ask the settings code for.
 use super::phone::{AppChange, PhoneApp, PhoneRow, Shelf};

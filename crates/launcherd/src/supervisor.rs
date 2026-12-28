@@ -208,7 +208,7 @@ pub struct Services {
     pub wifi: Arc<dyn NetworkControl>,
     /// The system's on-screen keyboard (`systemKeyboard`; added on slint-rebuild).
     pub keyboard: Arc<dyn SystemKeyboard>,
-    /// The phone remote's pointer and keys in the window in front (0.3.0).
+    /// The phone remote's pointer and keys in the window in front (0.4.0).
     pub hand: Arc<dyn PhoneHand>,
     /// The apps already on this PC, read only (the app library; added on slint-rebuild).
     pub apps: Arc<dyn AppScan>,
@@ -2138,7 +2138,7 @@ pub struct Hooks {
     pub network: Option<Arc<dyn NetworkControl>>,
     /// The system's on-screen keyboard (added on slint-rebuild).
     pub keyboard: Option<Arc<dyn SystemKeyboard>>,
-    /// The phone remote's pointer and keys (0.3.0).
+    /// The phone remote's pointer and keys (0.4.0).
     pub hand: Option<Arc<dyn PhoneHand>>,
     /// The apps already on this PC, read only (the app library; added on slint-rebuild).
     pub apps: Option<Arc<dyn AppScan>>,

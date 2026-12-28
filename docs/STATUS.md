@@ -42,19 +42,19 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
 
 - Fit Tenfoot to the TV edges needs device test. Check all four corners on an overscanning TV and after restarting.
 
-- Phone remote's pad (0.3.0) needs device test, on an Android phone and an iPhone. On Tenfoot's screens: taps, swipes,
+- Phone remote's pad (0.4.0) needs device test, on an Android phone and an iPhone. On Tenfoot's screens: taps, swipes,
   holding an arrow and holding OK for Back. In a website and in a program: the same, plus Pointer (drag, tap, two
   fingers scroll) and the volume. Check that the pointer shows on a PC with no mouse plugged in, how far it lags, and
   that it stays on the TV with two screens. With a film on: circle around OK, slowly and fast, both ways. Windows
   refuses this input to programs that run as administrator.
-- Phone remote's Apps tab (0.3.0) needs device test: open an app from home and from inside another app; move, hide and
+- Phone remote's Apps tab (0.4.0) needs device test: open an app from home and from inside another app; move, hide and
   show one and watch the home screen follow; add a website and see its picture arrive. In a website and a program: Type,
   Delete a letter and Enter, also with accents. With a settings code: Edit says to do it on the TV.
-- Phone remote's new look and themes (0.3.0) need device test: with the remote open on a phone, change the home screen
+- Phone remote's new look and themes (0.4.0) need device test: with the remote open on a phone, change the home screen
   and its colours on the TV; the page follows within a second, and the cat turns to an outline when the TV goes off.
-- Android app for the phone remote (`phone/android`, 0.3.0) needs device test: Open in the Tenfoot app from the phone
+- Android app for the phone remote (`phone/android`, 0.4.0) needs device test: Open in the Tenfoot app from the phone
   page, aiming flat and upright, a steady tap, the volume keys, turning the phone, and Disconnect.
-- Phones that connect by themselves (0.3.0) need device test, on an Android phone and a TV PC: the first scan and the
+- Phones that connect by themselves (0.4.0) need device test, on an Android phone and a TV PC: the first scan and the
   question on the TV with the same number on both; Not now, Allow, and no answer for a minute, on the TV and in the
   app; that the phone's own arrows and pointer do nothing while the TV asks; a network Windows marks public; closing and opening the
   app; restarting Tenfoot and the PC; a new address for the PC (the app looks through the Wi-Fi for it); Forget on the

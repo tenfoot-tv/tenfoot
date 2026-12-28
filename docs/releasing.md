@@ -47,6 +47,28 @@ Until step 4, every build has the placeholder: it says `canUpdate: false`, never
 
 ## Every release
 
+With both keys in place and the version (step 1 below) in `main`, one command does the rest:
+
+```
+npm run release
+```
+
+It runs the full check, builds the Windows installer, the Linux package and both Android apps, writes the release
+notes from `docs/release-notes.md` and `CHANGELOG.md`, asks for the Android key's password (once for each app) and the
+release key's password, checks every file with the key built into Tenfoot, uploads a draft, downloads and checks that
+again, and publishes only after you type `yes`. It stops at the first problem with nothing published; started again it
+goes on from there. The files land in `tenfoot-release-<x.y.z>` in your user folder, with a log of each step in
+`do-not-publish\logs`.
+
+- `npm run release -- build` checks and builds without any key, so that only signing is left for later.
+- It needs what the steps below need: `.tools\nsis-3.13`, a JDK, the Android SDK with Gradle 9, Ubuntu inside Windows
+  with Rust, `pkg-config`, `libssl-dev` and `libfontconfig-dev`, and `gh` signed in. `scripts/release.mjs` names the variables that
+  point it elsewhere.
+- **The phone's app** (`tenfoot-remote_<x.y.z>_phone.apk`) is signed with the same Android key as the TV's. It isn't in
+  the update list, because it doesn't update itself.
+
+The same by hand:
+
 1. **Version.** Raise the version in `crates/launcherd/Cargo.toml` (the updater compares it), and keep
    `crates/core/Cargo.toml`, `launcher/slint/Cargo.toml`, `launcher/android/Cargo.toml` and `package.json` the same. Use `x.y.z` (digits
    only). A TV updates only to a higher version. In `CHANGELOG.md`, rename "## Unreleased" to
@@ -105,7 +127,7 @@ Until step 4, every build has the placeholder: it says `canUpdate: false`, never
 
    It must say `Signature: good`, and that the size and SHA-256 match for the installer and for both packages.
 6. **Publish** a GitHub release with the tag **`v<x.y.z>`** (exactly, e.g. `v0.3.0`), marked as the latest
-   release, with these five files attached under exactly these names:
+   release, with these five files attached (and the phone's app) under exactly these names:
    - `Tenfoot-Setup-<x.y.z>.exe`
    - `tenfoot_<x.y.z>_amd64.deb`
    - `tenfoot_<x.y.z>_android.apk`

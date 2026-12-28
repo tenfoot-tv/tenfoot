@@ -188,7 +188,7 @@ the Slint libraries in the release build (the focus core uses them); STATUS's st
   Bluetooth pairing, other languages and "Who's watching?" profiles.
 - Phone remote (owner, 19 December): the page is built (remote, live typing, what is playing; phone, tablet and
   computer). Still to do: a Setup step and add to the home screen. Plan: `docs/plan-amendments.md`.
-- Phone remote, 0.3.0 (owner, 25 December: borrow what FSP TV Box does better): the swipe pad, hold for Back, the
+- Phone remote, 0.4.0 (owner, 25 December: borrow what FSP TV Box does better): the swipe pad, hold for Back, the
   dial, the pointer, the volume, the Apps tab (open, reorder, hide, add a website), typing into websites and a small
   Android app (`phone/android`: aiming by tilt, the phone's volume keys) are built and need a device test. To decide:
   who signs the app and where people get it. The page's redesign, its themes and pairing a phone once (owner,

@@ -549,7 +549,12 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
         // On disk before the rename: a power cut right after a save must not
         // leave an empty or zero-filled file under the real name.
         use std::io::Write;
-        let mut file = fs::File::create(&tmp)?;
+        let mut open = fs::OpenOptions::new();
+        open.write(true).create(true).truncate(true);
+        // For this person only: one of these files holds a key (`phones.json`).
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+        let mut file = open.open(&tmp)?;
         file.write_all(&text)?;
         file.sync_all()?;
     }

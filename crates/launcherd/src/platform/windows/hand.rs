@@ -1,4 +1,4 @@
-//! [`PhoneHand`] for Windows (0.3.0): the phone remote moves the real pointer
+//! [`PhoneHand`] for Windows (0.4.0): the phone remote moves the real pointer
 //! and presses keys in the window in front, as a mouse or a remote would.
 //! Nothing is sent in laptop test mode. Windows itself refuses input to
 //! programs that run as administrator. Needs a device test.

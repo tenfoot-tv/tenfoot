@@ -1,4 +1,4 @@
-//! Phones that connect by themselves (0.3.0). A phone is allowed once, on the
+//! Phones that connect by themselves (0.4.0). A phone is allowed once, on the
 //! TV; from then on it is let in by a key of its own over an encrypted
 //! connection. This file keeps the list, the TV's own certificate and the
 //! pairing talk; `phone.rs` has the listener and the page.

@@ -192,7 +192,7 @@ impl SystemKeyboard for NoSystemKeyboard {
     }
 }
 
-/// What the phone remote does in the window in front (0.3.0): what a mouse or
+/// What the phone remote does in the window in front (0.4.0): what a mouse or
 /// a TV remote plugged into the PC would do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HandInput {

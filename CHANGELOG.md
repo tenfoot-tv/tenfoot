@@ -5,7 +5,7 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
-## 0.4.0 (not released)
+## 0.4.0 (28 December 2026)
 
 - The phone remote has one large pad: tap or swipe to move, hold OK for Back, and circle around OK to wind a film.
 - Pointer, on the pad: drag to move the mouse pointer on the TV, tap to click, two fingers scroll.
