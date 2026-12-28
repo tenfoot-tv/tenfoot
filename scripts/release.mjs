@@ -226,7 +226,7 @@ work=$HOME/.cache/tenfoot-release
 rm -rf "$work/source" "$work/dist"; mkdir -p "$work/source"; cd "$work/source"
 tar xf '${asLinux(source)}'
 export TENFOOT_RELEASE=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$work/target"
-export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=cargo --remap-path-prefix=$work/source=tenfoot"
+export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=cargo --remap-path-prefix=$work/source=tenfoot --remap-path-prefix=$work/target=target"
 cargo build --release --locked -p tenfoot-ui -p launcherd </dev/null
 sh installer/linux/build-deb.sh "$CARGO_TARGET_DIR/release" "$work/dist" </dev/null
 cp "$work/dist/${deb}" '${asLinux(join(out, deb))}'

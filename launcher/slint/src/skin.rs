@@ -76,7 +76,8 @@ pub fn find_assets() -> Option<PathBuf> {
     let starts = [
         std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)),
         std::env::current_dir().ok(),
-        Some(PathBuf::from(env!("CARGO_MANIFEST_DIR"))),
+        // Only while developing: a release build keeps no build-PC path in it.
+        cfg!(debug_assertions).then(|| PathBuf::from(env!("CARGO_MANIFEST_DIR"))),
     ];
     starts.into_iter().flatten().find_map(|start| start.ancestors().find(|d| has(d)).map(Path::to_path_buf))
 }
