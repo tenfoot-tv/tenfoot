@@ -17,6 +17,8 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 - The phone remote takes on the colours and corners of the TV's home screen, and changes when it does.
 - 10 seconds back and forward beside the time, for films and music that can be wound.
 - A straight swipe near OK no longer winds the film.
+- With the Android app, scan the code once and press Allow on the TV: from then on the app connects by itself, encrypted, on your home network.
+- Settings, Phone remote, Paired phones lists those phones: forget one, or switch them all off without forgetting any.
 
 ## 0.2.0 (21 December 2026)
 

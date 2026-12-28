@@ -293,6 +293,8 @@ impl Settings {
                 ctx.focus_item("phone-back");
             }
             "phone-back" => self.leave_phone(ctx),
+            "phone-yes" | "phone-no" => self.phones_select(ctx, item),
+            _ if item.starts_with("phones-") => self.phones_select(ctx, item),
             "phone-switch" => {
                 let on = state(ctx).get_phone_url().is_empty();
                 ctx.send(UiMessage::PhoneRemote { on });

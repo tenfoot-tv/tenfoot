@@ -40,7 +40,7 @@ impl App {
             DaemonMessage::FilmPosition { .. } => {} // Files owns the choice and discards stale replies.
             DaemonMessage::BackupResult { message, .. } => self.show_notice(message),
             // Settings owns the pairing screen; the page hears about text fields.
-            DaemonMessage::PhoneRemote { url, .. } => self.phone_connected(!url.is_empty()),
+            DaemonMessage::PhonePaired { listening, .. } => self.phone_connected(*listening),
             DaemonMessage::PhoneKey { key } => self.phone_key(*key),
             DaemonMessage::SleepScreenOnly { on } => self.ui.global::<crate::SettingsState>().set_screen_only(*on),
             DaemonMessage::HomeAfterWake { on } => self.ui.global::<crate::SettingsState>().set_wake(*on),

@@ -1,6 +1,6 @@
 mod common;
 use common::seven::{choose, save};
-use launcher_core::protocol::{DaemonMessage, PhoneField, PhoneKey, UiMessage};
+use launcher_core::protocol::{Action, DaemonMessage, PairedPhone, PhoneAsk, PhoneField, PhoneKey, UiMessage};
 use slint::{ComponentHandle, Model};
 use tenfoot_ui::SettingsState;
 use tenfoot_ui::core::keyboard::{TextMode, TextRequest};
@@ -95,7 +95,7 @@ fn typing_on_the_phone() {
     assert_eq!(told(&app), None);
 
     // On: the open field and its text; then each change, from the phone or the TV.
-    hear(&app, DaemonMessage::PhoneRemote { url: "http://192.168.1.20:49155/0341".into(), code: "0341".into() });
+    hear(&app, DaemonMessage::PhonePaired { on: true, listening: true, phones: vec![] });
     let field = |text: &str| {
         Some(PhoneField { key: "row".into(), title: "Title of row".into(), text: text.into(), secret: false })
     };
@@ -137,4 +137,95 @@ fn opening_an_app_from_the_phone() {
     let id = "youtube";
     hear(&app, DaemonMessage::PhoneOpen { app_id: id.into() });
     assert_eq!(launched(&app), [UiMessage::Launch { app_id: id.into() }]);
+}
+
+fn paired(on: bool, names: &[&str]) -> DaemonMessage {
+    let phones = names.iter().enumerate().map(|(i, n)| PairedPhone { id: format!("id{i}"), name: (*n).into() });
+    DaemonMessage::PhonePaired { on, listening: on && !names.is_empty(), phones: phones.collect() }
+}
+
+/// The question a phone puts to the TV, on every home screen: No has the
+/// focus, Back is no, and only Allow lets it in.
+#[test]
+fn letting_a_phone_connect_by_itself() {
+    common::init();
+    let app = common::app();
+    let answered = |id: u32, allow: bool| app.borrow().sent().contains(&UiMessage::PhoneAnswer { id, allow });
+    let asks = |id: u32| {
+        let ask = PhoneAsk { id, name: "Pixel 9 Pro".into(), number: "158 368".into() };
+        hear(&app, DaemonMessage::PhoneAsk { ask: Some(ask) });
+    };
+    for (n, home) in (0_u32..).zip(tenfoot_ui::screens::REGISTRY.iter().filter(|d| d.home)) {
+        let n = n * 10;
+        common::set_under(home.id);
+        common::show(&app, "settings", "general", common::display(false, 1.0));
+        // Nobody asked for a phone here, so the TV says no and shows nothing.
+        asks(n);
+        assert!(answered(n, false));
+        assert_eq!(app.borrow().ui().global::<SettingsState>().get_view(), "general");
+
+        choose(&app, "general-phone");
+        asks(n + 1);
+        assert_eq!(app.borrow().focused().as_deref(), Some("phone-no"));
+        save(&app, &format!("phones-ask-{}", home.id));
+        app.borrow_mut().action(Action::Back);
+        common::settle();
+        assert!(answered(n + 1, false) && !answered(n + 1, true));
+        assert_eq!(app.borrow().focused().as_deref(), Some("phone-back"));
+
+        asks(n + 2);
+        choose(&app, "phone-yes");
+        assert!(answered(n + 2, true));
+
+        // The phone hung up, or a minute went by.
+        asks(n + 3);
+        hear(&app, DaemonMessage::PhoneAsk { ask: None });
+        assert_eq!(app.borrow().focused().as_deref(), Some("phone-back"));
+        assert!(!answered(n + 3, true));
+        app.borrow_mut().action(Action::Back);
+        common::settle();
+        assert_eq!(app.borrow().focused().as_deref(), Some("general-phone"));
+    }
+}
+
+/// The list of phones: the switch forgets none of them, and Forget asks first.
+#[test]
+fn paired_phones_are_listed_and_can_be_forgotten() {
+    common::init();
+    let app = common::app();
+    let forgot = || app.borrow().sent().iter().filter(|m| matches!(m, UiMessage::PhoneForget { .. })).count();
+    for (n, home) in tenfoot_ui::screens::REGISTRY.iter().filter(|d| d.home).enumerate() {
+        common::set_under(home.id);
+        common::show(&app, "settings", "general", common::display(false, 1.0));
+        hear(&app, paired(true, &[]));
+        choose(&app, "general-phone");
+        assert!(!common::focus(&app, "phones-open"), "no phones, no row");
+        let phones = ["Pixel 9 Pro", "Samsung Galaxy Tab S10 Ultra 5G", "Fairphone"];
+        hear(&app, paired(true, &phones));
+        assert!(common::focus(&app, "phones-open"));
+        save(&app, &format!("phone-paired-{}", home.id));
+        choose(&app, "phones-open");
+        save(&app, &format!("phones-list-{}", home.id));
+
+        choose(&app, "phones-switch");
+        assert!(app.borrow().sent().contains(&UiMessage::PhoneByItself { on: false }));
+        hear(&app, paired(false, &phones));
+        assert_eq!(app.borrow().focused().as_deref(), Some("phones-switch"), "the focus stays");
+        save(&app, &format!("phones-off-{}", home.id));
+
+        choose(&app, "phones-forget-1");
+        assert_eq!(app.borrow().focused().as_deref(), Some("phone-no"));
+        save(&app, &format!("phones-forget-{}", home.id));
+        choose(&app, "phone-no");
+        assert_eq!(forgot(), n);
+        choose(&app, "phones-forget-1");
+        choose(&app, "phone-yes");
+        assert_eq!(forgot(), n + 1);
+        assert!(app.borrow().sent().contains(&UiMessage::PhoneForget { id: "id1".into() }));
+        hear(&app, paired(false, &["Pixel 9 Pro"]));
+        assert_eq!(app.borrow().focused().as_deref(), Some("phones-back"));
+        app.borrow_mut().action(Action::Back);
+        common::settle();
+        assert_eq!(app.borrow().focused().as_deref(), Some("phones-open"), "off, but still there to turn on");
+    }
 }

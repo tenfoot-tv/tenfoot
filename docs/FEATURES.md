@@ -69,6 +69,7 @@ test. What is not built is in `docs/BACKLOG.md`.
 | Phone remote's apps: open, reorder, hide, show, add a website; typing into the app in front | `crates/launcherd/src/supervisor/phone_apps.rs`, `crates/launcherd/assets/phone.html` | `scripts/phone-page.mjs`, `crates/launcherd/tests/run_loop.rs` |
 | Phone remote wears the TV's home screen: colours and corners | `crates/launcherd/src/supervisor/phone_look.rs`, `crates/launcherd/assets/phone.html` | `phone_look.rs` tests, `scripts/phone-page.mjs` |
 | Android app for the phone remote: aiming by turning the phone, volume keys | `phone/android` | `phone/android/app/src/test` |
+| Phones that connect by themselves (Android app): allowed once on the TV, encrypted, listed, forgotten, switched off | `crates/launcherd/src/supervisor/phone_door.rs`, `crates/launcherd/src/supervisor/phone_pairs.rs`, `launcher/slint/src/screens/settings/phones.rs`, `phone/android` | `phone.rs` and `phone_door.rs` tests, `launcher/slint/tests/phone.rs`, `phone/android/app/src/test` |
 | Setup wizard | `launcher/slint/src/screens/setup`, `crates/launcherd/src/setup.rs` | `launcher/slint/tests/random` |
 | Settings code (parental lock, kids) | `crates/core/src/admin.rs`, `launcher/slint/src/screens/settings/code.rs` | `launcher/slint/tests/settings_code.rs` |
 | One number pad for every code (phone layout, keys fit their word) | `launcher/slint/ui/core/code.slint` (`NumberPad`) | `launcher/slint/tests/settings_code.rs`, `tests/sizes.rs` |

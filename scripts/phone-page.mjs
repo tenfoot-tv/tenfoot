@@ -391,6 +391,84 @@ await check("in the Android app, turning the phone points and a finger holds it 
   assert.deepEqual(await p.evaluate(() => window.asked), [true, false, "leave"]);
   await p.close();
 });
+await check("in the Android app, the phone asks once to connect by itself", async () => {
+  state.door = 47811;
+  const p = await browser.newPage({ viewport: { width: 390, height: 760 }, userAgent: "Mozilla/5.0 (Linux; Android 16)" });
+  await p.addInitScript(() => {
+    window.asked = [];
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, known: () => "", pair: (port) => window.asked.push(port), lost() {} };
+  });
+  await p.goto(url);
+  await p.waitForTimeout(1300);
+  assert.deepEqual(await p.evaluate(() => window.asked), [47811], "once, not at every look");
+  await p.evaluate(() => pairing("ask", "158 368"));
+  assert.equal(await p.locator("#number").textContent(), "158 368");
+  assert.equal(await p.locator("#number").getAttribute("aria-label"), "1 5 8 3 6 8");
+  assert.equal(await p.locator("#pad").isVisible(), false);
+  await p.evaluate(() => document.fonts.ready);
+  await p.screenshot({ path: join(shots, "pair.png") });
+  await p.evaluate(() => pairing("no"));
+  assert.match(await p.locator("#pair").textContent(), /Not allowed/);
+  assert.equal(await p.locator("#number").isVisible(), false);
+  await p.screenshot({ path: join(shots, "pair-no.png") });
+  await p.locator("#pair-close").click();
+  assert.equal(await p.locator("#pad").isVisible(), true);
+  await p.locator("#about").click();
+  await p.locator("#stay").click();
+  assert.deepEqual(await p.evaluate(() => window.asked), [47811, 47811]);
+  await p.close();
+});
+await check("a browser, or a phone that knows a TV, is not asked", async () => {
+  const p = await open(390, 760);
+  await p.locator("#about").click();
+  assert.equal(await p.locator("#stay").isVisible(), false);
+  await p.close();
+  const q = await browser.newPage({ viewport: { width: 390, height: 760 } });
+  await q.addInitScript(() => {
+    window.asked = [];
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave() {}, known: () => "Den", pair: (port) => window.asked.push(port), lost() {} };
+  });
+  await q.goto(url);
+  await q.waitForTimeout(900);
+  assert.deepEqual(await q.evaluate(() => window.asked), []);
+  await q.close();
+});
+await check("a paired phone says it is encrypted, looks for a lost TV and can forget it", async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 760 } });
+  await p.addInitScript(() => {
+    window.asked = [];
+    window.TenfootPhone = { canAim: () => false, aim() {}, leave: () => window.asked.push("leave"), known: () => "Den", pair: () => window.asked.push("pair"), lost: () => window.asked.push("lost") };
+  });
+  // The encrypted page, without a certificate: the browser never leaves this script.
+  const sealed = "https://192.168.1.20:47811/0341";
+  let gone = false;
+  await p.route("https://192.168.1.20:47811/**", async (r) => {
+    if (gone) return r.abort();
+    const q = r.request();
+    const got = await fetch(q.url().replace(sealed, url), { method: q.method(), body: q.postData() ?? undefined });
+    await r.fulfill({ status: got.status, contentType: got.headers.get("content-type") ?? "text/plain", body: Buffer.from(await got.arrayBuffer()) });
+  });
+  await p.goto(sealed);
+  await p.waitForTimeout(700);
+  await p.locator("#about").click();
+  assert.match(await p.locator("#safe").textContent(), /encrypted\. Passwords are still typed on the TV/);
+  assert.equal(await p.locator("#stay").isVisible(), false);
+  assert.equal(await p.locator("#bye").textContent(), "Forget this TV");
+  await p.evaluate(() => document.fonts.ready);
+  await p.screenshot({ path: join(shots, "settings-paired.png") });
+  gone = true;
+  await p.waitForTimeout(2300);
+  assert.ok((await p.evaluate(() => window.asked)).every((a) => a === "lost"));
+  assert.ok((await p.evaluate(() => window.asked)).length > 0);
+  gone = false;
+  await p.waitForTimeout(900);
+  said = [];
+  await p.locator("#bye").click();
+  assert.deepEqual(await heard(p), ["bye"]);
+  assert.equal(await p.evaluate(() => window.asked.at(-1)), "leave");
+  await p.close();
+  delete state.door;
+});
 await page.close();
 
 /** Runs in the page: what does not fit or cannot be hit. */

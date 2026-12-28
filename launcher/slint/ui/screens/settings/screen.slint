@@ -78,6 +78,13 @@ export global SettingsState {
     in property <[bool]> phone-cells;
     in property <string> phone-url;
     in property <string> phone-code;
+    // Phones that connect by themselves (phones.rs).
+    in property <bool> phones-on: true;
+    in property <[string]> phones;
+    in property <string> phone-question;
+    in property <string> phone-words;
+    in property <string> phone-number;
+    in property <string> phone-yes;
     in property <bool> screen-only;
     in property <string> power-choice;
     in property <string> power-question;
@@ -514,6 +521,11 @@ export component SettingsScreen inherits Rectangle {
         if SettingsState.phone-url == "": NoteRow {
             text: "Anyone on your network with the code can control Tenfoot. The first time, Windows asks to let it through the firewall: say yes. The remote turns off after 10 minutes without use.";
         }
+        if SettingsState.phone-url == "" && (SettingsState.phones.length > 0 || !SettingsState.phones-on): PushRow {
+            fid: "phones-open";
+            text: "Paired phones";
+            value: SettingsState.phones-on ? SettingsState.phones.length : "Off";
+        }
         if SettingsState.phone-url != "": VerticalLayout {
             spacing: SettingsTokens.gap-m;
             Text {
@@ -572,7 +584,40 @@ export component SettingsScreen inherits Rectangle {
             PlainButton { fid: "phone-back"; text: "Back"; }
         }
     }
-    if root.view != "phone" && root.view != "backup" && root.view != "timer" && root.view != "exit" && root.view != "code" && root.view != "close-tenfoot": SettingsFrame {
+    if root.view == "phones": TaskFrame {
+        compact: Tokens.large-text;
+        title: "Paired phones";
+        NoteRow {
+            text: SettingsState.phones-on ? "These phones connect by themselves with the Tenfoot app. While there are any, Tenfoot listens for them on your home network." : "No phone can connect by itself, and Tenfoot does not listen for them. Turning this on again brings them all back.";
+        }
+        ToggleRow { fid: "phones-switch"; text: "Let paired phones connect"; on: SettingsState.phones-on; }
+        for phone[i] in SettingsState.phones: PushRow {
+            fid: "phones-forget-" + i;
+            text: phone;
+            value: "Forget";
+            push: false;
+        }
+        PushRow { fid: "phones-back"; text: "Back"; push: false; }
+    }
+    if root.view == "phone-question": TaskFrame {
+        compact: Tokens.large-text;
+        title: SettingsState.phone-question;
+        text: SettingsState.phone-words;
+        announce: true;
+        if SettingsState.phone-number != "": Text {
+            text: SettingsState.phone-number;
+            font-family: Tokens.font-display;
+            font-size: SettingsTokens.pairing-size;
+            font-weight: Tokens.font-weight-strong;
+            color: Tokens.color-text;
+            horizontal-alignment: center;
+            accessible-role: AccessibleRole.text;
+            accessible-label: self.text;
+        }
+        PushRow { fid: "phone-yes"; text: SettingsState.phone-yes; push: false; }
+        PushRow { fid: "phone-no"; text: SettingsState.phone-number != "" ? "Not now" : "Keep it"; push: false; }
+    }
+    if root.view != "phones" && root.view != "phone-question" && root.view != "phone" && root.view != "backup" && root.view != "timer" && root.view != "exit" && root.view != "code" && root.view != "close-tenfoot": SettingsFrame {
         title: root.view == "general" ? "General" : root.view == "widgets" ? "Home screen widgets" : root.view == "code-asks" ? "Settings code" : root.view == "voice" ? "Voice" : root.view == "updates" ? "Updates" : root.view == "whats-new" ? "What’s new" : root.view == "computer" ? "This PC" : "Settings";
         back: root.section;
         rail-current: root.view == "general" ? "general" : root.view == "widgets" ? "widgets" : root.view == "code-asks" ? "code" : root.view == "voice" ? "voice" : root.view == "updates" || root.view == "whats-new" ? "updates" : "";

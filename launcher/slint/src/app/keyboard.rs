@@ -256,8 +256,11 @@ impl App {
         self.tell_phone();
     }
 
-    /// The phone remote was turned on or off.
+    /// Phones can reach the page now, or no longer can.
     pub(super) fn phone_connected(&mut self, on: bool) {
+        if self.phone.is_some() == on {
+            return;
+        }
         self.phone = on.then_some(None);
         self.tell_phone();
     }

@@ -1977,5 +1977,9 @@ fonts are not.
 - **Aiming by tilting the phone** cannot work in the page: browsers give motion sensors only to encrypted pages, and
   the page is plain HTTP on the home network. A small Android app (`phone/android`, built 25 December) shows the same
   page and adds the sensors and the phone's volume keys. It opens home network addresses only. iPhones keep the pointer that is dragged.
+- **Pairing once (owner, 27 December, built):** the app connects by itself after one Allow on the TV, encrypted, with
+  a list of phones and a switch on the TV (`docs/decisions.md`).
+- **The app on its own (owner, 27 December):** a companion app, downloaded or used over Wi-Fi. To decide: who signs it
+  and where people get it.
 - **Later:** VPN (theirs drives Linux programs), TV power over HDMI-CEC (most PCs need a USB adapter; untested).
 - **With the Linux version:** Wi-Fi setup by code and a ready-to-flash Pi image.

@@ -27,6 +27,7 @@
 mod code;
 mod computer;
 mod general;
+mod phones;
 mod qr;
 mod updates;
 mod voice;
@@ -142,6 +143,7 @@ enum Saving {
 
 #[derive(Default)]
 struct Settings {
+    phones: phones::Phones,
     /// This computer (`computer.rs`): Setup's component rows, without Skip.
     computer: computer::Computer,
     power_from_general: bool,
@@ -354,7 +356,8 @@ impl Settings {
 
     fn show(&self, ctx: &Ctx, view: &str) {
         let s = state(ctx);
-        if matches!(view, EXIT | "timer" | "phone" | "backup") && s.get_view() != view {
+        if matches!(view, EXIT | "timer" | "phone" | phones::LIST | phones::QUESTION | "backup") && s.get_view() != view
+        {
             ctx.ui.global::<crate::Focus>().set_scroll_y(0.0);
         }
         s.set_view(view.into());
@@ -558,6 +561,8 @@ impl Screen for Settings {
         match key {
             "power" => self.leave_power(ctx),
             "phone" => self.leave_phone(ctx),
+            phones::LIST => self.leave_phones(ctx),
+            phones::QUESTION => self.answer_about_phone(ctx, false),
             "backup" => self.finish_backup(ctx, false),
             "timer" => self.leave_timer(ctx),
             "power-confirm" => self.power_choice(ctx, "power-cancel"),
@@ -622,6 +627,8 @@ impl Screen for Settings {
                 screen.set_phone_url(url.as_str().into());
                 screen.set_phone_code(code.as_str().into());
             }
+            DaemonMessage::PhonePaired { on, phones, .. } => self.phones_paired(ctx, *on, phones),
+            DaemonMessage::PhoneAsk { ask } => self.phone_asks(ctx, ask.as_ref()),
             DaemonMessage::Autolaunch { status } => {
                 self.autolaunch = Some(status.clone());
                 self.show_autolaunch(ctx);

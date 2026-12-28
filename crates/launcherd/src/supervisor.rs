@@ -32,7 +32,9 @@ mod films;
 mod games;
 pub mod phone;
 mod phone_apps;
+mod phone_door;
 mod phone_look;
+mod phone_pairs;
 mod radio;
 mod requests;
 mod sleep_timer;
@@ -286,6 +288,7 @@ struct UiRun {
 pub struct Daemon<D: Desktop> {
     backup_busy: bool,
     phone: Option<phone::Remote>,
+    phones: phone_pairs::Phones,
     /// An app chosen on the phone, until Tenfoot is in front to open it.
     phone_next: Option<(String, Millis)>,
     sleep_timer: sleep_timer::SleepTimer,
@@ -402,6 +405,7 @@ impl<D: Desktop> Daemon<D> {
             safe_theme: false,
             backup_busy: false,
             phone: None,
+            phones: phone_pairs::Phones::default(),
             phone_next: None,
             sleep_timer: Default::default(),
             last_heartbeat: None,
@@ -1219,6 +1223,11 @@ impl<D: Desktop> Daemon<D> {
                     self.notice("Five wrong codes. Turn the phone remote on again for a new code.");
                 }
                 Some(phone::Event::End) => self.phone_remote(false),
+                Some(phone::Event::Ask { id, name, number }) => {
+                    self.phone_ask(Some(launcher_core::protocol::PhoneAsk { id, name, number }))
+                }
+                Some(phone::Event::Asked) => self.phone_ask(None),
+                Some(phone::Event::Forget(id)) => self.phone_forget(&id),
                 None => break,
             }
         }
@@ -1270,33 +1279,6 @@ impl<D: Desktop> Daemon<D> {
         phone.show_song(self.now_playing.clone(), app);
     }
 
-    fn phone_remote(&mut self, on: bool) {
-        if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() {
-            self.log(format!("Laptop test: phone remote {on}"));
-            return;
-        }
-        self.phone = None;
-        if on {
-            #[cfg(windows)]
-            if let Some((ip, prefix)) = crate::platform::windows::network::phone_address()
-                && let Some(code) = crate::platform::windows::network::pairing_code()
-                && let Ok((server, url)) = phone::Remote::start(ip, prefix, code.clone(), self.services.jobs.clone())
-            {
-                self.phone = Some(server);
-                self.phone_song();
-                self.phone_dress();
-                self.show_phone_apps();
-                // The phone can reach the page only once Windows Firewall allows
-                // it: the first time, Windows asks (UAC) to add that one rule.
-                crate::platform::windows::firewall::ask_for_phone_rule();
-                self.send(DaemonMessage::PhoneRemote { url, code });
-                return;
-            }
-            self.notice("Could not start the phone remote. Connect to your home network and try again.");
-        }
-        self.send(DaemonMessage::PhoneRemote { url: String::new(), code: String::new() });
-    }
-
     fn handle_ui(&mut self, message: UiMessage, now: Millis) {
         match message {
             UiMessage::Ready { protocol, shell } => {
@@ -1319,6 +1301,7 @@ impl<D: Desktop> Daemon<D> {
                 // stopped must not keep the old song (review 12 December, #7).
                 self.send(DaemonMessage::NowPlaying { session: self.now_playing.clone() });
                 self.radio_ui_ready();
+                self.phones_ready();
                 self.send(DaemonMessage::SleepScreenOnly { on: self.config.screen_only });
                 self.timer_status(now);
                 self.send(DaemonMessage::HomeAfterWake { on: self.config.home_after_wake });
@@ -1474,6 +1457,9 @@ impl<D: Desktop> Daemon<D> {
                 self.send(DaemonMessage::ScreenInset { pixels: self.config.screen_inset });
             }
             UiMessage::PhoneRemote { on } => self.phone_remote(on),
+            UiMessage::PhoneAnswer { id, allow } => self.phone_answer(id, allow),
+            UiMessage::PhoneForget { id } => self.phone_forget(&id),
+            UiMessage::PhoneByItself { on } => self.phones_by_themselves(on),
             UiMessage::PhoneField { field } => {
                 if let Some(phone) = &self.phone {
                     phone.show_field(field);
@@ -1881,6 +1867,7 @@ impl<D: Desktop> Daemon<D> {
         if self.desk.woke() && self.config.home_after_wake {
             self.return_to_home(now);
         }
+        self.phones_tick(now);
         self.phone_events(now);
         self.timer_tick(now);
         self.start_ui_if_due(now);

@@ -22,6 +22,21 @@ use crate::skin::SkinV1;
 /// Sent in `ready`; the daemon refuses a UI with a different number.
 pub const PROTOCOL_VERSION: u32 = 1;
 
+/// A phone that connects by itself.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairedPhone {
+    pub id: String,
+    pub name: String,
+}
+
+/// "Let this phone connect by itself?": its name, and the digits it shows too.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneAsk {
+    pub id: u32,
+    pub name: String,
+    pub number: String,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum PowerAction {
@@ -55,6 +70,19 @@ pub enum UiMessage {
         pixels: u32,
     },
     PhoneRemote {
+        on: bool,
+    },
+    /// The answer to `phoneAsk`.
+    PhoneAnswer {
+        id: u32,
+        allow: bool,
+    },
+    /// A paired phone may no longer connect.
+    PhoneForget {
+        id: String,
+    },
+    /// Whether paired phones may connect by themselves (`phones.json`).
+    PhoneByItself {
         on: bool,
     },
     /// The text field open on the TV, for the phone page (only while the phone
@@ -431,6 +459,18 @@ pub enum DaemonMessage {
     PhoneRemote {
         url: String,
         code: String,
+    },
+    /// The phones that connect by themselves; `listening`: a phone can reach
+    /// the page now. After `ready` and after every change.
+    PhonePaired {
+        on: bool,
+        listening: bool,
+        phones: Vec<PairedPhone>,
+    },
+    /// A phone asks to connect by itself; without `ask` the question is over.
+    PhoneAsk {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ask: Option<PhoneAsk>,
     },
     BackupResult {
         ok: bool,

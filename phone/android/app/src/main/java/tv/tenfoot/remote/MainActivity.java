@@ -3,26 +3,33 @@ package tv.tenfoot.remote;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Insets;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.http.SslCertificate;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import java.io.IOException;
+import java.net.URI;
 import java.util.Locale;
 
 /**
- * The TV's own remote page, with what a browser keeps from a page that is not
- * encrypted: aiming by turning the phone, and the phone's volume keys.
+ * The TV's own remote page, with what a browser does not give it: aiming by
+ * turning the phone, the phone's volume keys, and connecting by itself to a TV
+ * that allowed this phone once ({@link Door}).
  */
 public final class MainActivity extends Activity implements SensorEventListener {
     private static final String START = "file:///android_asset/start.html";
@@ -34,6 +41,11 @@ public final class MainActivity extends Activity implements SensorEventListener 
     private String page;
     private boolean aiming;
     private boolean inFront;
+    /** The TV this phone connects to by itself, or null. */
+    private volatile Door.Known known;
+    /** Looks for that TV; one at a time. */
+    private Thread search;
+    private boolean pairing;
 
     @Override
     @SuppressLint("SetJavaScriptEnabled") // The page is Tenfoot's own: Tv allows home addresses only.
@@ -52,6 +64,17 @@ public final class MainActivity extends Activity implements SensorEventListener 
                 if (to != null) open(to);
                 return true;
             }
+
+            /** The TV's certificate is its own: only the one seen while pairing is right. */
+            @Override
+            @SuppressLint("WebViewClientOnReceivedSslError") // Compared with the paired TV's below.
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                Door.Known tv = known;
+                byte[] seen = SslCertificate.saveState(error.getCertificate()).getByteArray("x509-certificate");
+                boolean right = tv != null && seen != null && Door.hex(Door.hash(seen)).equals(tv.fingerprint());
+                if (right) handler.proceed();
+                else handler.cancel();
+            }
         });
         FrameLayout frame = new FrameLayout(this);
         frame.addView(web);
@@ -65,9 +88,9 @@ public final class MainActivity extends Activity implements SensorEventListener 
             return view.onApplyWindowInsets(insets);
         });
         setContentView(frame);
-        String last = saved == null ? null : saved.getString("page");
-        if (last != null) open(Tv.page(last));
-        else open(Tv.page(getIntent().getDataString()));
+        known = remembered();
+        String last = saved == null ? null : Tv.page(saved.getString("page"));
+        open(last != null ? last : saved == null ? Tv.page(getIntent().getDataString()) : null);
     }
 
     @Override
@@ -83,11 +106,117 @@ public final class MainActivity extends Activity implements SensorEventListener 
         out.putString("page", page);
     }
 
+    private SharedPreferences store() {
+        return getSharedPreferences("tv", MODE_PRIVATE);
+    }
+
+    private Door.Known remembered() {
+        SharedPreferences s = store();
+        String key = s.getString("key", null);
+        if (key == null) return null;
+        return new Door.Known(s.getString("name", "TV"), s.getString("ip", ""), s.getInt("port", Door.FIRST), key,
+                s.getString("fingerprint", ""));
+    }
+
+    private void remember(Door.Known tv) {
+        known = tv;
+        SharedPreferences.Editor to = store().edit().clear();
+        if (tv != null) {
+            to.putString("name", tv.name()).putString("ip", tv.ip()).putInt("port", tv.port())
+                    .putString("key", tv.key()).putString("fingerprint", tv.fingerprint());
+        }
+        to.apply();
+    }
+
+    /** The page of the TV this phone knows is open, not one opened with a code. */
+    private boolean byItself() {
+        return page != null && page.startsWith("https:");
+    }
+
+    /** Looks for the known TV until it answers, while it is what the screen waits for. */
+    private void seek() {
+        if (known == null || !inFront || search != null || page != null && !byItself()) return;
+        Door.Known tv = known;
+        search = new Thread(() -> {
+            try {
+                while (true) {
+                    Door.Known here = Door.find(tv);
+                    if (here != null) {
+                        runOnUiThread(() -> found(tv, here));
+                        return;
+                    }
+                    script("missing()");
+                    Thread.sleep(4000);
+                }
+            } catch (InterruptedException stopped) {
+                // Another page was opened, or the app is no longer in front.
+            }
+        }, "find-tv");
+        search.start();
+    }
+
+    private void stopSearch() {
+        if (search != null) search.interrupt();
+        search = null;
+    }
+
+    private void found(Door.Known asked, Door.Known here) {
+        // An answer that comes after the search was stopped, or for another TV, is not used.
+        if (search == null || known != asked) return;
+        search = null;
+        if (here.key().isEmpty()) {
+            remember(null);
+            open(null);
+            return;
+        }
+        boolean moved = !here.page().equals(page);
+        remember(here);
+        if (moved) open(here.page());
+    }
+
+    /** Runs a function of the page, if it has it. */
+    private void script(String call) {
+        String name = call.substring(0, call.indexOf('('));
+        runOnUiThread(() -> web.evaluateJavascript("if(window." + name + ")" + call, null));
+    }
+
+    /** Asks the TV whose page is open to let this phone in from now on. */
+    private void pair(int port) {
+        String from = page;
+        if (pairing || from == null || byItself() || port < Door.FIRST || port > Door.LAST) return;
+        pairing = true;
+        URI at = URI.create(from);
+        new Thread(() -> {
+            Door.Known tv = null;
+            String how = "no";
+            try {
+                tv = Door.pair(at.getHost(), port, at.getPath().substring(1), Build.MODEL,
+                        digits -> script("pairing('ask','" + digits + "')"));
+            } catch (IOException e) {
+                how = "lost";
+            }
+            Door.Known now = tv;
+            String said = "pairing('" + how + "')";
+            runOnUiThread(() -> {
+                pairing = false;
+                if (now == null) {
+                    script(said);
+                    return;
+                }
+                remember(now);
+                // Not over another TV's page, opened while this one was asking.
+                if (from.equals(page)) open(now.page());
+            });
+        }, "pair").start();
+    }
+
     /** Opens a TV's page, or the start screen for null. */
     private void open(String to) {
         page = to;
+        stopSearch();
         aim(false);
         web.loadUrl(to == null ? START : to);
+        if (to == null) seek();
     }
 
     @Override
@@ -96,11 +225,13 @@ public final class MainActivity extends Activity implements SensorEventListener 
         inFront = true;
         web.onResume();
         aim(aiming);
+        if (page == null) seek();
     }
 
     @Override
     protected void onPause() {
         inFront = false;
+        stopSearch();
         sensors.unregisterListener(this);
         web.onPause();
         super.onPause();
@@ -180,10 +311,44 @@ public final class MainActivity extends Activity implements SensorEventListener 
             return to != null;
         }
 
-        /** Back to the start screen, once the page has disconnected. */
+        /** Back to the start screen, once the page has disconnected: a paired TV is forgotten. */
         @JavascriptInterface
         public void leave() {
-            runOnUiThread(() -> open(null));
+            runOnUiThread(() -> {
+                if (byItself()) remember(null);
+                open(null);
+            });
+        }
+
+        /** The name of the TV this phone connects to by itself, or nothing. */
+        @JavascriptInterface
+        public String known() {
+            Door.Known tv = known;
+            return tv == null ? "" : tv.name();
+        }
+
+        /** The start screen: use a code instead. */
+        @JavascriptInterface
+        public void forget() {
+            runOnUiThread(() -> {
+                if (page != null) return;
+                stopSearch();
+                remember(null);
+            });
+        }
+
+        /** Connect by itself from now on; the TV asks first. The page hears of it in pairing(). */
+        @JavascriptInterface
+        public void pair(int port) {
+            runOnUiThread(() -> MainActivity.this.pair(port));
+        }
+
+        /** The page lost its TV: it may have a new address. */
+        @JavascriptInterface
+        public void lost() {
+            runOnUiThread(() -> {
+                if (byItself()) seek();
+            });
         }
     }
 }

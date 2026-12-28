@@ -30,6 +30,11 @@ minisign-verify = "0.3"
 # certificate store), so nothing new is built.
 ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
 sha2 = "0.11"
+# Phones that connect by themselves: the encrypted connection. The same rustls
+# and ring as launcher-core's icon downloads; rcgen (MIT or Apache-2.0) makes
+# the TV's own certificate once.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 # Now playing: the album art made small (a JPEG of at most 256 pixels) for the
 # home screen. Decoders only for what players give.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "ico", "bmp"] }

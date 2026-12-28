@@ -5,6 +5,12 @@ does not give that page: aiming the pointer by turning the phone, and the phone'
 own except the start screen (same colours, fields and buttons, copied by hand), asks for no permission beyond the network and vibration, and opens home network
 addresses only (`Tv.java`).
 
+Once the TV has allowed this phone, the app connects by itself over an encrypted connection (`Door.java`; the TV's
+side, with the pairing explained, is `crates/launcherd/src/supervisor/phone_door.rs`). It keeps the TV's key and its
+certificate's fingerprint in its own private storage, which is not backed up. To run this code against the real
+server, start `cargo test -p launcherd --lib a_phone_in_java -- --ignored`, then the tests below with
+`TENFOOT_DOOR=47815`.
+
 Build it with JDK 17 or newer and the Android SDK (platform 36), from this folder:
 
     gradle testDebugUnitTest assembleDebug

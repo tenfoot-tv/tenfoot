@@ -42,6 +42,11 @@ The Slint UI is the product and is merged into `main`. Still open before a relea
   and its colours on the TV; the page follows within a second, and the cat turns to an outline when the TV goes off.
 - Android app for the phone remote (`phone/android`, 0.3.0) needs device test: Open in the Tenfoot app from the phone
   page, aiming flat and upright, a steady tap, the volume keys, turning the phone, and Disconnect.
+- Phones that connect by themselves (0.3.0) need device test, on an Android phone and a TV PC: the first scan and the
+  question on the TV with the same number on both; Not now, Allow, and no answer for a minute; closing and opening the
+  app; restarting Tenfoot and the PC; a new address for the PC (the app looks through the Wi-Fi for it); Forget on the
+  TV, and Forget this TV on the phone; the switch off and on again. Check that Windows Firewall lets it in, and what
+  listening all the time costs. The app's own pairing code has run against the real server on a build PC only.
 - Phone remote needs device test: on an Android phone and an iPhone, check the arrows (held too), Menu, live typing (the page opens its field when a text field opens on the TV; on an iPhone one tap in it brings up the keyboard), that a password field sends nothing, and what is playing with its cover, seek and next. Check QR scanning, pairing, idle timeout and Windows Firewall on a private LAN: the first Turn on asks UAC once to add the rule "Tenfoot phone remote" (incoming TCP to launcherd.exe, Private profile only; `platform/windows/firewall.rs`); check it shows above Tenfoot, can be answered with the remote, and that saying no leaves the screen's hint.
 
 - **Screensaver (built 18 December, needs device test).** `ui/core/screensaver/screensaver.slint` over the whole window; the minutes count in Slint and restart on every key (`wake`), only on the home screen with no app in front; `App::action` swallows the key that ends it, and its own touch area swallows the click. Only the card's place moves; with movement off it jumps once a second. The moving background rests under it.

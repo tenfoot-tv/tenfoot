@@ -9,12 +9,21 @@
 body{background:#0a0e1c;color:#fff;font:18px/1.5 system-ui,sans-serif;min-height:100vh;max-width:430px;margin:auto;padding:32px 20px;display:flex;flex-direction:column;justify-content:center;gap:24px}
 h1{font-size:28px;font-weight:500;line-height:1.25}
 ol{padding-left:24px;color:#d6dcf0}li+li{margin-top:8px}
+#code{display:flex;flex-direction:column;gap:24px}
 form{display:flex;flex-direction:column;gap:12px}
 input{width:100%;height:64px;margin-top:4px;padding:0 16px;font:inherit;font-size:22px;color:inherit;background:#161e34;border:2px solid #818eb0;border-radius:12px}
 button{height:56px;border:0;border-radius:12px;background:#ffc94d;color:#0d1226;font:inherit;font-weight:600}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 #wrong{color:#ff9d8a;min-height:1.5em}
+[hidden]{display:none!important}
+#seek{display:flex;flex-direction:column;gap:16px}#seek button{background:none;color:inherit;border:2px solid #818eb0}
 </style>
+<div id="seek" hidden>
+ <h1 id="who"></h1>
+ <p id="how" role="status">Looking for it on your Wi-Fi.</p>
+ <button id="other">Use a code instead</button>
+</div>
+<div id="code">
 <h1>Connect to your TV</h1>
 <ol>
  <li>On the TV, open Settings, then Phone remote, and turn it on.</li>
@@ -26,7 +35,16 @@ button{height:56px;border:0;border-radius:12px;background:#ffc94d;color:#0d1226;
  <p id="wrong" role="alert"></p>
  <button>Connect</button>
 </form>
+</div>
 <script>
+const $=id=>document.getElementById(id);
+function choose(name){
+ $('seek').hidden=!name;$('code').hidden=!!name;$('who').textContent='Connecting to '+name;
+}
+choose(TenfootPhone.known());
+// The app looked everywhere once; it goes on looking.
+function missing(){$('how').textContent='Not found yet. Check that the TV is on, and that this phone is on the same Wi-Fi.'}
+$('other').onclick=()=>{TenfootPhone.forget();choose('');$('address').focus()};
 document.getElementById('go').onsubmit=e=>{
  e.preventDefault();
  const ok=TenfootPhone.connect(document.getElementById('address').value);

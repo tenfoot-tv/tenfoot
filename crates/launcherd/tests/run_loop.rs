@@ -2644,3 +2644,25 @@ fn the_phone_opens_moves_hides_and_adds_apps() {
     r.d.phone_apps(site("http://localhost/tv"), r.now);
     assert_eq!(names(&r).0, list(&["steam", "kodi", "localhost"]), "named after its address");
 }
+
+/// Paired phones: the screen hears of the list, the switch is kept, and with
+/// no phone paired nothing listens.
+#[test]
+fn the_switch_for_paired_phones_is_kept_and_nothing_listens_without_a_phone() {
+    let mut r = Rig::new("phone-pairs", &[], &[]);
+    let paired = |m: &[DaemonMessage]| {
+        m.iter().rev().find_map(|m| match m {
+            DaemonMessage::PhonePaired { on, listening, phones } => Some((*on, *listening, phones.len())),
+            _ => None,
+        })
+    };
+    r.drain();
+    r.ui(UiMessage::PhoneByItself { on: false });
+    assert_eq!(paired(&r.drain()), Some((false, false, 0)));
+    r.ui(UiMessage::PhoneByItself { on: true });
+    assert_eq!(paired(&r.drain()), Some((true, false, 0)));
+    r.ui(UiMessage::PhoneForget { id: "nobody".into() });
+    r.ui(UiMessage::PhoneAnswer { id: 7, allow: true });
+    r.wait(20_000);
+    assert_eq!(paired(&r.drain()), Some((true, false, 0)), "an answer nobody asked for lets nobody in");
+}

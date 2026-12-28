@@ -1,15 +1,19 @@
-//! A short-lived connection on one private adapter. No file or process commands.
+//! The phone page, on one private adapter. No file or process commands. Two ways in:
+//! a short-lived one with four digits (plain HTTP, any browser), and one for
+//! phones allowed before, encrypted (`phone_door.rs`, the Android app).
 //! The page (`assets/phone.html`) asks twice a second what the TV shows: the
 //! open text field and what is playing. A password is never sent to it.
+use super::phone_door::{self, Book, PORTS};
 use crate::ipc::Incoming;
 use crate::platform::HandInput;
 use launcher_core::buttons::vk;
 use launcher_core::protocol::{Action, MediaRequest, NowPlaying, PhoneField, PhoneKey};
-use std::io::{self, Read, Write};
-use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use rustls::{ServerConfig, ServerConnection, StreamOwned};
+use std::io::{self, BufRead, Read, Write};
+use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender, SyncSender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -25,6 +29,10 @@ const IDLE: Duration = Duration::from_secs(600);
 /// How long a connection waits for its next message. The page asks twice a
 /// second, so one connection carries a whole drag of the pointer.
 const NEXT: Duration = Duration::from_secs(5);
+/// How long one message, or the start of an encrypted connection, may take.
+const WHOLE: Duration = Duration::from_secs(2);
+/// How long the TV asks whether a phone may connect by itself.
+const ASK: Duration = Duration::from_secs(60);
 /// The furthest one message moves the pointer or the page.
 const REACH: i32 = 4000;
 
@@ -94,15 +102,79 @@ impl Shelf {
     }
 }
 
+/// Everything phones reach: the page's view, and the ways in that are open.
 pub(super) struct Remote {
     events: Receiver<Event>,
-    stop: Sender<()>,
+    tell: SyncSender<Event>,
     view: Arc<Mutex<View>>,
+    wake: Option<Sender<Incoming>>,
+    /// The four digits, while Phone remote is on.
+    session: Option<Listening>,
+    /// For phones that connect by themselves, and the address it is at.
+    door: Option<(Listening, Ipv4Addr, u8)>,
+    offer: Arc<Offer>,
 }
-impl Drop for Remote {
+
+/// A listener's thread: it ends when this is dropped.
+struct Listening {
+    stop: Sender<()>,
+}
+impl Drop for Listening {
     fn drop(&mut self) {
         let _ = self.stop.send(());
     }
+}
+
+/// What pairing needs to know of the session with the four digits.
+#[derive(Default)]
+struct Offer {
+    session: Mutex<Option<(String, Arc<Mutex<Pairing>>)>>,
+    /// The question on the TV, by its number.
+    asking: Mutex<Option<(u32, Sender<bool>)>>,
+    asked: AtomicU32,
+}
+
+impl Offer {
+    /// Whether these are the digits on the TV; a wrong guess counts as one on the page does.
+    fn code(&self, typed: &str) -> bool {
+        let session = held(&self.session);
+        let Some((code, pairing)) = &*session else { return false };
+        let mut pairing = held(pairing);
+        if pairing.locked() {
+            return false;
+        }
+        let right = typed == code;
+        if !right {
+            pairing.failures += 1;
+        }
+        right
+    }
+
+    /// Asks on the TV; false for no, for no answer, and while another phone is asking.
+    fn ask(&self, name: &str, number: &str, tell: &dyn Fn(Event)) -> bool {
+        let id = self.asked.fetch_add(1, Ordering::Relaxed);
+        let (say, said) = mpsc::channel();
+        {
+            let mut asking = held(&self.asking);
+            if asking.is_some() {
+                return false;
+            }
+            *asking = Some((id, say));
+        }
+        // One question for each time Phone remote is turned on.
+        *held(&self.session) = None;
+        tell(Event::Ask { id, name: name.into(), number: number.into() });
+        let yes = said.recv_timeout(ASK).unwrap_or(false);
+        let mut asking = held(&self.asking);
+        if asking.as_ref().is_some_and(|(asked, _)| *asked == id) {
+            *asking = None;
+        }
+        yes
+    }
+}
+
+fn held<T>(lock: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    lock.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub(super) enum Event {
@@ -116,6 +188,16 @@ pub(super) enum Event {
     App(AppChange),
     Locked,
     End,
+    /// A phone wants to connect by itself: its name and the digits it shows.
+    Ask {
+        id: u32,
+        name: String,
+        number: String,
+    },
+    /// The question is answered or out of time.
+    Asked,
+    /// A paired phone disconnected for good.
+    Forget(String),
 }
 
 /// What the page shows of the TV.
@@ -134,6 +216,8 @@ struct View {
     said: (u32, String),
     /// The colours and corners of the TV's home screen (`phone_look`).
     look: String,
+    /// Where a phone can pair; the page tells Tenfoot's app.
+    door: Option<u16>,
 }
 
 impl View {
@@ -153,7 +237,7 @@ impl View {
             })
         });
         serde_json::json!({
-            "field": self.field, "playing": playing, "front": self.front, "apps": self.shelves, "look": self.look,
+            "field": self.field, "playing": playing, "front": self.front, "apps": self.shelves, "look": self.look, "door": self.door,
             "said": { "n": self.said.0, "text": self.said.1 },
         })
         .to_string()
@@ -251,7 +335,71 @@ fn command(body: &str) -> Option<Event> {
     Some(Event::Button(action))
 }
 
-fn reply(stream: &mut TcpStream, status: &str, kind: &str, keep: &str, body: &[u8]) -> io::Result<()> {
+/// A connection, plain or encrypted, whose every read ends in time.
+trait Wire: Read + Write {
+    fn until(&mut self, end: Instant);
+    /// Waits for the next message; false when there is none.
+    fn more(&mut self) -> bool;
+}
+
+/// A socket with a time by which all reading is done, however slowly it comes.
+struct Timed {
+    tcp: TcpStream,
+    end: Instant,
+}
+
+impl Timed {
+    fn new(tcp: TcpStream) -> io::Result<Self> {
+        // Windows accepted sockets can inherit the listener's nonblocking mode.
+        tcp.set_nonblocking(false)?;
+        tcp.set_nodelay(true)?;
+        tcp.set_write_timeout(Some(Duration::from_secs(1)))?;
+        Ok(Self { tcp, end: Instant::now() + WHOLE })
+    }
+}
+
+impl Read for Timed {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let left = self.end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.tcp.set_read_timeout(Some(left))?;
+        self.tcp.read(buf)
+    }
+}
+
+impl Write for Timed {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.tcp.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.tcp.flush()
+    }
+}
+
+impl Wire for Timed {
+    fn until(&mut self, end: Instant) {
+        self.end = end;
+    }
+    fn more(&mut self) -> bool {
+        self.tcp.set_read_timeout(Some(NEXT)).is_ok() && self.tcp.peek(&mut [0]).is_ok_and(|n| n > 0)
+    }
+}
+
+type Sealed = StreamOwned<ServerConnection, Timed>;
+
+impl Wire for Sealed {
+    fn until(&mut self, end: Instant) {
+        self.sock.end = end;
+    }
+    fn more(&mut self) -> bool {
+        self.sock.end = Instant::now() + NEXT;
+        self.fill_buf().is_ok_and(|b| !b.is_empty())
+    }
+}
+
+fn reply(stream: &mut dyn Wire, status: &str, kind: &str, keep: &str, body: &[u8]) -> io::Result<()> {
     // One write for the whole answer: the next message never waits for the rest of it.
     let mut answer = Vec::with_capacity(body.len() + 512);
     let refused = if status.starts_with('4') { "Connection: close\r\n" } else { "" };
@@ -261,25 +409,26 @@ fn reply(stream: &mut TcpStream, status: &str, kind: &str, keep: &str, body: &[u
         body.len()
     )?;
     answer.extend_from_slice(body);
-    stream.write_all(&answer)
+    stream.write_all(&answer)?;
+    stream.flush()
 }
 
-fn answer(stream: &mut TcpStream, status: &str, body: &str) -> io::Result<()> {
+fn answer(stream: &mut dyn Wire, status: &str, body: &str) -> io::Result<()> {
     reply(stream, status, "text/html; charset=utf-8", "no-store", body.as_bytes())
 }
 
 /// A part of the page: what the TV shows, a font or the cover.
-fn part(stream: &mut TcpStream, name: &str, view: &Mutex<View>) -> io::Result<()> {
+fn part(stream: &mut dyn Wire, name: &str, view: &Mutex<View>) -> io::Result<()> {
     if name == "state" {
-        let json = view.lock().unwrap_or_else(PoisonError::into_inner).json(unix_ms());
+        let json = held(view).json(unix_ms());
         return reply(stream, "200 OK", "application/json", "no-store", json.as_bytes());
     }
     if name == "apps" {
-        let json = view.lock().unwrap_or_else(PoisonError::into_inner).shelf.json();
+        let json = held(view).shelf.json();
         return reply(stream, "200 OK", "application/json", "no-store", json.as_bytes());
     }
     if name.starts_with("app-") {
-        let file = view.lock().unwrap_or_else(PoisonError::into_inner).shelf.file(name);
+        let file = held(view).shelf.file(name);
         let kind = match file.as_ref().and_then(|f| f.extension()).and_then(|e| e.to_str()) {
             Some("svg") => "image/svg+xml",
             _ => "image/png",
@@ -294,7 +443,7 @@ fn part(stream: &mut TcpStream, name: &str, view: &Mutex<View>) -> io::Result<()
     }
     // Only the cover shown now, by the name the page was given.
     let file = {
-        let view = view.lock().unwrap_or_else(PoisonError::into_inner);
+        let view = held(view);
         (view.cover() == Some(name)).then(|| view.song.as_ref().and_then(|s| s.art.clone())).flatten()
     };
     match file.and_then(|f| std::fs::read(f).ok()) {
@@ -310,7 +459,9 @@ enum Request {
     Command(usize),
 }
 
-fn authorize(headers: &str, host: &str, code: &str) -> Option<Request> {
+/// `origin` is the page's own address up to the host: `http://…` or `https://…`.
+fn authorize(headers: &str, origin: &str, code: &str) -> Option<Request> {
+    let host = origin.split_once("://")?.1;
     let mut lines = headers.lines();
     let first = lines.next()?;
     let header = |key: &str| {
@@ -334,10 +485,7 @@ fn authorize(headers: &str, host: &str, code: &str) -> Option<Request> {
     if let Some(part) = part {
         return Some(Request::Part(part.into()));
     }
-    if first != format!("POST /{code} HTTP/1.1")
-        || header("Origin")? != format!("http://{host}")
-        || header("X-Tenfoot")? != code
-    {
+    if first != format!("POST /{code} HTTP/1.1") || header("Origin")? != origin || header("X-Tenfoot")? != code {
         return None;
     }
     let len = header("Content-Length")?.parse().ok()?;
@@ -356,11 +504,11 @@ impl Pairing {
         self.failures >= 5
     }
 
-    fn check(&mut self, headers: &str, host: &str, code: &str) -> Option<Request> {
+    fn check(&mut self, headers: &str, origin: &str, code: &str) -> Option<Request> {
         if self.locked() {
             return None;
         }
-        let request = authorize(headers, host, code);
+        let request = authorize(headers, origin, code);
         let icon = ["GET /favicon.ico ", "GET /apple-touch-icon"].iter().any(|i| headers.starts_with(i));
         if request.is_none() && !icon {
             self.failures += 1;
@@ -380,23 +528,60 @@ enum Heard {
     Refused,
 }
 
+/// Who may ask for what on a connection.
+enum Entry<'a> {
+    Digits { code: &'a str, pairing: &'a Mutex<Pairing> },
+    Phones(&'a Mutex<Book>),
+}
+
+/// The key a paired phone's address begins with: 64 digits, or nothing.
+fn key(headers: &str) -> Option<&str> {
+    let path = headers.split(' ').nth(1)?.strip_prefix('/')?;
+    let key = path.split('/').next()?;
+    (key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())).then_some(key)
+}
+
+impl Entry<'_> {
+    /// Whether a refusal is said out loud. A phone that hears one forgets the
+    /// TV, so with the switch off it hears nothing.
+    fn says_no(&self) -> bool {
+        match self {
+            Entry::Digits { .. } => true,
+            Entry::Phones(book) => held(book).on(),
+        }
+    }
+
+    /// The request, the code its page uses, and the paired phone it came from.
+    fn check(&self, headers: &str, origin: &str) -> Option<(Request, String, Option<String>)> {
+        match self {
+            Entry::Digits { code, pairing } => {
+                held(pairing).check(headers, origin, code).map(|r| (r, (*code).to_string(), None))
+            }
+            Entry::Phones(book) => {
+                let key = key(headers)?;
+                let id = held(book).find(key)?.id.clone();
+                authorize(headers, origin, key).map(|r| (r, key.to_string(), Some(id)))
+            }
+        }
+    }
+}
+
+fn pc_name() -> String {
+    std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Tenfoot".into())
+}
+
 fn request(
-    stream: &mut TcpStream,
-    host: &str,
-    code: &str,
-    events: &mpsc::SyncSender<Event>,
-    pairing: &Mutex<Pairing>,
+    stream: &mut dyn Wire,
+    origin: &str,
+    entry: &Entry,
+    events: &SyncSender<Event>,
     view: &Mutex<View>,
 ) -> io::Result<Heard> {
     let mut data = [0; 4096];
-    let end = Instant::now() + Duration::from_secs(2);
-    // Windows accepted sockets can inherit the listener's nonblocking mode.
-    // Only this worker waits for the phone, bounded by the request deadline.
-    stream.set_nonblocking(false)?;
-    stream.set_write_timeout(Some(Duration::from_secs(1)))?;
+    // Only this worker waits for the phone, bounded by the request's deadline.
+    stream.until(Instant::now() + WHOLE);
     let mut count = 0;
     loop {
-        stream.set_read_timeout(Some(end.saturating_duration_since(Instant::now())))?;
         let n = stream.read(&mut data[count..])?;
         if n == 0 {
             return Ok(Heard::Refused);
@@ -404,29 +589,34 @@ fn request(
         count += n;
         let Some(at) = data[..count].windows(4).position(|w| w == b"\r\n\r\n") else { continue };
         let Ok(headers) = std::str::from_utf8(&data[..at]) else { return Ok(Heard::Refused) };
-        let asked = pairing.lock().unwrap_or_else(PoisonError::into_inner).check(headers, host, code);
+        let Some((asked, code, phone)) = entry.check(headers, origin) else {
+            if entry.says_no() {
+                answer(stream, "403 Forbidden", "Check the code on the TV.")?;
+            }
+            return Ok(Heard::Refused);
+        };
         let len = match asked {
-            Some(Request::Page) => {
-                let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Tenfoot".into());
-                let look = view.lock().unwrap_or_else(PoisonError::into_inner).look.clone();
-                answer(stream, "200 OK", &page(code, &name, &look))?;
+            Request::Page => {
+                let look = held(view).look.clone();
+                answer(stream, "200 OK", &page(&code, &pc_name(), &look))?;
                 return Ok(Heard::Press);
             }
-            Some(Request::Part(name)) => {
+            Request::Part(name) => {
                 part(stream, &name, view)?;
                 return Ok(Heard::Look);
             }
-            Some(Request::Command(len)) => len,
-            None => {
-                answer(stream, "403 Forbidden", "Check the code on the TV.")?;
-                return Ok(Heard::Refused);
-            }
+            Request::Command(len) => len,
         };
         if count < at + 4 + len {
             continue;
         }
         let Some(event) = std::str::from_utf8(&data[at + 4..at + 4 + len]).ok().and_then(command) else {
             return Ok(Heard::Refused);
+        };
+        let event = match (event, phone) {
+            // A paired phone that disconnects is forgotten; the session goes on.
+            (Event::End, Some(id)) => Event::Forget(id),
+            (event, _) => event,
         };
         let sent = events.try_send(event).is_ok();
         answer(stream, if sent { "204 No Content" } else { "503 Busy" }, "")?;
@@ -436,32 +626,32 @@ fn request(
 
 impl Remote {
     pub(super) fn show_field(&self, field: Option<PhoneField>) {
-        self.view.lock().unwrap_or_else(PoisonError::into_inner).field = field;
+        held(&self.view).field = field;
     }
 
     pub(super) fn show_song(&self, song: Option<NowPlaying>, app: Option<String>) {
-        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut view = held(&self.view);
         view.song = song;
         view.app = app;
     }
 
     pub(super) fn show_front(&self, front: Option<String>) {
-        self.view.lock().unwrap_or_else(PoisonError::into_inner).front = front;
+        held(&self.view).front = front;
     }
 
     pub(super) fn show_apps(&self, shelf: Shelf) {
-        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut view = held(&self.view);
         view.shelf = shelf;
         view.shelves += 1;
     }
 
     pub(super) fn show_look(&self, look: String) {
-        self.view.lock().unwrap_or_else(PoisonError::into_inner).look = look;
+        held(&self.view).look = look;
     }
 
     /// One sentence for the page: what became of its last change.
     pub(super) fn say(&self, text: String) {
-        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut view = held(&self.view);
         view.said = (view.said.0 + 1, text);
     }
 
@@ -474,91 +664,218 @@ impl Remote {
     }
 
     /// `wake` tells the run loop at once that something was pressed.
-    pub(super) fn start(
-        ip: Ipv4Addr,
-        prefix: u8,
-        code: String,
-        wake: Option<Sender<Incoming>>,
-    ) -> io::Result<(Self, String)> {
+    pub(super) fn new(wake: Option<Sender<Incoming>>) -> Self {
+        let (tell, events) = mpsc::sync_channel(32);
+        let (view, offer) = (Arc::default(), Arc::default());
+        Self { events, tell, view, wake, session: None, door: None, offer }
+    }
+
+    /// Whether any phone could reach the page.
+    pub(super) fn open(&self) -> bool {
+        self.session.is_some() || self.door.is_some()
+    }
+
+    /// Turns the four digits on; the page's address.
+    pub(super) fn start(&mut self, ip: Ipv4Addr, prefix: u8, code: String) -> io::Result<String> {
         if std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some() || !same_network(ip, ip, prefix) {
             return Err(io::Error::other("Phone remote disabled"));
         }
-        Self::serve(ip, code, wake, move |peer| same_network(ip, peer, prefix))
+        self.serve(ip, code, move |peer| same_network(ip, peer, prefix))
+    }
+
+    pub(super) fn end(&mut self) {
+        self.session = None;
+        *held(&self.offer.session) = None;
+        // Whoever is asking gets a no.
+        *held(&self.offer.asking) = None;
+    }
+
+    pub(super) fn answer(&self, id: u32, allow: bool) {
+        if let Some((_, say)) = held(&self.offer.asking).as_ref().filter(|(asked, _)| *asked == id) {
+            let _ = say.send(allow);
+        }
+    }
+
+    /// Opens, moves or closes the way in for paired phones. True when that changed something.
+    pub(super) fn door(&mut self, at: Option<(Ipv4Addr, u8)>, book: &Arc<Mutex<Book>>) -> bool {
+        let laptop = std::env::var_os("TV_LAUNCHER_LAPTOP_TEST").is_some();
+        let at = at.filter(|(ip, prefix)| !laptop && same_network(*ip, *ip, *prefix));
+        if self.door.as_ref().map(|(_, ip, prefix)| (*ip, *prefix)) == at {
+            return false;
+        }
+        self.door = None;
+        held(&self.view).door = None;
+        if let Some((ip, prefix)) = at {
+            // The old thread may still hold its port for a moment: then the next one is used.
+            let near = move |peer| same_network(ip, peer, prefix);
+            if let Ok((door, _)) = self.admit(ip, PORTS, book, near) {
+                self.door = Some((door, ip, prefix));
+            }
+        }
+        true
     }
 
     fn serve(
+        &mut self,
         ip: Ipv4Addr,
         code: String,
-        wake: Option<Sender<Incoming>>,
         near: impl Fn(Ipv4Addr) -> bool + Send + 'static,
-    ) -> io::Result<(Self, String)> {
+    ) -> io::Result<String> {
         let listener = TcpListener::bind((ip, 0))?;
-        listener.set_nonblocking(true)?;
-        let host = listener.local_addr()?.to_string();
-        let url = format!("http://{host}/{code}");
-        let (events_tx, events) = mpsc::sync_channel(32);
-        let (stop, stopped) = mpsc::channel();
-        let view = Arc::new(Mutex::new(View::default()));
-        let shown = view.clone();
-        std::thread::Builder::new().name("phone".into()).spawn(move || {
-            let active = Mutex::new(Instant::now());
-            let pairing = Mutex::new(Pairing::default());
-            let idle = || active.lock().unwrap_or_else(PoisonError::into_inner).elapsed() >= IDLE;
-            let locked = || pairing.lock().unwrap_or_else(PoisonError::into_inner).locked();
-            let open = std::sync::atomic::AtomicUsize::new(0);
-            let ended = std::sync::atomic::AtomicBool::new(false);
-            let serve = |mut stream: TcpStream, wake: Option<Sender<Incoming>>| {
-                let _ = stream.set_nodelay(true);
-                loop {
-                    let heard = request(&mut stream, &host, &code, &events_tx, &pairing, &shown);
-                    let heard = heard.unwrap_or(Heard::Refused);
-                    let pressed = heard == Heard::Press;
-                    if pressed {
-                        *active.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
-                    } else if locked() {
-                        let _ = events_tx.try_send(Event::Locked);
-                    }
-                    if let Some(wake) = wake.as_ref().filter(|_| pressed || locked()) {
+        let origin = format!("http://{}", listener.local_addr()?);
+        let url = format!("{origin}/{code}");
+        let pairing = Arc::new(Mutex::new(Pairing::default()));
+        *held(&self.offer.session) = Some((code.clone(), pairing.clone()));
+        let (tell, view, wake) = (self.tell.clone(), self.view.clone(), self.wake.clone());
+        let active = Arc::new(Mutex::new(Instant::now()));
+        let locked = pairing.clone();
+        let going = {
+            let active = active.clone();
+            let (pairing, tell, wake) = (pairing.clone(), tell.clone(), wake.clone());
+            move || {
+                let locked = held(&pairing).locked();
+                if locked || held(&active).elapsed() >= IDLE {
+                    let _ = tell.try_send(if locked { Event::Locked } else { Event::End });
+                    if let Some(wake) = &wake {
                         let _ = wake.send(Incoming::Phone);
                     }
-                    let more = heard != Heard::Refused
-                        && !ended.load(Ordering::Acquire)
-                        && stream.set_read_timeout(Some(NEXT)).is_ok()
-                        && stream.peek(&mut [0]).is_ok_and(|n| n > 0);
-                    if !more || ended.load(Ordering::Acquire) {
-                        break;
-                    }
+                    return false;
                 }
-                drop(stream);
-                open.fetch_sub(1, Ordering::AcqRel);
-            };
-            // Browsers open spare connections and leave them silent: each has its
-            // own short-lived thread, so a press never waits for one of them.
-            std::thread::scope(|threads| {
-                while !idle() && !locked() && stopped.try_recv().is_err() {
-                    match listener.accept() {
-                        Ok((stream, std::net::SocketAddr::V4(peer))) if near(*peer.ip()) => {
-                            if open.load(Ordering::Acquire) < BUSY {
-                                open.fetch_add(1, Ordering::AcqRel);
-                                let wake = wake.clone();
-                                let serve = &serve;
-                                threads.spawn(move || serve(stream, wake));
-                            }
-                        }
-                        Ok(_) => {}
-                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                            if stopped.recv_timeout(Duration::from_millis(60)).is_ok() {
-                                break;
-                            }
-                        }
-                        Err(_) => break,
-                    }
-                }
-                ended.store(true, Ordering::Release);
+                true
+            }
+        };
+        let talk = move |tcp: TcpStream, ended: &AtomicBool| {
+            let Ok(mut stream) = Timed::new(tcp) else { return };
+            let entry = Entry::Digits { code: &code, pairing: &locked };
+            converse(&mut stream, &origin, &entry, &tell, &view, wake.as_ref(), ended, || {
+                *held(&active) = Instant::now();
             });
-        })?;
-        Ok((Self { events, stop, view }, url))
+        };
+        self.session = Some(listen(listener, "phone", Duration::from_millis(60), near, going, talk)?);
+        Ok(url)
     }
+
+    /// The encrypted way in: the page for paired phones, and pairing.
+    fn admit(
+        &self,
+        ip: Ipv4Addr,
+        ports: impl IntoIterator<Item = u16>,
+        book: &Arc<Mutex<Book>>,
+        near: impl Fn(Ipv4Addr) -> bool + Send + 'static,
+    ) -> io::Result<(Listening, SocketAddr)> {
+        let tls: Arc<ServerConfig> = held(book).tls()?;
+        let listener = ports
+            .into_iter()
+            .find_map(|port| TcpListener::bind((ip, port)).ok())
+            .ok_or_else(|| io::Error::from(io::ErrorKind::AddrInUse))?;
+        let at = listener.local_addr()?;
+        let origin = format!("https://{at}");
+        let (tell, view, wake) = (self.tell.clone(), self.view.clone(), self.wake.clone());
+        let (book, offer) = (book.clone(), self.offer.clone());
+        let talk = move |tcp: TcpStream, ended: &AtomicBool| {
+            let Ok(stream) = Timed::new(tcp) else { return };
+            let Ok(tls) = ServerConnection::new(tls.clone()) else { return };
+            let mut stream = StreamOwned::new(tls, stream);
+            // The first words say which it is: a page's request or a phone that wants to pair.
+            let pairs = match stream.fill_buf() {
+                Ok(first) if !first.is_empty() => first.starts_with(b"PAIR"),
+                _ => return,
+            };
+            if !pairs {
+                converse(&mut stream, &origin, &Entry::Phones(&book), &tell, &view, wake.as_ref(), ended, || {});
+                return;
+            }
+            let say = |event| {
+                let _ = tell.try_send(event);
+                if let Some(wake) = &wake {
+                    let _ = wake.send(Incoming::Phone);
+                }
+            };
+            let _ = phone_door::pair(
+                &mut stream,
+                &book,
+                &pc_name(),
+                |code| offer.code(code),
+                |name, number| offer.ask(name, number, &say),
+            );
+            say(Event::Asked);
+        };
+        let door = listen(listener, "phones", Duration::from_millis(250), near, || true, talk)?;
+        held(&self.view).door = Some(at.port());
+        Ok((door, at))
+    }
+}
+
+/// Answers one connection's messages until it says no more.
+#[expect(clippy::too_many_arguments, reason = "the listener's own parts, handed on once")]
+fn converse(
+    stream: &mut dyn Wire,
+    origin: &str,
+    entry: &Entry,
+    tell: &SyncSender<Event>,
+    view: &Mutex<View>,
+    wake: Option<&Sender<Incoming>>,
+    ended: &AtomicBool,
+    pressed: impl Fn(),
+) {
+    while !ended.load(Ordering::Acquire) {
+        let heard = request(stream, origin, entry, tell, view).unwrap_or(Heard::Refused);
+        if heard == Heard::Press {
+            pressed();
+            if let Some(wake) = wake {
+                let _ = wake.send(Incoming::Phone);
+            }
+        }
+        if heard == Heard::Refused || ended.load(Ordering::Acquire) || !stream.more() {
+            break;
+        }
+    }
+}
+
+/// Listens on a thread of its own until it is dropped or `going` says no.
+/// Browsers open spare connections and leave them silent: each has its own
+/// short-lived thread, so a press never waits for one of them.
+fn listen(
+    listener: TcpListener,
+    name: &str,
+    pause: Duration,
+    near: impl Fn(Ipv4Addr) -> bool + Send + 'static,
+    going: impl Fn() -> bool + Send + 'static,
+    talk: impl Fn(TcpStream, &AtomicBool) + Send + Sync + 'static,
+) -> io::Result<Listening> {
+    listener.set_nonblocking(true)?;
+    let (stop, stopped) = mpsc::channel::<()>();
+    std::thread::Builder::new().name(name.into()).spawn(move || {
+        let (open, ended) = (AtomicUsize::new(0), AtomicBool::new(false));
+        std::thread::scope(|threads| {
+            // A dropped `Listening` says stop, or is simply gone.
+            while going() && matches!(stopped.try_recv(), Err(mpsc::TryRecvError::Empty)) {
+                match listener.accept() {
+                    Ok((stream, SocketAddr::V4(peer))) if near(*peer.ip()) => {
+                        if open.load(Ordering::Acquire) < BUSY {
+                            open.fetch_add(1, Ordering::AcqRel);
+                            let (talk, open, ended) = (&talk, &open, &ended);
+                            threads.spawn(move || {
+                                talk(stream, ended);
+                                open.fetch_sub(1, Ordering::AcqRel);
+                            });
+                        }
+                    }
+                    Ok(_) => {}
+                    // Nobody there, or a phone that left before it was answered.
+                    Err(_) => {
+                        if !matches!(stopped.recv_timeout(pause), Err(mpsc::RecvTimeoutError::Timeout)) {
+                            break;
+                        }
+                    }
+                }
+            }
+            // The port is free at once, not when the last phone hangs up.
+            drop(listener);
+            ended.store(true, Ordering::Release);
+        });
+    })?;
+    Ok(Listening { stop })
 }
 
 #[cfg(test)]
@@ -566,32 +883,32 @@ mod tests {
     use super::*;
     #[test]
     fn five_wrong_codes_end_pairing_until_restarted() {
-        let host = "192.168.1.20:49155";
+        let (host, origin) = ("192.168.1.20:49155", "http://192.168.1.20:49155");
         let page = |code: &str| format!("GET /{code} HTTP/1.1\r\nHost: {host}");
         let mut p = Pairing::default();
         for guess in ["0000", "0001", "0002", "0003", "0004"] {
-            assert_eq!(p.check(&page("favicon.ico"), host, "0341"), None);
+            assert_eq!(p.check(&page("favicon.ico"), origin, "0341"), None);
             assert!(!p.locked());
-            assert_eq!(p.check(&page(guess), host, "0341"), None);
+            assert_eq!(p.check(&page(guess), origin, "0341"), None);
         }
         assert!(p.locked());
-        assert_eq!(p.check(&page("0341"), host, "0341"), None);
-        assert_eq!(Pairing::default().check(&page("0341"), host, "0341"), Some(Request::Page));
+        assert_eq!(p.check(&page("0341"), origin, "0341"), None);
+        assert_eq!(Pairing::default().check(&page("0341"), origin, "0341"), Some(Request::Page));
     }
 
     #[test]
     fn every_request_needs_a_code_and_commands_are_same_origin() {
-        let host = "192.168.1.20:49155";
+        let (host, origin) = ("192.168.1.20:49155", "http://192.168.1.20:49155");
         let page = format!("GET /0341 HTTP/1.1\r\nHost: {host}");
         let post = format!(
             "POST /0341 HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Tenfoot: 0341\r\nContent-Length: 2"
         );
-        assert_eq!(authorize(&page, host, "0341"), Some(Request::Page));
-        assert_eq!(authorize(&post, host, "0341"), Some(Request::Command(2)));
-        assert_eq!(authorize(&page, host, "9999"), None);
-        assert_eq!(authorize(&post.replace("Tenfoot: 0341", "Tenfoot: 9999"), host, "0341"), None);
-        assert_eq!(authorize(&post.replace("http://", "http://other."), host, "0341"), None);
-        assert_eq!(authorize(&post.replace("Length: 2", "Length: 518"), host, "0341"), None);
+        assert_eq!(authorize(&page, origin, "0341"), Some(Request::Page));
+        assert_eq!(authorize(&post, origin, "0341"), Some(Request::Command(2)));
+        assert_eq!(authorize(&page, origin, "9999"), None);
+        assert_eq!(authorize(&post.replace("Tenfoot: 0341", "Tenfoot: 9999"), origin, "0341"), None);
+        assert_eq!(authorize(&post.replace("http://", "http://other."), origin, "0341"), None);
+        assert_eq!(authorize(&post.replace("Length: 2", "Length: 518"), origin, "0341"), None);
     }
 
     /// One request over a real socket: the whole answer, and what the daemon hears.
@@ -602,8 +919,9 @@ mod tests {
         write!(phone, "{line} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-Tenfoot: 0341\r\nContent-Length: {}\r\n\r\n{body}", body.len())
             .expect("sent");
         let (tx, rx) = mpsc::sync_channel(4);
-        let (mut stream, _) = listener.accept().expect("accepted");
-        let _ = request(&mut stream, &host, "0341", &tx, &Mutex::default(), view);
+        let mut stream = Timed::new(listener.accept().expect("accepted").0).expect("ready");
+        let entry = Entry::Digits { code: "0341", pairing: &Mutex::default() };
+        let _ = request(&mut stream, &format!("http://{host}"), &entry, &tx, view);
         drop(stream);
         let mut answer = Vec::new();
         phone.read_to_end(&mut answer).expect("an answer");
@@ -615,7 +933,7 @@ mod tests {
         let html = page("0341", "Den <TV> & co", "--bg:#621824;");
         assert!(html.contains("<html lang=\"en\" style=\"--bg:#621824;\">"));
         assert!(html.contains("<h1>Den &lt;TV> &amp; co</h1>"));
-        assert!(html.contains("url(\"/0341/lexend.ttf\")") && html.contains("const base='/0341'"));
+        assert!(html.contains("url(\"/0341/lexend.ttf\")") && html.contains("base='/0341'"));
         assert!(!html.contains("{base}") && !html.contains("{name}") && !html.contains("{look}"));
         for (font, bytes) in FONTS {
             assert!(html.contains(&format!("/0341/{font}")), "{font}");
@@ -717,7 +1035,8 @@ mod tests {
     #[test]
     fn a_silent_connection_never_delays_a_press() {
         let (wake, woken) = mpsc::channel();
-        let (remote, url) = Remote::serve(Ipv4Addr::LOCALHOST, "0341".into(), Some(wake), |_| true).expect("started");
+        let mut remote = Remote::new(Some(wake));
+        let url = remote.serve(Ipv4Addr::LOCALHOST, "0341".into(), |_| true).expect("started");
         let host = url.trim_start_matches("http://").trim_end_matches("/0341").to_string();
         let silent: Vec<_> = (0..4).map(|_| TcpStream::connect(&host).expect("connected")).collect();
         let since = Instant::now();
@@ -737,9 +1056,194 @@ mod tests {
         assert!(matches!(event, Some(Event::Button(Action::Menu))));
         let mut p = Pairing::default();
         for _ in 0..6 {
-            p.check("GET /apple-touch-icon-precomposed.png HTTP/1.1\r\nHost: a", "a", "0341");
+            p.check("GET /apple-touch-icon-precomposed.png HTTP/1.1\r\nHost: a", "http://a", "0341");
         }
         assert!(!p.locked());
+    }
+
+    /// The phone's side: any certificate, as Tenfoot's app before it knows the TV's.
+    #[derive(Debug)]
+    struct Any;
+    impl rustls::client::danger::ServerCertVerifier for Any {
+        fn verify_server_cert(
+            &self,
+            _: &rustls::pki_types::CertificateDer<'_>,
+            _: &[rustls::pki_types::CertificateDer<'_>],
+            _: &rustls::pki_types::ServerName<'_>,
+            _: &[u8],
+            _: rustls::pki_types::UnixTime,
+        ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+            Ok(rustls::client::danger::ServerCertVerified::assertion())
+        }
+        fn verify_tls12_signature(
+            &self,
+            _: &[u8],
+            _: &rustls::pki_types::CertificateDer<'_>,
+            _: &rustls::DigitallySignedStruct,
+        ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+            Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+        }
+        fn verify_tls13_signature(
+            &self,
+            _: &[u8],
+            _: &rustls::pki_types::CertificateDer<'_>,
+            _: &rustls::DigitallySignedStruct,
+        ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+            Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+        }
+        fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+            vec![rustls::SignatureScheme::ECDSA_NISTP256_SHA256]
+        }
+    }
+
+    fn sealed(at: SocketAddr) -> StreamOwned<rustls::ClientConnection, TcpStream> {
+        let provider = Arc::new(phone_door::ring());
+        let config = rustls::ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("versions")
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(Any))
+            .with_no_client_auth();
+        let name = "tenfoot.local".try_into().expect("a name");
+        let tls = rustls::ClientConnection::new(Arc::new(config), name).expect("a client");
+        StreamOwned::new(tls, TcpStream::connect(at).expect("connected"))
+    }
+
+    fn heard(line: &mut impl BufRead) -> String {
+        let mut text = String::new();
+        // Nothing, when the TV hangs up without a word.
+        let _ = line.read_line(&mut text);
+        text.trim_end().into()
+    }
+
+    fn event(remote: &Remote) -> Event {
+        let since = Instant::now();
+        loop {
+            match remote.poll() {
+                Some(event) => return event,
+                None => assert!(since.elapsed() < Duration::from_secs(5), "nothing came"),
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Pairs over a real encrypted connection, presses a button with the key,
+    /// and is out once forgotten.
+    #[test]
+    fn a_phone_pairs_once_and_then_needs_no_digits() {
+        let path = std::env::temp_dir().join(format!("tenfoot-door-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let book = Arc::new(Mutex::new(Book::open(path.clone()).expect("a book")));
+        let mut remote = Remote::new(None);
+        let (door, at) = remote.admit(Ipv4Addr::LOCALHOST, [0], &book, |_| true).expect("open");
+        assert_eq!(held(&remote.view).door, Some(at.port()));
+
+        // Phone remote is off: nobody can pair.
+        let mut line = sealed(at);
+        writeln!(line, "PAIR 1 0341 Pixel").expect("sent");
+        assert_eq!(heard(&mut line), "CODE");
+
+        remote.serve(Ipv4Addr::LOCALHOST, "0341".into(), |_| true).expect("started");
+        let mut line = sealed(at);
+        writeln!(line, "PAIR 1 0341 Pixel").expect("sent");
+        heard(&mut line);
+        writeln!(line, "{}", "07".repeat(32)).expect("sent");
+        heard(&mut line);
+        let id = loop {
+            if let Event::Ask { id, name, .. } = event(&remote) {
+                assert_eq!(name, "Pixel");
+                break id;
+            }
+        };
+        remote.answer(id + 1, true);
+        remote.answer(id, true);
+        let ok = heard(&mut line);
+        let key = ok.split(' ').nth(1).expect("a key").to_string();
+
+        // The same question can't be asked twice in one session.
+        let mut line = sealed(at);
+        writeln!(line, "PAIR 1 0341 Another").expect("sent");
+        assert_eq!(heard(&mut line), "CODE");
+
+        remote.end();
+        let post = |key: &str, origin: &str, body: &str| {
+            let mut line = sealed(at);
+            write!(line, "POST /{key} HTTP/1.1\r\nHost: {at}\r\nOrigin: {origin}\r\nX-Tenfoot: {key}\r\nContent-Length: {}\r\n\r\n{body}", body.len())
+                .expect("sent");
+            heard(&mut line)
+        };
+        let home = format!("https://{at}");
+        assert_eq!(post(&key, &home, "menu"), "HTTP/1.1 204 No Content");
+        while !matches!(event(&remote), Event::Button(Action::Menu)) {}
+        for (key, origin) in [("0341", &*home), (&"0".repeat(64), &*home), (&*key, "https://example.com")] {
+            assert_eq!(post(key, origin, "ok"), "HTTP/1.1 403 Forbidden", "{key} {origin}");
+        }
+        // With the switch off the phone hears nothing, so it does not forget the TV.
+        held(&book).set_on(false).expect("saved");
+        assert_eq!(post(&key, &home, "ok"), "");
+        held(&book).set_on(true).expect("saved");
+        assert_eq!(post(&key, &home, "ok"), "HTTP/1.1 204 No Content");
+        while !matches!(event(&remote), Event::Button(Action::Ok)) {}
+        // Disconnecting there names the phone; it is not the session's end.
+        assert_eq!(post(&key, &home, "bye"), "HTTP/1.1 204 No Content");
+        let Event::Forget(phone) = event(&remote) else { panic!("not forgotten") };
+        held(&book).forget(&phone).expect("saved");
+        assert_eq!(post(&key, &home, "ok"), "HTTP/1.1 403 Forbidden");
+        drop(door);
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// The Android app's own code against this server. Start this one, then, with
+    /// `TENFOOT_DOOR=47815`, `gradlew testDebugUnitTest` in `phone/android`.
+    #[test]
+    #[ignore = "waits two minutes for the Android app's test"]
+    fn a_phone_in_java() {
+        let path = std::env::temp_dir().join(format!("tenfoot-java-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let book = Arc::new(Mutex::new(Book::open(path.clone()).expect("a book")));
+        let mut remote = Remote::new(None);
+        let (_door, _) = remote.admit(Ipv4Addr::LOCALHOST, [47815], &book, |_| true).expect("open");
+        remote.serve(Ipv4Addr::LOCALHOST, "0341".into(), |_| true).expect("started");
+        let since = Instant::now();
+        while held(&book).phones().is_empty() {
+            assert!(since.elapsed() < Duration::from_secs(120), "no phone paired");
+            if let Some(Event::Ask { id, name, number }) = remote.poll() {
+                println!("{name} shows {number}");
+                assert_eq!(name, "Java phone");
+                remote.answer(id, true);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Time for the rest of its test.
+        std::thread::sleep(Duration::from_secs(5));
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// Turning Phone remote off answers no for whoever is asking.
+    #[test]
+    fn turning_it_off_ends_the_question() {
+        let offer = Offer::default();
+        *held(&offer.session) = Some(("0341".into(), Arc::default()));
+        std::thread::scope(|threads| {
+            let (tell, told) = mpsc::channel();
+            let asked = threads.spawn(|| offer.ask("Pixel", "123 456", &move |e| drop(tell.send(e))));
+            assert!(matches!(told.recv(), Ok(Event::Ask { .. })));
+            *held(&offer.asking) = None;
+            assert!(!asked.join().expect("an answer"));
+        });
+        assert!(!offer.code("0341"), "one question a session");
+    }
+
+    /// Guesses over the encrypted way in count with those on the page.
+    #[test]
+    fn five_wrong_guesses_lock_pairing_too() {
+        let offer = Offer::default();
+        *held(&offer.session) = Some(("0341".into(), Arc::default()));
+        assert!(offer.code("0341"));
+        for _ in 0..5 {
+            assert!(!offer.code("9999"));
+        }
+        assert!(!offer.code("0341"));
     }
 
     #[test]
@@ -777,7 +1281,8 @@ mod tests {
     /// A drag of the pointer is many small messages: they share one connection.
     #[test]
     fn one_connection_carries_many_messages_until_the_remote_ends() {
-        let (remote, url) = Remote::serve(Ipv4Addr::LOCALHOST, "0341".into(), None, |_| true).expect("started");
+        let mut remote = Remote::new(None);
+        let url = remote.serve(Ipv4Addr::LOCALHOST, "0341".into(), |_| true).expect("started");
         let host = url.trim_start_matches("http://").trim_end_matches("/0341").to_string();
         let mut phone = TcpStream::connect(&host).expect("connected");
         phone.set_read_timeout(Some(Duration::from_secs(5))).expect("a limit");

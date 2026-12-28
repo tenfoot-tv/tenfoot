@@ -168,3 +168,16 @@ The phone remote matches the TV (owner, 27 December 2026): it wears the colours 
 use, with the person's own colours, and changes when the TV does. Living Room and One row keep the page's own navy and
 yellow. The cat stays yellow everywhere, the letters stay the page's own, and pictures stay on the TV. Every text is
 raised to 7:1 whatever colours were chosen (`crates/launcherd/src/supervisor/phone_look.rs`).
+
+## Phones that connect by themselves (owner, 27 December 2026)
+
+The Android app scans the code once and the TV asks whether that phone may connect by itself. After Allow it connects
+without a code, encrypted, on the home network only. Settings on the TV lists the phones and forgets any of them.
+While one is paired Tenfoot always listens on the home network (the first free port of 47811 to 47815); it stops when
+the last one is forgotten. A switch stops it too, without forgetting any. Passwords are still typed on the TV.
+
+How it is kept safe: both screens show the same six digits, so nobody in between goes unseen; the app keeps the
+certificate's fingerprint and speaks to no other; the TV keeps only a hash of each phone's key (`phones.json`, left
+out of backups); the question shows on the Phone remote screen only, once each time it is turned on, and Not now has
+the focus. The browser page stays plain HTTP with four digits and never pairs. The certificate is made by `rcgen` (MIT
+or Apache-2.0); the encryption is `rustls` with `ring`, which Tenfoot already used.
