@@ -176,6 +176,16 @@ fn background_moves_only_on_home_and_stress() {
     assert_eq!(app.borrow().focused(), before, "the key that ends it does nothing else");
     act(&app, Action::Right);
     assert_ne!(app.borrow().focused(), before, "the next key works again");
+    // Bunchie bounces the same way; the logo's cat stays the first choice.
+    assert!(!saver(&app, |s| s.get_bunchie()));
+    set_option(&app, home, "screensaver", "bunchie-5");
+    assert_eq!(saver(&app, |s| (s.get_minutes(), s.get_bunchie())), (5, true));
+    wait_minutes(6);
+    assert!(saver(&app, |s| s.get_active()), "after five minutes without a key");
+    act(&app, Action::Right);
+    assert!(!saver(&app, |s| s.get_active()), "a key ends it");
+    set_option(&app, home, "screensaver", "logo-2");
+    assert!(!saver(&app, |s| s.get_bunchie()));
     // Never while an app is in front.
     in_front(&app, true);
     wait_minutes(5);
@@ -280,4 +290,20 @@ fn moving_pictures() {
         common::settle();
     }
     save(&app, &out, "screensaver");
+    act(&app, Action::Right);
+    set_option(&app, home, "screensaver", "bunchie-2");
+    wait_minutes(3);
+    for _ in 0..8 {
+        common::settle();
+    }
+    save(&app, &out, "screensaver-bunchie");
+    // A short film of it, picture by picture: TENFOOT_SAVER_FILM names the folder.
+    if let Some(film) = std::env::var_os("TENFOOT_SAVER_FILM").map(PathBuf::from) {
+        std::fs::create_dir_all(&film).expect("the film's folder");
+        for frame in 0..360 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(33));
+            slint::platform::update_timers_and_animations();
+            save(&app, &film, &format!("{frame:04}"));
+        }
+    }
 }

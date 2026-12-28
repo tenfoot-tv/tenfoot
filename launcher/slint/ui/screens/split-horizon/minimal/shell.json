@@ -33,7 +33,7 @@
       "id": "screensaver",
       "name": "Screensaver",
       "hint": "Tenfoot's logo bouncing on black after some minutes on the home screen without a key. The next key only ends it.",
-      "choices": [["off", "Off"], ["logo-2", "Bouncing logo, after 2 minutes"], ["logo-5", "Bouncing logo, after 5 minutes"], ["logo-10", "Bouncing logo, after 10 minutes"]]
+      "choices": [["off", "Off"], ["logo-2", "Bouncing logo, after 2 minutes"], ["logo-5", "Bouncing logo, after 5 minutes"], ["logo-10", "Bouncing logo, after 10 minutes"], ["bunchie-2", "Bunchie, after 2 minutes"], ["bunchie-5", "Bunchie, after 5 minutes"], ["bunchie-10", "Bunchie, after 10 minutes"]]
     }
   ]
 }

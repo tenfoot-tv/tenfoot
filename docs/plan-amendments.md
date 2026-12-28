@@ -979,6 +979,7 @@ The owner wants moving wallpapers later, for example rain falling on the "Rainy 
   every wall, as DVD players did (about one screen width in six seconds). Our own logo and colors only, never
   the DVD logo. It starts after some minutes on Home without a key, any key ends it and does nothing else, and
   it never starts while an app is in front. More screensavers can come later in updates.
+  A second choice (owner, 26 December 2026): Bunchie, a dog's face in the cat's place, for 0.3.0. The logo stays the first choice.
 - **One moving-background layer (owner, 17 December 2026).** Behind every home screen: Picture (the default),
   Rain (Rainy Window), a visualizer, or a meme live wallpaper. One code path and the same rules and stress test
   for all of them. The first meme wallpaper: **Vibing cat**, our cat logo in Deal With It glasses bobbing its

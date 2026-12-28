@@ -20,6 +20,7 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 - On Windows, with the Android app Tenfoot Remote: scan the code once, check that both show the same number and press Allow on the TV with its own remote. From then on the app connects by itself, encrypted, on your home network.
 - Settings, Phone remote, Paired phones lists those phones: forget one, or switch them all off without forgetting any.
 - On a network that Windows marks public, Phone remote says so instead of showing a code that can't work.
+- Another screensaver: Bunchie the dog, bouncing like the logo. Choose it at each home screen's "Screensaver".
 - On Linux, Home after waking and what's playing come back by themselves when the system cuts Tenfoot off for a moment.
 
 ## 0.3.0 (26 December 2026)
