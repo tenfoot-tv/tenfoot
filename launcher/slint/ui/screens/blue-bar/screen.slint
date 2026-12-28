@@ -205,7 +205,7 @@ component Card inherits Focusable {
             }
         }
         // The shadow only while the name is white, as in the original.
-        if !root.has-focus: Text {
+        if !root.has-focus && !Tokens.upright: Text {
             x: 15 * root.u + BlueBarTokens.shadow;
             y: 185 * root.u + BlueBarTokens.shadow;
             width: 150 * root.u;
@@ -220,9 +220,10 @@ component Card inherits Focusable {
             accessible-role: none;
         }
         Label {
-            x: 15 * root.u;
+            // Upright, the whole card's width.
+            x: (Tokens.upright ? 3 : 15) * root.u;
             y: 185 * root.u;
-            width: 150 * root.u;
+            width: (Tokens.upright ? 174 : 150) * root.u;
             height: root.name-h;
             text: root.card.data.name;
             max-lines: 1;
@@ -921,6 +922,21 @@ export component BlueBarScreen inherits Rectangle {
             height: 40 * root.u;
             source: BlueBarTokens.arrow-left;
             accessible-role: none;
+        }
+        // A finger or the mouse on an arrow: the next card on that side.
+        if root.first > 0: TouchArea {
+            x: root.shelf-x - self.width;
+            width: max(50 * root.u, Tokens.touch-least);
+            clicked => {
+                Focus.step-to(BlueBarState.cards[root.first - 1].fid);
+            }
+        }
+        if root.first + root.across < root.cards: TouchArea {
+            x: root.shelf-x + root.across * 180 * root.u;
+            width: max(50 * root.u, Tokens.touch-least);
+            clicked => {
+                Focus.step-to(BlueBarState.cards[root.first + root.across].fid);
+            }
         }
         if root.first + root.across < root.cards: Image {
             x: root.shelf-x + (root.across * 180 + 10) * root.u;

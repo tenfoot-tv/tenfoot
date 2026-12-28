@@ -383,9 +383,21 @@ export component SetupRow inherits Rectangle {
                 typed: root.data.typed;
                 hint: root.data.typing-hint;
             }
+
+            // Upright there is no room beside the words: the buttons stand under them.
+            if Tokens.upright: VerticalLayout {
+                padding-top: Tokens.space-s;
+                spacing: SetupTokens.gap;
+                for a in root.data.actions: HorizontalLayout {
+                    alignment: start;
+                    ActButton {
+                        act: a;
+                    }
+                }
+            }
         }
 
-        if !root.data.columns: HorizontalLayout {
+        if !root.data.columns && !Tokens.upright: HorizontalLayout {
             horizontal-stretch: 0;
             spacing: SetupTokens.gap;
             alignment: end;
@@ -401,7 +413,7 @@ export component SetupRow inherits Rectangle {
                 }
             }
         }
-        if root.data.columns: VerticalLayout {
+        if root.data.columns && !Tokens.upright: VerticalLayout {
             horizontal-stretch: 0;
             alignment: center;
             GridLayout {

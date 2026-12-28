@@ -12,11 +12,14 @@ import { Nav, HomeData } from "data.slint";
 // the button would always look focused (the owner's Wyse test).
 export component PointerHome inherits Rectangle {
     in property <length> area-height;
-    visible: Focus.pointer;
+    // An upright screen (a phone) keeps it on every page, in its own room
+    // (Tokens.touch-foot): not on Home, and over a picture only once touched.
+    property <bool> over-picture: Nav.screen == "player" || Nav.screen == "visualiser" || Nav.screen == "lock" || Nav.screen == "setup";
+    visible: Tokens.upright ? Nav.screen != Nav.home && (Focus.pointer || !root.over-picture) : Focus.pointer && !(Tokens.low && Nav.screen == Nav.home);
     x: Tokens.space-l;
     y: root.area-height - self.height - Tokens.space-l;
     width: max(Tokens.pointer-home-width, label.preferred-width + 2 * Tokens.space-l);
-    height: label.preferred-height + 2 * Tokens.space-s;
+    height: max(label.preferred-height + 2 * Tokens.space-s, Tokens.touch-least);
     border-radius: Tokens.radius-card;
     border-width: Tokens.hairline;
     border-color: Tokens.color-text-muted;
@@ -51,7 +54,8 @@ export component Notice inherits Rectangle {
     // A home screen may draw the notice itself, but "Opening ..." covers it.
     visible: Nav.notice != "" && (!Nav.notice-in-screen || Nav.opening != "");
     x: (root.area-width - self.width) / 2;
-    y: root.area-height - self.height - Tokens.space-xl;
+    // Above the Home button on an upright screen, never under it.
+    y: root.area-height - self.height - Tokens.space-xl - Tokens.touch-foot;
     width: min(root.area-width - 2 * Tokens.space-xxl, row.preferred-width);
     height: row.preferred-height;
     border-radius: Tokens.radius-card;

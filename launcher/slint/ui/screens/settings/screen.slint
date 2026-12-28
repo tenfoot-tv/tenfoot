@@ -33,7 +33,7 @@
 import { PowerMenu } from "../../core/power.slint";
 import { Nav } from "../../core/data.slint";
 import { Tokens } from "../../tokens.slint";
-import { Actions, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StatusRow, StepperRow, TaskFrame, TextBox, TextRow, ToggleRow } from "../../core/controls.slint";
+import { Answers, ChoiceData, ChoiceRow, CodeAsksRows, CodeEntry, ControlTokens, GlassNav, GlassTokens, KeyboardChoiceRow, NoteRow, PlainButton, PushRow, Section, SideItem, StateChip, StatusLine, StatusRow, StepperRow, TaskFrame, TextBox, TextRow, ToggleRow } from "../../core/controls.slint";
 import { SettingsTokens } from "tokens.slint";
 import { SettingsFrame, SettingsButton, Note, SupportCode, SupportRow } from "controls.slint";
 import { Label, TopEdge, RowDivider } from "../../core/widgets.slint";
@@ -481,16 +481,11 @@ export component SettingsScreen inherits Rectangle {
         title: "Close Tenfoot?";
         text: "You will need a keyboard or mouse and the Start menu to open it again.";
 
-        Actions {
-            PlainButton {
-                fid: "general-exit-yes";
-                text: "Close Tenfoot";
-            }
-
-            PlainButton {
-                fid: "general-exit-no";
-                text: "Keep Tenfoot open";
-            }
+        Answers {
+            yes-fid: "general-exit-yes";
+            yes: "Close Tenfoot";
+            no-fid: "general-exit-no";
+            no: "Keep Tenfoot open";
         }
     }
 

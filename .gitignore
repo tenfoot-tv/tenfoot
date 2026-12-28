@@ -29,6 +29,7 @@ spikes/0.14-shell-packs/shots/
 /launcher/web/page/assets/
 /launcher/web/page/assets.json
 /launcher/web/page/fonts/
+/launcher/web/site-icons/
 
 # Local notes (kept on the owner's PC, not published)
 *.local.md

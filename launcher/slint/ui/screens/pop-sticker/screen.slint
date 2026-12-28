@@ -19,7 +19,7 @@
 // is placed in a slot).
 
 import { FocusStyle, MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide } from "../../core/focus.slint";
+import { Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { HomeData, TileData } from "../../core/data.slint";
 import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
@@ -550,7 +550,7 @@ component PillSlot inherits Rectangle {
                         accessible-label: root.widget == "weather" ? PopStickerState.weather-label + ": " + HomeData.temperature + ", " + PopStickerState.weather-words : self.text + (root.widget == "clock" ? " " + HomeData.period : "");
                     }
 
-                    if root.widget == "weather" && PopStickerState.weather-words != "": Text {
+                    if root.widget == "weather" && PopStickerState.weather-words != "" && !Tokens.upright: Text {
                         text: PopStickerState.weather-words;
                         font-family: PopStickerTokens.font;
                         font-size: PopStickerTokens.words-size;
@@ -642,6 +642,13 @@ export component PopStickerScreen inherits Rectangle {
     MovingLayer {
         width: parent.width;
         height: parent.height;
+    }
+
+    Pull {
+        key: "row";
+        axis: "x";
+        at <=> root.slide;
+        most: root.total - root.view-w;
     }
 
     // The apps come first in the tree, so Home lands on the first one.
@@ -769,8 +776,10 @@ export component PopStickerScreen inherits Rectangle {
         accessible-role: none;
     }
 
-    // The bottom line: what OK does, what the arrows do; the count at the right.
+    // The bottom line: what OK does, what the arrows do; the count at the right
+    // (alone on an upright screen, which has no room for the keys).
     footer := HorizontalLayout {
+        visible: !Tokens.upright;
         x: root.safe-x;
         y: root.foot-y;
         width: self.preferred-width;

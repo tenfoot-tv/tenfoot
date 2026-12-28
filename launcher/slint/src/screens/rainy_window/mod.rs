@@ -22,7 +22,7 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::RainyWindowState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, home_rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model, on_app_shelf};
 
 pub const ID: &str = "rainy-window";
 pub const SETTINGS: &str = "rainy-window-settings";
@@ -56,7 +56,7 @@ struct RainyWindow {
 fn placed(rows: &[Row]) -> Vec<(Tile, String)> {
     let mut apps: Vec<(Tile, String)> = Vec::new();
     for row in rows {
-        for tile in row.tiles.iter().filter(|t| t.action == TileAction::App) {
+        for tile in row.tiles.iter().filter(|t| on_app_shelf(row, t)) {
             if !apps.iter().any(|(t, _)| t.id == tile.id) {
                 apps.push((tile.clone(), row.id.clone()));
             }
@@ -79,7 +79,7 @@ fn tile_id(index: usize) -> String {
 
 impl RainyWindow {
     fn show(&mut self, ctx: &mut Ctx) {
-        self.apps = placed(&ctx.shared.rows);
+        self.apps = placed(&ctx.shared.lasting_rows());
         let row = Row {
             id: ID.into(),
             title: String::new(),

@@ -25,7 +25,7 @@
 // "lavender-player-pause" and "lavender-player-next".
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focus, Focusable, Glide } from "../../core/focus.slint";
+import { Focus, Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
 import { Glyph } from "../../core/basics.slint";
 import { HomeData, Nav, NowPlaying, RowData } from "../../core/data.slint";
@@ -241,7 +241,7 @@ component TopWidget inherits HorizontalLayout {
         color: Tokens.color-text;
     }
     if root.widget == "weather" && HomeData.has-weather: Text {
-        text: HomeData.condition != "" ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
+        text: HomeData.condition != "" && !Tokens.upright ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
         font-family: LavenderTokens.font;
         font-size: LavenderTokens.top-size;
         font-weight: LavenderTokens.weight-regular;
@@ -327,6 +327,13 @@ component Row inherits Rectangle {
         full-text-elsewhere: true;
     }
 
+    Pull {
+        key: "row-" + root.row-index;
+        axis: "x";
+        at <=> root.slide;
+        most: root.most;
+    }
+
     // The apps, cut at the safe area's right edge; the ring may spill left.
     Rectangle {
         x: root.apps-x - LavenderTokens.spill;
@@ -349,7 +356,8 @@ component Row inherits Rectangle {
                     property <bool> mine: root.is-active && root.active-col == i;
                     // Only a whole name shows (the focused one always is):
                     // one the right edge would cut waits until the row slides.
-                    shown: self.mine || !root.more-right || self.x + self.width - LavenderTokens.item-pad-x - root.slide <= root.view-w - root.arrow-room;
+                    // The first name shows even where it is cut: a row is never empty.
+                    shown: self.mine || (i == 0 && root.slide == 0) || !root.more-right || self.x + self.width - LavenderTokens.item-pad-x - root.slide <= root.view-w - root.arrow-room;
                     function report() {
                         if self.mine {
                             root.active-x = self.x;
@@ -605,6 +613,13 @@ export component LavenderScreen inherits Rectangle {
         fit-rows();
     }
 
+    Pull {
+        key: "page";
+        axis: "y";
+        at <=> root.shift;
+        most: column.preferred-height - root.rows-h;
+    }
+
     // The photo, faded into the background towards the left and before the
     // first row, and darkened under the top line. Not behind the banner.
     if !root.playing: Rectangle {
@@ -720,7 +735,8 @@ export component LavenderScreen inherits Rectangle {
 
     // The bottom line, left: the hint bar (with the banner; otherwise the
     // hint sits under the big name).
-    if root.playing: HorizontalLayout {
+    // Upright there is no room beside Settings, and a finger needs no key names.
+    if root.playing && !Tokens.upright: HorizontalLayout {
         x: root.safe-x;
         y: root.footer-y;
         height: footer.preferred-height;

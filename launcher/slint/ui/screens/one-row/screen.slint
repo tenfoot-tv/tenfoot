@@ -16,7 +16,8 @@
 // turns the focused id into OneRowState.active-row/col.
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide, Fade } from "../../core/focus.slint";
+import { Wallpaper } from "../../core/look/backdrop.slint";
+import { Fade, Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { HomeData, Nav, RowData, NowPlaying } from "../../core/data.slint";
 import { NowPlayingCard } from "../../core/now-playing/card.slint";
@@ -117,6 +118,13 @@ component Shelf {
         color: Tokens.color-text;
     }
 
+    Pull {
+        key: "row-" + root.row-index;
+        axis: "x";
+        at <=> root.slide;
+        most: root.strip-w - root.width;
+    }
+
     Rectangle {
         x: -OneRowTokens.inset;
         y: title-h - OneRowTokens.spill;
@@ -151,13 +159,15 @@ export component OneRowScreen inherits Rectangle {
     property <length> inset: OneRowTokens.inset;
     // The header keeps the rows at rows-top, or pushes them down when large text needs room.
     property <length> header-pad: Tokens.large-text ? Tokens.space-l : LivingRoomTokens.row-gap;
-    property <length> header-h: max(clock-col.preferred-height, right-col.preferred-height);
+    // A phone held upright: the clock and round buttons on one line (the Living Room's rule).
+    property <bool> close: Tokens.upright && self.width < LivingRoomTokens.close-most;
+    property <length> header-h: max(clock-col.y + clock-col.preferred-height, right-col.preferred-height);
     // Compact header (the Living Room's rule for a header short of room):
     // when the full header would push the first row off the screen (very
     // large text), the week's forecast is left out and the weather becomes
     // its chip, so the clock, the date, Settings and the player stay.
     property <length> full-header-h: max(clock-col.preferred-height, chip-probe.preferred-height + Tokens.space-m + card-probe.preferred-height);
-    property <bool> compact: OneRowState.slot-side == "weather" && !OneRowState.apps-bottom && max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + root.full-header-h + root.header-pad) + root.first-h + root.margin > self.height;
+    property <bool> compact: OneRowState.slot-side == "weather" && !OneRowState.apps-bottom && (Tokens.upright || max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + root.full-header-h + root.header-pad) + root.first-h + root.margin > self.height);
     property <length> first-h;
     property <length> column-top: max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + header-h + header-pad);
     // The focused row takes the first one's place (the Living Room's rule).
@@ -167,7 +177,33 @@ export component OneRowScreen inherits Rectangle {
     property <length> active-h;
     property <length> margin: OneRowTokens.row-gap / 2;
     property <length> overflow: OneRowState.active-row < 0 ? 0 : max(0, column-top + active-h + margin - self.height);
-    property <length> shift: (OneRowState.active-row < 0 ? 0 : active-y) + overflow;
+    // An upright screen has room for several rows: they stay where a finger
+    // found them, and slide only as far as the focused one needs.
+    // A finger drags them too.
+    property <length> page: 0;
+    property <length> page-most: max(0, column-top + page-h + margin - self.height);
+    property <length> page-h;
+    function fit-page() {
+        if OneRowState.active-row >= 0 {
+            let low = column-top + active-y + active-h + margin - self.height;
+            if low > page {
+                page = low;
+            } else if active-y < page {
+                page = active-y;
+            }
+        }
+        page = clamp(page, 0, page-most);
+    }
+    changed active-y => {
+        fit-page();
+    }
+    changed active-h => {
+        fit-page();
+    }
+    changed page-most => {
+        fit-page();
+    }
+    property <length> shift: Tokens.upright ? page : (OneRowState.active-row < 0 ? 0 : active-y) + overflow;
     // The header steps back while a lower row, or an oversized first row, needs its space.
     property <bool> fitted: overflow > 0 && column-top - overflow < LivingRoomTokens.edge-top + header-h + margin;
     // "Apps per row" chosen: exactly that many tiles across the rows' width.
@@ -186,7 +222,7 @@ export component OneRowScreen inherits Rectangle {
     property <bool> low-browsing: OneRowState.active-row >= 0 && !low-fits;
     property <length> low-shift: OneRowState.active-row < 0 ? 0 : max(0, (low-fits ? header-line : LivingRoomTokens.edge-top) - active-y);
     property <length> cut: low-browsing ? 0 : header-line;
-    property <bool> browsing: OneRowState.apps-bottom ? low-browsing : OneRowState.active-row > 0 || fitted;
+    property <bool> browsing: OneRowState.apps-bottom ? low-browsing : Tokens.upright ? page > 0 : OneRowState.active-row > 0 || fitted;
     background: Tokens.color-background;
     // The notice sits above the first row here, so the core's overlay stays hidden.
     init => {
@@ -196,11 +232,9 @@ export component OneRowScreen inherits Rectangle {
     changed browsing => {
         OneRowState.header-away = root.browsing;
     }
-    if Tokens.has-wallpaper: Image {
+    if Tokens.has-wallpaper: Wallpaper {
         width: parent.width;
         height: parent.height;
-        source: Tokens.wallpaper;
-        image-fit: cover;
     }
     MovingLayer {
         width: parent.width;
@@ -280,12 +314,25 @@ export component OneRowScreen inherits Rectangle {
         }
     }
 
+    if Tokens.upright && !OneRowState.apps-bottom: Pull {
+        key: "page";
+        axis: "y";
+        at <=> root.page;
+        most: root.page-most;
+    }
+
     if !OneRowState.apps-bottom: Glide {
         to-x: inset;
         to-y: column-top - shift;
         duration: Tokens.motion-focus;
         width: parent.width - 2 * inset;
         height: column.preferred-height;
+        init => {
+            root.page-h = self.height;
+        }
+        changed height => {
+            root.page-h = self.height;
+        }
         column := VerticalLayout {
             spacing: OneRowTokens.row-gap;
             alignment: start;
@@ -332,7 +379,7 @@ export component OneRowScreen inherits Rectangle {
         delay: browsing ? Tokens.motion-none : LivingRoomTokens.header-wait;
         clock-col := VerticalLayout {
             x: 0;
-            y: 0;
+            y: root.close ? (LivingRoomTokens.status-button - LivingRoomTokens.clock-close) / 2 : 0;
             width: self.preferred-width;
             height: self.preferred-height;
             alignment: start;
@@ -340,12 +387,14 @@ export component OneRowScreen inherits Rectangle {
             if OneRowState.slot-main != "": Widget {
                 widget: OneRowState.slot-main;
                 large: true;
+                close: root.close;
             }
             if OneRowState.slot-main != "" && OneRowState.slot-under != "": Rectangle {
                 height: Tokens.space-m;
             }
             if OneRowState.slot-under != "": Widget {
                 widget: OneRowState.slot-under;
+                close: root.close;
             }
             // What plays now, under the clock and the date (as on the Living Room).
             if NowPlaying.shown && (OneRowState.slot-main != "" || OneRowState.slot-under != ""): Rectangle {
@@ -372,9 +421,14 @@ export component OneRowScreen inherits Rectangle {
                     accessible-label: self.text;
                 }
 
+                if root.close && OneRowState.slot-side == "weather" && HomeData.has-weather: Widget {
+                    widget: "weather";
+                    right: true;
+                }
                 if OneRowState.slot-chips != "": Widget {
                     widget: OneRowState.slot-chips;
                     right: true;
+                    close: root.close;
                 }
                 Focusable {
                     fid: "one-row-settings";
@@ -383,11 +437,12 @@ export component OneRowScreen inherits Rectangle {
                     chip := ChipFace {
                         icon: HomeData.gear-icon;
                         text: "Settings";
+                        alone: root.close;
                     }
                 }
             }
 
-            if OneRowState.slot-side != "": Widget {
+            if OneRowState.slot-side != "" && !(root.close && OneRowState.slot-side == "weather"): Widget {
                 widget: OneRowState.slot-side;
                 large: !root.compact;
                 right: true;

@@ -20,7 +20,7 @@ use super::{Ctx, Screen, now_playing};
 use crate::LavenderState;
 use crate::core::walk;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, home_rows_model};
+use crate::data::{OWN_ROW, Row, Tile, TileAction, home_rows_model};
 
 pub const ADD_APP: &str = "lavender-add-app";
 pub const SETTINGS: &str = "lavender-settings";
@@ -87,7 +87,12 @@ fn is_settings_tile(t: &Tile) -> bool {
 pub(crate) fn shown_rows(rows: &[Row]) -> Vec<Row> {
     rows.iter()
         .map(|r| Row {
-            tiles: r.tiles.iter().filter(|t| !is_settings_tile(t) && !is_add_app_tile(t)).cloned().collect(),
+            tiles: r
+                .tiles
+                .iter()
+                .filter(|t| !is_settings_tile(t) && (r.id == OWN_ROW || !is_add_app_tile(t)))
+                .cloned()
+                .collect(),
             ..r.clone()
         })
         .filter(|r| !r.tiles.is_empty())

@@ -110,6 +110,7 @@ section{padding-block:var(--section)}
 .names button{font:450 1.1875rem/1.3 Lexend,sans-serif;color:var(--quiet);padding:7px 14px;border-radius:10px;text-align:start;transition:color var(--quick)}
 .names button[aria-pressed=true]{color:#fff}
 .under{display:flex;justify-content:space-between;align-items:center;margin-top:32px;gap:24px}
+.use{display:grid;justify-items:center;margin-top:16px}
 
 /* 3. Visualizer */
 .loud{position:relative;padding:0;height:min(100vh,58vw);min-height:560px;overflow:hidden;background:#04121c}
@@ -203,8 +204,10 @@ footer .fine{margin-top:32px;max-width:62em}
   .pick{grid-template-columns:minmax(0,1fr);gap:48px}
   .names{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 }
-@media (max-width:760px){
+@media (max-width:900px){
   .bar nav a:not(.get){display:none}
+}
+@media (max-width:760px){
   .console,.under{flex-direction:column;align-items:center;text-align:center;gap:16px}
   .names button{font-size:1.0625rem;padding:10px 12px;min-height:44px}
   .homes .head{margin-bottom:48px}
@@ -222,6 +225,8 @@ footer .fine{margin-top:32px;max-width:62em}
   .phone .say{margin-top:-12px;text-align:center}
   .handset{grid-column:1;grid-row:auto;width:min(220px,60vw);margin-inline:auto}
   .names{grid-template-columns:1fr 1fr}
+  .bar nav{gap:16px}
+  .bar nav a[href="#download"]{display:none}
 }
 /* A half-folded screen: nothing sits on the hinge */
 @media (horizontal-viewport-segments:2){

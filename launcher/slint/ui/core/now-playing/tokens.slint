@@ -6,7 +6,7 @@ import { Tokens } from "../../tokens.slint";
 
 export global NowPlayingTokens {
     // The card: as wide as the Living Room's weather card, never wider than this.
-    out property <length> width: 25 * Tokens.rem * min(Tokens.text-scale, 1.5);
+    out property <length> width: Tokens.upright ? 62 * Tokens.rem : 25 * Tokens.rem * min(Tokens.text-scale, 1.5);
     out property <length> pad: 1 * Tokens.rem;
     out property <length> gap: 1 * Tokens.rem;
     // The album art, square, and the note drawn when there is none (its share

@@ -2,7 +2,7 @@
 // re-exports them and has the design rules.
 
 import { Tokens } from "../tokens.slint";
-import { Focus } from "focus.slint";
+import { Focus, PullMark } from "focus.slint";
 import { EvenLabel, Label, TopEdge } from "widgets.slint";
 import { ControlTokens, Glyph, PlainButton, RailEntry } from "basics.slint";
 import { RailFace } from "look/backdrop.slint";
@@ -150,7 +150,7 @@ export component ConsoleFrame inherits Rectangle {
     in property <string> heading: root.title;
     // The glass look's picture before it (a gear: these are settings).
     in property <image> mark: GlassTokens.gear-picture;
-    out property <length> rail-width: root.rail.length == 0 ? 0 : root.width * ControlTokens.rail-share;
+    out property <length> rail-width: root.rail.length == 0 || Tokens.upright ? 0 : root.width * ControlTokens.rail-share;
     property <length> glass-x: GlassTokens.left(root.width);
     property <length> glass-more: GlassTokens.taller(root.height);
     // The pane's inner width (for screens that lay out columns).
@@ -239,7 +239,7 @@ export component ConsoleFrame inherits Rectangle {
         x: !Tokens.glass ? root.rail-width : root.glass-x + (root.overview ? GlassTokens.picture-x + GlassTokens.about-pad : GlassTokens.rows-x);
         y: !Tokens.glass ? head.height : root.overview ? GlassTokens.picture-y : GlassTokens.rows-y;
         width: !Tokens.glass ? root.width - root.rail-width : root.overview ? GlassTokens.picture-w - 2 * GlassTokens.about-pad : GlassTokens.rows-w;
-        height: !Tokens.glass ? root.height - head.height : root.glass-more - self.y + (root.overview ? GlassTokens.box-bottom - GlassTokens.box-h : root.explains ? GlassTokens.hint-line-y - GlassTokens.rows-end : GlassTokens.rows-bottom);
+        height: !Tokens.glass ? root.height - head.height - Tokens.touch-foot : root.glass-more - self.y + (root.overview ? GlassTokens.box-bottom - GlassTokens.box-h : root.explains ? GlassTokens.hint-line-y - GlassTokens.rows-end : GlassTokens.rows-bottom);
 
         pane := VerticalLayout {
             x: 0;
@@ -254,6 +254,13 @@ export component ConsoleFrame inherits Rectangle {
             alignment: start;
             @children
         }
+
+        PullMark {
+            key: "scroll";
+            axis: "y";
+            stands: Focus.scroll-y;
+            most: pane.height - view.height;
+        }
     }
 
     if Tokens.glass && pane.preferred-height - Focus.scroll-y > view.height + Tokens.clip-tolerance: MoreBelow {
@@ -262,7 +269,7 @@ export component ConsoleFrame inherits Rectangle {
         width: view.width;
     }
 
-    if root.rail.length > 0 && !Tokens.glass: Rail {
+    if root.rail-width > 0 && !Tokens.glass: Rail {
         x: 0;
         y: 0;
         width: root.rail-width;
@@ -274,7 +281,7 @@ export component ConsoleFrame inherits Rectangle {
 
     if pane.preferred-height - Focus.scroll-y > view.height + Tokens.clip-tolerance && !Tokens.glass: ScrollFade {
         x: root.rail-width;
-        y: root.height - self.height;
+        y: root.height - Tokens.touch-foot - self.height;
         width: root.width - root.rail-width;
         height: Tokens.fade-height;
     }
@@ -325,7 +332,7 @@ export component TaskFrame inherits Rectangle {
         x: Tokens.glass ? root.glass-x + GlassTokens.rows-x : 0;
         y: Tokens.glass ? GlassTokens.rows-y : 0;
         width: Tokens.glass ? GlassTokens.rows-w : root.width;
-        height: Tokens.glass ? GlassTokens.rows-bottom + GlassTokens.taller(root.height) - self.y : root.height;
+        height: Tokens.glass ? GlassTokens.rows-bottom + GlassTokens.taller(root.height) - self.y : root.height - Tokens.touch-foot;
 
         column := VerticalLayout {
             y: -root.offset;
@@ -452,7 +459,7 @@ export component ScreenFrame inherits Rectangle {
         x: Tokens.glass ? root.glass-x + GlassTokens.rows-x : 0;
         y: Tokens.glass ? GlassTokens.rows-y : 0;
         width: Tokens.glass ? GlassTokens.rows-w : root.width;
-        height: Tokens.glass ? GlassTokens.rows-bottom + GlassTokens.taller(root.height) - self.y : root.height;
+        height: Tokens.glass ? GlassTokens.rows-bottom + GlassTokens.taller(root.height) - self.y : root.height - Tokens.touch-foot;
 
         column := VerticalLayout {
             y: -Focus.scroll-y;
@@ -474,6 +481,13 @@ export component ScreenFrame inherits Rectangle {
             }
 
             @children
+        }
+
+        PullMark {
+            key: "scroll";
+            axis: "y";
+            stands: Focus.scroll-y;
+            most: column.height - view.height;
         }
     }
 

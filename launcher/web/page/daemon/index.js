@@ -11,9 +11,11 @@ import * as media from './media.js';
 import * as levels from './levels.js';
 import * as input from './input.js';
 import * as limits from './limits.js';
+import * as letters from './letters.js';
+import * as reader from './reader.js';
 
 // Settings first: it fills the config folder that the others read.
-const MODULES = [settings, session, sites, games, radio, weather, media, levels, input, limits];
+const MODULES = [settings, session, sites, games, radio, weather, media, levels, input, limits, letters, reader];
 
 const GESTURES = ['pointerdown', 'keydown', 'touchend'];
 
@@ -45,7 +47,11 @@ export function createDaemon({ env, toInterface, native = null, logos = new Map(
 
   function flush() {
     flushing = false;
-    for (const message of outbox.splice(0)) guard(() => toInterface(JSON.stringify(message)));
+    for (const message of outbox.splice(0)) {
+      const json = JSON.stringify(message);
+      guard(() => toInterface(json));
+      ctx.emit('told', json);
+    }
   }
 
   // Opening the page also writes files; only what the person does is worth a sentence, once.

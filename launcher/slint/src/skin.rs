@@ -231,6 +231,9 @@ pub fn apply(ui: &AppWindow, look: &Look, assets: Option<&Path>) -> Vec<String> 
         Ok(Some(img)) => {
             t.set_wallpaper(img);
             t.set_has_wallpaper(true);
+            // Dusk's lamp, its blue circle and the dark between them, which a phone would cut off.
+            let dusk = matches!(skin.wallpaper.parse_ref(), Some(WallpaperRef::Bundled("dusk")));
+            t.set_wallpaper_middle(if dusk { 0.74 } else { 0.5 });
         }
         Ok(None) => t.set_has_wallpaper(false),
         Err(e) => {

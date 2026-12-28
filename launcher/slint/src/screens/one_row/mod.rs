@@ -19,7 +19,7 @@ use super::living_room::{self, fallback_rows};
 use super::{Ctx, Screen, now_playing};
 use crate::OneRowState;
 use crate::core::widgets::Layout;
-use crate::data::{Row, TileAction, home_rows_model};
+use crate::data::{Row, TileAction, home_rows_model, on_app_shelf};
 
 pub const ID: &str = "one-row";
 pub const SETTINGS: &str = "one-row-settings";
@@ -46,7 +46,7 @@ struct OneRow {
 pub(crate) fn shown_rows(rows: &[Row]) -> Vec<Row> {
     let shown: Vec<Row> = rows
         .iter()
-        .map(|r| Row { tiles: r.tiles.iter().filter(|t| t.action == TileAction::App).cloned().collect(), ..r.clone() })
+        .map(|r| Row { tiles: r.tiles.iter().filter(|t| on_app_shelf(r, t)).cloned().collect(), ..r.clone() })
         .filter(|r| !r.tiles.is_empty())
         .collect();
     if shown.is_empty() { fallback_rows() } else { shown }

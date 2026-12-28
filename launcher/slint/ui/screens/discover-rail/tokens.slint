@@ -58,7 +58,7 @@ export global DiscoverRailTokens {
     out property <length> rail-item-pad-x: 0.8 * Tokens.rem;
     out property <length> rail-icon: 1.4 * Tokens.rem * root.ts;
     out property <length> rail-icon-gap: 0.8 * Tokens.rem;
-    out property <length> rail-radius: 0.5 * Tokens.rem;
+    out property <length> rail-radius: 0.5 * Tokens.shape;
     // The rail's symbols (icon-*.svg, drawn for this project), picked by
     // the row's name (src/screens/discover_rail).
     out property <[image]> icons: [
@@ -97,9 +97,9 @@ export global DiscoverRailTokens {
     // twice as wide as tall on a big card, 21:9 on a small one; on a short
     // screen both get shorter.
     out property <int> big-across: Tokens.large-text ? 2 : 3;
-    out property <int> small-across: Tokens.large-text ? 3 : 4;
+    out property <int> small-across: Tokens.upright ? 2 : Tokens.large-text ? 3 : 4;
     out property <length> card-gap: 1.2 * Tokens.rem;
-    out property <length> card-radius: 0.6 * Tokens.rem;
+    out property <length> card-radius: 0.6 * Tokens.shape;
     out property <float> big-aspect: 2;
     out property <float> small-aspect: 21 / 9;
     out property <float> least-art: 0.35;
@@ -124,7 +124,7 @@ export global DiscoverRailTokens {
     out property <length> icon-big: 3.6 * Tokens.rem * max(1, (1 + root.ts) / 2);
     out property <length> icon-small: 2.8 * Tokens.rem * max(1, (1 + root.ts) / 2);
     out property <length> icon-inset: 0.8 * Tokens.rem;
-    out property <length> icon-radius: 0.6 * Tokens.rem;
+    out property <length> icon-radius: 0.6 * Tokens.shape;
     out property <length> plate-pad: 0.3 * Tokens.rem;
     out property <float> symbol-share: 0.6;
     out property <float> monogram-scale: 0.42;
@@ -144,7 +144,7 @@ export global DiscoverRailTokens {
     out property <length> cap-gap: 0.6 * Tokens.rem;
     out property <length> cap-pad-x: 0.5 * Tokens.rem;
     out property <length> cap-pad-y: 0.2 * Tokens.rem;
-    out property <length> cap-radius: 0.3 * Tokens.rem;
+    out property <length> cap-radius: 0.3 * Tokens.shape;
     out property <length> cap-arrow: 1.1 * Tokens.rem * root.ts;
     // More cards past the right edge: only whole cards show, and a small
     // arrow beside the row, in the page's margin, says more follow.

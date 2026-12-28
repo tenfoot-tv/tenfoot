@@ -568,6 +568,28 @@ fn home_from_settings_goes_to_the_first_word() {
     assert_eq!(state(app, |s| s.get_row()), 0);
 }
 
+/// The small arrow beside the shelf, for a finger or the mouse.
+#[test]
+fn the_shelf_arrow_brings_the_next_card_and_opens_nothing() {
+    common::init();
+    let rig = random::Rig::named(ROWS, Options::default());
+    let app = rig.app.clone();
+    on_blue_bar(&app, 1.0, false);
+    act(&app, Action::Home);
+    for _ in 0..8 {
+        if state(&app, |s| s.get_cards().row_count()) > 5 {
+            break;
+        }
+        act(&app, Action::Right);
+    }
+    let next = state(&app, |s| s.get_cards().row_data(5).expect("a sixth card").fid.to_string());
+    let ui = app.borrow().ui().clone_strong();
+    ui.global::<tenfoot_ui::Focus>().invoke_step_to(next.as_str().into());
+    common::settle();
+    assert_eq!(focused(&app), next);
+    assert_eq!(state(&app, |s| s.get_card()), 5);
+}
+
 /// A new row is on the bar at once, with a card that adds an app to it, and
 /// Menu on a word opens that row's own menu.
 #[test]

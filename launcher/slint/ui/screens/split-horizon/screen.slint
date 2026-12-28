@@ -21,7 +21,7 @@
 // status is placed in a slot).
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide } from "../../core/focus.slint";
+import { Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { HomeData, TileData } from "../../core/data.slint";
 import { Placeholder, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
@@ -318,6 +318,13 @@ export component SplitHorizonScreen inherits Rectangle {
     MovingLayer {
         width: parent.width;
         height: parent.height;
+    }
+
+    Pull {
+        key: "row";
+        axis: "x";
+        at <=> root.slide;
+        most: root.total - root.view-w;
     }
 
     // The apps come first in the tree, so Home lands on the first one.

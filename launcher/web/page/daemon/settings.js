@@ -2,7 +2,7 @@
 // (crates/launcherd/src/registry.rs, supervisor/requests.rs; crates/core/src/config.rs, buttons.rs, skin.rs, theme/, backup.rs).
 
 import { CONFIG, INPUT, SHELLS, SKINS, writeDefaults } from './defaults.js';
-import { drawLogo, logoFor, symbolFor } from './logos.js';
+import { drawLogo, logoFor, symbolFor, pngUrl, readSiteIcons, siteIconFor } from './logos.js';
 import { countries, placeFromWire, placesInCountry } from './weather.js';
 
 const DEFAULT_SHELL = 'living-room';
@@ -438,10 +438,26 @@ export function create(ctx) {
   const savedRows = () => { try { return read('rows.json'); } catch { return null; } };
   const rows = () => savedRows() ?? { schema: 1, rows: [{ id: 'watch', title: 'Watch', apps: appIds() }] };
   const saveRows = (file) => { checkRows(file); write('rows.json', file); };
+  let siteIcons;
   const website = (entry) => entry.launch.kind === 'website' && !entry.launch.profile?.userProfile;
 
-  /** What a tile shows until the person picks something: its logo, a symbol that fits, or its letters. */
+  /** The site's own icon and its color, as the Windows app finds them (build.mjs). A page can't fetch another site's. */
+  function siteIcon(entry) {
+    siteIcons ??= readSiteIcons(ctx);
+    const icon = siteIconFor(entry, siteIcons);
+    const file = icon && `site-${icon.file}`;
+    if (!icon) return null;
+    if (files.read(`icons/${file}`) === null) {
+      const picture = ctx.asset(`site-icons/${icon.file}`);
+      if (!picture || files.write(`icons/${file}`, pngUrl(picture)) === false) return null;
+    }
+    return { source: icon.source, file, ...(icon.dominantColor && { dominantColor: icon.dominantColor }) };
+  }
+
+  /** What a tile shows until the person picks something: its icon, its logo, a symbol that fits, or its letters. */
   function automatic(entry) {
+    const own = siteIcon(entry);
+    if (own) return own;
     const keep = (file, content) => (files.read(`icons/${file}`) !== null || (content() && files.write(`icons/${file}`, content()) !== false));
     const logo = logoFor(entry, ctx.logos ?? new Map());
     if (logo && keep(`logo-${logo}.png`, () => drawLogo(env.document, ctx.logos.get(logo)))) {
@@ -460,7 +476,10 @@ export function create(ctx) {
     for (const id of appIds()) {
       let entry;
       try { entry = app(id); } catch { continue; }
-      if (!entry.icon?.resolved) write(`apps/${id}.json`, { ...entry, icon: { ...entry.icon, resolved: automatic(entry) } });
+      if (entry.name === 'YouTube in the browser') write(`apps/${id}.json`, entry = { ...entry, name: 'YouTube' }); // its first name here
+      // Tiles from before the real icons came along get theirs now.
+      const plain = ['bundled', 'monogram'].includes(entry.icon?.resolved?.source) && siteIcon(entry);
+      if (!entry.icon?.resolved || plain) write(`apps/${id}.json`, { ...entry, icon: { ...entry.icon, resolved: automatic(entry) } });
     }
   }
   ctx.on('appSaved', fillPictures); // before the interface hears of the new app
@@ -528,6 +547,17 @@ export function create(ctx) {
       c.activeSkin = skinFor(c.shellSkins[shell], shell) ? c.shellSkins[shell] : 'default';
       c.activeShell = shell;
     });
+  }
+  /** The website links to a home screen as `?home=<id>`. The address is cleaned, so a reload keeps what was chosen since. */
+  function openAsked() {
+    const { location, history } = ctx.env.window;
+    if (!location?.href) return;
+    const address = new URL(location.href);
+    const home = address.searchParams.get('home');
+    if (home === null) return;
+    address.searchParams.delete('home');
+    history.replaceState(history.state, '', address);
+    if (findShell(home) && config().activeShell !== home) useShell(home);
   }
   /** Saves a look under a free name (`own`: over the person's earlier one of that name) and gives the name. */
   function saveSkin(skin, own = false) {
@@ -974,5 +1004,5 @@ export function create(ctx) {
     }),
   };
 
-  return { handles: Object.keys(on), handle: (m) => on[m.type]?.(m), start: () => { writeDefaults(files); fillPictures(); } };
+  return { handles: Object.keys(on), handle: (m) => on[m.type]?.(m), start: () => { writeDefaults(files); openAsked(); fillPictures(); } };
 }

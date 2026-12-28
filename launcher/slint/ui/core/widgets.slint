@@ -36,18 +36,25 @@ export component Label {
     // intro): drawn at `Tokens.wrap-leading` instead of the face's own,
     // tighter leading. Names and one-line labels keep the face's.
     in property <bool> prose: false;
+    // On an upright screen the tiles are narrow: a name with a longer word than
+    // its line (or a longer one-line name) is drawn a little smaller, so it stays whole.
+    property <float> fit: Tokens.upright && root.full-text-elsewhere && root.width > 0 && probe.min-width > root.width ? max(Tokens.name-fit-least, root.width / probe.min-width) : 1;
     property <float> leading: root.prose && root.wrap == TextWrap.word-wrap ? Tokens.wrap-leading / Tokens.natural-line(root.font-family) : 1;
 
-    min-width: shown.min-width;
+    // As a shortened text asks: room for its ellipsis.
+    min-width: min(probe.preferred-width, root.font-size);
     min-height: shown.min-height;
-    preferred-width: shown.preferred-width;
+    preferred-width: probe.preferred-width;
     preferred-height: shown.preferred-height;
 
     shown := Text {
+        // Placed, so its size (which `fit` changes) never sizes the label.
+        x: 0;
+        y: 0;
         width: parent.width;
         height: parent.height;
         text: root.text;
-        font-size: root.font-size;
+        font-size: root.font-size * root.fit;
         font-family: root.font-family;
         font-weight: root.font-weight;
         color: root.color;

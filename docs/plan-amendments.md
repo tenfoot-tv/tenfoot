@@ -1983,5 +1983,19 @@ Asked after seeing the first draft of the phone page:
   nothing is warned about up front; a thing a browser can't do says one plain sentence, in place.
 - App links (Steam, Spotify, TIDAL) are in the first version. A helper on the PC that the page could talk to is
   not decided: it is a security question for the owner.
-- Known limits: the canvas can't be read by a screen reader (published as a beta that says so); names in
-  scripts without a bundled font show as boxes; radio can't move the visualizer; no Home button over other sites.
+- Known limits: radio can't move the visualizer; no Home button over other sites.
+- "Website isn't 1:1 yet", "Everything no settings no adding apps", seen on a phone (27 December): the websites' own
+  icons and colors as on Windows, found while building; the row "Make it yours" (Add an app, Add a row, Themes) at the
+  end of every home screen in a browser; on an upright screen everything is drawn larger, with larger buttons and no
+  list at the side of Settings. A website a person adds that is not in Tenfoot's list keeps a logo, symbol or letters:
+  a page may not read another site's icon.
+- "Not really scrolling" and "The theme doesn't look 1:1 yet" (27 December, on a phone): what slides follows the finger
+  and glides on after a flick, where a swipe used to step the focus; corners and gaps keep the TV's proportion to
+  the text on a phone, and its wallpaper is cut where the lamp and the blue circle show. Emoji and other scripts:
+  fonts fetched when a name needs one (`site/letters/`, made by `scripts/web_letters.py`). Screen readers get
+  the screen in words over the canvas; not yet tried with NVDA, TalkBack or VoiceOver.
+- "Can you draft up portrait fixes for this" (27 December, on a phone; pictures accepted the same day): on an upright
+  screen the clock, weather and buttons share one short header, names shrink a little before they are cut, yes/no
+  answers stack, pages end above the Home button and messages show above it. Lavender's playing card is taller. A phone
+  on its side has no Home button over the home screen. Blue Bar's arrows can be tapped or clicked.
+- A returning phone gets a new version by itself, and the website and the browser version link to each other.

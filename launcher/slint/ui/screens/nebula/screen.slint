@@ -20,7 +20,7 @@
 // status is placed in a slot).
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide } from "../../core/focus.slint";
+import { Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { HomeData, NowPlaying, TileData } from "../../core/data.slint";
 import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
@@ -476,6 +476,18 @@ export component NebulaScreen inherits Rectangle {
     MovingLayer {
         width: parent.width;
         height: parent.height;
+    }
+
+    Rectangle {
+        x: root.menu-w;
+        y: root.tile-y;
+        width: root.width - self.x;
+        height: root.tile-h;
+        Pull {
+            key: "row";
+            at <=> root.slide;
+            most: root.n * root.pitch - root.gap - root.view-w;
+        }
     }
 
     // The tiles come first in the tree, so Home lands on the first one. A

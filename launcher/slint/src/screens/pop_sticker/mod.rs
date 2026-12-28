@@ -23,7 +23,7 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::PopStickerState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, home_rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model, on_app_shelf};
 
 pub const ID: &str = "pop-sticker";
 pub const SETTINGS: &str = "pop-sticker-settings";
@@ -68,7 +68,7 @@ struct PopSticker {
 fn placed(rows: &[Row]) -> (Vec<Placed>, bool) {
     let mut apps: Vec<Placed> = Vec::new();
     for row in rows {
-        for tile in row.tiles.iter().filter(|t| t.action == TileAction::App) {
+        for tile in row.tiles.iter().filter(|t| on_app_shelf(row, t)) {
             if !apps.iter().any(|p| p.tile.id == tile.id) {
                 apps.push(Placed { tile: tile.clone(), row_id: row.id.clone(), row_title: row.title.clone() });
             }
@@ -110,7 +110,7 @@ fn ok_hint(name: &str, add: bool) -> String {
 
 impl PopSticker {
     fn show(&mut self, ctx: &mut Ctx) {
-        let (apps, empty) = placed(&ctx.shared.rows);
+        let (apps, empty) = placed(&ctx.shared.lasting_rows());
         self.apps = apps;
         self.empty = empty;
         let row = Row {
@@ -120,13 +120,15 @@ impl PopSticker {
             most_used: false,
         };
         let state = ctx.ui.global::<PopStickerState>();
+        // "Add an app" is not a pinned app (in a browser).
+        let count = self.apps.iter().filter(|p| p.tile.action == TileAction::App).count();
         let tiles = home_rows_model(ctx, ID, std::slice::from_ref(&row));
         let tiles = tiles.row_data(0).map(|r| r.tiles).unwrap_or_default();
         state.set_tiles(tiles);
         let kinds: Vec<SharedString> = self.apps.iter().map(|p| p.row_title.as_str().into()).collect();
         state.set_kinds(ModelRc::from(Rc::new(VecModel::from(kinds))));
         state.set_empty(empty);
-        state.set_count_text(count_text(self.apps.len(), empty).into());
+        state.set_count_text(count_text(count, empty).into());
         if let Some(w) = &ctx.shared.weather {
             state.set_weather_label(format!("Weather in {}", w.place).into());
             state.set_weather_words(w.now.description.as_str().into());
@@ -143,7 +145,7 @@ impl PopSticker {
         let state = ctx.ui.global::<PopStickerState>();
         if let Some(p) = tile_index(item).and_then(|i| self.apps.get(i).map(|p| (i, p))) {
             state.set_active(p.0 as i32);
-            state.set_ok_hint(ok_hint(&p.1.tile.name, self.empty).into());
+            state.set_ok_hint(ok_hint(&p.1.tile.name, p.1.tile.action != TileAction::App).into());
         } else if item == SETTINGS || item == NETWORK {
             state.set_active(-1);
             state.set_ok_hint(ok_hint(if item == SETTINGS { "Settings" } else { "Network" }, false).into());

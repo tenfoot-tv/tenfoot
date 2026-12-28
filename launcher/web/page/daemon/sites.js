@@ -281,6 +281,8 @@ export function create(ctx) {
   }
 
   function launch(appId) {
+    // The tile in "Make it yours": no app of the person's, so it is not counted ("@").
+    if (appId === 'tenfoot-website') return open('@website', 'Tenfoot website', 'https://tenfoot.derpasticous.com/');
     const app = readJson(files, `apps/${appId}.json`);
     if (!app) {
       return ctx.send({ type: 'launchFailed', appId, message: 'That app is no longer on the home screen.' });

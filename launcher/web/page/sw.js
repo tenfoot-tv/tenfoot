@@ -1,5 +1,6 @@
 // Keeps the app's own files on the device, so it starts without a network.
-// A new version is fetched in the background and takes over once every window of the old one is closed.
+// A new version is fetched in the background and takes over at once: a tab on a phone is never closed, so one that
+// waited for that never came. The page loads again when nobody is busy in it (renew.js).
 
 // The build writes the files here, as { url, hash }: url from this folder ("index.html"), hash of the content.
 const PRECACHE = [/* PRECACHE */];
@@ -25,7 +26,7 @@ function fingerprint(text) {
   return hash.toString(16);
 }
 
-self.addEventListener('install', (event) => event.waitUntil(store()));
+self.addEventListener('install', (event) => event.waitUntil(store().then(() => self.skipWaiting())));
 self.addEventListener('activate', (event) => event.waitUntil(takeOver()));
 self.addEventListener('fetch', (event) => {
   const { request } = event;

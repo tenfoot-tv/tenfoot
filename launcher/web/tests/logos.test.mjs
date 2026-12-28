@@ -19,8 +19,8 @@ function paper() {
     createElement: () => ({ getContext: () => paint, toDataURL: () => `data:image/png;base64,${btoa(String(painted.length))}` }),
   };
 }
-function setup(document = paper()) {
-  const map = new Map();
+function setup(document = paper(), assets = {}, before = {}) {
+  const map = new Map(Object.entries(before));
   const files = {
     read: (p) => map.get(p) ?? null, write: (p, t) => { map.set(p, t); return true; }, remove: (p) => map.delete(p),
     list: (start = '') => [...map.keys()].filter((k) => k.startsWith(start)).sort(),
@@ -29,7 +29,7 @@ function setup(document = paper()) {
   const sent = [];
   const ctx = {
     store: { files }, send: (m) => sent.push(m), on: (e, fn) => (heard[e] = fn), emit() {}, limit() {}, native: {}, logos,
-    asset: (path) => readFileSync(new URL(`../../../resources/${path}`, import.meta.url)),
+    asset: (path) => assets[path] ?? readFileSync(new URL(`../../../resources/${path}`, import.meta.url)),
     env: { window: {}, document, now: () => 1000 },
   };
   const part = create(ctx);
@@ -67,6 +67,37 @@ test('the first start draws the logos it has, white on the dark plate', () => {
   assert.deepEqual(['files', 'games', 'radio-garden', 'pluto-tv'].map(file), ['symbol-folder.svg', 'symbol-game.svg', 'symbol-radio.svg', 'symbol-tv.svg']);
   assert.match(files.read('icons/symbol-game.svg'), /^<svg/);
   assert.deepEqual(APPS.filter((a) => !file(a.id)).map((a) => a.id), ['disney-plus', 'prime-video', 'tunein']);
+});
+
+const REAL = {
+  'site-icons/index.json': Buffer.from(JSON.stringify({
+    netflix: { host: 'netflix.com', source: 'appleTouch', file: 'netflix.png', dominantColor: '#e50914' },
+    'archive-films': { host: 'archive.org', source: 'appleTouch', file: 'archive-films.png', dominantColor: null },
+  })),
+  'site-icons/netflix.png': Buffer.from('red N'),
+  'site-icons/archive-films.png': Buffer.from('temple'),
+};
+const RED = { source: 'appleTouch', file: 'site-netflix.png', dominantColor: '#e50914' };
+
+test('a site shows its own icon and color, as on Windows', () => {
+  const { app, files, heard } = setup(paper(), REAL);
+  assert.deepEqual(app('netflix').icon.resolved, RED);
+  assert.equal(files.read('icons/site-netflix.png'), `data:image/png;base64,${btoa('red N')}`);
+  assert.equal(app('spotify').icon.resolved.file, 'logo-spotify.png');
+  const added = (id, url) => files.write(`apps/${id}.json`, JSON.stringify({ ...APPS[0], id, name: 'Mine', launch: { ...APPS[0].launch, url } }));
+  added('mine', 'https://netflix.com/browse');
+  added('fake', 'https://netflix.com.example');
+  heard.appSaved();
+  assert.deepEqual(app('mine').icon.resolved, RED);
+  assert.notEqual(app('fake').icon.resolved.file, RED.file);
+});
+
+test('a tile saved before the real icons gets its own, and a picture the person chose stays', () => {
+  const old = (id, icon) => ({ [`apps/${id}.json`]: JSON.stringify({ ...APPS.find((a) => a.id === id), icon, ...(id === 'youtube' && { name: 'YouTube in the browser' }) }) });
+  const custom = { from: 'bundled', name: 'film' };
+  const { app } = setup(paper(), REAL, { ...old('youtube', {}), ...old('netflix', { custom, resolved: { source: 'bundled', file: 'logo-netflix.png' } }) });
+  assert.deepEqual(app('netflix').icon, { custom, resolved: RED });
+  assert.equal(app('youtube').name, 'YouTube');
 });
 
 test('the symbols and their words are the desktop app\'s', () => {

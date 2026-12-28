@@ -23,7 +23,7 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::SplitHorizonState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, home_rows_model};
+use crate::data::{Row, Tile, TileAction, home_rows_model, on_app_shelf};
 
 pub const ID: &str = "split-horizon";
 pub const MINIMAL_ID: &str = "horizon-minimal";
@@ -70,7 +70,7 @@ struct SplitHorizon {
 fn placed(rows: &[Row]) -> Vec<(Tile, String)> {
     let mut apps: Vec<(Tile, String)> = Vec::new();
     for row in rows {
-        for tile in row.tiles.iter().filter(|t| t.action == TileAction::App) {
+        for tile in row.tiles.iter().filter(|t| on_app_shelf(row, t)) {
             if !apps.iter().any(|(t, _)| t.id == tile.id) {
                 apps.push((tile.clone(), row.id.clone()));
             }
@@ -121,7 +121,7 @@ impl SplitHorizon {
     }
 
     fn show(&mut self, ctx: &mut Ctx) {
-        self.apps = placed(&ctx.shared.rows);
+        self.apps = placed(&ctx.shared.lasting_rows());
         let row = Row {
             id: self.id.into(),
             title: String::new(),

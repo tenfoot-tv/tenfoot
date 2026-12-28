@@ -124,7 +124,7 @@ fn lines(rows: &[Row], player: Option<(usize, usize)>) -> Vec<GuideLine> {
 
 impl Guide {
     fn show(&mut self, ctx: &mut Ctx) {
-        self.rows = shown_rows(&ctx.shared.rows);
+        self.rows = shown_rows(&ctx.shared.lasting_rows());
         let playing = ctx.ui.global::<crate::NowPlaying>();
         let source = playing.get_source().to_string();
         self.player = if playing.get_shown() { playing_app(&self.rows, &source) } else { None };

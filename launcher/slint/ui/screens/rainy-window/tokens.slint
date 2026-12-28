@@ -33,16 +33,17 @@ export global RainyWindowTokens {
     // weather line under it (body-lg, 18 px, raised to the 1 rem floor).
     out property <length> clock-size: 3.8 * Tokens.rem;
     out property <float> clock-tracking: -0.02;
-    out property <length> line-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.text-scale);
+    out property <length> line-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.9 * Tokens.rem) * Tokens.user-text-scale);
     out property <length> line-gap: 0.2 * Tokens.rem;
 
     // The dock: five tiles across, 24 px apart, 160 px tall, radius 20.
     // Larger text makes the tiles taller (half as fast as the text).
-    out property <int> across: 5;
+    // Upright, four: a name needs that much room.
+    out property <int> across: Tokens.upright ? 4 : 5;
     out property <float> grow: max(1, (1 + Tokens.text-scale) / 2);
     out property <length> tile-gap: 1.2 * Tokens.rem;
-    out property <length> tile-height: 8 * Tokens.rem * grow;
-    out property <length> tile-radius: 1 * Tokens.rem;
+    out property <length> tile-height: Tokens.upright ? 2 * tile-pad + icon-size + icon-gap + 2.6 * name-size : 8 * Tokens.rem * grow;
+    out property <length> tile-radius: 1 * Tokens.shape;
     out property <length> tile-pad: 1 * Tokens.rem;
     // The glass: the design's surface-glass #4a344f, made as the skin's
     // strong surface lifted by a little of the text colour (#483948 in the
@@ -61,7 +62,7 @@ export global RainyWindowTokens {
     // The design's 30 px symbol, raised to 72 px: a tile carries an app's
     // own picture, which needs the room to be told apart from the sofa.
     out property <length> icon-size: 3.6 * Tokens.rem * grow;
-    out property <length> icon-radius: 0.6 * Tokens.rem * grow;
+    out property <length> icon-radius: 0.6 * Tokens.shape * grow;
     out property <length> plate-pad: 0.4 * Tokens.rem * grow;
     out property <float> monogram-scale: 0.45;
     out property <length> icon-gap: 0.4 * Tokens.rem;
@@ -77,7 +78,7 @@ export global RainyWindowTokens {
     // Under the dock, at the right: Settings (a filled gear and the word,
     // body-md 16 px semibold, raised to the 1 rem floor).
     out property <length> settings-gap: 1.2 * Tokens.rem;
-    out property <length> settings-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.8 * Tokens.rem) * Tokens.text-scale);
+    out property <length> settings-size: max(Tokens.font-size-label-floor, max(Tokens.font-size-label-floor, 0.8 * Tokens.rem) * Tokens.user-text-scale);
     out property <length> settings-icon: 1.4 * Tokens.rem * Tokens.text-scale;
     out property <length> settings-icon-gap: 0.5 * Tokens.rem;
     out property <length> settings-pad-x: 0.6 * Tokens.rem;

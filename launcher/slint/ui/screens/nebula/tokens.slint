@@ -29,7 +29,7 @@ export global NebulaTokens {
     out property <length> entry-gap: 0.5 * Tokens.rem;
     out property <length> entry-pad-x: 1.1 * Tokens.rem;
     out property <length> entry-pad-y: 0.7 * Tokens.rem;
-    out property <length> entry-radius: 0.7 * Tokens.rem;
+    out property <length> entry-radius: 0.7 * Tokens.shape;
     out property <length> entry-size: max(Tokens.font-size-label-floor, 1.4 * Tokens.rem * root.ts);
     out property <length> entry-icon: 1.6 * Tokens.rem * max(1, root.ts);
     out property <length> entry-icon-gap: 1.1 * Tokens.rem;
@@ -65,16 +65,16 @@ export global NebulaTokens {
 
     // The tiles: six across, 24 px apart, 216 px tall.
     out property <length> tile-gap: 1.2 * Tokens.rem;
-    out property <length> tile-least: 10.4 * Tokens.rem * (Tokens.large-text ? 1 + 0.75 * (root.ts - 1) : 1);
+    out property <length> tile-least: (Tokens.upright ? 7 : 10.4) * Tokens.rem * (Tokens.large-text ? 1 + 0.75 * (root.ts - 1) : 1);
     out property <length> tile-h: 10.8 * Tokens.rem;
-    out property <length> tile-radius: 0.9 * Tokens.rem;
+    out property <length> tile-radius: 0.9 * Tokens.shape;
     out property <length> tile-pad: 0.7 * Tokens.rem;
     out property <length> tile-size: max(Tokens.font-size-label-floor, 1.5 * Tokens.rem * root.ts);
-    out property <length> symbol: 3 * Tokens.rem;
+    out property <length> symbol: max(3 * Tokens.rem, Tokens.upright ? 30px : 0px);
     out property <length> symbol-gap: 0.9 * Tokens.rem;
     // An app's own picture carries its own margin: a little larger.
-    out property <length> picture: 3.6 * Tokens.rem;
-    out property <length> picture-radius: 0.5 * Tokens.rem;
+    out property <length> picture: max(3.6 * Tokens.rem, Tokens.upright ? 36px : 0px);
+    out property <length> picture-radius: 0.5 * Tokens.shape;
     out property <length> plate-pad: 0.25 * Tokens.rem;
     out property <float> monogram-scale: 0.42;
     // The focused tile is 5 % larger with its 4 px frame; the core's ring is

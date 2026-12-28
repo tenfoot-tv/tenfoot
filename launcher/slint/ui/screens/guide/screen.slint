@@ -22,7 +22,7 @@
 // "guide-player-pause" and "guide-player-next".
 
 import { Tokens } from "../../tokens.slint";
-import { Focus, Focusable, Glide } from "../../core/focus.slint";
+import { Focus, Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
 import { Glyph } from "../../core/basics.slint";
 import { HomeData, NowPlaying } from "../../core/data.slint";
@@ -491,6 +491,13 @@ export component GuideScreen inherits Rectangle {
         font-family: GuideTokens.font;
         font-size: GuideTokens.heading-size;
         accessible-role: none;
+    }
+
+    Pull {
+        key: "page";
+        axis: "y";
+        at <=> root.shift;
+        most: column.preferred-height + 2 * root.spill - root.view-h;
     }
 
     // The guide comes first in the tree, so Home lands on the first app.

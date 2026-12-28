@@ -509,6 +509,14 @@ export function create(ctx) {
     }
   }
 
+  function wantsStill() {
+    try {
+      return JSON.parse(ctx.store.files.read('config.json') ?? '{}').reduceMotion === true;
+    } catch {
+      return false; // a damaged file: session.js tells the person
+    }
+  }
+
   // ----- The canvas -----
 
   function findCanvas() {
@@ -553,7 +561,11 @@ export function create(ctx) {
       listen(window, 'keyup', keyUp, true);
       listen(window, 'pointerdown', () => { ctx.lastInput = 'key'; }, true);
       // Before the next one: a swipe is no press.
-      swipes({ listen, window, now: env.now, canvas: findCanvas, act });
+      swipes({
+        listen, window, now: env.now, canvas: findCanvas, act,
+        native: () => (ctx.native?.pull_start ? ctx.native : null),
+        still: () => env.window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || wantsStill(),
+      });
       listen(window, 'pointerup', (event) => {
         findCanvas();
         gesture('person');

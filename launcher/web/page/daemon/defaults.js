@@ -8,7 +8,7 @@ const site = (id, name, url) => ({
 const own = (id, name) => ({ ...site(id, name), launch: { kind: 'builtIn', screen: id }, fullscreen: 'off' });
 
 const WATCH = [
-  site('youtube', 'YouTube in the browser', 'https://www.youtube.com'),
+  site('youtube', 'YouTube', 'https://www.youtube.com'),
   site('netflix', 'Netflix', 'https://www.netflix.com'),
   site('disney-plus', 'Disney+', 'https://www.disneyplus.com'),
   site('prime-video', 'Prime Video', 'https://www.primevideo.com'),

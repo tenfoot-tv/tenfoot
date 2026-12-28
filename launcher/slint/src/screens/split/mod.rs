@@ -77,7 +77,7 @@ impl Split {
     fn show(&mut self, ctx: &mut Ctx) {
         // The same rows as Lavender: Settings and "Add an app" have their own
         // words at the bottom.
-        self.rows = shown_rows(&ctx.shared.rows);
+        self.rows = shown_rows(&ctx.shared.lasting_rows());
         let state = ctx.ui.global::<SplitState>();
         state.set_rows(home_rows_model(ctx, "split", &self.rows));
         state.set_empty(self.rows.is_empty());

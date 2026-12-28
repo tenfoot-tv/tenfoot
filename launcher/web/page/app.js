@@ -161,9 +161,10 @@ async function run() {
   if (!hasWebGl()) throw new NoWebGl("WebGL 2 is missing");
   capPixelRatio(window);
 
-  const [{ createDaemon }, { readLogos }, wasm, assets] = await Promise.all([
+  const [{ createDaemon }, { readLogos }, { renewer }, wasm, assets] = await Promise.all([
     import("./daemon/index.js"),
     import("./daemon/logos.js"),
+    import("./renew.js"),
     import("./pkg/tenfoot_web.js"),
     loadAssets(),
   ]);
@@ -186,6 +187,7 @@ async function run() {
   const logos = await readLogos(asset("logos/simple-icons.tsv.gz"));
   const daemon = createDaemon({ env, toInterface, native: () => (started ? wasm : null), logos, asset });
   daemon.ctx.on("limit", onLimit);
+  renewer({ window, events: daemon.ctx.on, worker: offline });
   let picture = null; // the newest one from the person's own files; only one is on screen
   daemon.ctx.on("filePicture", (value) => (picture = value));
 
@@ -224,7 +226,7 @@ async function run() {
   setTimeout(() => (cover.hidden = cover.classList.contains("gone")), 400);
 }
 
-run().catch(fail);
-
 // Registers sw.js. The browser's own install button stays.
-import("./install.js").then(({ create }) => create(window).startOffline()).catch(console.warn);
+const offline = import("./install.js").then(({ create }) => create(window).startOffline()).catch(console.warn);
+
+run().catch(fail);

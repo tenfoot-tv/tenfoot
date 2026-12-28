@@ -14,7 +14,7 @@
 
 import { Tokens } from "../../tokens.slint";
 import { Label } from "../../core/widgets.slint";
-import { GlassNav, Actions, ChoiceData, ChoiceRow, ConsoleFrame, Glyph, NoteRow, PlainButton, PushRow, Rails, Section, StatusLine, TaskFrame, ToggleRow } from "../../core/controls.slint";
+import { GlassNav, Actions, Answers, ChoiceData, ChoiceRow, ConsoleFrame, Glyph, NoteRow, PlainButton, PushRow, Rails, Section, StatusLine, TaskFrame, ToggleRow } from "../../core/controls.slint";
 import { ButtonsTokens } from "tokens.slint";
 
 export { ButtonsTokens }
@@ -153,16 +153,11 @@ export component ButtonsScreen inherits Rectangle {
         text: ButtonsState.confirm-text;
         announce: true;
 
-        Actions {
-            PlainButton {
-                fid: "buttons-yes";
-                text: ButtonsState.yes-text;
-            }
-
-            PlainButton {
-                fid: "buttons-no";
-                text: ButtonsState.no-text;
-            }
+        Answers {
+            yes-fid: "buttons-yes";
+            yes: ButtonsState.yes-text;
+            no-fid: "buttons-no";
+            no: ButtonsState.no-text;
         }
     }
 

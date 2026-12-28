@@ -47,11 +47,13 @@ export global SplitHorizonTokens {
     // The row: five tall tiles across the page, 64 px apart, each 1.52 times
     // as tall as it is wide; more apps slide. The focused tile grows 5 %
     // (the design's 5.7 %, kept under the 6 % rule).
-    out property <int> across: 5;
-    out property <length> tile-gap: 3.2 * Tokens.rem;
+    // An upright screen (a phone) has the height for tiles as large as the
+    // design's beside the words, so two and a bit fit across.
+    out property <float> across: Tokens.upright ? 2.4 : 5;
+    out property <length> tile-gap: max(3.2 * Tokens.rem, Tokens.upright ? 14px : 0px);
     out property <float> tile-aspect: 1.52;
     out property <float> focus-grow: 1.05;
-    out property <length> tile-radius: 0.7 * Tokens.rem;
+    out property <length> tile-radius: 0.7 * Tokens.shape;
     // On a screen too short for the design's tiles (wide screens, large
     // text) they get shorter and narrower, keeping this much room under the
     // weather line.
@@ -72,13 +74,13 @@ export global SplitHorizonTokens {
 
     // The round badge in the middle of a tile: the app's symbol on dark, the
     // app's own picture inside it, or its letters.
-    out property <length> badge-size: 5.8 * Tokens.rem * max(1, (1 + Tokens.text-scale) / 2);
+    out property <length> badge-size: (Tokens.upright ? 9 : 5.8) * Tokens.rem * max(1, (1 + Tokens.text-scale) / 2);
     out property <float> symbol-share: 0.62;
     out property <float> plus-share: 0.5;
     out property <float> picture-share: 0.6;
     out property <float> monogram-scale: 0.4;
     out property <length> plate-pad: 0.3 * Tokens.rem;
-    out property <length> icon-radius: 0.6 * Tokens.rem;
+    out property <length> icon-radius: 0.6 * Tokens.shape;
 
     // The drawn art (art-*.svg): the design's five pictures, redrawn as
     // shapes for this project; one per tile in turn.

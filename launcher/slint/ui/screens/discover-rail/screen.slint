@@ -23,7 +23,7 @@
 // and "discover-rail-network" (when the network status is placed in a slot).
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide } from "../../core/focus.slint";
+import { Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { Glyph } from "../../core/basics.slint";
 import { HomeData, NowPlaying, TileData } from "../../core/data.slint";
@@ -479,10 +479,10 @@ component SmallSlot inherits Rectangle {
             color: Tokens.color-text-muted;
             accessible-label: DiscoverRailState.weather-label + ": " + HomeData.temperature + ", " + DiscoverRailState.weather-words;
         }
-        if root.widget == "weather" && DiscoverRailState.weather-words != "": Dot {
+        if root.widget == "weather" && DiscoverRailState.weather-words != "" && !Tokens.upright: Dot {
             font-size: DiscoverRailTokens.body-lg;
         }
-        if root.widget == "weather" && DiscoverRailState.weather-words != "": Text {
+        if root.widget == "weather" && DiscoverRailState.weather-words != "" && !Tokens.upright: Text {
             text: DiscoverRailState.weather-words;
             vertical-alignment: center;
             font-family: DiscoverRailTokens.font-body;
@@ -647,6 +647,30 @@ export component DiscoverRailScreen inherits Rectangle {
     MovingLayer {
         width: parent.width;
         height: parent.height;
+    }
+
+    Rectangle {
+        x: root.rail-w;
+        y: root.big-y;
+        width: root.width - root.rail-w;
+        height: root.big-h;
+        Pull {
+            key: "big";
+            at <=> root.big-slide;
+            most: root.nb * root.big-pitch - root.gap - root.view-w;
+        }
+    }
+
+    if root.two: Rectangle {
+        x: root.rail-w;
+        y: root.small-y;
+        width: root.width - root.rail-w;
+        height: root.small-h;
+        Pull {
+            key: "small";
+            at <=> root.small-slide;
+            most: root.ns * root.small-pitch - root.gap - root.view-w;
+        }
     }
 
     // The chosen row's cards come first in the tree, so Home lands on the

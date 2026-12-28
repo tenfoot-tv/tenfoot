@@ -14,6 +14,7 @@ use launcher_core::protocol::{DaemonMessage, UiMessage};
 use serde::Deserialize;
 use slint::ComponentHandle;
 use tenfoot_ui::app::{self, App, AppRc};
+use tenfoot_ui::core::pull::Axis;
 use tenfoot_ui::link::{DaemonLink, Inbox};
 use tenfoot_ui::skin::Display;
 use wasm_bindgen::prelude::*;
@@ -102,6 +103,63 @@ pub fn receive(json: &str) {
             }
         }
         Err(e) => page::log_error(&format!("A message from the daemon was skipped: {e}")),
+    }
+}
+
+fn with_app<T: Default>(f: impl FnOnce(&mut App) -> T) -> T {
+    let app = APP.with_borrow(Clone::clone);
+    let answer = app.and_then(|app| app.try_borrow_mut().ok().map(|mut app| f(&mut app))).unwrap_or_default();
+    // Wakes the event loop, which draws what changed.
+    let _ = slint::invoke_from_event_loop(|| {});
+    answer
+}
+
+/// What touches the picture now: a finger, or a mouse.
+#[wasm_bindgen]
+pub fn touched(finger: bool) {
+    with_app(|app| app.touched(finger));
+}
+
+/// A finger at `x`, `y` on the canvas (CSS pixels) starts to go along `axis`
+/// ("x" or "y"). False when nothing there slides that way.
+#[wasm_bindgen]
+pub fn pull_start(axis: &str, x: f32, y: f32) -> bool {
+    let axis = if axis == "x" { Axis::X } else { Axis::Y };
+    with_app(|app| app.pull_start(axis, x, y))
+}
+
+/// It goes on by `way` CSS pixels (up and left are more). False at the end.
+#[wasm_bindgen]
+pub fn pull_by(way: f32) -> bool {
+    with_app(|app| app.pull_by(way))
+}
+
+#[wasm_bindgen]
+pub fn pull_end() {
+    with_app(App::pull_end);
+}
+
+/// The screen in words for a screen reader, as JSON
+/// (`launcher/slint/src/app/pull.rs`, `Told`). Empty when there is nothing yet.
+#[wasm_bindgen]
+pub fn read_screen() -> String {
+    let app = APP.with_borrow(Clone::clone);
+    app.and_then(|app| app.try_borrow().ok().and_then(|app| serde_json::to_string(&app.told()).ok()))
+        .unwrap_or_default()
+}
+
+/// A screen reader presses the item with this id.
+#[wasm_bindgen]
+pub fn press(id: &str) {
+    with_app(|app| app.click(id));
+}
+
+/// A font for writing systems the bundled ones lack, by their ISO 15924 codes
+/// ("Hani Kana"; "Zsye" for emoji).
+#[wasm_bindgen]
+pub fn add_letters(font: Vec<u8>, scripts: &str) {
+    if tenfoot_ui::fonts::add_letters(font, scripts) {
+        with_app(App::draw_text_again);
     }
 }
 

@@ -23,6 +23,9 @@ const ASSETS = [
   ["resources/logos/simple-icons.tsv.gz", "logos/simple-icons.tsv.gz"],
   ["themes/default/wallpapers", "themes/default/wallpapers", ".jpg"],
 ];
+// The websites' own icons, found once by crates/core/examples/site_icons.rs and kept here (not in the repository).
+// Delete the folder to find them again.
+const SITE_ICONS = join(here, "site-icons");
 const FONTS = ["atkinson-450.ttf", "OFL-atkinson-hyperlegible-next.txt"];
 
 function stop(what, fix) {
@@ -69,9 +72,20 @@ function compile() {
   ]);
 }
 
+function findSiteIcons() {
+  if (existsSync(join(SITE_ICONS, "index.json"))) return;
+  try {
+    run("cargo", ["run", "-p", "launcher-core", "--example", "site_icons", "--", SITE_ICONS]);
+  } catch {
+    console.warn("The websites' own icons could not be fetched: the tiles show plain logos.");
+  }
+}
+
 function copyBundled() {
   const assets = join(page, "assets");
   rmSync(assets, { recursive: true, force: true });
+  findSiteIcons();
+  if (existsSync(join(SITE_ICONS, "index.json"))) cpSync(SITE_ICONS, join(assets, "site-icons"), { recursive: true });
   for (const [from, to, ending] of ASSETS) {
     const source = join(root, from);
     if (!existsSync(source)) stop(from, "get the whole repository");

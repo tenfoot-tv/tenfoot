@@ -85,3 +85,24 @@ export function drawLogo(document, logo, ink = INK, plate = PLATE) {
   paint.fill(new (document.defaultView.Path2D)(logo.path));
   return canvas.toDataURL('image/png');
 }
+
+/** The websites' own icons that came with this build: `{ host, source, file, dominantColor }` by app ID. */
+export function readSiteIcons(ctx) {
+  try { return JSON.parse(new TextDecoder().decode(ctx.asset('site-icons/index.json'))); } catch { return {}; }
+}
+
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return null; } };
+
+/** The icon of an app from Tenfoot's list, or of any website at the same address. */
+export function siteIconFor(app, icons) {
+  if (app.launch.kind !== 'website') return null;
+  const host = hostOf(app.launch.url);
+  if (icons[app.id]?.host === host) return icons[app.id];
+  return Object.values(icons).find((icon) => icon.host === host) ?? null;
+}
+
+export function pngUrl(bytes) {
+  let text = '';
+  for (const byte of new Uint8Array(bytes)) text += String.fromCharCode(byte);
+  return `data:image/png;base64,${btoa(text)}`;
+}

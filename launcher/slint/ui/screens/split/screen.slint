@@ -22,7 +22,7 @@
 // "split-network" (when the network status is placed on the top line).
 
 import { Tokens } from "../../tokens.slint";
-import { Focus, Focusable, Glide } from "../../core/focus.slint";
+import { Focus, Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, NowPlaying, RowData, TileData } from "../../core/data.slint";
 import { SplitTokens } from "tokens.slint";
@@ -435,6 +435,13 @@ export component SplitScreen inherits Rectangle {
     }
     changed rows-h => {
         fit-rows();
+    }
+
+    Pull {
+        key: "page";
+        axis: "y";
+        at <=> root.shift;
+        most: column.preferred-height - root.rows-h;
     }
 
     // The categories come first in the tree, so Home lands on the first app.

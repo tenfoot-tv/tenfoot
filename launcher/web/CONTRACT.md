@@ -15,6 +15,9 @@ ours. Everything stays visible. When someone picks something a browser can't do,
 - `readFile(path: string): Uint8Array | null`: a file of the virtual config folder (`/config/...`) or a bundled asset (`/assets/...`).
 The wasm exports (`launcher/web/src/lib.rs`): `start(options_json)`, `receive(json)` (one `DaemonMessage`),
 `theme_export(skin_json, shell, options_json): string`, `theme_import(code): string` (JSON, or throws a sentence).
+For a finger: `touched(finger)`, `pull_start(axis, x, y): bool`, `pull_by(way): bool`, `pull_end()` (`launcher/slint/src/app/pull.rs`).
+`read_screen()`: the screen in words as JSON (`Told` in the same file); `press(id)`: a screen reader chooses an item.
+`add_letters(bytes, scripts)`: a font for writing systems the bundled ones lack (`launcher/slint/src/fonts.rs`).
 
 ## Daemon modules (`page/daemon/*.js`, ES modules, no libraries, no build step)
 Each module: `export function create(ctx)` returning `{ handles: [message types], handle(message), start?(), stop?() }`.
@@ -40,9 +43,11 @@ the interface sends `launch` synchronously from the key event, so do not `await`
 | Sites | `daemon/sites.js`, `daemon/games.js` | launch, addApp, installedApps, catalog, games |
 | Radio and weather | `daemon/radio.js`, `daemon/weather.js` | radio, weather |
 | Media | `daemon/media.js`, `daemon/levels.js`, `page/viewer.css` | files, media, visualiser, audioLevels, filmPosition, resumeFilm |
-| Input | `daemon/input.js`, `daemon/swipe.js` (a swipe becomes steps of the focus) | gives `input` messages; systemKeyboard |
+| Letters | `daemon/letters.js`: fetches a font from `site/letters/` when a name needs it; hears the words on screen as the event `words` | |
+| Screen reader | `daemon/reader.js`: the screen in words over the picture (`read_screen()`, `press(id)`); looks after every message (the event `told`), key and tap, and tells the event `words` | |
+| Input | `daemon/input.js`, `daemon/swipe.js` (what slides follows the finger; on a carousel a swipe is steps of the focus) | gives `input` messages; systemKeyboard |
 | Limits | `daemon/limits.js` | power, sleepTimer, homeAfterWake, sleepScreenOnly, phoneRemote, phoneField, eject, autolaunch, shellMode, update, exitToDesktop, goToDesktop, screenMode, callForHelp, wifi, voice |
-| Install and offline | `page/sw.js`, `page/manifest.webmanifest`, `page/install.js`, `page/icons/` | |
+| Install, offline and new versions | `page/sw.js`, `page/renew.js`, `page/manifest.webmanifest`, `page/install.js`, `page/icons/` | |
 | Page | `page/index.html`, `page/app.css`, `page/app.js` | |
 | Rust | `launcher/web/Cargo.toml`, `src/`, `build.mjs`, and wasm paths in `launcher/slint/src`, `crates/core` | |
 Tests: `launcher/web/tests/<file>.test.mjs`, run with `node --test "launcher/web/tests/*.test.mjs"`.

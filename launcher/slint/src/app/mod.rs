@@ -58,6 +58,7 @@ mod glass;
 mod keyboard;
 mod moving;
 mod picker;
+mod pull;
 mod voice;
 
 /// One GET to the weather service: the URL in, the body or a reason out.
@@ -84,6 +85,8 @@ pub struct Options {
     /// Read the rows from this config folder instead of `TV_LAUNCHER_CONFIG`
     /// (tests that run the real daemon next to the window).
     pub config_dir: Option<PathBuf>,
+    /// Home ends in "Make it yours" (always in a browser).
+    pub own_row: bool,
     /// The weather service (tests give a fake; `None`: Open-Meteo over HTTPS).
     pub weather_get: Option<WeatherGet>,
 }
@@ -179,6 +182,9 @@ pub struct App {
     next_id: u64,
     /// Focus id -> position on screen, for screen readers (`Focus.index-of`).
     order: Rc<RefCell<HashMap<String, i32>>>,
+    /// A finger was the last to point, not a mouse, and what it drags.
+    touching: bool,
+    pull: Option<crate::core::pull::Pull>,
     generation: i32,
     assets: Option<PathBuf>,
     paths: Option<ConfigPaths>,
@@ -305,6 +311,7 @@ impl App {
         let shared = Shared {
             home: home.clone(),
             admin_code_hash,
+            own_row: options.own_row || cfg!(target_arch = "wasm32"),
             code_asks: config.as_ref().map(|c| c.code_asks).unwrap_or_default(),
             offline: options.offline,
             safe_theme: options.safe_theme,
@@ -335,6 +342,8 @@ impl App {
             looks: 0,
             next_id: first_request_id(started_millis()),
             order: Rc::default(),
+            touching: false,
+            pull: None,
             generation: 0,
             assets: skin::find_assets(),
             paths,
@@ -388,6 +397,8 @@ impl App {
         focus.on_hovered(move |id| w(&|app| app.hover(&id)));
         let w = with.clone();
         focus.on_clicked(move |id| w(&|app| app.click(&id)));
+        let w = with.clone();
+        focus.on_step_to(move |id| w(&|app| app.step_to(&id)));
         let w = with.clone();
         focus.on_back(move || w(&|app| app.action(Action::Back)));
         let w = with.clone();
@@ -929,7 +940,22 @@ impl App {
         typing
     }
 
+    /// New letters came (`fonts::add_letters`): every text is laid out again,
+    /// as after a move to a screen with another scale.
+    pub fn draw_text_again(&mut self) {
+        let window = self.ui.window();
+        let scale_factor = window.scale_factor();
+        for scale_factor in [scale_factor * 1.01, scale_factor] {
+            window.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor });
+        }
+        self.refresh_focus(false);
+    }
+
     pub fn hover(&mut self, id: &str) {
+        // A finger only rests here on its way to a tap or a drag.
+        if self.touching {
+            return self.set_pointer(true);
+        }
         if !self.mouse.entered() {
             return;
         }
@@ -939,6 +965,12 @@ impl App {
             self.set_resting(true);
             self.focus_moved();
         }
+    }
+
+    /// An arrow beside a row (`Focus.step-to`): the focus moves, nothing opens.
+    pub fn step_to(&mut self, id: &str) {
+        self.set_resting(false);
+        self.focus(id);
     }
 
     pub fn click(&mut self, id: &str) {
@@ -1116,7 +1148,9 @@ impl App {
             return;
         }
         let window = self.ui.window();
-        let height = window.size().to_logical(window.scale_factor()).height;
+        // Upright, the Home button's room under the page is not the page's.
+        let height =
+            window.size().to_logical(window.scale_factor()).height - self.ui.global::<Tokens>().get_touch_foot();
         // A list screen's header and rail stay put, and its rows start under
         // the header. In the header the rows show from the top (as when the
         // header scrolled with them), so Down reaches the first row; beside

@@ -1,0 +1,4 @@
+/letters/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000
+  X-Robots-Tag: noindex

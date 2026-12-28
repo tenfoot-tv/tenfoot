@@ -25,6 +25,7 @@ use slint::SharedString;
 
 use super::focus::{Item, Place};
 use super::navigation::Rect;
+use super::pull::Pull;
 
 /// Below this opacity an item counts as gone (a fade on its way out).
 const MIN_OPACITY: f32 = 0.01;
@@ -52,6 +53,108 @@ pub fn focusable_items(window: &impl ComponentHandle) -> Vec<Item> {
         ControlFlow::<()>::Continue(())
     });
     items
+}
+
+/// What a screen reader is told of one thing on the screen.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Said {
+    /// Empty for what can't take the focus.
+    pub id: String,
+    pub kind: Kind,
+    pub label: String,
+    pub description: String,
+    /// What a text field holds, or how far something is.
+    pub value: String,
+    pub checked: Option<bool>,
+    pub enabled: bool,
+    /// Read out as soon as it shows or changes; an urgent one at once.
+    pub live: Option<Live>,
+    pub rect: (f32, f32, f32, f32),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    Button,
+    TextField,
+    Group,
+    Image,
+    Progress,
+    Text,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Live {
+    Polite,
+    Assertive,
+}
+
+/// The screen in words, in tree order: what the system's screen reader gets
+/// from the desktop app, for the browser's page to pass on (launcher/web).
+pub fn said(window: &impl ComponentHandle) -> Vec<Said> {
+    let mut all = Vec::new();
+    let mut seen = HashSet::new();
+    let root = ItemRc::new_root(WindowInner::from_pub(window.window()).component());
+    root.visit_descendants(|item| {
+        let kind = match item.accessible_role() {
+            AccessibleRole::None => return ControlFlow::<()>::Continue(()),
+            AccessibleRole::TextInput => Kind::TextField,
+            AccessibleRole::Groupbox => Kind::Group,
+            AccessibleRole::Image => Kind::Image,
+            AccessibleRole::ProgressIndicator => Kind::Progress,
+            AccessibleRole::Text => Kind::Text,
+            _ => Kind::Button,
+        };
+        let string = |what| item.accessible_string_property(what).map(String::from).unwrap_or_default();
+        let id = string(AccessibleStringProperty::Id);
+        let label = string(AccessibleStringProperty::Label);
+        if (id.is_empty() && label.is_empty()) || !shown(item) || (!id.is_empty() && !seen.insert(id.clone())) {
+            return ControlFlow::Continue(());
+        }
+        let geometry = item.geometry();
+        let p = item.map_to_window(geometry.origin);
+        all.push(Said {
+            kind,
+            label,
+            description: string(AccessibleStringProperty::Description),
+            value: string(AccessibleStringProperty::Value),
+            checked: (string(AccessibleStringProperty::Checkable) == "true")
+                .then(|| string(AccessibleStringProperty::Checked) == "true"),
+            enabled: string(AccessibleStringProperty::Enabled) != "false",
+            live: match string(AccessibleStringProperty::LiveRegion).as_str() {
+                "polite" => Some(Live::Polite),
+                "assertive" => Some(Live::Assertive),
+                _ => None,
+            },
+            rect: (p.x, p.y, geometry.size.width, geometry.size.height),
+            id,
+        });
+        ControlFlow::Continue(())
+    });
+    all
+}
+
+/// Everything a finger can drag on this screen, in tree order.
+pub fn pulls(window: &impl ComponentHandle) -> Vec<Pull> {
+    let mut pulls = Vec::new();
+    let root = ItemRc::new_root(WindowInner::from_pub(window.window()).component());
+    root.visit_descendants(|item| {
+        if let Some(text) = text_of(item)
+            && text.starts_with("tenfoot-pull ")
+            // `visible: false` wraps the mark in a visibility clip of its own.
+            && let Some(clip) = item.parent_item(ParentItemTraversalMode::StopAtPopups)
+            && let Some(holder) = clip.parent_item(ParentItemTraversalMode::StopAtPopups)
+            && shown(&holder)
+        {
+            let geometry = holder.geometry();
+            let p = holder.map_to_window(geometry.origin);
+            pulls.extend(Pull::read(&text, Rect::new(p.x, p.y, geometry.size.width, geometry.size.height)));
+        }
+        ControlFlow::<()>::Continue(())
+    });
+    pulls
 }
 
 /// The `Area` (ui/core/glass/parts.slint) the item is in, and what the glass
@@ -110,12 +213,14 @@ fn marker(item: &ItemRc) -> Option<SharedString> {
     if child.downcast::<Clip>().is_some() {
         child = child.first_child()?;
     }
-    let text = if let Some(t) = child.downcast::<SimpleText>() {
-        t.as_pin_ref().text()
-    } else {
-        child.downcast::<ComplexText>()?.as_pin_ref().text()
-    };
-    text.starts_with("tenfoot-").then_some(text)
+    text_of(&child).filter(|text| text.starts_with("tenfoot-"))
+}
+
+fn text_of(item: &ItemRc) -> Option<SharedString> {
+    if let Some(t) = item.downcast::<SimpleText>() {
+        return Some(t.as_pin_ref().text());
+    }
+    Some(item.downcast::<ComplexText>()?.as_pin_ref().text())
 }
 
 /// The destination a `Glide` writes in its marker: "tenfoot-glide <x> <y>".

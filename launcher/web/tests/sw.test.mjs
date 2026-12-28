@@ -83,13 +83,14 @@ test('starts offline after one visit, with or without a query', async () => {
 test('one file that cannot be fetched stops the install', async () => {
   const w = worker(V1, fakeCaches(), async (url) => (url.endsWith('app.js') ? new Response('', { status: 404 }) : online(url)));
   await assert.rejects(w.run('install'));
+  assert.equal(w.self.skipped, false);
 });
 
-test('a new version waits, and the running one keeps its own files', async () => {
+test('a new version takes over once it is complete, and the running one keeps its own files till then', async () => {
   const { caches, w: old } = await started();
   const next = worker(V2, caches, async () => new Response('new'));
   await next.run('install');
-  assert.equal(next.self.skipped, false);
+  assert.equal(next.self.skipped, true);
   assert.equal(await (await old.get('./', { mode: 'navigate' })).text(), `body of ${SCOPE}`);
   assert.equal(await (await next.get('./', { mode: 'navigate' })).text(), 'new');
 });

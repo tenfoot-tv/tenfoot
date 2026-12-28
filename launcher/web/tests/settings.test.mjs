@@ -46,13 +46,26 @@ test('the first start has the three rows, and every website is the catalog entry
   for (const id of ids) {
     const app = json(`apps/${id}.json`);
     const entry = catalog.find((e) => e.id === id);
-    assert.equal(app.name, entry.name);
+    // Everything is in the browser here.
+    assert.equal(app.name, entry.name.replace(' in the browser', ''));
     if (entry.kind === 'website') assert.equal(app.launch.url, entry.url);
     else assert.deepEqual(app.launch, { kind: 'builtIn', screen: id });
   }
   assert.equal(files.list('apps/').length, ids.length);
   assert.equal(APPS.length, ids.length);
   assert.equal(ROWS.rows.length, 3);
+});
+
+test('the website opens the app on one home screen, once', () => {
+  const at = (href) => {
+    const went = [];
+    const window = { crypto: globalThis.crypto, location: { href }, history: { state: null, replaceState: (_, __, url) => went.push(String(url)) } };
+    const s = setup({ env: { window, document: {}, now: () => 1000 } });
+    return [s.json('config.json').activeShell, went];
+  };
+  assert.deepEqual(at('https://app.example/?home=nebula'), ['nebula', ['https://app.example/']]);
+  assert.deepEqual(at('https://app.example/?home=nothing&source=installed'), ['living-room', ['https://app.example/?source=installed']]);
+  assert.deepEqual(at('https://app.example/'), ['living-room', []]);
 });
 
 test('a second start changes nothing the person did', () => {

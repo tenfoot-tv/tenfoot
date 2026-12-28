@@ -38,8 +38,25 @@ export global Tokens {
     // 1920x1080, 40 px at 4K); a wider one (2560x1080) is sized by its height
     // so the whole screen still fits; a 4:3 one (1024x768) by its width.
     in-out property <length> rem: 20px;
+    // An upright one (a phone in the hand, a turned monitor) holds four fifths
+    // as much across: at width / 96 a phone's buttons are too small to touch.
     pure public function rem-for(width: length, height: length) -> length {
-        min(width / 96, height / 54)
+        height > width ? width / 78 : min(width / 96, height / 54)
+    }
+    // The window is upright (set with rem). Text is read close by there, and
+    // fingers need larger targets.
+    in-out property <bool> upright;
+    // The room the touch Home button has to itself under an upright page.
+    out property <length> touch-foot: root.upright ? 64px : 0px;
+    // A phone on its side: too low for the Home button to stand over Home itself.
+    in-out property <bool> low;
+    out property <length> low-most: 460px;
+    out property <length> touch-least: root.upright ? 44px : 0px;
+    // Sizes everything for this window.
+    public function fit(width: length, height: length) {
+        root.rem = root.rem-for(width, height);
+        root.upright = height > width;
+        root.low = height < root.low-most;
     }
 
     // ----- Skin colour roles (contracts §2; src/skin.rs writes the active skin) -----
@@ -196,8 +213,9 @@ export global Tokens {
     // about the least Atkinson Hyperlegible stays readable at from the sofa on
     // a 480-line picture. Below it the text scale is raised, so shells switch
     // to their large-text layouts (fewer tiles on screen, the rest scroll).
-    out property <length> font-size-least: 12px;
-    out property <float> text-scale: max(user-text-scale, font-size-least / rem);
+    out property <length> font-size-least: root.upright ? 15px : 12px;
+    // Upright the least is larger (read in the hand), but titles and names grow only as on any small screen.
+    out property <float> text-scale: max(user-text-scale, 12px / rem);
     // Large text (1.25x and up) switches shells to their compact layouts.
     out property <bool> large-text: text-scale >= 1.25;
     // Five type roles (visual redesign §3.1), each with one job:
@@ -249,6 +267,10 @@ export global Tokens {
     out property <length> safe-y: 1.6 * rem;
 
     // ----- Shape (the skin's radii are in rem) -----
+    // One rem for corners and the room around them. A phone's rem is so small
+    // beside its text that corners would look cut square and tiles pushed
+    // together, so there they keep the proportion to the text a TV has.
+    out property <length> shape: max(root.rem, root.upright ? 11px : 0px);
     // A skin's radii are part of its identity (redesign §3.2): `tile` is the
     // control radius (tiles, chips, buttons, fields), `card` the card's,
     // `dock` the panel's. The system screens use the Neutral radii.
@@ -259,10 +281,10 @@ export global Tokens {
     out property <float> system-radius-control: glass ? glass-radius : own-look ? skin-radius-tile : 0.6;
     out property <float> system-radius-card: glass ? glass-radius : own-look ? skin-radius-card : 0.8;
     out property <float> system-radius-panel: glass ? glass-radius : own-look ? skin-radius-dock : 1;
-    out property <length> radius-tile: (system ? system-radius-control : skin-radius-tile) * rem;
+    out property <length> radius-tile: (system ? system-radius-control : skin-radius-tile) * shape;
     out property <length> radius-control: radius-tile;
-    out property <length> radius-card: (system ? system-radius-card : skin-radius-card) * rem;
-    out property <length> radius-dock: (system ? system-radius-panel : skin-radius-dock) * rem;
+    out property <length> radius-card: (system ? system-radius-card : skin-radius-card) * shape;
+    out property <length> radius-dock: (system ? system-radius-panel : skin-radius-dock) * shape;
     out property <length> hairline: max(1px, 0.05 * rem);
     // Rounding room for the clipped-text check (core/widgets.slint).
     out property <length> clip-tolerance: 1px;
@@ -270,6 +292,8 @@ export global Tokens {
     // this many times its font size wide (about eight Latin letters): only a
     // word too long for any tile breaks, never one squeezed by a neighbour.
     out property <float> word-break-min-ems: 5;
+    // How much smaller a name may be drawn to keep its longest word whole (Label, upright screens).
+    out property <float> name-fit-least: 0.8;
     // The unit the focus walk reads positions in (logical pixels, as Rust sees them).
     out property <length> walk-unit: 1px;
 
@@ -354,6 +378,9 @@ export global Tokens {
     // ----- Wallpaper (the skin's picture, src/skin.rs) -----
     in property <image> wallpaper;
     in property <bool> has-wallpaper: false;
+    // Which part of it a window too narrow for all of it shows: 0 its left
+    // edge, 1 its right.
+    in property <float> wallpaper-middle: 0.5;
 
     // ----- Prepared pictures (plan §6.4 rule 4: shadows are images) -----
     // The corner scrim: an ellipse gradient drawn once in Rust (src/skin.rs).
@@ -365,12 +392,12 @@ export global Tokens {
 
     // ----- Core: the on-screen keyboard (core/keyboard.slint) -----
     // The key grid: 24 half-key units across, five rows.
-    out property <length> keyboard-width: 88 * rem;
+    out property <length> keyboard-width: (root.upright ? 73 : 88) * rem;
     // (Each key is a gap narrower than its share: the last one in a row ends
     // right under the field's right edge.)
     out property <length> keyboard-half: (keyboard-width + keyboard-gap) / 24;
     out property <length> keyboard-gap: 0.6 * rem;
-    out property <length> keyboard-key-height: max(4.2 * rem, font-size-title * 1.6);
+    out property <length> keyboard-key-height: max(4.2 * rem, font-size-title * 1.6, touch-least + keyboard-gap);
     // The least a key shrinks to when the keyboard would not fit (2x text):
     // still one line of its label.
     out property <length> keyboard-key-min: font-size-title * 1.3;

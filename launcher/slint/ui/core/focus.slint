@@ -25,12 +25,19 @@ export global Focus {
     // The mouse rests on an item it focused: rows keep still under it until a
     // key, the wheel or a click (a Glide holds its y).
     in property <bool> resting;
+    // A finger drags, or a flick glides on (src/core/pull.rs): the Pull called
+    // `pull-key` stands at `pull-to`, and nothing eases behind the finger.
+    in property <bool> pulling;
+    in property <string> pull-key;
+    in property <length> pull-to;
     // The item's position among the focusable items on screen (Rust).
     pure callback index-of(string, int) -> int;
     // Mouse and touch: hover focuses, click chooses, right-click is Back, the
     // wheel moves between rows.
     callback hovered(string);
     callback clicked(string);
+    // An arrow beside a row was pressed: the focus goes to this item, nothing opens.
+    callback step-to(string);
     callback back();
     callback wheel(length);
     // The on-screen Home button (core/overlays.slint).
@@ -208,6 +215,31 @@ export component TextField inherits Focusable {
     accessible-role: text-input;
 }
 
+// Something a finger can drag, for the area it is put in: a row (axis "x") or
+// a page (axis "y") that stands `at`, between 0 and `most`. The core reads the
+// hidden text (src/core/walk.rs), and moves what is under the finger.
+export component PullMark inherits Text {
+    in property <string> key;
+    in property <string> axis: "x";
+    in property <length> stands;
+    in property <length> most;
+    visible: false;
+    accessible-role: none;
+    text: "tenfoot-pull " + root.axis + " " + (root.stands / Tokens.walk-unit) + " " + (root.most / Tokens.walk-unit) + " " + root.key;
+}
+
+// A Pull for a screen that keeps its own slide: a drag writes it into `at`.
+export component Pull inherits PullMark {
+    in-out property <length> at;
+    property <length> asked: Focus.pull-key == root.key ? Focus.pull-to : -1 * Tokens.walk-unit;
+    stands: root.at;
+    changed asked => {
+        if root.asked >= 0 {
+            root.at = min(root.asked, max(0, root.most));
+        }
+    }
+}
+
 // A container that slides to a new place (a row that scrolls with the focus).
 // Screens use it instead of `animate x` / `animate y` on a container of
 // Focusables: the focus walk (src/core/walk.rs) then measures the items where
@@ -246,7 +278,7 @@ export component Glide inherits Rectangle {
     x: root.to-x;
     y: root.at-y;
     animate x, y {
-        duration: root.paced ? Focus.held-step : root.duration;
+        duration: Focus.pulling ? 0 * Focus.held-step : root.paced ? Focus.held-step : root.duration;
         easing: root.paced ? linear : MotionTokens.ease;
     }
     // The marker the walk reads; never drawn, never read aloud. It stays the

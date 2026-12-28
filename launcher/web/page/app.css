@@ -28,6 +28,11 @@ main{
 /* The interface always draws its own outline on the item in focus. */
 #canvas:focus{outline:none}
 
+/* The screen in words, for screen readers: over the picture, unseen, and never in the way of a finger. */
+#words{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0}
+#words>*{position:absolute;overflow:hidden}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
 #limit{grid-area:2/1;text-align:center;animation:show var(--fade) var(--ease)}
 #limit[hidden]{display:none}
 #limit a,.aside a,#cover a{display:inline-flex;align-items:center;min-height:max(48px,2.4em);padding-inline:16px}

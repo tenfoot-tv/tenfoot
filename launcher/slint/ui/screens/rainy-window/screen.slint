@@ -20,7 +20,7 @@
 // status is placed in a slot).
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide } from "../../core/focus.slint";
+import { Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { HomeData, TileData } from "../../core/data.slint";
 import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
@@ -234,7 +234,7 @@ component LineSlot inherits Rectangle {
     height: lay.preferred-height;
     lay := HorizontalLayout {
         if root.widget == "weather" || root.widget == "clock" || root.widget == "date": Text {
-            text: root.widget == "weather" ? (RainyWindowState.weather-words != "" ? RainyWindowState.weather-words + " • " + HomeData.temperature : HomeData.temperature) : root.widget == "clock" ? HomeData.time + " " + HomeData.period : HomeData.date;
+            text: root.widget == "weather" ? (RainyWindowState.weather-words != "" && !Tokens.upright ? RainyWindowState.weather-words + " • " + HomeData.temperature : HomeData.temperature) : root.widget == "clock" ? HomeData.time + " " + HomeData.period : HomeData.date;
             font-family: RainyWindowTokens.font;
             font-size: RainyWindowTokens.line-size;
             font-weight: RainyWindowTokens.weight-regular;
@@ -377,6 +377,13 @@ export component RainyWindowScreen inherits Rectangle {
     // The shade: darker at the top (the clock) and the bottom (the dock).
     Rectangle {
         background: @linear-gradient(180deg, Tokens.color-scrim.with-alpha(RainyWindowTokens.shade-top) 0%, Tokens.color-scrim.with-alpha(0) RainyWindowTokens.shade-clear-from * 100%, Tokens.color-scrim.with-alpha(0) RainyWindowTokens.shade-clear-to * 100%, Tokens.color-scrim.with-alpha(RainyWindowTokens.shade-bottom) 100%);
+    }
+
+    Pull {
+        key: "row";
+        axis: "x";
+        at <=> root.slide;
+        most: root.total - root.view-w;
     }
 
     // The apps come first in the tree, so Home lands on the first one.

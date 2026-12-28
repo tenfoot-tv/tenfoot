@@ -97,7 +97,7 @@ export global ControlTokens {
     out property <length> key-pad: Tokens.space-m * compact;
     out property <length> key-height: Tokens.keyboard-key-height;
     // Side by side (prompt left, keys right) from this text size: stacked at 1.5x, the card runs off a 16:9 window.
-    out property <bool> code-wide: Tokens.text-scale >= stack-above-scale;
+    out property <bool> code-wide: !Tokens.upright && Tokens.text-scale >= stack-above-scale;
     // A key of the pad beside the slots (2x text): wide enough for "Delete".
     out property <length> wide-key: Tokens.glass ? 4 * GlassTokens.hint-font : 6 * Tokens.rem * Tokens.text-scale;
     out property <length> keypad-width: 96 * Tokens.rem * 0.76 * 0.45 * compact * max(1, Tokens.text-scale);
@@ -532,4 +532,33 @@ export component PlainButton inherits Focusable {
 export component Actions inherits HorizontalLayout {
     spacing: Tokens.space-m;
     alignment: end;
+}
+
+// A question's two answers: beside each other, or one under the other where
+// the card is as narrow as a phone's.
+export component Answers inherits VerticalLayout {
+    in property <string> yes-fid;
+    in property <string> yes;
+    in property <string> no-fid;
+    in property <string> no;
+    spacing: Tokens.space-m;
+    if !Tokens.upright: Actions {
+        PlainButton {
+            fid: root.yes-fid;
+            text: root.yes;
+        }
+
+        PlainButton {
+            fid: root.no-fid;
+            text: root.no;
+        }
+    }
+    if Tokens.upright: PlainButton {
+        fid: root.yes-fid;
+        text: root.yes;
+    }
+    if Tokens.upright: PlainButton {
+        fid: root.no-fid;
+        text: root.no;
+    }
 }

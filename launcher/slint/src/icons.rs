@@ -177,6 +177,13 @@ pub fn themes() -> String {
     )
 }
 
+/// A globe: Tenfoot's website.
+pub fn website() -> String {
+    svg(
+        r#"<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6"/><path d="M12 3.2c5 5.2 5 12.4 0 17.6c-5-5.2-5-12.4 0-17.6z"/>"#,
+    )
+}
+
 /// A USB stick.
 pub fn usb() -> String {
     svg(
@@ -203,6 +210,7 @@ pub fn symbol(name: &str) -> Option<String> {
         "picture" => picture(),
         "themes" => themes(),
         "power" => power(),
+        "website" => website(),
         "usb" => usb(),
         _ => return None,
     })

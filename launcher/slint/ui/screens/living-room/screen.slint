@@ -20,7 +20,8 @@
 // into LivingRoomState.active-row/col, which slide the rows.
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
-import { Focusable, Glide, Fade } from "../../core/focus.slint";
+import { Wallpaper } from "../../core/look/backdrop.slint";
+import { Fade, Focusable, Glide, Pull } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
 import { HomeData, Nav, TileData, RowData, DayData, NowPlaying } from "../../core/data.slint";
 import { NowPlayingCard } from "../../core/now-playing/card.slint";
@@ -77,7 +78,7 @@ component DateText inherits Rectangle {
     in property <length> font-size;
     in property <int> font-weight;
     in property <color> ink;
-    property <bool> split: HomeData.date-number != "" && HomeData.date-words + " " + HomeData.date-number == HomeData.date;
+    property <bool> split: !Tokens.upright && HomeData.date-number != "" && HomeData.date-words + " " + HomeData.date-number == HomeData.date;
     height: root.font-size * Tokens.natural-line(Tokens.font-body);
     min-width: words.preferred-width + (root.split ? digits.preferred-width : 0);
     preferred-width: self.min-width;
@@ -89,7 +90,7 @@ component DateText inherits Rectangle {
         width: self.preferred-width;
         height: parent.height;
         vertical-alignment: center;
-        text: root.split ? HomeData.date-words : HomeData.date;
+        text: root.split ? HomeData.date-words : Tokens.upright ? HomeData.date-short : HomeData.date;
         font-family: Tokens.font-body;
         font-size: root.font-size;
         font-weight: root.font-weight;
@@ -125,13 +126,14 @@ component BoxedLabel {
     in property <TextHorizontalAlignment> horizontal-alignment: left;
     in property <TextWrap> wrap: word-wrap;
     in property <int> max-lines: 0;
+    in property <int> least-lines: 1;
     in property <bool> full-text-elsewhere: false;
     in property <float> line-height: Tokens.natural-line(root.font-family);
     property <length> one-line: max(Tokens.hairline, probe.preferred-height);
     property <float> lines: max(1, round(label.preferred-height / one-line));
     min-width: label.min-width;
     preferred-width: label.preferred-width;
-    min-height: lines * root.line-height * root.font-size;
+    min-height: max(root.least-lines, lines) * root.line-height * root.font-size;
     preferred-height: self.min-height;
 
     label := Label {
@@ -170,6 +172,8 @@ export component ChipFace inherits Rectangle {
     in property <bool> warning;
     // Line icons take the chip's ink; a weather picture keeps its colours.
     in property <bool> tint: true;
+    // Only the icon, in a round button.
+    in property <bool> alone;
     property <PartStyle> css: PackStyle.chip;
     property <color> ink: warning ? Tokens.color-warning : css.set-color ? css.color : Tokens.color-text;
     height: max(LivingRoomTokens.status-button, row.preferred-height);
@@ -179,14 +183,14 @@ export component ChipFace inherits Rectangle {
     border-color: css.set-border-color ? css.border-color : LivingRoomTokens.hairline;
     background: css.set-gradient ? @linear-gradient(css.g-angle * 1deg, css.g0 css.p0 * 100%, css.g1 css.p1 * 100%, css.g2 css.p2 * 100%) : css.set-bg ? css.bg : Tokens.color-surface;
     row := HorizontalLayout {
-        padding-left: css.set-padding ? css.padding * Tokens.rem : LivingRoomTokens.chip-pad;
+        padding-left: root.alone ? LivingRoomTokens.alone-pad : css.set-padding ? css.padding * Tokens.rem : LivingRoomTokens.chip-pad;
         padding-right: self.padding-left;
         spacing: css.set-gap ? css.gap * Tokens.rem : Tokens.space-s;
         alignment: start;
         // No picture (the weather before it is checked): no empty square either.
         if root.icon.width > 0: Rectangle {
-            width: LivingRoomTokens.status-icon;
-            height: LivingRoomTokens.status-icon;
+            width: root.alone ? LivingRoomTokens.status-icon-alone : LivingRoomTokens.status-icon;
+            height: self.width;
             y: (parent.height - self.height) / 2;
             Image {
                 width: parent.width;
@@ -196,7 +200,7 @@ export component ChipFace inherits Rectangle {
             }
         }
 
-        if root.text != "": Label {
+        if root.text != "" && !root.alone: Label {
             text: root.text;
             wrap: no-wrap;
             vertical-alignment: center;
@@ -397,13 +401,15 @@ export component WeatherCard inherits Rectangle {
 
 // The big clock: the time like a clock on the mantelpiece, "PM" on its baseline.
 component BigClock inherits HorizontalLayout {
+    // Beside round buttons on a phone.
+    in property <bool> close;
     property <PartStyle> ccss: PackStyle.clock;
     spacing: LivingRoomTokens.clock-gap;
     alignment: start;
     // CSS line-height: 1: a box one font-size tall with the glyphs centred.
     // The slot holds the widest time of its length, so "PM" never shifts.
     Rectangle {
-        min-width: max(time-probe.preferred-width, time-text.preferred-width);
+        min-width: root.close ? time-text.preferred-width : max(time-probe.preferred-width, time-text.preferred-width);
         height: time-text.height;
         time-text := Text {
             x: 0;
@@ -412,7 +418,7 @@ component BigClock inherits HorizontalLayout {
             vertical-alignment: center;
             text: HomeData.time;
             font-family: ccss.font-family != "" ? ccss.font-family : Tokens.font-display;
-            font-size: ccss.font-size > 0 ? ccss.font-size * Tokens.rem : min(Tokens.font-size-clock, LivingRoomTokens.clock-max);
+            font-size: ccss.font-size > 0 ? ccss.font-size * Tokens.rem : root.close ? LivingRoomTokens.clock-close : min(Tokens.font-size-clock, LivingRoomTokens.clock-max);
             font-weight: ccss.font-weight > 0 ? ccss.font-weight : Tokens.font-weight-clock;
             letter-spacing: LivingRoomTokens.clock-tracking * self.font-size;
             color: ccss.set-color ? ccss.color : LivingRoomTokens.clock-ink;
@@ -434,7 +440,7 @@ component BigClock inherits HorizontalLayout {
         height: self.preferred-height;
         y: (time-text.font-size - time-text.font-metrics.ascent + time-text.font-metrics.descent) / 2 + time-text.font-metrics.ascent - self.font-metrics.ascent;
         font-family: ccss.font-family != "" ? ccss.font-family : Tokens.font-display;
-        font-size: Tokens.font-size-title;
+        font-size: root.close ? Tokens.font-size-body : Tokens.font-size-title;
         font-weight: Tokens.font-weight-regular;
         color: ccss.set-color ? ccss.color : LivingRoomTokens.clock-ink;
     }
@@ -446,8 +452,12 @@ export component Widget inherits HorizontalLayout {
     in property <string> widget;
     in property <bool> large;
     in property <bool> right;
+    // The header of a phone held upright.
+    in property <bool> close;
     alignment: root.right ? end : start;
-    if root.widget == "clock" && root.large: BigClock { }
+    if root.widget == "clock" && root.large: BigClock {
+        close: root.close;
+    }
     if root.widget == "clock" && !root.large: SteadyText {
         vertical-alignment: center;
         text: HomeData.time + " " + HomeData.period;
@@ -466,7 +476,7 @@ export component Widget inherits HorizontalLayout {
         color: Tokens.color-text;
     }
     if root.widget == "date" && !root.large: DateText {
-        font-size: Tokens.font-size-title;
+        font-size: root.close ? Tokens.font-size-body : Tokens.font-size-title;
         font-weight: Tokens.font-weight-regular;
         ink: LivingRoomTokens.clock-ink;
     }
@@ -490,6 +500,7 @@ export component Widget inherits HorizontalLayout {
             // is one, otherwise how the TV is connected.
             text: HomeData.network-text != "" ? HomeData.network-text : HomeData.network-word;
             warning: HomeData.network-warning;
+            alone: root.close;
         }
     }
 }
@@ -499,7 +510,7 @@ export component Widget inherits HorizontalLayout {
 component Tile inherits Focusable {
     in property <TileData> data;
     // What another shell may change (Living Room, one row); the defaults are the Living Room's.
-    in property <length> label-size: Tokens.font-size-label;
+    in property <length> label-size: LivingRoomTokens.tile-label;
     in property <int> label-weight: Tokens.font-weight-strong;
     in property <length> rest-height: LivingRoomTokens.tile-height;
     // Room above the picture, on top of the padding.
@@ -629,6 +640,7 @@ component Tile inherits Focusable {
                     text: data.name;
                     horizontal-alignment: center;
                     max-lines: 2;
+                    least-lines: LivingRoomTokens.name-lines;
                     // The tile says the whole name (its label).
                     full-text-elsewhere: true;
                     font-family: css.font-family != "" ? css.font-family : Tokens.font-body;
@@ -684,7 +696,7 @@ component Tile inherits Focusable {
 export component TileSlot {
     in property <TileData> data;
     in property <string> fid;
-    in property <length> label-size: Tokens.font-size-label;
+    in property <length> label-size: LivingRoomTokens.tile-label;
     in property <int> label-weight: Tokens.font-weight-strong;
     in property <length> rest-height: LivingRoomTokens.tile-height;
     in property <length> lead: 0;
@@ -782,6 +794,8 @@ component Dock inherits Rectangle {
         source: LivingRoomState.shelf-shadow;
         image-fit: fill;
         opacity: Tokens.shadow-opacity-focused;
+        // Narrower than its two ends they would overlap, as a dark smudge.
+        visible: self.width > LivingRoomTokens.shelf-least;
         accessible-role: none;
     }
 
@@ -801,6 +815,13 @@ component Dock inherits Rectangle {
             border-width: Tokens.hairline;
             border-color: LivingRoomTokens.warm-edge;
         }
+    }
+
+    Pull {
+        key: "row-" + root.row-index;
+        axis: "x";
+        at <=> root.slide;
+        most: root.strip-w - root.view-w;
     }
 
     // No apps at all: one line of help beside the "Add an app" tile.
@@ -893,7 +914,7 @@ export component LivingRoomScreen inherits Rectangle {
     property <length> tile-w: LivingRoomState.apps-across <= 0 && LivingRoomTokens.tile-width-rem > 0 ? LivingRoomTokens.tile-width-fixed : fit-w;
     // The header keeps the dock at dock-top, or pushes it down when large text needs room.
     property <length> header-pad: Tokens.large-text ? Tokens.space-l : LivingRoomTokens.row-gap;
-    property <length> header-h: max(clock-col.preferred-height, right-col.preferred-height);
+    property <length> header-h: max(clock-col.y + clock-col.preferred-height, right-col.preferred-height);
     property <length> column-top: LivingRoomTokens.edge-top + max(LivingRoomTokens.dock-top - LivingRoomTokens.edge-top, header-h + header-pad);
     // The focused dock takes the first one's place (measured from the layout,
     // like Home.tsx's offsetTop). If it still does not fit (very large text),
@@ -902,7 +923,33 @@ export component LivingRoomScreen inherits Rectangle {
     property <length> active-h;
     property <length> margin: LivingRoomTokens.row-gap / 2;
     property <length> overflow: LivingRoomState.active-row < 0 ? 0 : max(0, column-top + active-h + margin - self.height);
-    property <length> shift: (LivingRoomState.active-row < 0 ? 0 : active-y) + overflow;
+    // An upright screen has room for several rows: they stay where a finger
+    // found them, and slide only as far as the focused one needs.
+    // A finger drags them too.
+    property <length> page: 0;
+    property <length> page-most: max(0, column-top + page-h + margin - self.height);
+    property <length> page-h;
+    function fit-page() {
+        if LivingRoomState.active-row >= 0 {
+            let low = column-top + active-y + active-h + margin - self.height;
+            if low > page {
+                page = low;
+            } else if active-y < page {
+                page = active-y;
+            }
+        }
+        page = clamp(page, 0, page-most);
+    }
+    changed active-y => {
+        fit-page();
+    }
+    changed active-h => {
+        fit-page();
+    }
+    changed page-most => {
+        fit-page();
+    }
+    property <length> shift: Tokens.upright ? page : (LivingRoomState.active-row < 0 ? 0 : active-y) + overflow;
     // The header steps back while a lower row, or an oversized first row, needs its space.
     property <bool> fitted: overflow > 0 && column-top - overflow < LivingRoomTokens.edge-top + header-h + margin;
     // At the bottom ("Where the apps sit"): the first dock's bottom edge, and
@@ -918,17 +965,15 @@ export component LivingRoomScreen inherits Rectangle {
     property <bool> low-browsing: LivingRoomState.active-row >= 0 && !low-fits;
     property <length> low-shift: LivingRoomState.active-row < 0 ? 0 : max(0, (low-fits ? header-line : LivingRoomTokens.edge-top) - active-y);
     property <length> cut: low-browsing ? 0 : header-line;
-    property <bool> browsing: LivingRoomState.apps-bottom ? low-browsing : LivingRoomState.active-row > 0 || fitted;
+    property <bool> browsing: LivingRoomState.apps-bottom ? low-browsing : Tokens.upright ? page > 0 : LivingRoomState.active-row > 0 || fitted;
     background: Tokens.color-background;
     // The notice sits above the first dock here, so the core's overlay stays hidden.
     init => {
         Nav.notice-in-screen = true;
     }
-    if Tokens.has-wallpaper: Image {
+    if Tokens.has-wallpaper: Wallpaper {
         width: parent.width;
         height: parent.height;
-        source: Tokens.wallpaper;
-        image-fit: cover;
     }
     MovingLayer {
         width: parent.width;
@@ -1008,12 +1053,25 @@ export component LivingRoomScreen inherits Rectangle {
         }
     }
 
+    if Tokens.upright && !LivingRoomState.apps-bottom: Pull {
+        key: "page";
+        axis: "y";
+        at <=> root.page;
+        most: root.page-most;
+    }
+
     if !LivingRoomState.apps-bottom: Glide {
         to-x: inset;
         to-y: column-top - shift;
         duration: Tokens.motion-focus;
         width: parent.width - 2 * inset;
         height: column.preferred-height;
+        init => {
+            root.page-h = self.height;
+        }
+        changed height => {
+            root.page-h = self.height;
+        }
         column := VerticalLayout {
             spacing: LivingRoomTokens.row-gap;
             alignment: start;
@@ -1058,6 +1116,8 @@ export component LivingRoomScreen inherits Rectangle {
         // The two groups keep at least `space-xl` apart: short of room, the
         // weather card becomes its chip, then the date wraps.
         property <length> head-gap: Tokens.space-xl;
+        // A phone held upright: the clock with the buttons and the weather on one line, the date under it.
+        property <bool> close: Tokens.upright && root.width < LivingRoomTokens.close-most;
         property <bool> side-weather: LivingRoomState.slot-side == "weather";
         property <bool> side-compact: self.side-weather && clock-col.preferred-width + self.head-gap + max(chips.preferred-width, card-probe.width) > self.width;
         // Never drawn: how wide the weather card would be.
@@ -1067,7 +1127,7 @@ export component LivingRoomScreen inherits Rectangle {
         }
         clock-col := VerticalLayout {
             x: 0;
-            y: 0;
+            y: parent.close ? (LivingRoomTokens.status-button - LivingRoomTokens.clock-close) / 2 : 0;
             width: min(self.preferred-width, max(self.min-width, parent.width - right-col.width - parent.head-gap));
             height: self.preferred-height;
             alignment: start;
@@ -1075,12 +1135,14 @@ export component LivingRoomScreen inherits Rectangle {
             if LivingRoomState.slot-main != "": Widget {
                 widget: LivingRoomState.slot-main;
                 large: true;
+                close: header.close;
             }
             if LivingRoomState.slot-main != "" && LivingRoomState.slot-under != "": Rectangle {
                 height: Tokens.space-m;
             }
             if LivingRoomState.slot-under != "": Widget {
                 widget: LivingRoomState.slot-under;
+                close: header.close;
             }
             // What plays now, under the clock and the date: the room left
             // there above the first dock, so the rows do not move at 1x.
@@ -1108,9 +1170,14 @@ export component LivingRoomScreen inherits Rectangle {
                     accessible-label: self.text;
                 }
 
+                if header.close && header.side-weather && HomeData.has-weather: Widget {
+                    widget: "weather";
+                    right: true;
+                }
                 if LivingRoomState.slot-chips != "": Widget {
                     widget: LivingRoomState.slot-chips;
                     right: true;
+                    close: header.close;
                 }
                 Focusable {
                     fid: "living-room-settings";
@@ -1119,11 +1186,12 @@ export component LivingRoomScreen inherits Rectangle {
                     chip := ChipFace {
                         icon: HomeData.gear-icon;
                         text: "Settings";
+                        alone: header.close;
                     }
                 }
             }
 
-            if LivingRoomState.slot-side != "": Widget {
+            if LivingRoomState.slot-side != "" && !(header.close && header.side-weather): Widget {
                 widget: LivingRoomState.slot-side;
                 large: !header.side-compact;
                 right: true;

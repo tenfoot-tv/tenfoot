@@ -126,6 +126,8 @@ pub fn find(id: &str) -> Option<&'static ScreenDef> {
 pub struct Shared {
     /// The person's rows (rows.json), without the Recently used row.
     pub rows: Vec<Row>,
+    /// Home ends in the row "Make it yours" (`data::own_row`; in a browser).
+    pub own_row: bool,
     /// The Recently used row is on (rows.json `recentlyUsed`).
     pub recent_on: bool,
     /// Its apps, newest first (launches.json `recent`); read when the rows load.
@@ -227,8 +229,14 @@ impl Shared {
                 });
             }
         }
-        rows.extend(self.rows.iter().cloned());
+        rows.extend(self.lasting_rows());
         rows
+    }
+
+    /// The person's rows without the Recently used one, for the home screens
+    /// that show every app once.
+    pub fn lasting_rows(&self) -> Vec<Row> {
+        self.rows.iter().cloned().chain(self.own_row.then(crate::data::own_row)).collect()
     }
 
     /// One of a shell's own settings: what is stored if its `shell.json`
@@ -450,6 +458,8 @@ impl Ctx<'_> {
                 "setup" => self.open_guarded(Guarded::Setup, "setup"),
                 "addApp" => self.open_guarded(Guarded::AddingApps, "add-app"),
                 "addRow" => self.open_icons(icons::ADD_ROW_VIEW),
+                // Only in a browser (`data::own_row`), whose daemon knows the address.
+                "website" => self.send(UiMessage::Launch { app_id: "tenfoot-website".into() }),
                 _ => self.notice("This tile cannot open anything. Remove it in Settings, Tiles."),
             },
         }
@@ -465,6 +475,9 @@ impl Ctx<'_> {
     /// The menu of one of the person's rows, from a home screen: rename, move,
     /// remove. Behind the settings code as the tile menu is.
     pub fn open_row_menu(&mut self, row_id: &str) {
+        if !self.shared.rows.iter().any(|r| r.id == row_id) {
+            return; // "Recently used" and "Make it yours" are not the person's to change
+        }
         self.open_icons(&format!("{}{row_id}", icons::ROW_VIEW));
     }
 

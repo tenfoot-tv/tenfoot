@@ -136,6 +136,31 @@ pub fn sample_rows() -> Vec<Row> {
     ]
 }
 
+/// The last row of every home screen in a browser: what a remote's Menu button and the end of a long first row
+/// offer on a PC is out of sight on a phone. Settings has its own button on every home screen.
+pub fn own_row() -> Row {
+    let tile = |id: &str, name: &str, symbol: &str, screen: &str| Tile {
+        colors: TileColors::Plain,
+        ..sample_action(id, name, symbol, screen)
+    };
+    Row {
+        id: OWN_ROW.into(),
+        title: "Make it yours".into(),
+        tiles: vec![
+            tile("own-add-app", "Add an app", "add", "addApp"),
+            tile("own-add-row", "Add a row", "add-row", "addRow"),
+            tile("own-themes", "Themes", "themes", "themes"),
+            tile("own-website", "Tenfoot website", "website", "website"),
+        ],
+        most_used: false,
+    }
+}
+
+/// Whether a home screen of apps only shows this tile: an app, or one of `own_row`.
+pub fn on_app_shelf(row: &Row, tile: &Tile) -> bool {
+    tile.action == TileAction::App || row.id == OWN_ROW
+}
+
 /// The sample's launch history (offline mode, demos and screenshots), as
 /// the daemon would keep it in launches.json: YouTube most used, The Roku
 /// Channel opened last.
@@ -201,6 +226,8 @@ impl SampleRowsState {
 /// The automatic Recently used row's ID: never a rows.json ID (those are
 /// `a-z0-9-` only), so it cannot clash with a row of the person's.
 pub const RECENT_ROW: &str = "~recent";
+/// The row of `own_row`: never a rows.json ID either.
+pub const OWN_ROW: &str = "~make-it-yours";
 /// How many apps the Recently used row shows.
 pub const RECENT_SHOWN: usize = 8;
 
@@ -976,6 +1003,21 @@ mod tests {
             action: TileAction::App,
             running: false,
         }
+    }
+
+    #[test]
+    fn make_it_yours_offers_an_app_a_row_themes_and_the_website_on_every_home_screen() {
+        let row = own_row();
+        assert_eq!(ids(&row), ["own-add-app", "own-add-row", "own-themes", "own-website"]);
+        assert!(row.tiles.iter().all(|t| on_app_shelf(&row, t)), "home screens of apps only show it too");
+        let other = Row { id: "watch".into(), ..row.clone() };
+        assert!(!other.tiles.iter().any(|t| on_app_shelf(&other, t)));
+        let shared = crate::screens::Shared { rows: vec![other], own_row: true, ..Default::default() };
+        for rows in [shared.home_rows(), shared.lasting_rows()] {
+            assert_eq!(rows.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["watch", OWN_ROW]);
+        }
+        let desktop = crate::screens::Shared { own_row: false, ..shared };
+        assert_eq!(desktop.home_rows().len(), 1);
     }
 
     fn ids(row: &Row) -> Vec<&str> {

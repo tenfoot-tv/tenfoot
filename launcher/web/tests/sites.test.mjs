@@ -15,6 +15,13 @@ test('a website opens in its own tab before handle returns, and the session is t
   assert.deepEqual(f.limits, []);
 });
 
+test('the way back to the website is no app: nothing is counted', () => {
+  const f = fake({ apps: [] });
+  launch(f, 'tenfoot-website');
+  assert.deepEqual(f.opened, ['https://tenfoot.derpasticous.com/']);
+  assert.equal(f.files.has('launches.json'), false);
+});
+
 test('a blocked tab is said, and nothing counts as opened', () => {
   const f = fake({ apps: [website('news', 'https://news.example.com')], blocked: true });
   launch(f, 'news');

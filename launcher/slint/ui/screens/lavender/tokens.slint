@@ -97,19 +97,20 @@ export global LavenderTokens {
     out property <length> bar-gap: 4 * Tokens.rem;
 
     // The now-playing banner (shown only when a now-playing source exists).
+    // Upright, taller: its lines stand clear and its buttons fit a finger.
     out property <length> banner-top: 8.5 * Tokens.rem;
-    out property <length> banner-height: 17.95 * Tokens.rem;
+    out property <length> banner-height: Tokens.upright ? 26 * Tokens.rem : 17.95 * Tokens.rem;
     // With the banner the rows start below it (at large text the rows sit higher than the banner's end).
     out property <length> rows-top-with-banner: max(rows-top, banner-top + banner-height + Tokens.space-m);
     out property <length> banner-text-x: 2.3 * Tokens.rem;
-    out property <length> banner-source-size: max(Tokens.font-size-label-floor, 1.55 * Tokens.rem * Tokens.text-scale);
+    out property <length> banner-source-size: Tokens.upright ? Tokens.font-size-floor : max(Tokens.font-size-label-floor, 1.55 * Tokens.rem * Tokens.text-scale);
     out property <length> banner-title-size: 4.7 * Tokens.rem;
     out property <float> banner-title-tracking: -0.03;
-    out property <length> banner-artist-size: max(Tokens.font-size-label-floor, 2.35 * Tokens.rem * Tokens.text-scale);
-    out property <length> banner-source-baseline: 3.15 * Tokens.rem;
-    out property <length> banner-title-baseline: 8.9 * Tokens.rem;
-    out property <length> banner-artist-baseline: 11.9 * Tokens.rem;
-    out property <length> progress-y: 14.75 * Tokens.rem;
+    out property <length> banner-artist-size: Tokens.upright ? Tokens.font-size-floor : max(Tokens.font-size-label-floor, 2.35 * Tokens.rem * Tokens.text-scale);
+    out property <length> banner-source-baseline: Tokens.upright ? 4.6 * Tokens.rem : 3.15 * Tokens.rem;
+    out property <length> banner-title-baseline: Tokens.upright ? 10 * Tokens.rem : 8.9 * Tokens.rem;
+    out property <length> banner-artist-baseline: Tokens.upright ? 14.6 * Tokens.rem : 11.9 * Tokens.rem;
+    out property <length> progress-y: Tokens.upright ? 20.8 * Tokens.rem : 14.75 * Tokens.rem;
     out property <length> progress-width: 44.65 * Tokens.rem;
     out property <length> progress-thick: 0.35 * Tokens.rem;
     out property <float> progress-rest: 0.2;
@@ -117,10 +118,10 @@ export global LavenderTokens {
     // it about 4 px a second on a 1080p screen.
     out property <duration> progress-tick: 1000ms;
     out property <int> progress-tick-ms: root.progress-tick / 1ms;
-    out property <length> control-size: 2.6 * Tokens.rem;
-    out property <length> control-box: 3.4 * Tokens.rem;
-    out property <length> control-gap: 2.1 * Tokens.rem;
+    out property <length> control-size: Tokens.upright ? 4.4 * Tokens.rem : 2.6 * Tokens.rem;
+    out property <length> control-box: Tokens.upright ? 8 * Tokens.rem : 3.4 * Tokens.rem;
+    out property <length> control-gap: Tokens.upright ? 4.4 * Tokens.rem : 2.1 * Tokens.rem;
     out property <length> control-right: 2.55 * Tokens.rem;
-    out property <length> control-y: 13.8 * Tokens.rem;
+    out property <length> control-y: Tokens.upright ? 20.9 * Tokens.rem : 13.8 * Tokens.rem;
     out property <length> control-stroke: 0.3 * Tokens.rem;
 }

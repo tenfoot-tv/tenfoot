@@ -733,7 +733,7 @@ export component IconsScreen inherits SettingsFrame {
         }
 
         // ----- Remove the row: asked once; its tiles are kept -----
-        if IconsState.view == "remove-row": VerticalLayout {
+        if IconsState.view == "remove-row": HorizontalLayout {
             alignment: start;
             ActionList {
                 Hint {

@@ -25,6 +25,21 @@ component Picture inherits Rectangle {
     @children
 }
 
+// The skin's wallpaper, over the whole window.
+export component Wallpaper inherits Rectangle {
+    property <length> across: max(root.width, root.height * picture.source.width / max(1, picture.source.height));
+    accessible-role: none;
+    clip: true;
+    picture := Image {
+        x: (root.width - self.width) * Tokens.wallpaper-middle;
+        width: root.across;
+        height: root.height;
+        source: Tokens.wallpaper;
+        image-fit: cover;
+        accessible-role: none;
+    }
+}
+
 export component LookBackdrop inherits Rectangle {
     property <SystemLook> look: Tokens.system-look;
     property <color> page: Tokens.color-background;
@@ -32,8 +47,9 @@ export component LookBackdrop inherits Rectangle {
     accessible-role: none;
     clip: true;
 
-    if root.look == SystemLook.living-room && Tokens.has-wallpaper: Picture {
-        source: Tokens.wallpaper;
+    if root.look == SystemLook.living-room && Tokens.has-wallpaper: Wallpaper {
+        width: parent.width;
+        height: parent.height;
     }
     if root.look == SystemLook.rainy-window: Picture {
         source: @image-url("../../screens/rainy-window/backdrop.jpg");

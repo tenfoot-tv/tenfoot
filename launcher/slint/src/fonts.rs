@@ -12,7 +12,7 @@
 //! Letters still come from the skin's fonts and the system UI font first.
 //! An emoji the symbol font lacks (newer ones) still draws in colour.
 
-use slint::fontique_012::fontique::{FallbackKey, FamilyId, GenericFamily, Script};
+use slint::fontique_012::fontique::{Blob, FallbackKey, FamilyId, GenericFamily, Script};
 
 use crate::platform::ScriptFonts;
 
@@ -84,4 +84,26 @@ pub fn add_fallbacks(entries: &[ScriptFonts]) -> Vec<&'static str> {
         }
     }
     missing
+}
+
+/// Takes in a font for these writing systems (ISO 15924 codes with spaces
+/// between them; "Zsye" is emoji). The browser version has no system fonts: its
+/// page fetches one when a name needs it. False when it is no font.
+pub fn add_letters(font: Vec<u8>, scripts: &str) -> bool {
+    let mut collection = slint::fontique_012::shared_collection();
+    let families: Vec<_> = collection
+        .register_fonts(Blob::new(std::sync::Arc::new(font)), None)
+        .into_iter()
+        .map(|(family, _)| family)
+        .collect();
+    for script in scripts.split(' ').filter_map(|s| <[u8; 4]>::try_from(s.as_bytes()).ok()) {
+        if script == *b"Zsye" {
+            collection.append_generic_families(GenericFamily::Emoji, families.iter().copied());
+            // Signs that are no emoji by themselves, such as a star.
+            collection.append_generic_families(GenericFamily::SystemUi, families.iter().copied());
+        } else {
+            collection.append_fallbacks(FallbackKey::new(Script::from_bytes(script), None), families.iter().copied());
+        }
+    }
+    !families.is_empty()
 }
