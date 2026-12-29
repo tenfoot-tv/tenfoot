@@ -1,205 +1,267 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tenfoot, a home screen for your TV</title>
-<meta name="description" content="Tenfoot is a free, open source home screen for the PC under your TV. Open streaming sites, films, music and games with a remote, a gamepad or your phone.">
-<link rel="canonical" href="https://tenfoot.derpasticous.com/">
-<meta property="og:title" content="Tenfoot">
-<meta property="og:description" content="A home screen for the PC under your TV. Free and open source.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://tenfoot.derpasticous.com/">
-<meta property="og:image" content="https://tenfoot.derpasticous.com/img/share.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#000000">
-<link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icon.png">
-<link rel="preload" href="fonts/lexend-450.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="tv/living-room-0-0.webp" as="image">
-<link rel="stylesheet" href="style.css?v=5">
-<script src="site.js?v=5" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1220">
+  <meta name="color-scheme" content="dark">
+  <title>Tenfoot | A home screen for the PC under your TV</title>
+  <meta name="description" content="Open streaming sites, films, music and games from the couch. Tenfoot is a free, open source home screen for the PC under your TV.">
+  <link rel="canonical" href="https://tenfoot.derpasticous.com/">
+  <meta property="og:title" content="Tenfoot">
+  <meta property="og:description" content="A home screen for the PC under your TV. Free and open source.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tenfoot.derpasticous.com/">
+  <meta property="og:image" content="https://tenfoot.derpasticous.com/img/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon.png">
+  <link rel="preload" href="fonts/figtree-600.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/figtree-500.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script defer src="kit.js?v=7"></script>
+  <script defer src="page.js?v=7"></script>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="cat"><path d="M-12.8 658.8C-12.8 646.1 -12.8 641.6 -7.8 627.1C-4.1 613.4 5.9 587.1 12.1 574.4C17.1 561.7 20.8 558.1 25.8 549.9C32 541.8 39.4 540 45.7 526.4C51.9 512.7 51.9 491.9 61.8 469.2C71.8 445.6 102.9 407.5 104.1 387.6C106.6 367.6 79.2 362.2 71.8 348.5C63.1 335.8 59.3 321.3 56.9 307.7C54.4 295 54.4 285 56.9 272.3C59.3 259.6 68 253.3 70.5 231.5C73 209.7 73 159.8 73 142.6C74.3 125.4 74.3 130.8 76.7 125.4C78 120.8 80.5 113.6 83 110.9C86.7 109 92.9 109 97.9 110.9C102.9 112.7 101.6 110 114 120.8C125.2 131.7 148.8 168 170 177.1C191.1 186.2 218.5 186.2 239.6 176.2C262 166.2 288.1 126.3 301.8 115.4C315.4 104.5 316.7 110 321.7 110C326.6 110.9 327.9 107.2 330.4 118.1C334.1 129 337.8 158 339.1 176.2C340.3 194.3 335.3 214.3 337.8 228.8C339.1 243.3 347.8 254.2 350.2 265.1C354 276 354 286.9 354 295.9C352.7 305.9 351.5 314.1 347.8 322.2C345.3 331.3 344 337.7 336.6 348.5C329.1 359.4 303 370.3 303 387.6C304.2 404.8 329.1 429.3 339.1 452C349 474.6 354 506.4 361.4 524.5C370.1 541.8 380.1 543.6 388.8 558.1C397.5 571.7 407.4 591.7 413.7 608C418.6 624.3 421.1 642.5 423.6 656.1C428 692 418 716 419 734C420 752 440 757 478 757V820H40C4 806 -13 740 -13 659Z"/><path d="M400.1 758C402.4 758 408.4 757.9 414.1 757.9C419.8 757.9 427.1 757.8 434.2 757.8C441.3 757.7 449.3 757.7 456.6 757.6C464 757.6 471.2 757.5 478.2 757.5C485.1 757.5 491.7 757.7 498.3 757.8C504.9 758 511.6 758.3 517.8 758.4C524 758.5 529.9 758.7 535.6 758.5C541.3 758.3 546.5 757.9 552 757.3C557.5 756.6 563.1 755.8 568.5 754.8C574 753.8 579.7 752.7 584.8 751.4C589.9 750.2 594.9 748.8 599.3 747.2C603.7 745.6 607.4 744.1 611.2 742C615.1 740 618.6 737.7 622.2 735.1C625.8 732.5 629.6 729.3 632.8 726.3C636 723.3 639.1 719.9 641.4 717C643.8 714.1 645.6 711.7 647 708.9C648.5 706.1 649.5 703.5 650.4 700.3C651.2 697 651.8 693.1 652.1 689.5C652.3 686 652.2 682 652 679.1C651.7 676.1 651.5 674.1 650.8 671.9C650.1 669.8 649.4 668.3 647.8 666.2C646.2 664.1 643.6 661.5 641.2 659.4C638.7 657.3 635.3 655.1 633 653.5C630.6 652 628.7 651 627.1 650.3C625.5 649.6 625.3 649.3 623.5 649.4C621.8 649.6 619.5 650.1 616.7 651.1C613.9 652 610.1 653.8 606.6 655.1C603.1 656.3 597.6 658.1 595.8 658.7A14 14 0 0 1 584.2 633.3C585.7 632.4 590.2 629.8 593.3 627.9C596.5 625.9 599.4 623.5 603.2 621.4C607 619.3 611.4 616.7 616.3 615.4C621.3 614.1 627.4 613.3 632.9 613.7C638.4 614.2 644 616 649.3 618C654.6 620 659.8 622.6 664.8 625.7C669.8 628.9 675 632.5 679.4 636.9C683.8 641.3 688.1 646.5 691.2 652.1C694.3 657.6 696.3 663.9 697.9 670C699.5 676.2 700.4 682.7 700.7 689.2C701 695.8 700.8 702.6 699.9 709.2C698.9 715.9 697.3 722.7 695 729.1C692.6 735.5 689.2 741.7 685.6 747.5C681.9 753.3 677.6 758.9 672.9 764.2C668.3 769.5 663.3 774.5 657.9 779.1C652.5 783.8 646.8 788.1 640.8 792C634.7 795.8 628.2 799.1 621.6 802C615.1 804.9 608.1 807.3 601.3 809.4C594.5 811.6 587.7 813.3 580.8 814.8C573.9 816.3 567 817.7 560 818.7C553 819.8 545.7 820.5 538.5 820.9C531.4 821.3 524.1 821.2 517.2 821.2C510.3 821.2 503.6 820.9 497 820.8C490.5 820.6 484.6 820.5 477.8 820.5C471.1 820.5 464 820.5 456.7 820.5C449.4 820.5 441.2 820.4 434.1 820.3C427 820.3 419.6 820.2 414 820.1C408.3 820.1 402.3 820 399.9 820Z"/></g></defs></svg>
-<a class="skip" href="#homes">Skip to the home screens</a>
-<header class="bar"><div class="wrap">
-  <a class="brand" href="#top"><img src="img/icon.svg" alt="" width="32" height="32">Tenfoot</a>
-  <nav aria-label="Main">
-    <a href="#film">Film</a>
-    <a href="#homes">Home screens</a>
-    <a href="#phone">Phone remote</a>
-    <a href="#built-in">What’s built in</a>
-    <a class="get" href="https://tenfoot-app.derpasticous.com">Browser version</a>
-    <a class="get" href="#download">Download</a>
-  </nav>
-  <button type="button" id="less" aria-label="Pause movement"><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></button>
-</div></header>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="#top"><img src="cat.svg" width="720" height="712" alt="">Tenfoot</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#download">Downloads</a>
+      <a href="https://github.com/tenfoot-tv/tenfoot">GitHub <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </nav>
+  </header>
 
-<main id="top">
-<section class="room" aria-label="Tenfoot">
-  <div class="stage">
-    <div class="pitch">
-      <h1>A home screen for the PC under your TV</h1>
-      <p class="lead">Open your streaming sites, films, music and games from the couch, with a remote, a gamepad or your phone.</p>
-      <div class="actions">
-        <a class="btn main" data-stop href="#download">Download</a>
-        <a class="btn plain" href="https://tenfoot-app.derpasticous.com">Use it in your browser</a>
+  <main id="main">
+    <section class="hero" aria-labelledby="intro">
+      <div class="wrap">
+        <div class="stage">
+          <div class="pitch">
+            <h1 id="intro">A home screen for the PC under your TV</h1>
+            <p>Open streaming sites, films, music and games with a remote, a gamepad or your phone. Free and open source.</p>
+            <div class="actions">
+              <div class="get">
+                <a class="btn" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe">Download for Windows</a>
+                <button type="button" class="btn more" aria-expanded="false" aria-controls="list1" aria-label="Other platforms"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                <ul class="list" id="list1" aria-label="Other platforms">
+                  <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
+                  <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_amd64.deb"><b>Linux</b> <span>Debian package, 21 MB, beta</span></a></li>
+                  <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
+                  <li><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot-remote_0.4.0_phone.apk"><b>Phone remote for Android</b> <span>APK, 1 MB</span></a></li>
+                  <li><a data-get="web" href="https://tenfoot-app.derpasticous.com"><b>Web browser</b> <span>Nothing to install, beta</span></a></li>
+                </ul>
+              </div>
+              <a class="film" href="https://tenfoot-film.derpasticous.com/tenfoot-2.mp4?v=0.3.0" aria-label="Watch film about Tenfoot, 3 minutes 21 seconds, music, no speech">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8v8l6-4Z" fill="currentColor" stroke-width="1"/></svg>
+                Watch film <span>3:21</span>
+              </a>
+            </div>
+            <p class="needs" data-needs>64-bit Windows 10 and 11, about 16 MB</p>
+          </div>
+
+          <div class="room">
+          <div class="glow" data-scene="rainy-window"></div>
+          <svg class="furniture" viewBox="0 0 1000 600" width="1000" height="600" aria-hidden="true">
+            <defs>
+              <linearGradient id="wood" x2="0" y2="1">
+                <stop stop-color="#453443"/><stop offset=".65" stop-color="#78554e"/><stop offset="1" stop-color="#a77a65"/>
+              </linearGradient>
+              <linearGradient id="edge" x2="0" y2="1">
+                <stop stop-color="#b38873"/><stop offset=".08" stop-color="#65463e"/><stop offset="1" stop-color="#33252b"/>
+              </linearGradient>
+              <linearGradient id="shade">
+                <stop stop-color="#0c1220" stop-opacity=".9"/><stop offset=".43" stop-color="#101624" stop-opacity=".08"/><stop offset="1" stop-color="#0b1221" stop-opacity=".64"/>
+              </linearGradient>
+              <linearGradient id="steel" x2="0" y2="1">
+                <stop stop-color="#555b6a"/><stop offset=".08" stop-color="#252b39"/><stop offset="1" stop-color="#101421"/>
+              </linearGradient>
+              <linearGradient id="fur" x1="0" y1="0" x2=".5" y2=".15">
+                <stop stop-color="#38516a"/><stop offset=".22" stop-color="#16263c"/><stop offset=".58" stop-color="#0a1120"/><stop offset="1" stop-color="#050a14"/>
+              </linearGradient>
+              <linearGradient id="rim">
+                <stop stop-color="#90b5d4"/><stop offset=".36" stop-color="#38506e"/><stop offset=".8" stop-color="#0b1220"/>
+              </linearGradient>
+              <linearGradient id="leaf" x2="1" y2=".5"><stop stop-color="#305160"/><stop offset=".45" stop-color="#112534"/><stop offset="1" stop-color="#091221"/></linearGradient>
+              <pattern id="slats" width="18" height="124" patternUnits="userSpaceOnUse">
+                <rect width="12" height="124" rx="1" fill="#503838"/>
+                <path d="M0 0v124" stroke="#76524b" stroke-width="3"/>
+                <path d="M12 0v124" stroke="#261f29" stroke-width="4"/>
+              </pattern>
+              <pattern id="vents" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.6" fill="#050911"/>
+              </pattern>
+              <g id="foot">
+                <path fill="#060a11" d="M0 561h42l-52 46q-12 5-34 1v-4z"/>
+                <path fill="url(#steel)" d="M0 561h14l-48 44-10 1z"/>
+                <path stroke="#83909f" d="M0 561l-44 44"/>
+              </g>
+              <path id="blade" d="M0 0Q-24-89-106-124Q-34-119-10-67Q1-35 0 0Z"/>
+            </defs>
+            <!-- The shelf and the PC below the screen -->
+            <rect x="-186" y="610" width="1420" height="162" fill="#090d16"/>
+            <path fill="url(#slats)" d="M-184 630H238V780H-184zM782 630h455v150H782z"/>
+            <path fill="#372830" d="M238 630h16v137h-16zM766 630h16v137h-16zM254 731h512v15H254z"/>
+            <path fill="#333a4c" d="M293 676l8-12h194l11 12z"/>
+            <rect x="292" y="675" width="215" height="53" rx="6" fill="url(#steel)"/>
+            <rect x="303" y="686" width="102" height="30" fill="url(#vents)"/>
+            <path stroke="#01050b" stroke-width="5" d="M422 700h11m9 0h11"/>
+            <circle cx="484" cy="701" r="8" fill="#131826" stroke="#666672"/>
+            <circle cx="484" cy="701" r="3" fill="#ffce79"/>
+            <g transform="translate(566 670)">
+              <path fill="#5e4441" d="M0 38h167v20H0z"/><path fill="#946d56" d="M12 21h139v16H12z"/>
+              <path fill="#46475a" d="M6 0h158v20H6z"/>
+              <path stroke="#e1b48a" stroke-width="2" d="M18 1v17m5-17v17m127-17v17M11 40v16m139-16v16"/>
+            </g>
+            <path fill="url(#wood)" d="M-155 584H1270v36H-190z"/>
+            <rect x="-190" y="619" width="1460" height="18" rx="3" fill="url(#edge)"/>
+            <path d="M-158 612h483m130-16h317m-153 20h433M4 616h201m-67-21h177" stroke="#33242b" opacity=".45"/>
+            <rect x="-190" y="584" width="1390" height="180" fill="url(#shade)"/>
+            <ellipse cx="488" cy="597" rx="490" ry="9" fill="#080c17" opacity=".67"/>
+            <use href="#foot" x="130"/><use href="#foot" transform="translate(870) scale(-1 1)"/>
+            <!-- A second use of the original mark, sitting in the light from the TV -->
+            <ellipse cx="-83" cy="607" rx="93" ry="6" fill="#050915"/>
+            <g transform="translate(-18 410) scale(-.226 .24)" fill="url(#fur)" stroke-width="4">
+              <path stroke="url(#rim)" d="M-12.8 658.8C-12.8 646.1 -12.8 641.6 -7.8 627.1C-4.1 613.4 5.9 587.1 12.1 574.4C17.1 561.7 20.8 558.1 25.8 549.9C32 541.8 39.4 540 45.7 526.4C51.9 512.7 51.9 491.9 61.8 469.2C71.8 445.6 102.9 407.5 104.1 387.6C106.6 367.6 79.2 362.2 71.8 348.5C63.1 335.8 59.3 321.3 56.9 307.7C54.4 295 54.4 285 56.9 272.3C59.3 259.6 68 253.3 70.5 231.5C73 209.7 73 159.8 73 142.6C74.3 125.4 74.3 130.8 76.7 125.4C78 120.8 80.5 113.6 83 110.9C86.7 109 92.9 109 97.9 110.9C102.9 112.7 101.6 110 114 120.8C125.2 131.7 148.8 168 170 177.1C191.1 186.2 218.5 186.2 239.6 176.2C262 166.2 288.1 126.3 301.8 115.4C315.4 104.5 316.7 110 321.7 110C326.6 110.9 327.9 107.2 330.4 118.1C334.1 129 337.8 158 339.1 176.2C340.3 194.3 335.3 214.3 337.8 228.8C339.1 243.3 347.8 254.2 350.2 265.1C354 276 354 286.9 354 295.9C352.7 305.9 351.5 314.1 347.8 322.2C345.3 331.3 344 337.7 336.6 348.5C329.1 359.4 303 370.3 303 387.6C304.2 404.8 329.1 429.3 339.1 452C349 474.6 354 506.4 361.4 524.5C370.1 541.8 380.1 543.6 388.8 558.1C397.5 571.7 407.4 591.7 413.7 608C418.6 624.3 421.1 642.5 423.6 656.1C428 692 418 716 419 734C420 752 440 757 478 757V820H40C4 806 -13 740 -13 659Z"/><path fill="#050a14" d="M400.1 758C402.4 758 408.4 757.9 414.1 757.9C419.8 757.9 427.1 757.8 434.2 757.8C441.3 757.7 449.3 757.7 456.6 757.6C464 757.6 471.2 757.5 478.2 757.5C485.1 757.5 491.7 757.7 498.3 757.8C504.9 758 511.6 758.3 517.8 758.4C524 758.5 529.9 758.7 535.6 758.5C541.3 758.3 546.5 757.9 552 757.3C557.5 756.6 563.1 755.8 568.5 754.8C574 753.8 579.7 752.7 584.8 751.4C589.9 750.2 594.9 748.8 599.3 747.2C603.7 745.6 607.4 744.1 611.2 742C615.1 740 618.6 737.7 622.2 735.1C625.8 732.5 629.6 729.3 632.8 726.3C636 723.3 639.1 719.9 641.4 717C643.8 714.1 645.6 711.7 647 708.9C648.5 706.1 649.5 703.5 650.4 700.3C651.2 697 651.8 693.1 652.1 689.5C652.3 686 652.2 682 652 679.1C651.7 676.1 651.5 674.1 650.8 671.9C650.1 669.8 649.4 668.3 647.8 666.2C646.2 664.1 643.6 661.5 641.2 659.4C638.7 657.3 635.3 655.1 633 653.5C630.6 652 628.7 651 627.1 650.3C625.5 649.6 625.3 649.3 623.5 649.4C621.8 649.6 619.5 650.1 616.7 651.1C613.9 652 610.1 653.8 606.6 655.1C603.1 656.3 597.6 658.1 595.8 658.7A14 14 0 0 1 584.2 633.3C585.7 632.4 590.2 629.8 593.3 627.9C596.5 625.9 599.4 623.5 603.2 621.4C607 619.3 611.4 616.7 616.3 615.4C621.3 614.1 627.4 613.3 632.9 613.7C638.4 614.2 644 616 649.3 618C654.6 620 659.8 622.6 664.8 625.7C669.8 628.9 675 632.5 679.4 636.9C683.8 641.3 688.1 646.5 691.2 652.1C694.3 657.6 696.3 663.9 697.9 670C699.5 676.2 700.4 682.7 700.7 689.2C701 695.8 700.8 702.6 699.9 709.2C698.9 715.9 697.3 722.7 695 729.1C692.6 735.5 689.2 741.7 685.6 747.5C681.9 753.3 677.6 758.9 672.9 764.2C668.3 769.5 663.3 774.5 657.9 779.1C652.5 783.8 646.8 788.1 640.8 792C634.7 795.8 628.2 799.1 621.6 802C615.1 804.9 608.1 807.3 601.3 809.4C594.5 811.6 587.7 813.3 580.8 814.8C573.9 816.3 567 817.7 560 818.7C553 819.8 545.7 820.5 538.5 820.9C531.4 821.3 524.1 821.2 517.2 821.2C510.3 821.2 503.6 820.9 497 820.8C490.5 820.6 484.6 820.5 477.8 820.5C471.1 820.5 464 820.5 456.7 820.5C449.4 820.5 441.2 820.4 434.1 820.3C427 820.3 419.6 820.2 414 820.1C408.3 820.1 402.3 820 399.9 820Z"/>
+            </g>
+            <g transform="translate(1110 540)" fill="url(#leaf)">
+              <path d="M-52 0H48L38 64Q0 76-41 64z" fill="url(#steel)"/>
+              <ellipse rx="51" ry="9" fill="#0a111e"/>
+              <path d="M0 0Q-28-210-8-350M6 0Q-4-159 73-286M-6 0Q-17-195-78-254M13 0Q45-164 97-170" fill="none" stroke="#162b37" stroke-width="5"/>
+              <use href="#blade" transform="translate(-12 -280) rotate(27)"/>
+              <use href="#blade" transform="translate(-14 -242) rotate(-13)"/>
+              <use href="#blade" transform="translate(-10 -202) scale(-.95 1.2) rotate(12)"/>
+              <use href="#blade" transform="translate(-44 -200) scale(.85 1.15) rotate(14)"/>
+              <use href="#blade" transform="translate(-17 -116) rotate(-17) scale(1.1 .8)"/>
+              <use href="#blade" transform="translate(-19 -97) rotate(8) scale(.94 1.3)"/>
+              <use href="#blade" transform="translate(-17 -60) rotate(-41) scale(.9 .81)"/>
+              <use href="#blade" transform="translate(4 -126) scale(-1 1) rotate(-12)"/>
+              <use href="#blade" transform="translate(15 -4) scale(-1 1.3) rotate(12)"/>
+              <use href="#blade" transform="translate(-6 0) scale(.8 1) rotate(-6)"/>
+            </g>
+          </svg>
+          <div class="tv">
+            <a href="tv/rainy-window-0-0.webp" aria-label="View Rainy Window at full size" id="picture">
+              <img src="tv/rainy-window-0-0.webp" width="1600" height="900" alt="Rainy Window, a painted city at night with a row of apps along the bottom" fetchpriority="high">
+            </a>
+          </div>
+        </div>
+        </div>
+
+        <div class="tuner" role="group" aria-label="Preview home screens">
+          <h2>14 home screens</h2>
+          <div class="station" aria-live="polite" aria-atomic="true">
+            <strong>Rainy Window</strong>
+            <span>Home screen 1 of 14</span>
+          </div>
+          <button class="previous round" type="button" aria-label="Previous home screen" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div class="strip">
+            <a href="tv/rainy-window-0-0.webp" data-home="rainy-window" aria-label="View Rainy Window" title="Rainy Window" aria-current="true"><img src="tv/rainy-window-0-0.webp" width="1600" height="900" alt="Rainy Window. A painted city at night, with optional rain"></a>
+            <a href="tv/nebula-0-0.webp" data-home="nebula" aria-label="View Nebula" title="Nebula"><img src="tv/nebula-0-0.webp" width="1600" height="900" alt="Nebula. Northern lights over a lake"></a>
+            <a href="tv/living-room-0-0.webp" data-home="living-room" aria-label="View Living Room" title="Living Room"><img src="tv/living-room-0-0.webp" width="1600" height="900" alt="Living Room. A clock, the weather and rows of tiles"></a>
+            <a href="tv/pop-sticker-0-0.webp" data-home="pop-sticker" aria-label="View Pop Sticker" title="Pop Sticker"><img src="tv/pop-sticker-0-0.webp" width="1600" height="900" alt="Pop Sticker. Tilted tiles in loud colors"></a>
+            <a href="tv/lavender-0-0.webp" data-home="lavender" aria-label="View Lavender" title="Lavender"><img src="tv/lavender-0-0.webp" width="1600" height="900" alt="Lavender. The app’s name written large over a city at dusk"></a>
+            <a href="tv/discover-rail-0-0.webp" data-home="discover-rail" aria-label="View Discover Rail" title="Discover Rail"><img src="tv/discover-rail-0-0.webp" width="1600" height="900" alt="Discover Rail. A side menu and illustrated cards"></a>
+            <a href="tv/split-horizon-0-0.webp" data-home="split-horizon" aria-label="View Split Horizon" title="Split Horizon"><img src="tv/split-horizon-0-0.webp" width="1600" height="900" alt="Split Horizon. Tall tiles with geometric artwork"></a>
+            <a href="tv/crossbar-0-0.webp" data-home="crossbar" aria-label="View Crossbar" title="Crossbar"><img src="tv/crossbar-0-0.webp" width="1600" height="900" alt="Crossbar. Categories crossing a column of apps"></a>
+            <a href="tv/split-0-0.webp" data-home="split" aria-label="View Split" title="Split"><img src="tv/split-0-0.webp" width="1600" height="900" alt="Split. A photo on one side, apps on the other"></a>
+            <a href="tv/estuary-0-0.webp" data-home="estuary" aria-label="View Estuary" title="Estuary"><img src="tv/estuary-0-0.webp" width="1600" height="900" alt="Estuary. A modern media center"></a>
+            <a href="tv/guide-0-0.webp" data-home="guide" aria-label="View Guide" title="Guide"><img src="tv/guide-0-0.webp" width="1600" height="900" alt="Guide. One line per app, like a TV guide"></a>
+            <a href="tv/blue-bar-0-0.webp" data-home="blue-bar" aria-label="View Blue Bar" title="Blue Bar"><img src="tv/blue-bar-0-0.webp" width="1600" height="900" alt="Blue Bar. A classic media center"></a>
+            <a href="tv/one-row-0-0.webp" data-home="one-row" aria-label="View Living Room, one row" title="Living Room, one row"><img src="tv/one-row-0-0.webp" width="1600" height="900" alt="Living Room, one row. Large tiles with no panel around them"></a>
+            <a href="tv/horizon-minimal-0-0.webp" data-home="horizon-minimal" aria-label="View Split Horizon Minimal" title="Split Horizon Minimal"><img src="tv/horizon-minimal-0-0.webp" width="1600" height="900" alt="Split Horizon Minimal. Tall plain tiles under a large clock"></a>
+          </div>
+          <button class="next round" type="button" aria-label="Next home screen" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
       </div>
-    </div>
-    <div class="set">
-      <svg class="cat" viewBox="-14 108 720 712" aria-hidden="true"><use href="#cat"/></svg>
-      <div class="tv" id="tv1" data-home="living-room" data-auto tabindex="0" role="application" aria-label="Try Tenfoot. Move with the arrow keys." aria-describedby="say1">
-        <div class="screen"><img src="tv/living-room-0-0.webp" alt="Tenfoot’s Living Room home screen: a large clock, the weather and rows of app tiles." width="1600" height="900"></div>
+    </section>
+
+    <section class="tour" id="features" aria-labelledby="inside">
+      <div class="wrap showcase">
+        <div>
+          <h2 id="inside">Inside Tenfoot</h2>
+          <nav aria-label="Features">
+            <a href="#film-controls"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>Films<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+            <a href="#radio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v12M9 10l11-3M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Music<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+            <a href="#files"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>Files<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+            <a href="#phone"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M11 18h2"/></svg>Phone remote<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+            <a href="#living-room-2x"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 8 4l6 15M4 14h8M16 19l3-8 3 8m-5-3h4"/></svg>Larger text<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+            <a href="#sleep-timer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11A9.2 9.2 0 1 0 21 14Z"/></svg>Sleep timer<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+          </nav>
+        </div>
+        <div class="panels">
+          <figure id="film-controls">
+            <img loading="lazy" src="img/film-controls.webp" width="1280" height="720" alt="Big Buck Bunny paused with the subtitle, sound and playback controls open">
+            <figcaption><b>Films.</b> Use the remote to change subtitles and sound or skip 10 seconds at a time. Stop partway through a film and Tenfoot asks if you want to resume.</figcaption>
+          </figure>
+          <figure id="radio">
+            <img loading="lazy" src="img/radio.webp" width="1280" height="720" alt="Internet radio stations sorted by kind of music, with favorites marked by stars">
+            <figcaption><b>Music.</b> Play songs from a folder or find radio stations by name or genre. Save your favorites. Five visualizers move with the music.
+              <a href="img/visualizer-canyon.jpg" data-alt="Blue waves in the Canyon visualizer" data-return="Show radio stations">Show Canyon visualizer</a>
+            </figcaption>
+          </figure>
+          <figure id="files">
+            <img loading="lazy" src="img/files.webp" width="1280" height="720" alt="The Holiday folder with movies, music and pictures on a drive">
+            <figcaption><b>Files.</b> Browse folders, drives and USB sticks. Tenfoot opens your files and never changes them.</figcaption>
+          </figure>
+          <figure id="phone">
+            <img loading="lazy" src="img/phone.webp" width="585" height="1140" alt="Remote in a phone browser with one large pad around OK, then Back, Home, Menu, Type and the volume">
+            <figcaption><b>Phone remote.</b> Scan the code on the TV to open the remote in your phone’s browser. There’s nothing to install. It’s new and hasn’t been tried on every phone yet.</figcaption>
+          </figure>
+          <figure id="living-room-2x">
+            <img loading="lazy" src="img/living-room-2x.webp" width="1280" height="720" alt="Living Room with text at twice its usual size and fewer tiles across the screen">
+            <figcaption><b>Larger text.</b> Make text up to twice its usual size. The layout makes room for it.
+              <a href="img/living-room.webp" data-alt="Living Room at the usual text size with more tiles across the screen" data-return="Show double text size">Show usual text size</a>
+            </figcaption>
+          </figure>
+          <figure id="sleep-timer">
+            <img loading="lazy" src="img/sleep-timer.webp" width="1280" height="720" alt="Sleep timer with a screen-only option">
+            <figcaption><b>Sleep timer.</b> Set a timer for 30, 60 or 90 minutes. Choose whether to put the PC to sleep or turn off just the screen.</figcaption>
+          </figure>
+        </div>
       </div>
-    </div>
-    <p class="feet" aria-hidden="true"><b>10 feet</b> away. Scroll to walk up to it</p>
-    <div class="console">
-      <p class="say" id="say1" aria-live="polite">Pictures of Tenfoot’s real screens. Try the buttons</p>
-      <div class="keys" role="group" aria-label="Remote" data-for="tv1"><button class="key" data-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button class="key" data-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button><button class="key" data-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="key" data-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button class="key ok" data-key="ok">OK</button></div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- The film: to swap it, publish the new file to the film's own host and change its address and video/tenfoot.jpg here -->
-<section class="film" id="film">
-  <div class="wrap">
-    <h2>See everything it does</h2>
-    <div class="frame">
-      <video src="https://tenfoot-film.derpasticous.com/tenfoot-2.mp4?v=0.3.0" poster="video/tenfoot.jpg" width="1920" height="1080" preload="none" playsinline aria-label="A film of Tenfoot’s home screens and features, with music and no speech"></video>
-    </div>
-    <button type="button" class="btn main" data-stop><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>Play the film</button>
-    <p class="small">3 minutes 21 seconds, with music</p>
-  </div>
-</section>
-
-<section class="homes" id="homes">
-  <div class="wrap head">
-    <h2>14 home screens, each a layout of its own</h2>
-    <p class="lead">Every one keeps its own colors, settings and widgets. Pick a name, then move around in it.</p>
-  </div>
-  <div class="pick">
-    <div>
-      <div class="tv" id="tv2" data-home="nebula" tabindex="0" role="application" aria-label="The chosen home screen. Move with the arrow keys." aria-describedby="say2">
-        <div class="screen"><img src="tv/nebula-0-0.webp" alt="The Nebula home screen" width="1600" height="900" loading="lazy"></div>
+    <section id="download" class="wrap install" aria-labelledby="get">
+      <div>
+        <h2 id="get">Get Tenfoot</h2>
+        <p>Tenfoot runs well on a low-end PC. It only redraws the screen when something changes.</p>
+        <div class="get">
+          <a class="btn" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe">Download for Windows</a>
+          <button type="button" class="btn more" aria-expanded="false" aria-controls="list2" aria-label="Other platforms"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <ul class="list" id="list2" aria-label="Other platforms">
+            <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
+            <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_amd64.deb"><b>Linux</b> <span>Debian package, 21 MB, beta</span></a></li>
+            <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
+            <li><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot-remote_0.4.0_phone.apk"><b>Phone remote for Android</b> <span>APK, 1 MB</span></a></li>
+            <li><a data-get="web" href="https://tenfoot-app.derpasticous.com"><b>Web browser</b> <span>Nothing to install, beta</span></a></li>
+          </ul>
+        </div>
+        <p class="needs" data-needs>64-bit Windows 10 and 11, about 16 MB</p>
+        <p data-how>Windows will warn you, because the installer isn’t code-signed yet. Choose More info, then Run anyway.</p>
       </div>
-      <div class="under">
-        <p class="say small" id="say2" aria-live="polite">Nebula: northern lights over a lake</p>
-        <div class="keys" role="group" aria-label="Remote" data-for="tv2"><button class="key" data-key="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button class="key" data-key="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button><button class="key" data-key="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="key" data-key="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button class="key ok" data-key="ok">OK</button></div>
+      <div class="status">
+        <h3>What’s been tested</h3>
+        <p>Linux and Android TV are betas. They have been tested on virtual machines and a simulated TV, not on real devices yet.</p>
+        <p>The <a href="https://tenfoot-app.derpasticous.com">browser version</a> is also a beta. There’s nothing to install.</p>
+        <p>Tenfoot is early. Most of this version has been tested on development PCs, not on a real TV setup. If something breaks, <a href="https://github.com/tenfoot-tv/tenfoot/issues">report it on GitHub</a>.</p>
       </div>
-      <p class="use"><a class="btn plain" id="use" href="https://tenfoot-app.derpasticous.com/?home=nebula">Use Nebula in your browser</a></p>
-    </div>
-    <ul class="names" aria-label="Home screens"><li><button type="button" data-home="living-room" aria-pressed="false">Living Room</button></li><li><button type="button" data-home="one-row" aria-pressed="false">Living Room, one row</button></li><li><button type="button" data-home="nebula" aria-pressed="true" data-stop>Nebula</button></li><li><button type="button" data-home="rainy-window" aria-pressed="false">Rainy Window</button></li><li><button type="button" data-home="crossbar" aria-pressed="false">Crossbar</button></li><li><button type="button" data-home="pop-sticker" aria-pressed="false">Pop Sticker</button></li><li><button type="button" data-home="lavender" aria-pressed="false">Lavender</button></li><li><button type="button" data-home="guide" aria-pressed="false">Guide</button></li><li><button type="button" data-home="split" aria-pressed="false">Split</button></li><li><button type="button" data-home="split-horizon" aria-pressed="false">Split Horizon</button></li><li><button type="button" data-home="horizon-minimal" aria-pressed="false">Split Horizon Minimal</button></li><li><button type="button" data-home="discover-rail" aria-pressed="false">Discover Rail</button></li><li><button type="button" data-home="blue-bar" aria-pressed="false">Blue Bar</button></li><li><button type="button" data-home="estuary" aria-pressed="false">Estuary</button></li></ul>
-  </div>
-</section>
+    </section>
+  </main>
 
-<section class="loud" aria-labelledby="loud-h">
-  <video src="video/canyon.mp4" poster="video/canyon.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-  <div class="words"><div class="wrap">
-    <h2 id="loud-h">Your music, filling the screen</h2>
-    <p class="lead">This is Canyon, one of five visualizers that move with the song. Play internet radio, your own folder, or let Tenfoot show what Spotify is playing.</p>
-  </div></div>
-</section>
-
-<section class="phone" id="phone">
-  <div class="wrap">
-    <div class="copy">
-      <h2>Lost the remote? Use your phone</h2>
-      <p class="lead">Scan the code on the TV and the remote opens in your phone’s browser, with nothing to install. The one here works too, so press its arrows. It’s new, and hasn’t been tried on a real phone yet.</p>
+  <footer>
+    <div class="wrap">
+      <div class="end">
+        <a class="brand" href="#top"><img src="cat.svg" width="720" height="712" alt="">Tenfoot</a>
+        <nav aria-label="Project">
+          <a href="https://github.com/tenfoot-tv/tenfoot">GitHub</a>
+          <a href="https://github.com/tenfoot-tv/tenfoot/blob/main/ROADMAP.md">Roadmap</a>
+          <a href="https://github.com/tenfoot-tv/tenfoot/issues">Report a problem</a>
+          <a href="https://ko-fi.com/derpasticous">Buy the developer a coffee</a>
+        </nav>
+      </div>
+      <p>Tenfoot is open source under the <a href="https://github.com/tenfoot-tv/tenfoot/blob/main/LICENSE">GNU GPL, version 3 or later</a>. Every screen here is Tenfoot’s own, with made-up songs and folders. App names and logos belong to their owners, who are not connected to Tenfoot. Film: Big Buck Bunny, © 2008 Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://github.com/tenfoot-tv/tenfoot/blob/main/docs/images/CREDITS.md">Picture credits</a>.</p>
     </div>
-    <div class="tv" id="tv3" data-home="lavender" tabindex="0" role="application" aria-label="A TV showing the Lavender home screen. Move with the arrow keys." aria-describedby="say3">
-      <div class="screen"><img src="tv/lavender-0-0.webp" alt="The Lavender home screen: the chosen app’s name written large over a city at dusk." width="1600" height="900" loading="lazy"></div>
-    </div>
-    <p class="say small" id="say3" aria-live="polite">YouTube</p>
-    <div class="handset" data-for="tv3">
-      <img src="img/phone.webp" alt="Tenfoot’s remote on a phone, with arrows, OK, Back, Home and Menu." width="585" height="1200" loading="lazy">
-      <button class="up" data-key="up" aria-label="Up"></button>
-      <button class="left" data-key="left" aria-label="Left"></button>
-      <button class="okay" data-key="ok" aria-label="OK" data-stop></button>
-      <button class="right" data-key="right" aria-label="Right"></button>
-      <button class="down" data-key="down" aria-label="Down"></button>
-      <button class="home" data-key="home" aria-label="Home"></button>
-    </div>
-  </div>
-</section>
-
-<section class="size">
-  <div class="wrap">
-    <h2>Readable from the couch</h2>
-    <p class="lead">Text goes from 0.75 to 2 times its usual size, and the layout makes room for it. Contrast is tested on every home screen.</p>
-    <div class="compare">
-      <img src="img/living-room.webp" alt="The home screen at the usual text size." width="1280" height="720" loading="lazy">
-      <img class="big" src="img/living-room-2x.webp" alt="The same home screen with text at twice the size." width="1280" height="720" loading="lazy">
-      <span class="rule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg></span>
-      <input type="range" min="0" max="100" value="50" step="1" aria-label="Compare the usual text size with twice the size">
-    </div>
-    <div class="ends" aria-hidden="true"><span>Usual size</span><span>Twice the size</span></div>
-  </div>
-</section>
-
-<section class="lean">
-  <div class="wrap">
-    <h2 id="weight">About 16 MB</h2>
-    <p class="lead">That’s the whole download. Tenfoot is a native program made to run well on a low-end PC. When nothing on the screen changes, it draws nothing.</p>
-  </div>
-</section>
-
-<section class="built" id="built-in">
-  <div class="wrap"><h2>Films, radio and files are built in</h2></div>
-  <div class="reel" tabindex="0" role="region" aria-label="Built-in screens, scroll sideways">
-    <figure><img src="img/film-controls.webp" alt="Tenfoot’s film controls over Big Buck Bunny." width="1280" height="720" loading="lazy"><figcaption><b>Films</b> have subtitles, sound and 10-second skips made for a remote. Stop partway and Tenfoot asks if you want to resume.</figcaption></figure>
-    <figure><img src="img/radio.webp" alt="Internet radio: kinds of music and a list of stations." width="1280" height="720" loading="lazy"><figcaption><b>Internet radio</b> by kind of music or by name, with your favorites kept.</figcaption></figure>
-    <figure><img src="img/files.webp" alt="A folder with pictures, videos and a song." width="1280" height="720" loading="lazy"><figcaption><b>Files</b> from folders, drives and USB sticks. Tenfoot opens them and never changes them.</figcaption></figure>
-    <figure><img src="img/add-app.webp" alt="Add an app: Tenfoot’s own list with search and categories." width="1280" height="720" loading="lazy"><figcaption><b>Add an app</b> from a list of 41, from the PC, or from any web address.</figcaption></figure>
-    <figure><img src="img/buttons.webp" alt="The Buttons settings: a list of actions for remotes, keyboards and controllers." width="1280" height="720" loading="lazy"><figcaption><b>Buttons</b> do what you tell them to. Home always brings you back.</figcaption></figure>
-    <figure><img src="img/themes-share.webp" alt="Sharing a look as a short code." width="1280" height="720" loading="lazy"><figcaption><b>Share a look</b> by sending your colors to a friend as a short code.</figcaption></figure>
-    <figure><img src="img/sleep-timer.webp" alt="The sleep timer’s choices." width="1280" height="720" loading="lazy"><figcaption><b>Sleep timer</b> for 30, 60 or 90 minutes, for the PC or only the screen.</figcaption></figure>
-  </div>
-  <div class="wrap">
-    <div class="keys turn"><button type="button" class="key" data-turn="-1" aria-label="Previous picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="key" data-turn="1" aria-label="Next picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
-    <p class="also">There are also your Steam games, websites in a real browser with ad blocking if you want it, a settings code, a backup in one file, and updates only when you say so.</p>
-  </div>
-</section>
-
-<section class="get-it" id="download">
-  <div class="wrap">
-    <h2>Free, and nothing in it is locked</h2>
-    <svg class="cat" viewBox="-14 108 720 712" aria-hidden="true"><use href="#cat"/></svg>
-    <!-- site.js puts the visitor's own platform on the button and points every link at the newest GitHub release. These addresses are the fallback -->
-    <div class="get-one">
-      <a class="btn main" id="get" data-stop href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/Tenfoot-Setup-0.3.0.exe">Download for Windows</a>
-      <button type="button" class="btn main more" id="more" aria-expanded="false" aria-controls="others" aria-label="Other platforms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-      <ul class="others" id="others" aria-label="Other platforms">
-        <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/Tenfoot-Setup-0.3.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
-        <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/tenfoot_0.3.0_amd64.deb"><b>Linux</b> <span>Debian package, 20 MB, beta</span></a></li>
-        <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.3.0/tenfoot_0.3.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
-        <li hidden><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/latest"><b>Phone remote for Android</b> <span>APK</span></a></li>
-        <li><a data-get="web" href="https://tenfoot-app.derpasticous.com"><b>Web browser</b> <span>Nothing to install, beta</span></a></li>
-      </ul>
-    </div>
-    <p class="small" id="needs">64-bit Windows 10 and 11, about 16 MB</p>
-    <p class="warn" id="how"><strong>Windows will warn you.</strong> The installer isn’t code-signed yet. Choose More info, then Run anyway.</p>
-    <div class="notes">
-      <p><strong>Linux and Android TV are betas.</strong> They have been tested on virtual machines and a simulated TV, not on real devices yet.</p>
-      <p><strong>Tenfoot is early.</strong> Most of this version has been tested on development PCs, not on a real TV setup. If something breaks, <a href="https://github.com/tenfoot-tv/tenfoot/issues">report it on GitHub</a>.</p>
-    </div>
-  </div>
-</section>
-</main>
-
-<section class="saver" aria-label="Tenfoot’s screensaver, a logo that bounces from wall to wall">
-  <div class="logo" aria-hidden="true"><svg viewBox="-14 108 720 712"><use href="#cat"/></svg>tenfoot</div>
-</section>
-<footer><div class="wrap">
-  <div class="row">
-    <a href="https://tenfoot-app.derpasticous.com">Use it in your browser</a>
-    <a href="https://github.com/tenfoot-tv/tenfoot">GitHub</a>
-    <a href="https://github.com/tenfoot-tv/tenfoot/blob/main/ROADMAP.md">Roadmap</a>
-    <a href="https://github.com/tenfoot-tv/tenfoot/issues">Report a problem</a>
-    <a href="https://ko-fi.com/derpasticous">Buy the developer a coffee</a>
-  </div>
-  <p class="fine">Tenfoot is open source under the <a href="https://github.com/tenfoot-tv/tenfoot/blob/main/LICENSE">GNU GPL, version 3 or later</a>. Every screen here is Tenfoot’s own, with made-up songs and folders. App names and logos belong to their owners, who are not connected to Tenfoot. Film: Big Buck Bunny, © 2008 Blender Foundation, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://github.com/tenfoot-tv/tenfoot/blob/main/docs/images/CREDITS.md">Picture credits</a>.</p>
-</div></footer>
-<div id="focus" aria-hidden="true"></div>
+  </footer>
 </body>
 </html>

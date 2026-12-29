@@ -1975,7 +1975,8 @@ Asked after seeing the first draft of the phone page:
 - The choices made for the first version: `docs/linux-plan.md`, section 0.
 
 ## Website, and Tenfoot in a web browser (owner, 26 December 2026)
-- A website at tenfoot.derpasticous.com (`site/`): live since 26 December.
+- A website at tenfoot.derpasticous.com (`site/`): live since 26 December. New design since 28 December, chosen by the
+  owner from 21 drafts: a TV in a dark room that shows each home screen, and a short tour of what is built in.
 - "What if made it a real demo/pwa people can literally just use in a web browser?" The real interface in any
   browser, at `/app`, installable, with no account, no tracking and no server of ours. Parts and messages:
   `launcher/web/CONTRACT.md`.
