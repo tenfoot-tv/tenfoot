@@ -14,6 +14,10 @@ use crate::skin::{AccentMode, ColorRoles, Fonts, HexColor, Motion, Radii, SkinV1
 /// The shell used when the configured one is unknown.
 pub const DEFAULT_SHELL: &str = "living-room";
 
+/// The home screen a new install starts with (owner, 29 December 2026).
+/// `DEFAULT_SHELL` stays what stands in for an unknown or removed one.
+pub const NEW_INSTALL_SHELL: &str = "one-row";
+
 /// Shells Tenfoot once had (removed by the owner, 9 December 2026). A config,
 /// saved skin or theme code that names one shows the default shell's own look.
 pub const REMOVED_SHELLS: [&str; 4] = ["big-clear", "reactor", "meadow", "marquee"];
@@ -225,6 +229,25 @@ pub fn default_skin(shell: &str) -> Option<SkinV1> {
 /// Never fails and never touches the disk.
 pub fn safe_skin(shell: &str) -> SkinV1 {
     default_skin(shell).or_else(|| default_skin(DEFAULT_SHELL)).unwrap_or_else(emergency_skin)
+}
+
+/// How a shell came before its own look changed: its first skin, and the
+/// settings whose default is another one now. Theme codes hold only what
+/// differs from these, so a code made before the change still reads as the
+/// look that was shared, and `keep_earlier_looks` gives them to people who
+/// already used the shell.
+pub(crate) fn earlier_skin(shell: &str) -> SkinV1 {
+    let mut skin = safe_skin(shell);
+    // One row stood on Dusk until 29 December 2026.
+    if skin.shell == "one-row" {
+        skin.wallpaper.reference = "bundled:dusk".into();
+    }
+    skin
+}
+
+/// `(option, value)`: see [`earlier_skin`].
+pub(crate) fn earlier_options(shell: &str) -> &'static [(&'static str, &'static str)] {
+    if shell == "one-row" { &[("weather", "box")] } else { &[] }
 }
 
 /// Checks a skin against the rules and against the token list of its shell.

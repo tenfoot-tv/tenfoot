@@ -81,7 +81,7 @@ fn shell_settings_sent(app: &AppRc) -> Vec<(String, BTreeMap<String, String>)> {
 
 fn settings_apply_at_once_and_each_look_keeps_its_own(app: &AppRc) {
     themes(app, "options", 1.0);
-    assert_eq!(app.borrow().focused().as_deref(), Some("themes-opt-row-names-show"));
+    assert_eq!(app.borrow().focused().as_deref(), Some("themes-opt-weather-box"));
     assert_eq!(get(app, |s| s.get_shell_name()), "Living Room");
     choose(app, "themes-opt-row-names-hide");
     let sent = shell_settings_sent(app);
@@ -110,7 +110,7 @@ fn settings_apply_at_once_and_each_look_keeps_its_own(app: &AppRc) {
     assert_eq!(app.borrow().ui().global::<tenfoot_ui::Tokens>().get_skin_color_background(), saved);
     assert!(!app.borrow().ui().global::<LivingRoomState>().get_row_names());
     let rows = get(app, |s| s.get_options());
-    assert_eq!(rows.row_data(0).map(|r| r.value.to_string()).as_deref(), Some("hide"));
+    assert_eq!(rows.row_data(1).map(|r| r.value.to_string()).as_deref(), Some("hide"));
 }
 
 fn reset_touches_one_look(app: &AppRc) {

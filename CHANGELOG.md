@@ -5,6 +5,11 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
+## Next (not released yet)
+
+- A new install starts with Living Room, one row on a new picture: a cat's shadow on the wall. If you already use Tenfoot, your home screen and its picture stay as they are.
+- The weather can sit straight on the picture, with no box behind it: Look and colors, Weather, on Living Room and One row. It stays easy to read on bright pictures.
+
 ## 0.4.0 (28 December 2026)
 
 - The phone remote has one large pad: tap or swipe to move, hold OK for Back, and circle around OK to wind a film.

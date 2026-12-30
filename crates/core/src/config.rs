@@ -28,6 +28,14 @@ fn inset_is_bounded() {
     assert_eq!(screen_inset(u32::MAX), 80);
 }
 
+/// Goes up when a shell's own look changes: 1 is One row on the cat picture
+/// with the weather out of its box (29 December 2026).
+pub const LOOK_DEFAULTS: u32 = 1;
+
+fn earlier_shell() -> String {
+    crate::theme::DEFAULT_SHELL.into()
+}
+
 /// `config.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -46,6 +54,9 @@ pub struct Config {
     pub lite: bool,
     /// Plan §6.4 rule 8: no movement at all.
     pub reduce_motion: bool,
+    /// A file without it is an older install's, on the Living Room; a new
+    /// install starts on [`crate::theme::NEW_INSTALL_SHELL`].
+    #[serde(default = "earlier_shell")]
     pub active_shell: String,
     /// File name in `skins/` without `.json`; `default` is the shell's own skin.
     pub active_skin: String,
@@ -86,6 +97,10 @@ pub struct Config {
     /// shell last used (a `skins/` file name), so switching shells and back
     /// brings it back. A shell that is not here uses its own skin.
     pub shell_skins: BTreeMap<String, String>,
+    /// The looks' own defaults these settings know ([`LOOK_DEFAULTS`]); 0 in a
+    /// file from before they last changed (`theme::keep_earlier_looks`).
+    #[serde(default)]
+    pub look_defaults: u32,
     /// Each shell's own settings (its `shell.json` `options`), by shell id.
     /// A shell or option that is not here uses the default.
     pub shell_options: ShellOptions,
@@ -352,7 +367,7 @@ impl Default for Config {
             youtube_h264: H264Method::None,
             lite: false,
             reduce_motion: false,
-            active_shell: "living-room".into(),
+            active_shell: crate::theme::NEW_INSTALL_SHELL.into(),
             active_skin: "default".into(),
             weather: None,
             temperature_unit: TemperatureUnit::Fahrenheit,
@@ -370,6 +385,7 @@ impl Default for Config {
             on_screen_keyboard: OnScreenKeyboard::Tenfoot,
             home_widgets: HomeWidgets::new(),
             shell_skins: BTreeMap::new(),
+            look_defaults: LOOK_DEFAULTS,
             shell_options: ShellOptions::new(),
             code_asks: CodeAsks::default(),
             voice: crate::voice::VoiceSettings::default(),
@@ -809,6 +825,15 @@ mod tests {
         let c: Config = serde_json::from_str(r#"{"lite":true}"#).unwrap();
         assert!(c.lite);
         assert_eq!(c.active_shell, "living-room");
+        assert_eq!(c.look_defaults, 0, "written before the looks changed");
+    }
+
+    #[test]
+    fn a_new_install_starts_on_one_row() {
+        let paths = temp_root("new-install");
+        let c = paths.load_config().unwrap();
+        assert_eq!((c.active_shell.as_str(), c.active_skin.as_str()), ("one-row", "default"));
+        assert_eq!(c.look_defaults, LOOK_DEFAULTS);
     }
 
     #[test]

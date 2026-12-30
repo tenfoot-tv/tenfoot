@@ -405,6 +405,7 @@ impl App {
     pub fn start(&mut self) {
         let tokens = self.ui.global::<Tokens>();
         tokens.set_scrim_corner(skin::corner_scrim());
+        tokens.set_weather_shade(skin::weather_shade());
         tokens.set_focus_style(self.options.focus_style);
         data::show_icons(&self.ui);
         data::show_clock(&self.ui);

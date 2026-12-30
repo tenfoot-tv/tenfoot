@@ -128,4 +128,12 @@ export global LivingRoomTokens {
     out property <float> scrim-bottom: 0.35;
     out property <float> scrim-corner-width: 0.62;
     out property <float> scrim-corner-height: 0.66;
+    // The weather without its box: how much larger than the card's far corner
+    // (from the screen's corner) its shade is drawn, so the whole card lies on
+    // the solid part. The first is for `weather-shade` (0.86 solid, a very
+    // round square), the second for the corner scrim (0.72 solid, an ellipse).
+    out property <float> weather-shade-reach: 1.27;
+    out property <float> scrim-corner-reach: 1.97;
+    // The part of the screen's width that `weather-shade-right` was measured on.
+    out property <float> weather-shade-near: 0.33;
 }

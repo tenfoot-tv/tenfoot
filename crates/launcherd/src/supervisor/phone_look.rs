@@ -54,7 +54,9 @@ fn calm(ground: HexColor, end: &HexColor, ink: &HexColor) -> HexColor {
 /// page has built in.
 pub(super) fn look(skin: &SkinV1) -> String {
     let same_family = [DEFAULT_SHELL, "one-row"].contains(&skin.shell.as_str());
-    if same_family && *skin == safe_skin(&skin.shell) {
+    // Its picture and its name are not on the page: colors and corners are.
+    let own = safe_skin(&skin.shell);
+    if same_family && skin.colors == own.colors && skin.radii == own.radii {
         return String::new();
     }
     let c = &skin.colors;

@@ -4,6 +4,12 @@
   "tokens": ["weatherWidth", "hairline", "sun", "rain", "running"],
   "options": [
     {
+      "id": "weather",
+      "name": "Weather",
+      "hint": "The forecast in a box of its own, or straight on the picture.",
+      "choices": [["plain", "No box"], ["box", "In a box"]]
+    },
+    {
       "id": "row-names",
       "name": "Row names",
       "hint": "The name above each row of apps.",

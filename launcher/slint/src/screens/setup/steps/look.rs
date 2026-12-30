@@ -59,9 +59,10 @@ impl Look {
 
     /// The saved choice with the text size in use (the "textSize" step may
     /// have changed it since).
-    fn current(w_progress: &crate::screens::setup::progress::Progress, text_scale: f64) -> LookChoice {
-        let shell = w_progress.look.as_ref().map_or_else(|| SHELLS[0].to_string(), |l| l.shell.clone());
-        LookChoice { shell, text_scale }
+    /// Nothing chosen yet: the home screen in use.
+    fn current(progress: &crate::screens::setup::progress::Progress, shared: &crate::screens::Shared) -> LookChoice {
+        let shell = progress.look.as_ref().map_or_else(|| shared.home.clone(), |l| l.shell.clone());
+        LookChoice { shell, text_scale: shared.display.text_scale }
     }
 
     fn save(w: &mut Wiz, next: LookChoice) {
@@ -72,7 +73,7 @@ impl Look {
 
 impl Step for Look {
     fn select(&mut self, w: &mut Wiz, item: &str) {
-        let look = Look::current(w.progress, w.ctx.shared.display.text_scale);
+        let look = Look::current(w.progress, w.ctx.shared);
         if let Some(shell) = item.strip_prefix("look-") {
             if SHELLS.contains(&shell) {
                 Look::save(w, LookChoice { shell: shell.into(), ..look });
@@ -91,7 +92,7 @@ impl Step for Look {
 
     fn show(&self, s: &Show) {
         s.state.set_intro(strings(&["Choose how the home screen looks and how you type.".into()]));
-        let look = Look::current(s.progress, s.shared.display.text_scale);
+        let look = Look::current(s.progress, s.shared);
         // The same miniatures as the Themes cards: each look's own colours,
         // wallpaper and layout, over the rows on this TV.
         crate::screens::themes::preview_tiles(s.ui, s.shared);

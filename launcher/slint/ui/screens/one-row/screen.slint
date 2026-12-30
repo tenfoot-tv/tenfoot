@@ -22,7 +22,7 @@ import { HomeData, Nav, RowData, NowPlaying } from "../../core/data.slint";
 import { NowPlayingCard } from "../../core/now-playing/card.slint";
 import { PackStyle, PartStyle } from "../../core/pack.slint";
 import { LivingRoomTokens } from "../living-room/tokens.slint";
-import { LineText, ChipFace, Widget, TileSlot, WeatherCard } from "../living-room/screen.slint";
+import { LineText, ChipFace, Widget, TileSlot, WeatherCard, WeatherShade } from "../living-room/screen.slint";
 import { OneRowTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
 
@@ -41,6 +41,8 @@ export global OneRowState {
     in property <string> slot-side: "weather";
     // The shell's own setting "Row names" (shell.json `options`, chosen in Themes).
     in property <bool> row-names: true;
+    // The shell's own setting "Weather": without its box.
+    in property <bool> weather-plain;
     // The shell's settings "Where the apps sit" and "Apps per row" (the
     // Living Room's: at the bottom the first row rests on the bottom edge
     // and the next ones stack above it; 0 across = the shell's tile width).
@@ -223,6 +225,25 @@ export component OneRowScreen inherits Rectangle {
         opacity: min(1, Tokens.scrim-strength);
     }
 
+    // The weather without its box, in the big slot top left or on the right.
+    if OneRowState.weather-plain && OneRowState.slot-main == "weather": WeatherShade {
+        screen-width: root.width;
+        screen-height: root.height;
+        x: 0;
+        y: 0;
+        reach-x: LivingRoomTokens.edge + clock-col.preferred-width;
+        reach-y: LivingRoomTokens.edge-top + clock-col.preferred-height;
+    }
+    if OneRowState.weather-plain && OneRowState.slot-side == "weather" && !root.compact: WeatherShade {
+        screen-width: root.width;
+        screen-height: root.height;
+        right: true;
+        x: parent.width - self.width;
+        y: 0;
+        reach-x: LivingRoomTokens.edge + right-col.preferred-width;
+        reach-y: LivingRoomTokens.edge-top + right-col.preferred-height;
+    }
+
     // The rows come first in the tree, so Home lands on the first app.
     // At the bottom: the rows in the family's order, the first one lowest.
     if OneRowState.apps-bottom: Rectangle {
@@ -340,6 +361,7 @@ export component OneRowScreen inherits Rectangle {
             if OneRowState.slot-main != "": Widget {
                 widget: OneRowState.slot-main;
                 large: true;
+                plain: OneRowState.weather-plain;
             }
             if OneRowState.slot-main != "" && OneRowState.slot-under != "": Rectangle {
                 height: Tokens.space-m;
@@ -391,12 +413,14 @@ export component OneRowScreen inherits Rectangle {
                 widget: OneRowState.slot-side;
                 large: !root.compact;
                 right: true;
+                plain: OneRowState.weather-plain;
             }
         }
 
         // Never drawn: how tall the weather card and a chip would be.
         card-probe := WeatherCard {
             visible: false;
+            plain: OneRowState.weather-plain;
             accessible-role: none;
         }
         chip-probe := ChipFace {

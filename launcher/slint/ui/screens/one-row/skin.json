@@ -20,7 +20,7 @@
   "fonts": { "body": "Atkinson Hyperlegible Next", "display": "Lexend" },
   "textScale": 1,
   "radii": { "tile": 1.2, "card": 1.3, "dock": 1.6 },
-  "wallpaper": { "ref": "bundled:dusk", "accent": "auto" },
+  "wallpaper": { "ref": "bundled:cat", "accent": "auto" },
   "sounds": { "enabled": false },
   "motion": { "focusMs": 150, "screenMs": 200, "focusScale": 1.05, "shadows": true },
   "shellTokens": {}

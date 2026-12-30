@@ -31,7 +31,8 @@ use crate::config::{ConfigPaths, read_json, write_json};
 use crate::skin::{SkinV1, WallpaperRef};
 
 pub use shells::{
-    DEFAULT_SHELL, ShellInfo, ShellOption, default_skin, find_shell, is_shell, safe_skin, shells, validate_skin,
+    DEFAULT_SHELL, NEW_INSTALL_SHELL, ShellInfo, ShellOption, default_skin, find_shell, is_shell, safe_skin, shells,
+    validate_skin,
 };
 
 /// `config.json`'s `activeSkin` value that means "the shell's own skin".
@@ -203,6 +204,48 @@ pub fn fold_skin_text_scale(paths: &ConfigPaths) -> Result<Option<f64>, String> 
     config.text_scale = crate::config::snap_text_scale(config.text_scale * factor);
     save_config(paths, &config)?;
     Ok(Some(config.text_scale))
+}
+
+/// Once per install, when the looks' own defaults have changed since its
+/// settings were written (`look_defaults`): a person who already uses a shell
+/// keeps it as it was. Its earlier picture becomes a saved theme of theirs and
+/// its earlier settings become chosen ones; "Reset" gives the new look. True
+/// when something was kept. A new install has no settings file, or one that
+/// knows the defaults of today.
+pub fn keep_earlier_looks(paths: &ConfigPaths) -> Result<bool, String> {
+    if !paths.config_file().is_file() {
+        return Ok(false);
+    }
+    let mut config = load_config(paths)?;
+    if config.look_defaults >= crate::config::LOOK_DEFAULTS {
+        return Ok(false);
+    }
+    let shell = "one-row";
+    let active = config.active_shell == shell;
+    let used = active
+        || config.shell_skins.contains_key(shell)
+        || config.shell_options.contains_key(shell)
+        || config.home_widgets.contains_key(shell);
+    if used {
+        let own_skin =
+            if active { config.active_skin == DEFAULT_SKIN } else { !config.shell_skins.contains_key(shell) };
+        if own_skin {
+            let mut skin = shells::earlier_skin(shell);
+            skin.name = format!("{} (Dusk)", skin.name);
+            let name = save_skin(paths, &skin)?;
+            config.shell_skins.insert(shell.into(), name.clone());
+            if active {
+                config.active_skin = name;
+            }
+        }
+        let options = config.shell_options.entry(shell.into()).or_default();
+        for (id, value) in shells::earlier_options(shell) {
+            options.entry((*id).into()).or_insert_with(|| (*value).into());
+        }
+    }
+    config.look_defaults = crate::config::LOOK_DEFAULTS;
+    save_config(paths, &config)?;
+    Ok(used)
 }
 
 fn load_config(paths: &ConfigPaths) -> Result<crate::config::Config, String> {
@@ -585,6 +628,83 @@ mod tests {
         ConfigPaths::new(dir)
     }
 
+    fn living_room() -> Config {
+        Config { active_shell: "living-room".into(), ..Config::default() }
+    }
+
+    /// Settings as a Tenfoot from before 29 December 2026 wrote them.
+    fn older_install(paths: &ConfigPaths, change: impl FnOnce(&mut Config)) {
+        let mut config = living_room();
+        change(&mut config);
+        let mut json = serde_json::to_value(&config).unwrap();
+        json.as_object_mut().unwrap().remove("lookDefaults");
+        write_json(&paths.config_file(), &json).unwrap();
+    }
+
+    fn weather(paths: &ConfigPaths) -> String {
+        let config = paths.load_config().unwrap();
+        find_shell("one-row").unwrap().resolve_options(config.shell_options.get("one-row"))["weather"].clone()
+    }
+
+    #[test]
+    fn one_row_in_use_keeps_its_picture_and_its_weather_box() {
+        let paths = temp("keep-one-row");
+        older_install(&paths, |c| c.active_shell = "one-row".into());
+        assert_eq!(keep_earlier_looks(&paths), Ok(true));
+        let skin = load_active_skin(&paths, false).skin;
+        assert_eq!((skin.shell.as_str(), skin.wallpaper.reference.as_str()), ("one-row", "bundled:dusk"));
+        assert_eq!(skin.colors, safe_skin("one-row").colors);
+        assert_eq!(weather(&paths), "box");
+        // Once only: the person may then take the new look.
+        reset_shell(&paths, "one-row").unwrap();
+        assert_eq!(keep_earlier_looks(&paths), Ok(false));
+        assert_eq!(load_active_skin(&paths, false).skin.wallpaper.reference, "bundled:cat");
+        assert_eq!(weather(&paths), "plain");
+        let _ = fs::remove_dir_all(&paths.root);
+    }
+
+    #[test]
+    fn an_own_theme_and_own_settings_for_one_row_stay() {
+        let paths = temp("keep-own-one-row");
+        let mut own = safe_skin("one-row");
+        own.name = "Mine".into();
+        own.wallpaper.reference = "bundled:plum".into();
+        let name = save_skin(&paths, &own).unwrap();
+        let options = std::collections::BTreeMap::from([("row-names".to_string(), "hide".to_string())]);
+        older_install(&paths, |c| {
+            c.active_shell = "one-row".into();
+            c.active_skin = name.clone();
+            c.shell_skins.insert("one-row".into(), name.clone());
+            c.shell_options.insert("one-row".into(), options);
+        });
+        assert_eq!(keep_earlier_looks(&paths), Ok(true));
+        assert_eq!(load_active_skin(&paths, false).skin, own);
+        assert_eq!(paths.load_config().unwrap().shell_options["one-row"]["row-names"], "hide");
+        assert_eq!(weather(&paths), "box");
+        let _ = fs::remove_dir_all(&paths.root);
+    }
+
+    #[test]
+    fn other_home_screens_and_new_installs_are_left_alone() {
+        let paths = temp("keep-others");
+        assert_eq!(keep_earlier_looks(&paths), Ok(false), "no settings file yet");
+        assert!(!paths.config_file().exists());
+        older_install(&paths, |_| {});
+        assert_eq!(keep_earlier_looks(&paths), Ok(false));
+        assert_eq!(paths.load_config().unwrap().active_shell, "living-room");
+        set_shell(&paths, "one-row").unwrap();
+        assert_eq!(load_active_skin(&paths, false).skin, safe_skin("one-row"), "never used: the look of today");
+        // One row left for another home screen comes back as it was.
+        older_install(&paths, |c| {
+            c.home_widgets.insert("one-row".into(), Vec::new());
+        });
+        assert_eq!(keep_earlier_looks(&paths), Ok(true));
+        assert_eq!(load_active_skin(&paths, false).skin.shell, "living-room");
+        set_shell(&paths, "one-row").unwrap();
+        assert_eq!(load_active_skin(&paths, false).skin.wallpaper.reference, "bundled:dusk");
+        let _ = fs::remove_dir_all(&paths.root);
+    }
+
     fn blue() -> SkinV1 {
         let mut s = safe_skin("living-room");
         s.name = "Grandma's Blue!".into();
@@ -623,7 +743,7 @@ mod tests {
         let name = save_skin(&paths, &blue()).unwrap();
         // Written as an older Tenfoot did, with the theme's own size.
         write_json(&skin_file(&paths, &name), &skin).unwrap();
-        let config = Config { text_scale: 1.25, active_skin: name.clone(), ..Config::default() };
+        let config = Config { text_scale: 1.25, active_skin: name.clone(), ..living_room() };
         paths.save_config(&config).unwrap();
 
         assert_eq!(fold_skin_text_scale(&paths).unwrap(), Some(1.5));
@@ -678,7 +798,7 @@ mod tests {
         write_json(&skin_file(&paths, "purple"), &lavender).unwrap();
         let mut shell_skins = std::collections::BTreeMap::new();
         shell_skins.insert("lavender".to_string(), "purple".to_string());
-        let config = Config { active_skin: "living".into(), shell_skins, ..Config::default() };
+        let config = Config { active_skin: "living".into(), shell_skins, ..living_room() };
         paths.save_config(&config).unwrap();
 
         assert_eq!(fold_skin_text_scale(&paths).unwrap(), Some(1.25));
@@ -699,7 +819,7 @@ mod tests {
         lavender.text_scale = 1.5;
         fs::create_dir_all(paths.skins_dir()).unwrap();
         write_json(&skin_file(&paths, "purple"), &lavender).unwrap();
-        let config = Config { active_skin: "purple".into(), ..Config::default() };
+        let config = Config { active_skin: "purple".into(), ..living_room() };
         paths.save_config(&config).unwrap();
         assert_eq!(config.active_shell, "living-room");
         assert_eq!(fold_skin_text_scale(&paths).unwrap(), None);
@@ -721,7 +841,7 @@ mod tests {
         assert!(kept.ends_with(".png"), "{kept}");
         assert_eq!(skin.wallpaper.accent, crate::skin::AccentMode::Auto);
         assert!(paths.wallpapers_dir().join(&kept).is_file(), "copied into Tenfoot's own folder");
-        let own = safe_skin("living-room");
+        let own = safe_skin("one-row");
         assert_ne!(skin.colors.accent, own.colors.accent, "the accent comes from the picture");
         assert!(validate_skin(&skin).is_ok(), "the contrast floor holds");
 
@@ -823,7 +943,7 @@ mod tests {
         let paths = temp("empty");
         let active = load_active_skin(&paths, false);
         assert_eq!(active.source, SkinSource::ShellDefault);
-        assert_eq!(active.skin, safe_skin(DEFAULT_SHELL));
+        assert_eq!(active.skin, safe_skin(NEW_INSTALL_SHELL));
     }
 
     #[test]

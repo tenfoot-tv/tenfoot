@@ -7,12 +7,13 @@ Microsoft, Google, Apple, Roku or any other company (themes brief §3, PRODUCT.m
 
 | File | Used as | Origin |
 |---|---|---|
-| `dusk.jpg` | `bundled:dusk` (Living Room default) | Original. Drawn by `wallpapers/make_wallpapers.py` |
+| `dusk.jpg` | `bundled:dusk` (Living Room) | Original. Drawn by `wallpapers/make_wallpapers.py` |
 | `meadow.jpg` | `bundled:meadow` | Original. Same script |
 | `ocean.jpg` | `bundled:ocean` | Original. Same script |
 | `plum.jpg` | `bundled:plum` | Original. Same script |
+| `cat.jpg` | `bundled:cat` (One row, the home screen of a new install) | Original. A scene made and rendered for this project by `wallpapers/cat_wallpaper.py` (Blender); the cat is drawn for this project (`cat_wallpaper.json`). No photo, texture or model from anywhere |
 
-The script draws large soft discs in the Material style (gradient fills, soft paper shadows, a little grain)
+`make_wallpapers.py` draws large soft discs in the Material style (gradient fills, soft paper shadows, a little grain)
 from fixed colour lists. It uses no source images, no fonts, no third-party artwork and no image
 generator. Run it again with `python -I themes/default/wallpapers/make_wallpapers.py` (Pillow and numpy);
 the output is deterministic. The script also checks that the clock and status areas stay dark enough for

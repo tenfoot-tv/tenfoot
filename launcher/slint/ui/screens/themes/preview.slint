@@ -45,6 +45,8 @@ export struct PreviewLook {
     radius-tile: float,
     radius-card: float,
     radius-dock: float,
+    // The weather without its box (Living Room and One row).
+    weather-plain: bool,
     has-wallpaper: bool,
     // The live wallpaper (Tokens.wallpaper) is the right picture: no second copy is loaded.
     live-wallpaper: bool,
@@ -312,11 +314,11 @@ component MiniLivingRoom inherits Rectangle {
             clip: true;
             height: card.preferred-height;
             border-radius: look.radius-card * r;
-            border-width: hairline;
+            border-width: look.weather-plain ? 0 : hairline;
             border-color: ThemesTokens.pv-hairline;
-            background: look.surface;
+            background: look.weather-plain ? transparent : look.surface;
             card := VerticalLayout {
-                padding: 2 * r;
+                padding: look.weather-plain ? 0 : 2 * r;
                 padding-top: 1.2 * r;
                 spacing: 1.2 * r;
                 HorizontalLayout {
@@ -387,7 +389,7 @@ component MiniLivingRoom inherits Rectangle {
                             horizontal-alignment: center;
                             font-family: look.font-body;
                             font-size: 1.2 * r * ts;
-                            color: look.text-muted;
+                            color: look.weather-plain ? look.text : look.text-muted;
                             accessible-role: none;
                         }
                     }
@@ -397,7 +399,7 @@ component MiniLivingRoom inherits Rectangle {
                     text: HomeData.credit;
                     font-family: look.font-body;
                     font-size: 1.2 * r * ts;
-                    color: look.text-muted;
+                    color: look.weather-plain ? look.text : look.text-muted;
                     accessible-role: none;
                 }
             }

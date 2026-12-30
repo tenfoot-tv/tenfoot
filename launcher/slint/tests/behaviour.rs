@@ -27,7 +27,7 @@ use std::sync::mpsc::{Receiver, channel};
 
 use i_slint_backend_testing::ElementHandle;
 use launcher_core::apps::{AppEntry, FullscreenMode, Launch, RowsFile};
-use launcher_core::config::{ConfigPaths, read_json, write_json};
+use launcher_core::config::{Config, ConfigPaths, read_json, write_json};
 use launcher_core::protocol::{
     Action, ConfigFile, DaemonMessage, RawPress, SessionState, SetupEvent, SetupRequest, UiMessage,
 };
@@ -811,6 +811,8 @@ fn joined_app() -> (AppRc, Rc<Joined>) {
     let paths = ConfigPaths::new(&root);
     paths.save_app(&program("stremio", "Stremio")).expect("an app file");
     write_json(&paths.rows_file(), &RowsFile::single_row(vec!["stremio".into()])).expect("rows.json");
+    let config = Config { active_shell: "living-room".into(), ..Config::default() };
+    paths.save_config(&config).expect("config.json");
 
     let opts = DaemonOptions {
         paths,

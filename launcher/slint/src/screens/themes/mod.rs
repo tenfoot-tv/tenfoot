@@ -741,6 +741,7 @@ pub(crate) fn preview_look(
         radius_tile: skin.radii.tile as f32,
         radius_card: skin.radii.card as f32,
         radius_dock: skin.radii.dock as f32,
+        weather_plain: shared.shell_option(&skin.shell, "weather") == "plain",
         has_wallpaper,
         live_wallpaper,
         wallpaper,

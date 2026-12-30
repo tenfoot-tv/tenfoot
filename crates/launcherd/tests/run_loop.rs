@@ -1444,7 +1444,8 @@ fn ready_sends_the_skin_and_display() {
     let m: Vec<DaemonMessage> = out.try_iter().collect();
     assert!(m.contains(&DaemonMessage::InputMap { remapped_keys: vec![166] }), "{m:?}");
     assert!(
-        m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: None, safe: false, shell } if shell == "living-room"))
+        m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: None, safe: false, shell } if shell == "one-row")),
+        "a new install"
     );
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::Display { text_scale, .. } if *text_scale == 1.0)));
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::Running { .. })));
@@ -2411,6 +2412,7 @@ fn an_older_themes_text_size_moves_into_the_one_text_size_at_start() {
     skin.text_scale = 1.5;
     launcher_core::config::write_json(&launcher_core::theme::skin_file(&paths, &name), &skin).unwrap();
     let mut config = paths.load_config().unwrap();
+    config.active_shell = "living-room".into();
     config.active_skin = name.clone();
     paths.save_config(&config).unwrap();
 

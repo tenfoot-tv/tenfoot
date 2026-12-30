@@ -445,6 +445,11 @@ impl<D: Desktop> Daemon<D> {
             Ok(None) => {}
             Err(e) => d.log(format!("the theme's own text size could not be moved: {e}")),
         }
+        match launcher_core::theme::keep_earlier_looks(&d.opts.paths) {
+            Ok(true) => d.log("One row keeps the picture and the weather box it had"),
+            Ok(false) => {}
+            Err(e) => d.log(format!("the earlier look could not be kept: {e}")),
+        }
         d.reload();
         d.apply(effects, now);
         d

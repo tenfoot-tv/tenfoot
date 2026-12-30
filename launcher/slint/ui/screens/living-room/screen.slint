@@ -28,7 +28,7 @@ import { PackStyle, PartStyle } from "../../core/pack.slint";
 import { LivingRoomTokens } from "tokens.slint";
 import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
 import { ScrollFadeLeft, ScrollFadeRight } from "../../core/controls.slint";
-import { MovingLayer } from "../../core/moving/layer.slint";
+import { MovingLayer, MovingState } from "../../core/moving/layer.slint";
 
 export { LivingRoomTokens }
 
@@ -51,6 +51,8 @@ export global LivingRoomState {
     in property <string> slot-side: "weather";
     // The shell's own setting "Row names" (shell.json `options`, chosen in Themes).
     in property <bool> row-names: true;
+    // The shell's own setting "Weather": without its box.
+    in property <bool> weather-plain;
     // The shell's settings "Where the apps sit" (at the bottom: the first
     // dock on the bottom edge, the next ones stacked above) and "Apps per
     // row" (0: the skin's tile width; 5 to 8: that many across the dock).
@@ -213,6 +215,8 @@ export component ChipFace inherits Rectangle {
 component DayCell {
     in property <DayData> day;
     in property <color> ink;
+    // The low temperature.
+    in property <color> faint: Tokens.color-text-muted;
     property <length> fs: Tokens.font-size-body;
     property <length> line: fs * Tokens.line-height;
     property <length> icon: LivingRoomTokens.forecast-icon;
@@ -266,25 +270,32 @@ component DayCell {
         font-family: Tokens.font-display;
         font-size: root.fs;
         font-weight: Tokens.font-weight-regular;
-        color: Tokens.color-text-muted;
+        color: root.faint;
     }
 }
 
 export component WeatherCard inherits Rectangle {
     property <PartStyle> css: PackStyle.weather;
-    property <length> pad-side: css.set-padding ? css.padding * Tokens.rem : LivingRoomTokens.weather-pad;
+    // "Weather: No box" (shell.json `options`): the words straight on the
+    // picture, lined up with the chips above, all in the text colour; the
+    // screen lays WeatherShade under them. A theme pack's own box stays.
+    in property <bool> plain;
+    property <bool> bare: root.plain && !css.set-bg && !css.set-gradient;
+    property <length> pad-side: css.set-padding ? css.padding * Tokens.rem : root.bare ? 0 * Tokens.hairline : LivingRoomTokens.weather-pad;
+    property <length> own-width: LivingRoomTokens.weather-width - (root.bare ? 2 * LivingRoomTokens.weather-pad : 0 * Tokens.hairline);
+    property <color> faint: root.bare ? root.ink : Tokens.color-text-muted;
     property <color> ink: css.set-color ? css.color : Tokens.color-text;
     // The forecast: at most five days, each as wide as the widest.
     property <int> count: min(5, HomeData.days.length);
     property <length> day-w: max(m0.natural, m1.natural, m2.natural, m3.natural, m4.natural);
     property <length> days-w: count * day-w + max(0, count - 1) * Tokens.space-s;
     // No weather yet: the message wraps at the card's width (React's max-width).
-    width: HomeData.has-weather ? max(LivingRoomTokens.weather-width, col.preferred-width) : LivingRoomTokens.weather-width;
+    width: HomeData.has-weather ? max(root.own-width, col.preferred-width) : root.own-width;
     height: col.preferred-height;
     border-radius: css.set-radius ? css.radius * Tokens.rem : Tokens.radius-card;
-    border-width: css.set-border-width ? css.border-width * Tokens.rem : Tokens.hairline;
+    border-width: css.set-border-width ? css.border-width * Tokens.rem : root.bare ? 0 * Tokens.hairline : Tokens.hairline;
     border-color: css.set-border-color ? css.border-color : LivingRoomTokens.hairline;
-    background: css.set-gradient ? @linear-gradient(css.g-angle * 1deg, css.g0 css.p0 * 100%, css.g1 css.p1 * 100%, css.g2 css.p2 * 100%) : css.set-bg ? css.bg : Tokens.color-surface;
+    background: css.set-gradient ? @linear-gradient(css.g-angle * 1deg, css.g0 css.p0 * 100%, css.g1 css.p1 * 100%, css.g2 css.p2 * 100%) : css.set-bg ? css.bg : root.bare ? transparent : Tokens.color-surface;
     accessible-role: groupbox;
     accessible-label: HomeData.has-weather ? LivingRoomState.weather-label : "Weather";
 
@@ -363,7 +374,7 @@ export component WeatherCard inherits Rectangle {
         }
         if HomeData.has-weather: Rectangle {
             height: Tokens.hairline;
-            background: LivingRoomTokens.hairline;
+            background: root.bare ? transparent : LivingRoomTokens.hairline;
         }
         if HomeData.has-weather: Rectangle {
             height: Tokens.space-m;
@@ -380,6 +391,7 @@ export component WeatherCard inherits Rectangle {
                 width: parent.w;
                 day: day;
                 ink: root.ink;
+                faint: root.faint;
             }
         }
         if HomeData.has-weather: Rectangle {
@@ -390,9 +402,28 @@ export component WeatherCard inherits Rectangle {
             font-family: Tokens.font-body;
             font-size: Tokens.font-size-micro;
             font-weight: Tokens.font-weight-regular;
-            color: Tokens.color-text-muted;
+            color: root.faint;
         }
     }
+}
+
+// Under a weather card without its box: `reach-x` and `reach-y` are how far
+// the card goes from the screen's top corner (`right`: the right one).
+export component WeatherShade inherits Image {
+    in property <bool> right;
+    in property <length> reach-x;
+    in property <length> reach-y;
+    // The screen's size: the picture was measured for 16:9, uncut.
+    in property <length> screen-width;
+    in property <length> screen-height;
+    property <bool> measured: abs(9 * root.screen-width - 16 * root.screen-height) < 144 * Tokens.walk-unit && MovingState.kind == "picture";
+    opacity: !root.measured ? 1 : !root.right ? Tokens.weather-shade-left : root.reach-x <= root.screen-width * LivingRoomTokens.weather-shade-near ? Tokens.weather-shade-right : Tokens.weather-shade-right-wide;
+    width: root.reach-x * (root.right ? LivingRoomTokens.weather-shade-reach : LivingRoomTokens.scrim-corner-reach);
+    height: root.reach-y * (root.right ? LivingRoomTokens.weather-shade-reach : LivingRoomTokens.scrim-corner-reach);
+    source: root.right ? Tokens.weather-shade : Tokens.scrim-corner;
+    image-fit: fill;
+    colorize: Tokens.scrim-color;
+    accessible-role: none;
 }
 
 // The big clock: the time like a clock on the mantelpiece, "PM" on its baseline.
@@ -446,6 +477,8 @@ export component Widget inherits HorizontalLayout {
     in property <string> widget;
     in property <bool> large;
     in property <bool> right;
+    // The weather without its box.
+    in property <bool> plain;
     alignment: root.right ? end : start;
     if root.widget == "clock" && root.large: BigClock { }
     if root.widget == "clock" && !root.large: SteadyText {
@@ -470,7 +503,9 @@ export component Widget inherits HorizontalLayout {
         font-weight: Tokens.font-weight-regular;
         ink: LivingRoomTokens.clock-ink;
     }
-    if root.widget == "weather" && root.large: WeatherCard { }
+    if root.widget == "weather" && root.large: WeatherCard {
+        plain: root.plain;
+    }
     // Small: the picture and the temperature on a chip.
     if root.widget == "weather" && !root.large: ChipFace {
         icon: HomeData.now-icon;
@@ -951,6 +986,25 @@ export component LivingRoomScreen inherits Rectangle {
         opacity: min(1, Tokens.scrim-strength);
     }
 
+    // The weather without its box, in the big slot top left or on the right.
+    if LivingRoomState.weather-plain && LivingRoomState.slot-main == "weather": WeatherShade {
+        screen-width: root.width;
+        screen-height: root.height;
+        x: 0;
+        y: 0;
+        reach-x: LivingRoomTokens.edge + clock-col.preferred-width;
+        reach-y: LivingRoomTokens.edge-top + clock-col.preferred-height;
+    }
+    if LivingRoomState.weather-plain && LivingRoomState.slot-side == "weather" && !header.side-compact: WeatherShade {
+        screen-width: root.width;
+        screen-height: root.height;
+        right: true;
+        x: parent.width - self.width;
+        y: 0;
+        reach-x: LivingRoomTokens.edge + right-col.preferred-width;
+        reach-y: LivingRoomTokens.edge-top + right-col.preferred-height;
+    }
+
     // The rows come first in the tree, so Home lands on the first tile.
     // At the bottom: the docks in the family's order, the first one lowest.
     if LivingRoomState.apps-bottom: Rectangle {
@@ -1063,6 +1117,7 @@ export component LivingRoomScreen inherits Rectangle {
         // Never drawn: how wide the weather card would be.
         card-probe := WeatherCard {
             visible: false;
+            plain: LivingRoomState.weather-plain;
             accessible-role: none;
         }
         clock-col := VerticalLayout {
@@ -1075,6 +1130,7 @@ export component LivingRoomScreen inherits Rectangle {
             if LivingRoomState.slot-main != "": Widget {
                 widget: LivingRoomState.slot-main;
                 large: true;
+                plain: LivingRoomState.weather-plain;
             }
             if LivingRoomState.slot-main != "" && LivingRoomState.slot-under != "": Rectangle {
                 height: Tokens.space-m;
@@ -1127,6 +1183,7 @@ export component LivingRoomScreen inherits Rectangle {
                 widget: LivingRoomState.slot-side;
                 large: !header.side-compact;
                 right: true;
+                plain: LivingRoomState.weather-plain;
             }
         }
     }

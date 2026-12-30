@@ -46,7 +46,8 @@ Press Home to come back to Tenfoot.
 ## Home screens
 
 There are 14, and each is a whole layout of its own. Each keeps its own colors, settings and widgets.
-Settings and other pages match the home screen you're using. Living Room, at the top of this page, is the default. Here are the other 13.
+Settings and other pages match the home screen you're using. A new install starts with
+Living Room, one row. Living Room is at the top of this page; here are the other 13.
 
 **Living Room, one row** and **Lavender**
 

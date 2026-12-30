@@ -224,14 +224,10 @@ pub fn apply(ui: &AppWindow, look: &Look, assets: Option<&Path>) -> Vec<String> 
     t.set_skin_shadows(skin.motion.shadows);
 
     match wallpaper(skin, look.folder.as_deref(), assets) {
-        Ok(Some(img)) => {
-            t.set_wallpaper(img);
-            t.set_has_wallpaper(true);
-        }
-        Ok(None) => t.set_has_wallpaper(false),
+        Ok(img) => set_wallpaper(ui, img),
         Err(e) => {
             notes.push(e);
-            t.set_has_wallpaper(false);
+            set_wallpaper(ui, None);
         }
     }
     notes.extend(apply_style(ui, look.folder.as_deref(), None));
@@ -274,7 +270,7 @@ pub fn apply_style(ui: &AppWindow, folder: Option<&Path>, css: Option<&Path>) ->
 /// once; Slint's own radial gradient is a centred circle only.
 pub fn corner_scrim() -> Image {
     const N: u32 = 256;
-    const ALPHA: f32 = 0.7;
+    const ALPHA: f32 = SHADE_ALPHA;
     const SOLID_TO: f32 = 0.72;
     let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(N, N);
     for (i, px) in buf.make_mut_slice().iter_mut().enumerate() {
@@ -287,6 +283,105 @@ pub fn corner_scrim() -> Image {
         } else {
             ALPHA * (1.0 - (d - SOLID_TO) / (1.0 - SOLID_TO))
         };
+        *px = Rgba8Pixel { r: 255, g: 255, b: 255, a: (a * 255.0).round() as u8 };
+    }
+    Image::from_rgba8(buf)
+}
+
+/// Shows a picture behind the home screens (none: the background colour), and
+/// measures how much shade the weather needs on it without its box.
+pub fn set_wallpaper(ui: &AppWindow, img: Option<Image>) {
+    let t = ui.global::<Tokens>();
+    let (text, scrim) = (t.get_skin_color_text(), t.get_scrim_color());
+    let pixels = img.as_ref().map(Image::to_rgba8);
+    let need = |near: f32, right: bool| match &pixels {
+        None => shade_needed(std::iter::once(rgb(t.get_skin_color_background())), text, scrim),
+        // Another shape is cut to fit the screen: then the whole shade.
+        Some(Some(buf)) if (buf.width() * 9).abs_diff(buf.height() * 16) <= buf.height() / 8 => {
+            let (w, h) = (buf.width() as usize, buf.height() as usize);
+            let reach = (w as f32 * near) as usize;
+            let columns = if right { w - reach..w } else { 0..reach };
+            let top = if right { WEATHER_TOP } else { 0.0 };
+            let rows = (h as f32 * top) as usize..(h as f32 * WEATHER_BOTTOM) as usize;
+            let px = buf.as_slice();
+            let spots = rows.step_by(3).flat_map(|y| columns.clone().step_by(3).map(move |x| px[y * w + x]));
+            shade_needed(spots.map(|p| [p.r, p.g, p.b]), text, scrim)
+        }
+        Some(_) => 1.0,
+    };
+    t.set_weather_shade_right(need(WEATHER_NEAR, true));
+    t.set_weather_shade_right_wide(need(WEATHER_WIDE, true));
+    t.set_weather_shade_left(need(WEATHER_WIDE, false));
+    t.set_has_wallpaper(img.is_some());
+    if let Some(img) = img {
+        t.set_wallpaper(img);
+    }
+}
+
+/// How far the weather reaches over the screen, in parts of its width (at the
+/// usual text sizes, and at any), and where it starts and ends in its height.
+const WEATHER_NEAR: f32 = 0.33;
+const WEATHER_WIDE: f32 = 0.55;
+const WEATHER_TOP: f32 = 0.11;
+const WEATHER_BOTTOM: f32 = 0.56;
+/// The darkest the shades get (`weather_shade`, `corner_scrim`).
+const SHADE_ALPHA: f32 = 0.7;
+
+fn rgb(c: slint::Color) -> [u8; 3] {
+    [c.red(), c.green(), c.blue()]
+}
+
+/// The part (0 to 1) of the shade that keeps the text at 8:1 (the floor is
+/// 7:1) on every one of these spots.
+fn shade_needed(spots: impl Iterator<Item = [u8; 3]>, text: slint::Color, scrim: slint::Color) -> f32 {
+    const CLEAR: f64 = 8.0;
+    let light = |[r, g, b]: [u8; 3]| {
+        let part = |c: u8| {
+            let c = f64::from(c) / 255.0;
+            if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
+    };
+    // Only the lightest and the darkest spot matter.
+    let mut ends: Option<([u8; 3], [u8; 3])> = None;
+    let weight = |[r, g, b]: [u8; 3]| 2 * u32::from(r) + 7 * u32::from(g) + u32::from(b);
+    for spot in spots {
+        let (low, high) = ends.get_or_insert((spot, spot));
+        if weight(spot) < weight(*low) {
+            *low = spot;
+        }
+        if weight(spot) > weight(*high) {
+            *high = spot;
+        }
+    }
+    let Some((low, high)) = ends else { return 1.0 };
+    let (ink, shade) = (light(rgb(text)), rgb(scrim));
+    let clear = |part: f32| {
+        [low, high].iter().all(|spot| {
+            let mix = |i: usize| {
+                let (from, to) = (f32::from(spot[i]), f32::from(shade[i]));
+                (from + (to - from) * SHADE_ALPHA * part).round() as u8
+            };
+            let under = light([mix(0), mix(1), mix(2)]);
+            (ink.max(under) + 0.05) / (ink.min(under) + 0.05) >= CLEAR
+        })
+    };
+    (0..=20u8).map(|n| f32::from(n) / 20.0).find(|part| clear(*part)).unwrap_or(1.0)
+}
+
+/// The shade behind a weather card without its box, so its words read on any
+/// picture: as dark as the corner scrim over the top-right corner, then gone
+/// within a few letters' width, so it leaves the picture beside it alone.
+/// Drawn once; `LivingRoomTokens.weather-shade-reach` says how much is solid.
+pub fn weather_shade() -> Image {
+    const N: u32 = 512;
+    const SOLID_TO: f32 = 0.86;
+    let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(N, N);
+    for (i, px) in buf.make_mut_slice().iter_mut().enumerate() {
+        let (x, y) = (1.0 - ((i as u32 % N) as f32 + 0.5) / N as f32, ((i as u32 / N) as f32 + 0.5) / N as f32);
+        let d = (x.powi(8) + y.powi(8)).powf(0.125);
+        let out = ((d - SOLID_TO) / (1.0 - SOLID_TO)).clamp(0.0, 1.0);
+        let a = SHADE_ALPHA * (1.0 - out * out * (3.0 - 2.0 * out));
         *px = Rgba8Pixel { r: 255, g: 255, b: 255, a: (a * 255.0).round() as u8 };
     }
     Image::from_rgba8(buf)

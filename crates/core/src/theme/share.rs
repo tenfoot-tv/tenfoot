@@ -10,13 +10,14 @@
 //!
 //! - `form`: 0 = the body is the JSON as it is; 1 = raw deflate (RFC 1951) of it,
 //!   whichever is shorter.
-//! - The JSON: `{"s": shell, "p"?: patch, "o"?: options, "h"?: pack file name}`, where
+//! - The JSON: `{"s": shell, "d"?: defaults, "p"?: patch, "o"?: options, "h"?: pack file name}`, where
 //!   `patch` is a JSON merge patch (RFC 7386) of the skin against the shell's
 //!   own skin, without `version` and `shell`, and `options` maps a setting of
 //!   the shell's `shell.json` to a value. The patch's field names are
 //!   shortened by [`SHORT_NAMES`] (`colors.accent` is `c.ac`); a name not in
 //!   that table is refused. A code with no changes is just
-//!   `{"s":"lavender"}`.
+//!   `{"s":"lavender"}`. `d` is there only for a shell whose own look has changed
+//!   (One row): which one the rest differs from ([`LOOK_DEFAULTS`]; none: the first).
 //! - Base32 (no case, no padding; `O` reads as 0, `I` and `L` as 1) so a code
 //!   can be typed on the TV's keyboard without Shift. Spaces, line breaks and
 //!   dashes after the prefix are ignored.
@@ -41,7 +42,10 @@ use serde_json::{Map, Value};
 
 use super::code::{self, MAX_CODE_CHARS, MAX_JSON_BYTES, ThemeCodeError, pack_hint_ok, plain_error, split_version};
 use super::contrast::raise_contrast;
-use super::shells::{DEFAULT_SHELL, ShellInfo, find_shell, is_removed_shell, safe_skin, validate_skin};
+use super::shells::{
+    DEFAULT_SHELL, ShellInfo, earlier_options, earlier_skin, find_shell, is_removed_shell, safe_skin, validate_skin,
+};
+use crate::config::LOOK_DEFAULTS;
 use crate::skin::{SkinV1, WallpaperRef};
 
 /// The prefix of the codes this module writes.
@@ -102,6 +106,9 @@ pub fn encode_look(look: &SharedLook) -> Result<String, ThemeCodeError> {
     }
     let mut payload = Map::new();
     payload.insert("s".into(), Value::String(skin.shell.clone()));
+    if look_changed(&skin.shell) {
+        payload.insert("d".into(), Value::from(LOOK_DEFAULTS));
+    }
     if let Some(patch) = diff(&base, &now) {
         payload.insert("p".into(), shorten(patch));
     }
@@ -167,6 +174,11 @@ fn removed_shell_look() -> ReadCode {
     ReadCode { look, notes: vec![REMOVED_NOTE.to_string()] }
 }
 
+/// The shell's own look is another one than when codes began.
+fn look_changed(shell: &str) -> bool {
+    !earlier_options(shell).is_empty() || earlier_skin(shell) != safe_skin(shell)
+}
+
 /// `None`: the code is for a shell Tenfoot no longer has.
 fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
     if rest.len() > MAX_CODE_CHARS {
@@ -199,7 +211,7 @@ fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
     let Ok(Value::Object(payload)) = serde_json::from_slice::<Value>(&json) else {
         return Err(ThemeCodeError::Damaged);
     };
-    if payload.keys().any(|k| !matches!(k.as_str(), "s" | "p" | "o" | "h")) {
+    if payload.keys().any(|k| !matches!(k.as_str(), "s" | "d" | "p" | "o" | "h")) {
         return Err(unknown_parts());
     }
     let shell_id = payload.get("s").and_then(Value::as_str).ok_or(ThemeCodeError::Damaged)?;
@@ -208,7 +220,14 @@ fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
     }
     let shell = find_shell(shell_id).ok_or_else(|| no_such_shell(shell_id))?;
 
-    let mut skin_json = skin_value(&safe_skin(&shell.id));
+    // A code holds only what differs from the shell's own look, so one written
+    // before that look changed (no `d`) is read against the look of then.
+    let earlier = match payload.get("d") {
+        None => true,
+        Some(d) if look_changed(&shell.id) && d.as_u64() == Some(LOOK_DEFAULTS.into()) => false,
+        Some(_) => return Err(unknown_parts()),
+    };
+    let mut skin_json = skin_value(&if earlier { earlier_skin(&shell.id) } else { safe_skin(&shell.id) });
     match payload.get("p") {
         None => {}
         Some(patch @ Value::Object(_)) => {
@@ -228,14 +247,16 @@ fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
     }
     validate_skin(&skin).map_err(ThemeCodeError::InvalidSkin)?;
 
-    let options = match payload.get("o") {
+    let mut options: BTreeMap<String, String> = match payload.get("o") {
         None => BTreeMap::new(),
-        Some(value) => {
-            let options: BTreeMap<String, String> =
-                serde_json::from_value(value.clone()).map_err(|_| unknown_parts())?;
-            shell.check_options(&options).map_err(ThemeCodeError::InvalidSkin)?
-        }
+        Some(value) => serde_json::from_value(value.clone()).map_err(|_| unknown_parts())?,
     };
+    if earlier {
+        for (id, value) in earlier_options(&shell.id) {
+            options.entry((*id).into()).or_insert_with(|| (*value).into());
+        }
+    }
+    let options = shell.check_options(&options).map_err(ThemeCodeError::InvalidSkin)?;
     let pack_hint = match payload.get("h") {
         None => None,
         Some(Value::String(hint)) if pack_hint_ok(hint) => Some(hint.clone()),
@@ -489,6 +510,23 @@ mod tests {
             let read = read_code(&code).unwrap();
             assert_eq!(read.look.skin.shell, shell.id);
             assert!(read.notes.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_code_from_before_a_look_changed_still_shows_that_look() {
+        let old = read_code(&json_code(br#"{"s":"one-row"}"#)).unwrap().look;
+        assert_eq!(old.skin.wallpaper.reference, "bundled:dusk");
+        assert_eq!(old.options["weather"], "box");
+        let now = read_code(&encode_look(&look("one-row")).unwrap()).unwrap().look;
+        assert_eq!(now.skin.wallpaper.reference, "bundled:cat");
+        assert!(now.options.is_empty());
+        // And that look shares again as it is.
+        let again = read_code(&encode_look(&old).unwrap()).unwrap().look;
+        assert_eq!((again.skin.wallpaper, again.options), (old.skin.wallpaper, old.options));
+        // Defaults from a newer Tenfoot, or for a look that never changed.
+        for code in [r#"{"s":"one-row","d":2}"#, r#"{"s":"one-row","d":"1"}"#, r#"{"s":"lavender","d":1}"#] {
+            assert_eq!(read_code(&json_code(code.as_bytes())), Err(unknown_parts()), "{code}");
         }
     }
 

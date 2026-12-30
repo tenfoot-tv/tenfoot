@@ -182,6 +182,8 @@ pub fn install(paths: &ConfigPaths, count: usize) -> io::Result<usize> {
         config.code_asks = current.code_asks;
         config.screen_inset = current.screen_inset;
         stage.save_config(&config)?;
+        // A backup from before a look changed brings back the look it had.
+        crate::theme::keep_earlier_looks(&stage).map_err(io::Error::other)?;
         for &part in PARTS {
             let live = paths.root.join(part);
             if live.try_exists()? {

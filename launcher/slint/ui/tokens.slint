@@ -358,6 +358,13 @@ export global Tokens {
     // ----- Prepared pictures (plan §6.4 rule 4: shadows are images) -----
     // The corner scrim: an ellipse gradient drawn once in Rust (src/skin.rs).
     in property <image> scrim-corner;
+    // Behind a weather card without its box, top right (src/skin.rs too).
+    in property <image> weather-shade;
+    // How much of it this picture needs, 0 to 1 (src/skin.rs `set_wallpaper`):
+    // on the right at the usual text sizes and at any, and on the left.
+    in property <float> weather-shade-right: 1;
+    in property <float> weather-shade-right-wide: 1;
+    in property <float> weather-shade-left: 1;
 
     // ----- Core: notices, the on-screen Home button -----
     out property <length> notice-icon: 2.4 * rem;

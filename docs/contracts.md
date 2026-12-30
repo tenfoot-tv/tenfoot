@@ -67,7 +67,7 @@ Each section names the code that is the source of truth; the tests named there p
   (text 7:1, labels and on-accent 4.5:1, focus 3:1) are raised, not refused; a `user:` wallpaper becomes the
   shell's own.
 - *Changed 9 December 2026 (owner removed Big & Clear, Reactor, Meadow and Marquee; lead's note):* the
-  built-in shells are `living-room` (default), `one-row` and `lavender`. A removed shell id
+  built-in shells are `living-room` (the stand-in for an unknown one), `one-row` and `lavender`. A removed shell id
   (`big-clear`, `reactor`, `meadow`, `marquee`; `theme::shells::REMOVED_SHELLS`) is never an error: as
   `activeShell` it reads as `living-room` with its own skin, a saved skin for one reads as the Living
   Room's own skin, and a TVL1 or TVL2 code for one imports as the Living Room's own look with a note
@@ -169,6 +169,11 @@ null = USB}, visualizer: {enabled}}`, **help** `{repo}`), `apps/`, `rows.json`, 
 - *Added 15 December 2026 (Blue Bar's player):* `nowPlaying` **canStop** (absent = false); `media {seek{ms}}`
   is carried out (from the start of the track).
 - *Added 15 December 2026 (interface sounds, the owner):* `config.json` **uiSounds** (bool, default false).
+- *Added 29 December 2026 (the owner: One row on the cat picture for new installs):* `config.json` **lookDefaults**
+  (number; absent: 0). Without a file `activeShell` is `one-row` (`theme::NEW_INSTALL_SHELL`) and lookDefaults is 1; a
+  file without `activeShell` still reads as `living-room`. At start, and when a backup is restored, a file below 1 that
+  has One row in use keeps Dusk (a saved theme) and the weather's box (`theme::keep_earlier_looks`), once. A TVL2 code
+  for One row carries `d: 1`; without it the code is read against One row's first look.
 - *Added 16 December 2026 (Files):* `config.json` **musicFolder** (a full path on this PC, absent: not set; written only
   by `files musicFolder`). Pictures made ready for the screen are in `<config>/cache/pictures` (`ConfigPaths::pictures_cache_dir`).
 - `adminCodeHash` is `sha256:<salt hex>:<hex sha256(salt bytes + code)>` (`crates/core/src/admin.rs`);

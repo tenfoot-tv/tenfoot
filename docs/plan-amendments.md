@@ -2004,3 +2004,11 @@ fonts are not.
   and where people get it.
 - **Later:** VPN (theirs drives Linux programs), TV power over HDMI-CEC (most PCs need a USB adapter; untested).
 - **With the Linux version:** Wi-Fi setup by code and a ready-to-flash Pi image.
+
+## A new home screen for new installs, and weather without a box (owner, 29 December 2026)
+
+- "Second one default": Living Room, one row on the cat's shadow is what a new install starts with. People who
+  already use Tenfoot keep the home screen and the picture they have.
+- "A transparent weather widget too": the forecast without its box. A setting ("Weather": No box, In a box) of One
+  row, which comes with it, and of Living Room, which keeps the box. A soft shade under the words keeps them at 7:1
+  on any picture: only as dark as that picture needs, so a dark one stays as it is.
