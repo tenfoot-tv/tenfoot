@@ -26,6 +26,7 @@ const LOOKS: &[(&str, SystemLook)] = &[
     (crate::screens::estuary::ID, SystemLook::Glass),
     ("living-room", SystemLook::LivingRoom),
     ("one-row", SystemLook::LivingRoom),
+    ("dock", SystemLook::LivingRoom),
     ("lavender", SystemLook::Lavender),
     ("guide", SystemLook::Guide),
     ("split", SystemLook::Split),

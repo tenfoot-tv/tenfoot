@@ -50,6 +50,20 @@ export struct DayData {
     icon: image,
     high: string,
     low: string,
+    // The day's low and high as places on the forecast's whole range, 0 to 1
+    // (a bar for each day on one scale).
+    from: float,
+    to: float,
+}
+
+// One of the next hours.
+export struct HourData {
+    // "8 PM"
+    time: string,
+    // The condition in words, for screen readers ("Rain").
+    condition: string,
+    icon: image,
+    temperature: string,
 }
 
 // Which screen is on, and the session (the daemon's `state`).
@@ -124,6 +138,13 @@ export global HomeData {
     // The weather now in lower-case words, "partly cloudy" (Lavender's top line).
     in property <string> condition;
     in property <[DayData]> days;
+    // "Partly cloudy", and "Feels like 28°" ("" when the service did not say).
+    in property <string> conditions;
+    // "34°": `temperature` without its unit, for large print.
+    in property <string> degrees;
+    in property <string> feels-like;
+    // Every second hour from the next one on; empty in a forecast kept from before.
+    in property <[HourData]> hours;
     in property <string> credit;
     in property <bool> stale;
     // Line icons in the skin's text colour (src/icons.rs).

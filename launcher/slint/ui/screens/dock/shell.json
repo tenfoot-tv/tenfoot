@@ -1,0 +1,51 @@
+{
+  "id": "dock",
+  "name": "Dock",
+  "tokens": [],
+  "options": [
+    {
+      "id": "panels",
+      "name": "Panels",
+      "hint": "The picture shows through the dock, or not. See-through gets darker on a bright picture, so the words stay easy to read.",
+      "choices": [["clear", "See-through"], ["solid", "Solid"]]
+    },
+    {
+      "id": "selected-app",
+      "name": "Selected app",
+      "hint": "The app you are on opens up wide with its name in large letters, or stays the size of the others.",
+      "choices": [["wide", "Wide"], ["same", "Same size"]]
+    },
+    {
+      "id": "themed-icons",
+      "name": "Themed icons",
+      "hint": "Draws every app icon in this look's colors. Pictures you chose yourself keep theirs.",
+      "choices": [["on", "On"], ["off", "Off"]],
+      "default": "off"
+    },
+    {
+      "id": "icon-color",
+      "name": "Icon color",
+      "hint": "The color the themed icons are drawn in: this look's own, or one you pick.",
+      "choices": [["look", "The look's color"], ["own", "A color you pick"]],
+      "color": true
+    },
+    {
+      "id": "visualiser",
+      "name": "Visualizer",
+      "hint": "The moving picture for music. Off takes its button away.",
+      "choices": [["bars", "Bars"], ["canyon", "Canyon"], ["dream", "Dream"], ["lights", "Lights"], ["rings", "Rings"], ["off", "Off"]]
+    },
+    {
+      "id": "background",
+      "name": "Background",
+      "hint": "What moves behind the apps. It stops while an app is open and after five minutes without a key.",
+      "choices": [["picture", "Picture"], ["rain", "Rain"], ["dream", "Dream"], ["canyon", "Canyon"], ["cat", "Vibing cat"]]
+    },
+    {
+      "id": "screensaver",
+      "name": "Screensaver",
+      "hint": "Tenfoot's logo bouncing on black after some minutes on the home screen without a key. The next key only ends it.",
+      "choices": [["off", "Off"], ["logo-2", "Bouncing logo, after 2 minutes"], ["logo-5", "Bouncing logo, after 5 minutes"], ["logo-10", "Bouncing logo, after 10 minutes"], ["bunchie-2", "Bunchie, after 2 minutes"], ["bunchie-5", "Bunchie, after 5 minutes"], ["bunchie-10", "Bunchie, after 10 minutes"]]
+    }
+  ]
+}

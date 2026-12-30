@@ -96,7 +96,7 @@ struct Place {
     text_scale: f64,
 }
 
-const PLACES: [Place; 12] = [
+const PLACES: [Place; 14] = [
     Place {
         name: Cow::Borrowed("living room, sample rows"),
         rows: 0,
@@ -120,6 +120,8 @@ const PLACES: [Place; 12] = [
     },
     Place { name: Cow::Borrowed("one row, forty apps"), rows: 2, shell: "one-row", screen: None, text_scale: 1.0 },
     Place { name: Cow::Borrowed("one row, long names"), rows: 3, shell: "one-row", screen: None, text_scale: 1.5 },
+    Place { name: Cow::Borrowed("dock, forty apps"), rows: 2, shell: "dock", screen: None, text_scale: 1.0 },
+    Place { name: Cow::Borrowed("dock, long names"), rows: 3, shell: "dock", screen: None, text_scale: 1.5 },
     Place { name: Cow::Borrowed("lavender, forty apps"), rows: 2, shell: "lavender", screen: None, text_scale: 1.0 },
     Place { name: Cow::Borrowed("lavender, long names"), rows: 3, shell: "lavender", screen: None, text_scale: 1.5 },
     Place {

@@ -1,0 +1,1045 @@
+// The Dock (the owner's picks of 29 December 2026): the picture, one dock of
+// apps along the bottom with their names, and a small corner at the top right
+// with what plays, the weather, the time and Settings. No other boxes.
+//
+// - The app the focus is on opens up wide with its name in large letters, or
+//   stays the size of the others ("Selected app"). While the focus is in the
+//   corner every app is the same size.
+// - The panels show the picture through them ("Panels"), as dark as this
+//   picture needs for the words (Tokens.panel-shade, src/skin.rs).
+// - OK on the weather shows it in the dock's place: now, the next hours, five
+//   days. OK on the song opens a small card under it with the player's
+//   buttons. Back, or moving on, closes either.
+// - Rows: one at a time in the dock; Down brings the next one, whose name
+//   stands at the right above the apps. With one row there are no names.
+//
+// Focus ids: "tile-<row>-<n>", "dock-song", "dock-weather", "dock-network",
+// "dock-settings", and the card's "now-playing-previous", "-play-pause",
+// "-next", "-visualiser" (src/screens/now_playing.rs). src/screens/dock/
+// turns the focused id into DockState.
+
+import { MotionTokens, Tokens } from "../../tokens.slint";
+import { Focus, Focusable, Glide, Fade } from "../../core/focus.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
+import { HomeData, Nav, NowPlaying, TileData, DayData, HourData } from "../../core/data.slint";
+import { AppPicture, MonogramFace, Placeholder, PlusGlyph } from "../../core/placeholder/placeholder.slint";
+import { NoArt } from "../../core/now-playing/card.slint";
+import { TransportGlyphs } from "../../core/now-playing/tokens.slint";
+import { MovingLayer } from "../../core/moving/layer.slint";
+import { LivingRoomTokens } from "../living-room/tokens.slint";
+import { LivingRoomState } from "../living-room/screen.slint";
+import { DockTokens } from "tokens.slint";
+
+export { DockTokens }
+
+export struct DockApp {
+    data: TileData,
+    // The plate its picture needs to stand out on the dock, and on the light
+    // fill of the selected app (transparent: none).
+    plate: color,
+    lit-plate: color,
+}
+
+export struct DockRow {
+    title: string,
+    apps: [DockApp],
+}
+
+export global DockState {
+    in property <[DockRow]> rows;
+    // The apps in the longest row: the dock is as wide as that one.
+    in property <int> longest: 1;
+    // The app the focus is on, or was on last.
+    in property <int> row;
+    in property <int> col;
+    // The focus is in the dock.
+    in property <bool> in-dock: true;
+    // What is open: "", "weather" or "song".
+    in property <string> open;
+    // The shell's own settings (shell.json `options`, chosen in Themes).
+    in property <bool> solid;
+    in property <bool> same-size;
+    // The widget in each place of the corner ("" = empty).
+    in property <string> slot-left: "weather";
+    in property <string> slot-middle: "";
+    in property <string> slot-right: "clock";
+    // No apps at all: the dock holds the "Add an app" tile and a line of help.
+    in property <bool> empty;
+    // The picture of the app that plays, when it is one of the person's own.
+    in property <bool> has-source;
+    in property <TileData> source;
+}
+
+component Panel inherits Rectangle {
+    border-radius: DockTokens.radius;
+    border-width: Tokens.hairline;
+    border-color: DockTokens.line;
+    background: DockTokens.face.with-alpha(DockState.solid ? 1 : DockTokens.clear);
+}
+
+component Words inherits Text {
+    font-family: Tokens.font-body;
+    font-size: DockTokens.name-size;
+    font-weight: Tokens.font-weight-regular;
+    color: Tokens.color-text;
+    vertical-alignment: center;
+}
+
+// ---------------------------------------------------------------- the dock
+
+// An app's picture, its letters, or the plus of "Add an app".
+component AppIcon inherits Rectangle {
+    in property <DockApp> app;
+    in property <bool> lit;
+    in property <length> size;
+    property <color> plate: root.lit ? root.app.lit-plate : root.app.plate;
+    property <bool> plated: root.plate.alpha > 0;
+    width: root.size;
+    height: root.size;
+    border-radius: DockTokens.icon-radius;
+    background: root.app.data.kind == 2 ? root.plate : transparent;
+    if root.app.data.kind == 0: MonogramFace {
+        data: root.app.data;
+        radius: DockTokens.icon-radius;
+        letters-size: root.size * DockTokens.letters;
+    }
+    if root.app.data.kind == 1 && Placeholder.is-add(root.app.data): PlusGlyph {
+        size: root.size;
+        line: root.size * Tokens.icon-stroke-share;
+        ink: root.lit ? DockTokens.on-lit : Tokens.color-text;
+    }
+    if root.app.data.kind == 1 && !Placeholder.is-add(root.app.data): Image {
+        width: root.size;
+        height: root.size;
+        source: root.app.data.icon;
+        colorize: root.lit ? DockTokens.on-lit : Tokens.color-text;
+        accessible-role: none;
+    }
+    if root.app.data.kind == 2: AppPicture {
+        width: root.size;
+        height: root.size;
+        data: root.app.data;
+        inset: root.plated ? root.size * DockTokens.plate-inset : 0;
+        radius: DockTokens.icon-radius;
+    }
+    if root.app.data.running: Rectangle {
+        x: parent.width - self.width / 2;
+        y: -self.height / 2;
+        width: DockTokens.dot;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.lit ? DockTokens.on-lit : LivingRoomTokens.running;
+    }
+}
+
+component AppTile inherits Focusable {
+    in property <DockApp> app;
+    // Opened up wide; otherwise the name stands under the picture.
+    in property <bool> wide;
+    in property <length> name-h;
+    property <bool> lit: self.has-focus;
+    property <length> icon-size: root.wide ? DockTokens.lit-icon : DockTokens.icon;
+    // Beside the picture: the name's own width, so the two stand in the
+    // middle together.
+    property <length> name-room: root.width - 2 * DockTokens.lit-pad - DockTokens.lit-icon - DockTokens.lit-gap;
+    property <length> name-w: min(root.name-room, name-probe.preferred-width + Tokens.hairline);
+    property <length> stack-h: DockTokens.icon + DockTokens.icon-gap + root.name-h;
+    label: root.app.data.running ? root.app.data.name + ", still open" : root.app.data.name;
+    radius: DockTokens.tile-radius;
+    own-mark: true;
+
+    Rectangle {
+        name-probe := Text {
+            visible: false;
+            text: root.app.data.name;
+            font-family: Tokens.font-display;
+            font-size: DockTokens.lit-name;
+            font-weight: Tokens.font-weight-strong;
+            accessible-role: none;
+        }
+
+        AppIcon {
+            app: root.app;
+            lit: root.lit;
+            size: root.icon-size;
+            x: root.wide ? (parent.width - self.width - DockTokens.lit-gap - root.name-w) / 2 : (parent.width - self.width) / 2;
+            y: root.wide ? (parent.height - self.height) / 2 : (parent.height - root.stack-h) / 2;
+            animate x, y {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
+        }
+
+        if root.wide: Label {
+            x: parent.width - (parent.width - DockTokens.lit-icon - DockTokens.lit-gap - root.name-w) / 2 - self.width;
+            y: (parent.height - self.height) / 2;
+            width: root.name-w;
+            height: self.preferred-height;
+            text: root.app.data.name;
+            max-lines: 2;
+            full-text-elsewhere: true;
+            font-family: Tokens.font-display;
+            font-size: DockTokens.lit-name;
+            font-weight: Tokens.font-weight-strong;
+            color: DockTokens.on-lit;
+        }
+        if !root.wide: Label {
+            x: DockTokens.name-pad;
+            y: (parent.height - root.stack-h) / 2 + DockTokens.icon + DockTokens.icon-gap;
+            width: parent.width - 2 * self.x;
+            height: root.name-h;
+            text: root.app.data.name;
+            horizontal-alignment: center;
+            max-lines: 2;
+            full-text-elsewhere: true;
+            font-size: DockTokens.name-size;
+            font-weight: root.lit ? Tokens.font-weight-strong : Tokens.font-weight-regular;
+            color: root.lit ? DockTokens.on-lit : Tokens.color-text;
+        }
+    }
+}
+
+// One row of apps. It slides only as far as the focused app needs.
+component AppRow inherits Rectangle {
+    in property <DockRow> of;
+    in property <int> index;
+    in property <length> room;
+    in property <length> name-h;
+    property <int> count: self.of.apps.length;
+    property <bool> here: DockState.row == root.index;
+    // The row has the focus: one app is selected.
+    property <bool> live: root.here && DockState.in-dock;
+    property <int> at: root.here ? min(DockState.col, root.count - 1) : -1;
+    property <length> lit-w: DockState.same-size ? DockTokens.same-w : DockTokens.lit-w;
+    property <length> rest: DockState.same-size ? DockTokens.same-w : DockTokens.tile-w;
+    // More than fit: the apps a little wider, so half of the next one shows.
+    property <bool> full: (root.count - 1) * root.rest + root.lit-w > root.room + Tokens.hairline;
+    property <int> whole: max(0, floor((root.room - root.lit-w) / root.rest - DockTokens.peek));
+    property <length> tile-w: root.full ? max(root.rest, min((root.room - root.lit-w) / (root.whole + DockTokens.peek), 1.5 * root.rest)) : root.rest;
+    out property <length> strip: (root.count - 1) * root.tile-w + root.lit-w;
+    // No app selected: all the same size over the same width.
+    property <length> even-w: root.strip / max(1, root.count);
+    property <length> step: root.live ? root.tile-w : root.even-w;
+    property <length> slide;
+    function fit() {
+        let most = max(0, root.strip - root.room);
+        if root.live {
+            let left = root.at * root.tile-w;
+            let right = left + root.lit-w;
+            let next = root.at < root.count - 1 ? DockTokens.peek * root.tile-w : 0;
+            let before = root.at > 0 ? DockTokens.peek * root.tile-w : 0;
+            if right + next - root.slide > root.room {
+                root.slide = right + next - root.room;
+            } else if left - before < root.slide {
+                root.slide = left - before;
+            }
+        }
+        root.slide = max(0, min(root.slide, most));
+    }
+    init => {
+        fit();
+    }
+    changed at => {
+        fit();
+    }
+    changed live => {
+        fit();
+    }
+    changed strip => {
+        fit();
+    }
+    changed room => {
+        fit();
+    }
+
+    Glide {
+        to-x: -root.slide;
+        to-y: 0;
+        width: root.strip;
+        height: root.height;
+
+        // The light fill travels under the apps; only its place moves.
+        Glide {
+            to-x: max(0, root.at) * root.tile-w;
+            to-y: 0;
+            width: root.lit-w;
+            height: root.height;
+            Rectangle {
+                border-radius: DockTokens.tile-radius;
+                background: DockTokens.lit;
+                opacity: root.live && Focus.focused != "" ? 1 : 0;
+                animate opacity {
+                    duration: Tokens.motion-fade;
+                    easing: MotionTokens.ease;
+                }
+            }
+        }
+
+        for app[i] in root.of.apps: Glide {
+            to-x: i * root.step + (root.live && i > root.at ? root.lit-w - root.tile-w : 0);
+            to-y: 0;
+            width: root.live && i == root.at ? root.lit-w : root.step;
+            height: root.height;
+            AppTile {
+                width: parent.width;
+                height: parent.height;
+                fid: "tile-" + root.index + "-" + i;
+                app: app;
+                wide: root.live && i == root.at && !DockState.same-size;
+                name-h: root.name-h;
+            }
+        }
+    }
+}
+
+component AppDock inherits Panel {
+    // The most the panel may be wide.
+    in property <length> most;
+    property <length> pad: DockTokens.pad;
+    property <bool> named: DockState.rows.length > 1;
+    property <length> names-h: root.named ? names.preferred-height + DockTokens.row-gap : 0;
+    property <length> name-h: name-probe.preferred-height;
+    property <length> tile-h: max(DockTokens.tile-h, DockTokens.icon + DockTokens.icon-gap + root.name-h + 2 * DockTokens.tile-pad-y);
+    property <length> lit-w: DockState.same-size ? DockTokens.same-w : DockTokens.lit-w;
+    property <length> rest: DockState.same-size ? DockTokens.same-w : DockTokens.tile-w;
+    property <length> natural: (DockState.longest - 1) * root.rest + root.lit-w + (DockState.empty ? DockTokens.empty-w : 0);
+    property <length> room: min(root.most - 2 * root.pad, root.natural);
+    // Rows lie apart, so the ones next to this one stay out of the panel.
+    property <length> pitch: root.tile-h + 2 * root.pad;
+    width: root.room + 2 * root.pad;
+    height: root.tile-h + 2 * root.pad + root.names-h;
+
+    // Never drawn: how tall the longest app name is, so every picture stands
+    // at the same height.
+    name-probe := HorizontalLayout {
+        visible: false;
+        width: self.preferred-width;
+        for row in DockState.rows: HorizontalLayout {
+            for app in row.apps: Text {
+                width: root.rest - 2 * DockTokens.name-pad;
+                text: app.data.name;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+                font-family: Tokens.font-body;
+                font-size: DockTokens.name-size;
+                font-weight: Tokens.font-weight-strong;
+                accessible-role: none;
+            }
+        }
+    }
+
+    names := HorizontalLayout {
+        x: root.pad + DockTokens.name-pad;
+        y: root.pad;
+        width: root.width - 2 * self.x;
+        height: self.preferred-height;
+        if root.named: HorizontalLayout {
+            spacing: DockTokens.row-gap;
+            // Said in full, also where a long name is shortened.
+            accessible-role: groupbox;
+            accessible-label: DockState.row < DockState.rows.length - 1 ? DockState.rows[DockState.row].title + ", next: " + DockState.rows[DockState.row + 1].title : DockState.rows[DockState.row].title;
+            Label {
+                horizontal-stretch: 1;
+                text: DockState.rows[DockState.row].title;
+                max-lines: 1;
+                wrap: no-wrap;
+                full-text-elsewhere: true;
+                font-size: DockTokens.name-size;
+                font-weight: Tokens.font-weight-strong;
+            }
+            if DockState.row < DockState.rows.length - 1: Label {
+                text: DockState.rows[DockState.row + 1].title;
+                horizontal-alignment: right;
+                max-lines: 1;
+                wrap: no-wrap;
+                full-text-elsewhere: true;
+                font-size: DockTokens.name-size;
+            }
+            if DockState.row < DockState.rows.length - 1: VerticalLayout {
+                alignment: center;
+                Path {
+                    width: DockTokens.chevron;
+                    height: self.width;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: "M 5 9 L 12 16 L 19 9";
+                    stroke: Tokens.color-text;
+                    stroke-width: self.width * Tokens.icon-stroke-share * 1.5;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    fill: transparent;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        y: root.names-h;
+        height: root.height - self.y;
+        border-radius: DockTokens.radius;
+        clip: true;
+        Glide {
+            to-x: root.pad;
+            to-y: root.pad - DockState.row * root.pitch;
+            width: root.room;
+            height: DockState.rows.length * root.pitch;
+            for row[r] in DockState.rows: AppRow {
+                x: 0;
+                y: r * root.pitch;
+                width: root.room;
+                height: root.tile-h;
+                of: row;
+                index: r;
+                room: root.room;
+                name-h: root.name-h;
+            }
+        }
+    }
+
+    if DockState.empty: Label {
+        x: root.pad + root.lit-w + DockTokens.lit-gap;
+        y: (parent.height - self.height) / 2;
+        width: DockTokens.empty-w - 2 * DockTokens.lit-gap;
+        height: self.preferred-height;
+        text: "Add your first app and it will show up here.";
+        prose: true;
+        font-size: DockTokens.name-size;
+    }
+}
+
+// -------------------------------------------------------------- the corner
+
+component CornerItem inherits Focusable {
+    // Its card is open while the focus is elsewhere in it.
+    in property <bool> open;
+    out property <color> ink: root.has-focus ? DockTokens.on-lit : Tokens.color-text;
+    height: DockTokens.item-h;
+    radius: DockTokens.item-radius;
+    own-mark: true;
+    Rectangle {
+        border-radius: root.radius;
+        background: root.has-focus ? DockTokens.lit : root.open ? DockTokens.open : transparent;
+        HorizontalLayout {
+            padding-left: DockTokens.item-pad;
+            padding-right: DockTokens.item-pad;
+            spacing: DockTokens.item-gap;
+            @children
+        }
+    }
+}
+
+component CornerIcon inherits Rectangle {
+    in property <image> icon;
+    in property <color> ink;
+    width: DockTokens.item-icon;
+    Image {
+        width: DockTokens.item-icon;
+        height: self.width;
+        source: root.icon;
+        colorize: root.ink;
+        accessible-role: none;
+    }
+}
+
+component CornerWidget inherits HorizontalLayout {
+    in property <string> widget;
+    if root.widget == "weather": weather := CornerItem {
+        fid: "dock-weather";
+        label: HomeData.has-weather ? LivingRoomState.weather-label + ": " + HomeData.temperature + ", " + HomeData.summary : "Weather: not checked yet";
+        description: DockState.open == "weather" ? "Closes the forecast." : "Shows the next hours and days.";
+        if HomeData.has-weather: CornerIcon {
+            icon: HomeData.now-icon;
+            ink: weather.ink;
+        }
+        Words {
+            text: HomeData.has-weather ? HomeData.temperature : "Weather";
+            color: weather.ink;
+            accessible-role: none;
+        }
+    }
+    if root.widget == "network": network := CornerItem {
+        fid: "dock-network";
+        label: HomeData.network-label;
+        CornerIcon {
+            icon: HomeData.network-icon;
+            ink: network.has-focus ? network.ink : HomeData.network-warning ? Tokens.color-warning : network.ink;
+        }
+        if HomeData.network-text != "": Words {
+            text: HomeData.network-text;
+            color: network.ink;
+            accessible-role: none;
+        }
+    }
+    if root.widget == "clock" || root.widget == "date": HorizontalLayout {
+        padding-left: DockTokens.item-pad;
+        padding-right: DockTokens.item-pad;
+        SteadyText {
+            text: root.widget == "date" ? HomeData.date-short : HomeData.period == "" ? HomeData.time : HomeData.time + " " + HomeData.period;
+            probe-text: root.widget == "date" ? "" : HomeData.period == "" ? HomeData.time-probe : HomeData.time-probe + " " + HomeData.period;
+            font-size: DockTokens.name-size;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Corner inherits Panel {
+    in property <length> most;
+    // The network shows by itself when something is wrong with it.
+    property <bool> network-set: DockState.slot-left == "network" || DockState.slot-middle == "network" || DockState.slot-right == "network";
+    property <length> song-room: min(DockTokens.song-most, root.most - 2 * DockTokens.bar-pad - others.preferred-width - DockTokens.bar-gap - 2 * DockTokens.item-pad - DockTokens.item-gap - DockTokens.item-icon);
+    border-radius: DockTokens.bar-radius;
+    width: bar.preferred-width;
+    height: bar.preferred-height;
+    bar := HorizontalLayout {
+        padding: DockTokens.bar-pad;
+        spacing: DockTokens.bar-gap;
+        if NowPlaying.shown: song := CornerItem {
+            fid: "dock-song";
+            label: "Now playing: " + NowPlaying.spoken;
+            description: DockState.open == "song" ? "Closes the player." : "Opens the player.";
+            open: DockState.open == "song";
+            Rectangle {
+                width: DockTokens.item-icon;
+                Path {
+                    width: DockTokens.item-icon;
+                    height: self.width;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: "M 10 17.5 L 10 4 C 10 7 16.5 7 16.5 11.5 M 10 17.5 A 3 3 0 1 1 4 17.5 A 3 3 0 1 1 10 17.5";
+                    stroke: song.ink;
+                    stroke-width: self.width * Tokens.icon-stroke-share;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    fill: transparent;
+                    accessible-role: none;
+                }
+            }
+            if root.song-room >= DockTokens.song-least: Label {
+                width: min(root.song-room, self.preferred-width);
+                text: NowPlaying.title;
+                wrap: no-wrap;
+                max-lines: 1;
+                full-text-elsewhere: true;
+                vertical-alignment: center;
+                font-size: DockTokens.name-size;
+                color: song.ink;
+            }
+        }
+        others := HorizontalLayout {
+            spacing: DockTokens.bar-gap;
+            if HomeData.usb: CornerIcon {
+                icon: HomeData.usb-icon;
+                ink: Tokens.color-text;
+                accessible-role: text;
+                accessible-label: "USB stick plugged in";
+            }
+            if HomeData.network-warning && !root.network-set: CornerWidget {
+                widget: "network";
+            }
+            if DockState.slot-left != "": CornerWidget {
+                widget: DockState.slot-left;
+            }
+            if DockState.slot-middle != "": CornerWidget {
+                widget: DockState.slot-middle;
+            }
+            if DockState.slot-right != "": CornerWidget {
+                widget: DockState.slot-right;
+            }
+            settings := CornerItem {
+                fid: "dock-settings";
+                label: "Settings";
+                CornerIcon {
+                    icon: HomeData.gear-icon;
+                    ink: settings.ink;
+                }
+            }
+        }
+    }
+}
+
+// --------------------------------------------------------------- what plays
+
+component Glyph inherits Path {
+    in property <length> size;
+    in property <color> ink;
+    width: root.size;
+    height: root.size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.ink;
+    accessible-role: none;
+}
+
+component StepButton inherits Focusable {
+    in property <string> glyph;
+    width: DockTokens.step;
+    height: DockTokens.step;
+    radius: self.width / 2;
+    own-mark: true;
+    Rectangle {
+        border-radius: root.radius;
+        background: root.has-focus ? DockTokens.lit : transparent;
+        Glyph {
+            commands: root.glyph;
+            size: DockTokens.step-glyph;
+            ink: root.has-focus ? DockTokens.on-lit : Tokens.color-text;
+        }
+    }
+}
+
+component SongCard inherits Panel {
+    pure function minutes(ms: float) -> string {
+        floor(ms / DockTokens.second-ms / 60) + (floor(mod(ms / DockTokens.second-ms, 60)) < 10 ? ":0" : ":") + floor(mod(ms / DockTokens.second-ms, 60))
+    }
+    width: DockTokens.card-w;
+    height: card.preferred-height;
+    card := VerticalLayout {
+        padding: DockTokens.card-pad;
+        padding-bottom: DockTokens.card-foot;
+        HorizontalLayout {
+            spacing: DockTokens.cover-gap;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: DockTokens.cover;
+                    height: DockTokens.cover;
+                    border-radius: DockTokens.cover-radius;
+                    clip: true;
+                    if NowPlaying.has-art: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: NowPlaying.art;
+                        image-fit: cover;
+                        accessible-role: none;
+                    }
+                    if !NowPlaying.has-art: NoArt {
+                        width: parent.width;
+                        height: parent.height;
+                    }
+                    Rectangle {
+                        border-radius: DockTokens.cover-radius;
+                        border-width: Tokens.hairline;
+                        border-color: Tokens.image-outline;
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: DockTokens.artist-gap;
+                Label {
+                    text: NowPlaying.title;
+                    max-lines: 2;
+                    full-text-elsewhere: true;
+                    font-family: Tokens.font-display;
+                    font-size: DockTokens.song-size;
+                    font-weight: Tokens.font-weight-strong;
+                }
+                if NowPlaying.artist != "" || DockState.has-source: HorizontalLayout {
+                    spacing: DockTokens.source-gap;
+                    if DockState.has-source: VerticalLayout {
+                        alignment: center;
+                        AppPicture {
+                            width: DockTokens.source;
+                            height: DockTokens.source;
+                            data: DockState.source;
+                            radius: self.width / 5;
+                        }
+                    }
+                    Label {
+                        horizontal-stretch: 1;
+                        text: NowPlaying.artist != "" ? NowPlaying.artist : NowPlaying.source;
+                        wrap: no-wrap;
+                        max-lines: 1;
+                        full-text-elsewhere: NowPlaying.artist != "";
+                        font-size: DockTokens.artist-size;
+                    }
+                }
+            }
+        }
+        if NowPlaying.progress >= 0: Rectangle {
+            height: DockTokens.track-top;
+        }
+        if NowPlaying.progress >= 0: HorizontalLayout {
+            spacing: DockTokens.source-gap;
+            Words {
+                text: root.minutes(NowPlaying.progress * NowPlaying.duration-ms);
+                font-size: DockTokens.times;
+                accessible-role: none;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Rectangle {
+                    height: DockTokens.track;
+                    border-radius: self.height / 2;
+                    background: DockTokens.track-back;
+                    Rectangle {
+                        x: 0;
+                        width: max(parent.height, parent.width * NowPlaying.progress);
+                        border-radius: parent.border-radius;
+                        background: Tokens.color-text;
+                    }
+                }
+            }
+            Words {
+                text: root.minutes(NowPlaying.duration-ms);
+                font-size: DockTokens.times;
+                accessible-role: none;
+            }
+        }
+        Rectangle {
+            height: DockTokens.buttons-top;
+        }
+        Rectangle {
+            height: DockTokens.play;
+            HorizontalLayout {
+                alignment: center;
+                spacing: DockTokens.buttons-gap;
+                if NowPlaying.can-previous: VerticalLayout {
+                    alignment: center;
+                    StepButton {
+                        fid: "now-playing-previous";
+                        label: "Previous track";
+                        glyph: TransportGlyphs.previous;
+                    }
+                }
+                if NowPlaying.can-play-pause: play := Focusable {
+                    fid: "now-playing-play-pause";
+                    label: (NowPlaying.playing ? "Pause" : "Play") + ". Now playing: " + NowPlaying.spoken;
+                    width: DockTokens.play;
+                    height: DockTokens.play;
+                    radius: self.width / 2;
+                    own-mark: true;
+                    Rectangle {
+                        // The focus: a ring with a dark band inside it.
+                        border-radius: play.radius;
+                        border-width: play.has-focus ? DockTokens.play-ring : 0;
+                        border-color: DockTokens.lit;
+                        Rectangle {
+                            x: 2 * DockTokens.play-ring;
+                            y: self.x;
+                            width: parent.width - 2 * self.x;
+                            height: self.width;
+                            border-radius: self.width / 2;
+                            background: DockTokens.lit;
+                            Glyph {
+                                commands: NowPlaying.playing ? TransportGlyphs.pause : TransportGlyphs.play;
+                                size: DockTokens.play-glyph;
+                                ink: DockTokens.on-lit;
+                            }
+                        }
+                    }
+                }
+                if NowPlaying.can-next: VerticalLayout {
+                    alignment: center;
+                    StepButton {
+                        fid: "now-playing-next";
+                        label: "Next track";
+                        glyph: TransportGlyphs.next;
+                    }
+                }
+            }
+            // The music as a picture, apart from the player's own buttons.
+            if NowPlaying.visualiser: StepButton {
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
+                fid: "now-playing-visualiser";
+                label: "Show the visualizer";
+                glyph: "M 2 12 L 6 12 L 6 21 L 2 21 Z M 7.5 4 L 11.5 4 L 11.5 21 L 7.5 21 Z M 13 9 L 17 9 L 17 21 L 13 21 Z M 18.5 15 L 22.5 15 L 22.5 21 L 18.5 21 Z";
+            }
+        }
+    }
+
+    Timer {
+        interval: DockTokens.second;
+        running: DockState.open == "song" && NowPlaying.playing && NowPlaying.progress >= 0 && NowPlaying.progress < 1;
+        triggered => {
+            NowPlaying.since-ms += DockTokens.second-ms;
+        }
+    }
+}
+
+// -------------------------------------------------------------- the weather
+
+component HourColumn inherits VerticalLayout {
+    in property <HourData> hour;
+    alignment: center;
+    spacing: DockTokens.hour-gap;
+    Words {
+        text: root.hour.time;
+        horizontal-alignment: center;
+    }
+    HorizontalLayout {
+        alignment: center;
+        Image {
+            width: DockTokens.hour-icon;
+            height: self.width;
+            source: root.hour.icon;
+            colorize: Tokens.color-text;
+            accessible-role: image;
+            accessible-label: root.hour.condition;
+        }
+    }
+    Words {
+        text: root.hour.temperature;
+        horizontal-alignment: center;
+        font-size: DockTokens.hour-size;
+        font-weight: Tokens.font-weight-strong;
+    }
+}
+
+component DayLine inherits Rectangle {
+    in property <DayData> day;
+    height: DockTokens.day-h;
+    HorizontalLayout {
+        spacing: DockTokens.day-gap;
+        Words {
+            width: DockTokens.day-name;
+            text: root.day.name;
+        }
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: DockTokens.day-icon;
+                height: self.width;
+                source: root.day.icon;
+                colorize: Tokens.color-text;
+                accessible-role: image;
+                accessible-label: root.day.condition;
+            }
+        }
+        Words {
+            width: DockTokens.day-degrees;
+            text: root.day.low;
+            horizontal-alignment: right;
+            accessible-label: "Low " + self.text;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Rectangle {
+                height: DockTokens.bar;
+                border-radius: self.height / 2;
+                background: DockTokens.open;
+                Rectangle {
+                    x: parent.width * root.day.from;
+                    width: max(parent.height, parent.width * (root.day.to - root.day.from));
+                    border-radius: parent.border-radius;
+                    background: Tokens.color-text;
+                }
+            }
+        }
+        Words {
+            width: DockTokens.day-degrees;
+            text: root.day.high;
+            accessible-label: "High " + self.text;
+        }
+    }
+}
+
+component WeatherPanel inherits Panel {
+    property <int> days: min(5, HomeData.days.length);
+    property <length> inner: self.width - 2 * DockTokens.weather-pad;
+    property <length> days-w: DockTokens.day-name + DockTokens.day-icon + 2 * DockTokens.day-degrees + 4 * DockTokens.day-gap + DockTokens.day-bar;
+    property <length> hours-room: root.inner - DockTokens.now-w - root.days-w - 2 * DockTokens.weather-gap;
+    property <int> fit: min(DockTokens.hours-most, min(HomeData.hours.length, floor(root.hours-room / DockTokens.hour-w)));
+    property <int> hours: root.fit < DockTokens.hours-least ? 0 : root.fit;
+    height: max(DockTokens.weather-h, max(now.preferred-height, root.days * DockTokens.day-h) + 2 * DockTokens.card-pad);
+
+    if !HomeData.has-weather: Label {
+        x: DockTokens.weather-pad;
+        width: root.inner;
+        height: root.height;
+        text: HomeData.weather-note;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+        font-size: DockTokens.words-size;
+    }
+
+    now := VerticalLayout {
+        visible: HomeData.has-weather;
+        x: DockTokens.weather-pad;
+        y: (parent.height - self.height) / 2;
+        width: DockTokens.now-w;
+        height: self.preferred-height;
+        HorizontalLayout {
+            alignment: start;
+            spacing: DockTokens.now-gap;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: DockTokens.now-icon;
+                    height: self.width;
+                    source: HomeData.now-icon;
+                    colorize: Tokens.color-text;
+                    accessible-role: none;
+                }
+            }
+            Text {
+                text: HomeData.degrees;
+                font-family: Tokens.font-display;
+                font-size: DockTokens.now-size;
+                font-weight: Tokens.font-weight-strong;
+                color: Tokens.color-text;
+            }
+        }
+        Label {
+            text: HomeData.conditions;
+            font-size: DockTokens.words-size;
+        }
+        if HomeData.feels-like != "": Label {
+            text: HomeData.feels-like;
+            font-size: DockTokens.name-size;
+        }
+        Rectangle {
+            height: DockTokens.name-pad;
+        }
+        Label {
+            text: LivingRoomState.credit;
+            font-size: Tokens.font-size-body;
+        }
+    }
+
+    if HomeData.has-weather && root.hours > 0: HorizontalLayout {
+        x: DockTokens.weather-pad + DockTokens.now-w + DockTokens.weather-gap + (root.hours-room - self.width) / 2;
+        width: root.hours * DockTokens.hour-w;
+        height: root.height;
+        for hour[i] in HomeData.hours: HourColumn {
+            visible: i < root.hours;
+            width: i < root.hours ? DockTokens.hour-w : 0;
+            hour: hour;
+        }
+    }
+
+    if HomeData.has-weather: VerticalLayout {
+        x: root.width - DockTokens.weather-pad - root.days-w;
+        width: root.days-w;
+        height: root.height;
+        alignment: center;
+        for day[i] in HomeData.days: DayLine {
+            visible: i < root.days;
+            height: i < root.days ? DockTokens.day-h : 0;
+            day: day;
+        }
+    }
+}
+
+// --------------------------------------------------------------- the screen
+
+export component DockScreen inherits Rectangle {
+    property <bool> weather: DockState.open == "weather";
+    property <bool> song: DockState.open == "song" && NowPlaying.shown;
+    property <length> foot: root.weather ? forecast.height : dock.height;
+    background: Tokens.color-background;
+    init => {
+        Nav.notice-in-screen = true;
+    }
+    if Tokens.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Tokens.wallpaper;
+        image-fit: cover;
+    }
+    MovingLayer {
+        width: parent.width;
+        height: parent.height;
+    }
+
+    // The dock comes first in the tree, so Home lands on the first app.
+    Fade {
+        to-opacity: root.weather ? 0 : 1;
+        duration: Tokens.motion-fade;
+        dock := AppDock {
+            most: root.width - 2 * DockTokens.side;
+            x: (parent.width - self.width) / 2;
+            y: parent.height - DockTokens.edge - self.height;
+        }
+    }
+
+    Fade {
+        to-opacity: root.weather ? 1 : 0;
+        duration: Tokens.motion-fade;
+        visible: self.opacity > 0;
+        forecast := WeatherPanel {
+            x: DockTokens.side;
+            y: parent.height - DockTokens.edge - self.height;
+            width: parent.width - 2 * DockTokens.side;
+        }
+    }
+
+    corner := Corner {
+        most: root.width - 2 * DockTokens.side;
+        x: parent.width - DockTokens.side - self.width;
+        y: DockTokens.edge;
+    }
+
+    // It slides out from under the corner as it fades in.
+    Glide {
+        to-x: root.width - DockTokens.side - DockTokens.card-w;
+        to-y: DockTokens.edge + corner.height + (root.song ? DockTokens.card-gap : 0);
+        width: DockTokens.card-w;
+        height: card.height;
+        Fade {
+            to-opacity: root.song ? 1 : 0;
+            duration: Tokens.motion-fade;
+            card := SongCard {
+                x: 0;
+                y: 0;
+            }
+        }
+    }
+
+    // A message from the launcher ("YouTube did not open."), over the dock.
+    // Always there, empty when quiet, so screen readers announce new text.
+    notice := Rectangle {
+        property <bool> open: Nav.notice != "";
+        // The last message stays while the box fades out.
+        property <string> said: Nav.notice;
+        property <string> now: Nav.notice;
+        changed now => {
+            if self.now != "" {
+                self.said = self.now;
+            }
+        }
+        width: min(DockTokens.notice-w, notice-row.preferred-width);
+        height: notice-row.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: root.height - DockTokens.edge - root.foot - self.height - Tokens.space-m;
+        border-radius: Tokens.radius-card;
+        border-width: Tokens.hairline;
+        border-color: Tokens.color-warning;
+        background: Tokens.color-surface-strong;
+        opacity: self.open ? 1 : 0;
+        animate opacity {
+            duration: Tokens.motion-fade-screen;
+            easing: MotionTokens.ease;
+        }
+        accessible-role: text;
+        accessible-label: Nav.notice;
+        accessible-live-region: polite;
+        notice-row := HorizontalLayout {
+            padding-top: Tokens.space-m;
+            padding-bottom: Tokens.space-m;
+            padding-left: Tokens.space-l;
+            padding-right: Tokens.space-l;
+            spacing: Tokens.space-m;
+            Image {
+                width: Tokens.notice-icon;
+                height: Tokens.notice-icon;
+                y: (parent.height - self.height) / 2;
+                source: HomeData.warning-icon;
+                colorize: Tokens.color-warning;
+            }
+            Label {
+                text: notice.opacity > 0 ? notice.said : "";
+                vertical-alignment: center;
+                font-size: Tokens.font-size-body;
+                font-weight: Tokens.font-weight-strong;
+            }
+        }
+    }
+}

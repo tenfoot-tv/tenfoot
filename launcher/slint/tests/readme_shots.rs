@@ -39,8 +39,9 @@ use tenfoot_ui::core::keyboard::{TextMode, TextRequest};
 use tenfoot_ui::data::{config_rows, sample_rows};
 use tenfoot_ui::link::offline::Replies;
 
-const SHELLS: [&str; 14] = [
+const SHELLS: [&str; 15] = [
     "living-room",
+    "dock",
     "one-row",
     "lavender",
     "guide",

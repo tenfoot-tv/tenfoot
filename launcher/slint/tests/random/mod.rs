@@ -457,7 +457,7 @@ pub const KEYS: [Key; 9] = [
 ];
 
 /// Every built-in home shell (a skin message switches between them).
-pub const HOME_SHELLS: [&str; 3] = ["living-room", "one-row", "lavender"];
+pub const HOME_SHELLS: [&str; 4] = ["living-room", "dock", "one-row", "lavender"];
 
 #[derive(Clone, Debug)]
 pub enum Op {
@@ -761,9 +761,9 @@ pub fn check(rig: &Rig, did: &Did) -> Result<(), String> {
     if ui.global::<Focus>().get_focused() != focused.as_str() {
         return Err(format!("Slint shows {} focused, the core {focused}", ui.global::<Focus>().get_focused()));
     }
-    let rings = ElementHandle::find_by_element_id(ui, "FocusRing::ring").count();
-    if rings != 1 {
-        return Err(format!("{rings} focus rings"));
+    let marks = common::checks::focus_marks(ui);
+    if marks != 1 {
+        return Err(format!("{marks} focus marks"));
     }
     if !did.unsettled {
         let (w, h) = (common::SIZE.0 as f32, common::SIZE.1 as f32);

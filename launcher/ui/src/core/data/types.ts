@@ -45,7 +45,9 @@ export interface WeatherDay {
 export interface Weather {
   place: string;
   unit: "C" | "F";
-  now: { temperature: number; kind: WeatherKind; description: string };
+  now: { temperature: number; feelsLike?: number; kind: WeatherKind; description: string };
+  /** The next two days by the hour; missing in an older answer. */
+  hours?: { time: string; kind: WeatherKind; temperature: number; night: boolean }[];
   /** Today first, five days. */
   days: WeatherDay[];
   /** When the answer was fetched (ISO). Old data is still shown, marked as old. */

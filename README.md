@@ -45,9 +45,15 @@ Press Home to come back to Tenfoot.
 
 ## Home screens
 
-There are 14, and each is a whole layout of its own. Each keeps its own colors, settings and widgets.
+There are 15, and each is a whole layout of its own. Each keeps its own colors, settings and widgets.
 Settings and other pages match the home screen you're using. A new install starts with
-Living Room, one row. Living Room is at the top of this page; here are the other 13.
+the Dock. Living Room is at the top of this page; here are the other 14.
+
+**Dock**
+
+<p>
+<img src="docs/images/dock.jpg" alt="Dock: a cat's shadow on a wall, with the apps in a see-through bar along the bottom and the selected one wide." width="410">
+</p>
 
 **Living Room, one row** and **Lavender**
 

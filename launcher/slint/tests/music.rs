@@ -112,7 +112,7 @@ fn home(app: &AppRc, shell: &str, view: &str) {
 fn the_visualizer_opens_from_what_plays_and_keeps_the_style() {
     common::init();
     let app = common::app();
-    for (shell, style) in [("blue-bar", "lights"), ("living-room", "lights"), ("one-row", "bars")] {
+    for (shell, style) in [("blue-bar", "lights"), ("living-room", "lights"), ("one-row", "bars"), ("dock", "bars")] {
         home(&app, shell, "now-playing");
         assert!(common::focus(&app, "now-playing-visualiser"), "{shell}");
         let before = listens(&app).len();

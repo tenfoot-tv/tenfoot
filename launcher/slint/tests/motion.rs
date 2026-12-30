@@ -188,7 +188,11 @@ fn the_waves_and_the_rain_rest_under_the_screensaver(app: &AppRc) {
 /// A notice fades out at the size it came in with; it does not shrink to an
 /// empty pill first.
 fn a_notice_leaves_at_its_own_size(app: &AppRc) {
-    for (shell, id) in [("living-room", "LivingRoomScreen::notice"), ("one-row", "OneRowScreen::notice")] {
+    for (shell, id) in [
+        ("living-room", "LivingRoomScreen::notice"),
+        ("one-row", "OneRowScreen::notice"),
+        ("dock", "DockScreen::notice"),
+    ] {
         home(app, shell);
         let ui = app.borrow().ui().clone_strong();
         let nav = || ui.global::<Nav>();

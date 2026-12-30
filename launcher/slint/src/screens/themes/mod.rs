@@ -92,6 +92,9 @@ pub(crate) fn description(shell: &str) -> &'static str {
             "Your apps as plain words in rows on deep purple, the one you are on written large over a city at dusk."
         }
         "guide" => "Your apps as a TV guide: one line each under its row’s name, with what plays on top.",
+        "dock" => {
+            "Your apps in one dock along the bottom of the picture, with the song, the weather and the time small at the top."
+        }
         "one-row" => "The Living Room with just your apps: each row’s name above it, no panel around them.",
         "split" => "A misty road on the left with what’s playing, your apps in two columns on deep teal on the right.",
         "pop-sticker" => "Your apps as bright stickers in one row on yellow dotted paper, the one you are on larger.",
@@ -742,6 +745,14 @@ pub(crate) fn preview_look(
         radius_card: skin.radii.card as f32,
         radius_dock: skin.radii.dock as f32,
         weather_plain: shared.shell_option(&skin.shell, "weather") == "plain",
+        panel: match (shared.shell_option(&skin.shell, "panels").as_str(), live_wallpaper) {
+            ("solid", _) => 1.0,
+            (_, true) => tokens.get_panel_shade(),
+            _ => tokens.get_panel_shade_any(),
+        },
+        same_size: shared.shell_option(&skin.shell, "selected-app") == "same",
+        selected: color(&c.selected),
+        on_selected: color(&c.on_selected),
         has_wallpaper,
         live_wallpaper,
         wallpaper,

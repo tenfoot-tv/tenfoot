@@ -841,7 +841,7 @@ mod tests {
         assert!(kept.ends_with(".png"), "{kept}");
         assert_eq!(skin.wallpaper.accent, crate::skin::AccentMode::Auto);
         assert!(paths.wallpapers_dir().join(&kept).is_file(), "copied into Tenfoot's own folder");
-        let own = safe_skin("one-row");
+        let own = safe_skin(NEW_INSTALL_SHELL);
         assert_ne!(skin.colors.accent, own.colors.accent, "the accent comes from the picture");
         assert!(validate_skin(&skin).is_ok(), "the contrast floor holds");
 

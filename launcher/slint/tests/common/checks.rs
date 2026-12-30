@@ -17,7 +17,7 @@ use slint::ComponentHandle;
 use slint::platform::Key;
 use tenfoot_ui::app::AppRc;
 use tenfoot_ui::core::input::KeyPress;
-use tenfoot_ui::{Diagnostics, Focus, FocusStyle, SetupState, Tokens};
+use tenfoot_ui::{AppWindow, Diagnostics, Focus, FocusStyle, SetupState, Tokens};
 
 /// The bold style keeps the old rule: a ring at least 4 px wide.
 pub const BOLD_RING: f32 = 4.0;
@@ -36,6 +36,16 @@ pub fn check_view(app: &AppRc, name: &str, screen: &str, view: &str, lite: bool,
     }
     reachable(app, name, screen, view, failures);
     home_works(app, name, screen, view, failures);
+}
+
+/// How many marks show the focus: the rings, or the screen's own mark
+/// (Focusable `own-mark`, in the default focus style only).
+pub fn focus_marks(ui: &AppWindow) -> usize {
+    let count = |id| ElementHandle::find_by_element_id(ui, id).count();
+    match count("FocusRing::ring") {
+        0 if ui.global::<Tokens>().get_focus_style() == FocusStyle::Lift => count("Focusable::own"),
+        rings => rings,
+    }
 }
 
 /// Exactly one item focused, one ring, at least 4 px, the item on screen.

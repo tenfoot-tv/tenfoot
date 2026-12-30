@@ -53,7 +53,7 @@ fn calm(ground: HexColor, end: &HexColor, ink: &HexColor) -> HexColor {
 /// home screen's values. Empty for the default home screens, whose look the
 /// page has built in.
 pub(super) fn look(skin: &SkinV1) -> String {
-    let same_family = [DEFAULT_SHELL, "one-row"].contains(&skin.shell.as_str());
+    let same_family = [DEFAULT_SHELL, "one-row", "dock"].contains(&skin.shell.as_str());
     // Its picture and its name are not on the page: colors and corners are.
     let own = safe_skin(&skin.shell);
     if same_family && skin.colors == own.colors && skin.radii == own.radii {
@@ -142,7 +142,7 @@ mod tests {
     fn every_home_screen_dresses_the_page_and_stays_readable() {
         for shell in shells() {
             let css = look(&safe_skin(&shell.id));
-            if [DEFAULT_SHELL, "one-row"].contains(&shell.id.as_str()) {
+            if [DEFAULT_SHELL, "one-row", "dock"].contains(&shell.id.as_str()) {
                 assert_eq!(css, "", "{} is the page's own look", shell.id);
                 continue;
             }

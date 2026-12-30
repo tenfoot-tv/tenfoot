@@ -1636,8 +1636,10 @@ impl App {
         } else if !view.is_empty() && self.home_id() == screen {
             // A home screen's own view (the now-playing card's samples).
             let home = self.home_id();
+            self.focus_asked = false;
             self.run_screen(home, |s, ctx| s.enter(ctx, view));
-            self.refresh_focus(true);
+            let asked = std::mem::take(&mut self.focus_asked);
+            self.refresh_focus(!asked);
         }
         // The answers to what the screen sent on opening (a network scan), as
         // the next turn of the event loop would handle them.

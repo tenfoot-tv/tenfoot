@@ -4,7 +4,12 @@
 
 The Slint UI is the product and is merged into `main`. Still open before a release: the test-machine run, the screen-reader checks.
 
-- **One row on the cat picture for new installs, weather without its box (29 December).** Measured on a white picture:
+- **Dock, the home screen of new installs (29 December).** Apps in a bar at the bottom, what plays as a small card
+  under the song's name, the weather in the dock's place. `tests/dock.rs` walks it with the remote and measures the
+  words on see-through panels: at least 7:1 on pictures from black to white. **Needs device test:** a real remote and
+  gamepad, how smoothly the selected app opens on the test machine, hourly weather from the real service, a real song
+  with its cover, and the see-through panels on a real TV.
+- **The cat picture, and weather without its box on One row (29 December).** Measured on a white picture:
   the weather's words keep 7:1 at every text size. **Needs device test:** a new install and an update over an older
   one, and the cat picture and the shade on a real TV (dark TVs may swallow the wall).
 - **Tenfoot on Linux, first version (26 December).** The daemon and the TV screen run together on Ubuntu 24.04 (X11 with

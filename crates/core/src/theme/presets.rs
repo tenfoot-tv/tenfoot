@@ -26,7 +26,7 @@ pub struct Preset {
     colors: [&'static str; 13],
 }
 
-const LIVING: &[&str] = &["living-room", "one-row"];
+const LIVING: &[&str] = &["living-room", "one-row", "dock"];
 const LAVENDER: &[&str] = &["lavender"];
 const GUIDE: &[&str] = &["guide"];
 const SPLIT: &[&str] = &["split"];
@@ -1066,8 +1066,8 @@ mod tests {
         // Every built-in home screen, so a new screen without sets fails here.
         let all = shells();
         assert!(
-            all.len() >= 14,
-            "living room, one row, lavender, guide, split, pop sticker, rainy window, split horizon (two), discover rail, crossbar, nebula, blue bar, estuary"
+            all.len() >= 15,
+            "living room, dock, one row, lavender, guide, split, pop sticker, rainy window, split horizon (two), discover rail, crossbar, nebula, blue bar, estuary"
         );
         for shell in all.iter().map(|s| s.id.as_str()) {
             let ids: Vec<&str> = presets(shell).iter().map(|p| p.id).collect();

@@ -2005,9 +2005,19 @@ fonts are not.
 - **Later:** VPN (theirs drives Linux programs), TV power over HDMI-CEC (most PCs need a USB adapter; untested).
 - **With the Linux version:** Wi-Fi setup by code and a ready-to-flash Pi image.
 
+## The Dock (owner, 29 December 2026)
+
+- The apps in a bar at the bottom of the picture with their names under them, icons in their own colors ("Themed
+  icons" stays a setting). The selected app opens up wide; a setting keeps it the size of the others.
+- Panels see-through by default, solid as a setting. See-through gets darker by itself on a bright picture.
+- What plays: a small card right under the song's name in the top right corner, the apps stay on screen. Taken from
+  the full-screen player, stripped down. A wide version was turned down.
+- Weather: opens in the dock's place, no white, the full width used: now, the next hours, five days.
+- It is what a new install starts with. Nobody's present home screen changes.
+
 ## A new home screen for new installs, and weather without a box (owner, 29 December 2026)
 
-- "Second one default": Living Room, one row on the cat's shadow is what a new install starts with. People who
+- "Second one default": Living Room, one row on the cat's shadow is what a new install starts with (the Dock took its place the same day). People who
   already use Tenfoot keep the home screen and the picture they have.
 - "A transparent weather widget too": the forecast without its box. A setting ("Weather": No box, In a box) of One
   row, which comes with it, and of Living Room, which keeps the box. A soft shade under the words keeps them at 7:1

@@ -185,3 +185,9 @@ the page with the four digits is not encrypted and could be changed on its way; 
 nor forget a TV by itself; and paired phones may connect only where Windows marks the network private. On a network
 Windows marks public, Phone remote says so and does not start. The browser page stays plain HTTP with four digits and never pairs. The certificate is made by `rcgen` (MIT
 or Apache-2.0); the encryption is `rustls` with `ring`, which Tenfoot already used.
+
+## The Dock (owner, 29 December 2026)
+
+New installs start on the Dock. The selected app is wide, far past rule 5's 6 % growth: a per-screen exception to that
+limit only, and the setting "Same size" takes it away. Its focus move still takes 150 ms. See-through panels are drawn
+without blur; they get as dark as the picture behind them needs for 7:1. Icons keep their own colors in the dock.

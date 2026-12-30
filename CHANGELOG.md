@@ -7,7 +7,9 @@ manifest's `notes` (`installer\build.ps1` copies this file's section for the ver
 
 ## Next (not released yet)
 
-- A new install starts with Living Room, one row on a new picture: a cat's shadow on the wall. If you already use Tenfoot, your home screen and its picture stay as they are.
+- A new home screen, Dock: your apps in a see-through bar along the bottom, and the one you're on opens up wide. In Look and colors you can keep it the same size, or make the bar solid.
+- On Dock, the song playing is in the corner: press OK on it for its cover and buttons. Press OK on the weather for the next hours, what it feels like and the next five days.
+- A new install starts with Dock on a new picture: a cat's shadow on the wall. If you already use Tenfoot, your home screen and its picture stay as they are.
 - The weather can sit straight on the picture, with no box behind it: Look and colors, Weather, on Living Room and One row. It stays easy to read on bright pictures.
 
 ## 0.4.0 (28 December 2026)

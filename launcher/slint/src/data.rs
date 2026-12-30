@@ -17,7 +17,7 @@ use launcher_core::weather::{UiWeather, WeatherKind};
 use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
 
 use crate::icons::{self, WeatherInk};
-use crate::{AppWindow, DayData, HomeData, RowData, TileData, Tokens};
+use crate::{AppWindow, DayData, HomeData, HourData, RowData, TileData, Tokens};
 
 /// What choosing a tile does (core/actions.ts): start an app, or open a screen.
 #[derive(Clone, Debug, PartialEq)]
@@ -414,6 +414,34 @@ pub fn icon_plate(face: Color, inks: [Color; 2], plates: [Color; 3], s: &TileSta
     }
 }
 
+/// The plates an app's picture needs on the Dock, which has no tile behind
+/// it: on the dock itself, and on the light fill of the selected app
+/// (transparent: it stands out as it is, or is a full shape of its own). Its
+/// name is always beside it, so one of its two colours standing out is enough:
+/// the pictures stay the originals.
+pub fn plates(ui: &AppWindow, t: &Tile, drawn: &TileData) -> [Color; 2] {
+    let none = [Color::default(); 2];
+    // A picture in a theme's colours is no longer bare (`toned`).
+    let (true, TileIcon::Picture(path) | TileIcon::OwnPicture(path)) = (drawn.bare, &t.icon) else { return none };
+    let Some(v) = visible_box_of(path).filter(|v| !v.solid) else { return none };
+    let tokens = ui.global::<Tokens>();
+    let lr = ui.global::<crate::LivingRoomTokens>();
+    let options = [lr.get_icon_plate_dark(), lr.get_icon_plate_light()];
+    let stands_out = |on: Color| {
+        v.inks.iter().map(|&[r, g, b]| crate::style::contrast(Color::from_rgb_u8(r, g, b), on)).fold(0.0, f64::max)
+    };
+    [tokens.get_skin_color_surface_strong(), tokens.get_skin_color_selected()].map(|ground| {
+        let bare = stands_out(ground);
+        if bare >= GLYPH_CONTRAST {
+            return Color::default();
+        }
+        let plates = options.map(|plate| (plate, stands_out(over(plate, ground))));
+        let best = if plates[1].1 > plates[0].1 { plates[1] } else { plates[0] };
+        // A plate that hardly helps is only a smudge around the picture.
+        if best.1 > 1.25 * bare { best.0 } else { Color::default() }
+    })
+}
+
 /// The worst contrast of a glyph's `ink` on its `plate` over the tile's
 /// states: resting (all faded over the backdrop), plain, and focused (the
 /// lift and brighten under the plate).
@@ -635,7 +663,7 @@ pub fn rows_model_in(ui: &AppWindow, rows: &[Row], tones: Option<Tones>) -> Mode
 
 /// launcher/ui/src/core/data/sample.ts `sampleWeather` (34 °F, partly cloudy).
 pub fn sample_weather() -> UiWeather {
-    use launcher_core::weather::{UiDay, UiNow};
+    use launcher_core::weather::{UiDay, UiHour, UiNow};
     let today = Local::now().date_naive();
     let days = [
         (WeatherKind::PartlyCloudy, 38, 27),
@@ -652,7 +680,22 @@ pub fn sample_weather() -> UiWeather {
             kind: WeatherKind::PartlyCloudy,
             description: "Partly cloudy".into(),
             night: false,
+            feels_like: Some(28),
         },
+        // Warmest at 3 PM, a degree less with every hour away from it.
+        hours: (0..48)
+            .map(|h| UiHour {
+                time: (today.and_time(chrono::NaiveTime::MIN) + chrono::Duration::hours(h))
+                    .format("%Y-%m-%dT%H:%M")
+                    .to_string(),
+                kind: if h < 24 { WeatherKind::PartlyCloudy } else { WeatherKind::Clear },
+                temperature: {
+                    let away = (h % 24 - 15).abs();
+                    38 - i32::try_from(away.min(24 - away)).unwrap_or(0)
+                },
+                night: !(7..19).contains(&(h % 24)),
+            })
+            .collect(),
         days: days
             .iter()
             .enumerate()
@@ -696,6 +739,24 @@ pub fn current_days(
     &days[start..]
 }
 
+/// Every second hour after `now`, at most `most` of them.
+pub fn next_hours(
+    hours: &[launcher_core::weather::UiHour],
+    now: chrono::NaiveDateTime,
+    most: usize,
+) -> Vec<(chrono::NaiveDateTime, &launcher_core::weather::UiHour)> {
+    hours
+        .iter()
+        .filter_map(|h| Some((chrono::NaiveDateTime::parse_from_str(&h.time, "%Y-%m-%dT%H:%M").ok()?, h)))
+        .filter(|(at, _)| *at > now)
+        .step_by(2)
+        .take(most)
+        .collect()
+}
+
+/// The hours kept for the screens; each shows as many as it has room for.
+const HOURS_SHOWN: usize = 8;
+
 /// "Partly cloudy. High 38°, low 27°", with today's high and low only; just
 /// the conditions when the forecast has no day for today.
 pub fn forecast_summary(w: &UiWeather, today: chrono::NaiveDate) -> String {
@@ -714,8 +775,14 @@ pub fn show_weather(ui: &AppWindow, weather: Option<&UiWeather>, ink: &WeatherIn
         home.set_has_weather(false);
         return;
     };
-    let today = Local::now().date_naive();
-    let days: Vec<DayData> = current_days(&w.days, today)
+    let now = Local::now().naive_local();
+    let today = now.date();
+    let shown = current_days(&w.days, today);
+    // One scale for every day, so the bars compare.
+    let least = shown.iter().map(|d| d.low).min().unwrap_or(0);
+    let most = shown.iter().map(|d| d.high).max().unwrap_or(0);
+    let share = |degrees: i32| (degrees - least) as f32 / (most - least).max(1) as f32;
+    let days: Vec<DayData> = shown
         .iter()
         .map(|d| {
             let date = chrono::NaiveDate::parse_from_str(&d.date, "%Y-%m-%d").ok();
@@ -730,7 +797,18 @@ pub fn show_weather(ui: &AppWindow, weather: Option<&UiWeather>, ink: &WeatherIn
                 icon: icons::image(&icons::weather(d.kind, ink)),
                 high: format!("{}°", d.high).into(),
                 low: format!("{}°", d.low).into(),
+                from: share(d.low),
+                to: share(d.high),
             }
+        })
+        .collect();
+    let hours: Vec<HourData> = next_hours(&w.hours, now, HOURS_SHOWN)
+        .into_iter()
+        .map(|(at, h)| HourData {
+            time: at.format("%-I %p").to_string().into(),
+            condition: icons::condition(h.kind).into(),
+            icon: icons::image(&icons::weather_at(h.kind, h.night, ink)),
+            temperature: format!("{}°", h.temperature).into(),
         })
         .collect();
     let summary = forecast_summary(w, today);
@@ -738,6 +816,10 @@ pub fn show_weather(ui: &AppWindow, weather: Option<&UiWeather>, ink: &WeatherIn
     home.set_temperature(format!("{}°{}", w.now.temperature, w.unit).into());
     home.set_summary(summary.into());
     home.set_condition(w.now.description.to_lowercase().into());
+    home.set_degrees(format!("{}°", w.now.temperature).into());
+    home.set_conditions(w.now.description.as_str().into());
+    home.set_feels_like(w.now.feels_like.map_or(String::new(), |f| format!("Feels like {f}°")).into());
+    home.set_hours(ModelRc::from(Rc::new(VecModel::from(hours))));
     home.set_days(ModelRc::from(Rc::new(VecModel::from(days))));
     home.set_credit(w.attribution.as_str().into());
     home.set_stale(w.stale);

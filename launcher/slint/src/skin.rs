@@ -297,7 +297,7 @@ pub fn set_wallpaper(ui: &AppWindow, img: Option<Image>) {
     let need = |near: f32, right: bool| match &pixels {
         None => shade_needed(std::iter::once(rgb(t.get_skin_color_background())), text, scrim),
         // Another shape is cut to fit the screen: then the whole shade.
-        Some(Some(buf)) if (buf.width() * 9).abs_diff(buf.height() * 16) <= buf.height() / 8 => {
+        Some(Some(buf)) if screen_shaped(buf.width(), buf.height()) => {
             let (w, h) = (buf.width() as usize, buf.height() as usize);
             let reach = (w as f32 * near) as usize;
             let columns = if right { w - reach..w } else { 0..reach };
@@ -312,6 +312,15 @@ pub fn set_wallpaper(ui: &AppWindow, img: Option<Image>) {
     t.set_weather_shade_right(need(WEATHER_NEAR, true));
     t.set_weather_shade_right_wide(need(WEATHER_WIDE, true));
     t.set_weather_shade_left(need(WEATHER_WIDE, false));
+    let face = t.get_skin_color_surface_strong();
+    t.set_panel_shade(match &pixels {
+        None => panel_needed([rgb(t.get_skin_color_background())], text, face),
+        Some(Some(buf)) if screen_shaped(buf.width(), buf.height()) => {
+            panel_needed(panel_ends(buf.as_slice(), buf.width() as usize, buf.height() as usize), text, face)
+        }
+        Some(_) => panel_needed(ANY, text, face),
+    });
+    t.set_panel_shade_any(panel_needed(ANY, text, face));
     t.set_has_wallpaper(img.is_some());
     if let Some(img) = img {
         t.set_wallpaper(img);
@@ -327,6 +336,66 @@ const WEATHER_BOTTOM: f32 = 0.56;
 /// The darkest the shades get (`weather_shade`, `corner_scrim`).
 const SHADE_ALPHA: f32 = 0.7;
 
+/// A picture that fills a TV's screen as it is.
+fn screen_shaped(width: u32, height: u32) -> bool {
+    (width * 9).abs_diff(height * 16) <= height / 8
+}
+
+/// Where the Dock's panels lie over the screen (left, top, right, bottom, in
+/// parts of it): the dock with the forecast, the corner, and the player.
+const PANELS: [[f32; 4]; 3] = [[0.05, 0.63, 0.95, 0.95], [0.45, 0.05, 0.95, 0.12], [0.55, 0.12, 0.95, 0.5]];
+/// The clearest a see-through panel gets: still a panel on a black picture.
+const PANEL_LEAST: f32 = 0.4;
+/// Every picture there can be.
+const ANY: [[u8; 3]; 2] = [[0; 3], [255; 3]];
+
+/// The darkest and the lightest colour under the panels; one spot in a
+/// thousand may be lighter still (a lone star, a glint).
+fn panel_ends(px: &[Rgba8Pixel], w: usize, h: usize) -> [[u8; 3]; 2] {
+    let mut spots: Vec<(f64, [u8; 3])> = Vec::new();
+    for [left, top, right, bottom] in PANELS {
+        let columns = (w as f32 * left) as usize..(w as f32 * right) as usize;
+        for y in ((h as f32 * top) as usize..(h as f32 * bottom) as usize).step_by(3) {
+            spots.extend(columns.clone().step_by(3).map(|x| {
+                let p = px[y * w + x];
+                (light([p.r, p.g, p.b]), [p.r, p.g, p.b])
+            }));
+        }
+    }
+    if spots.is_empty() {
+        return ANY;
+    }
+    let slack = spots.len() / 1000;
+    let last = spots.len() - 1;
+    let dark = spots.select_nth_unstable_by(slack, |a, b| a.0.total_cmp(&b.0)).1.1;
+    let bright = spots.select_nth_unstable_by(last - slack, |a, b| a.0.total_cmp(&b.0)).1.1;
+    [dark, bright]
+}
+
+/// How opaque (0 to 1) a panel of this colour must be for the text on it to
+/// keep 7:1, with a little to spare, over all of these colours.
+fn panel_needed<const N: usize>(under: [[u8; 3]; N], text: slint::Color, face: slint::Color) -> f32 {
+    const CLEAR: f64 = 7.2;
+    let (ink, face) = (light(rgb(text)), rgb(face));
+    let clear = |part: f32| {
+        under.iter().all(|spot| {
+            let mix = |i: usize| (f32::from(spot[i]) + (f32::from(face[i]) - f32::from(spot[i])) * part).round() as u8;
+            let under = light([mix(0), mix(1), mix(2)]);
+            (ink.max(under) + 0.05) / (ink.min(under) + 0.05) >= CLEAR
+        })
+    };
+    (0..=50u8).map(|n| f32::from(n) / 50.0).find(|part| *part >= PANEL_LEAST && clear(*part)).unwrap_or(1.0)
+}
+
+/// Relative luminance (WCAG).
+fn light([r, g, b]: [u8; 3]) -> f64 {
+    let part = |c: u8| {
+        let c = f64::from(c) / 255.0;
+        if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
+}
+
 fn rgb(c: slint::Color) -> [u8; 3] {
     [c.red(), c.green(), c.blue()]
 }
@@ -335,13 +404,6 @@ fn rgb(c: slint::Color) -> [u8; 3] {
 /// 7:1) on every one of these spots.
 fn shade_needed(spots: impl Iterator<Item = [u8; 3]>, text: slint::Color, scrim: slint::Color) -> f32 {
     const CLEAR: f64 = 8.0;
-    let light = |[r, g, b]: [u8; 3]| {
-        let part = |c: u8| {
-            let c = f64::from(c) / 255.0;
-            if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
-        };
-        0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
-    };
     // Only the lightest and the darkest spot matter.
     let mut ends: Option<([u8; 3], [u8; 3])> = None;
     let weight = |[r, g, b]: [u8; 3]| 2 * u32::from(r) + 7 * u32::from(g) + u32::from(b);
@@ -392,6 +454,26 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn a_see_through_panel_is_as_dark_as_its_picture_needs() {
+        let (text, face) = (slint::Color::from_rgb_u8(0xf6, 0xf1, 0xe7), slint::Color::from_rgb_u8(0x12, 0x11, 0x10));
+        let need = |v: u8| panel_needed([[v; 3]], text, face);
+        assert_eq!(need(0), PANEL_LEAST, "a black picture");
+        assert!(need(0) < need(160) && need(160) < need(255) && need(255) < 0.95, "{} {}", need(160), need(255));
+        // A light panel on a dark picture, and a text no panel can carry.
+        let (white, black) = (slint::Color::from_rgb_u8(255, 255, 255), slint::Color::from_rgb_u8(0, 0, 0));
+        assert!(panel_needed([[0; 3]], black, white) > 0.5);
+        assert_eq!(panel_needed(ANY, white, white), 1.0);
+        // One bright dot does not count, a bright corner does.
+        let mut px = vec![Rgba8Pixel { r: 10, g: 10, b: 10, a: 255 }; 1920 * 1080];
+        px[900 * 1920 + 900] = Rgba8Pixel { r: 255, g: 255, b: 255, a: 255 };
+        assert_eq!(panel_ends(&px, 1920, 1080), [[10; 3]; 2]);
+        for y in 700..1000 {
+            px[y * 1920 + 1200..y * 1920 + 1500].fill(Rgba8Pixel { r: 200, g: 200, b: 200, a: 255 });
+        }
+        assert_eq!(panel_ends(&px, 1920, 1080), [[10; 3], [200; 3]]);
+    }
 
     fn css_vars(text: &str) -> BTreeMap<String, String> {
         let mut out = BTreeMap::new();

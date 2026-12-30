@@ -365,6 +365,10 @@ export global Tokens {
     in property <float> weather-shade-right: 1;
     in property <float> weather-shade-right-wide: 1;
     in property <float> weather-shade-left: 1;
+    // How dark a see-through panel (the Dock's) must be for its words to keep
+    // 7:1 on this picture, and on any picture at all (src/skin.rs).
+    in property <float> panel-shade: 1;
+    in property <float> panel-shade-any: 1;
 
     // ----- Core: notices, the on-screen Home button -----
     out property <length> notice-icon: 2.4 * rem;

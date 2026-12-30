@@ -48,7 +48,7 @@ for (const line of build.stdout.split("\n")) {
   }
 }
 // The long ones first, so none of them ends the run alone.
-const slow = (p) => (/ (contract_\w+|stress|memory|behaviour|ui_settings|lavender|one_row|a11y_buttons)$/.test(p.name) ? 0 : 1);
+const slow = (p) => (/ (contract_\w+|stress|memory|behaviour|ui_settings|lavender|one_row|dock|a11y_buttons)$/.test(p.name) ? 0 : 1);
 programs.sort((a, b) => slow(a) - slow(b));
 if (programs.length === 0) {
   console.log("FAILED: no test programs were found.");

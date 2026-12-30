@@ -1444,7 +1444,7 @@ fn ready_sends_the_skin_and_display() {
     let m: Vec<DaemonMessage> = out.try_iter().collect();
     assert!(m.contains(&DaemonMessage::InputMap { remapped_keys: vec![166] }), "{m:?}");
     assert!(
-        m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: None, safe: false, shell } if shell == "one-row")),
+        m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: None, safe: false, shell } if shell == "dock")),
         "a new install"
     );
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::Display { text_scale, .. } if *text_scale == 1.0)));

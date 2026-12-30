@@ -31,6 +31,7 @@ OUT = ROOT / "docs" / "images"
 # becomes docs/images/<name>.jpg.
 HOMES = [
     "living-room",
+    "dock",
     "one-row",
     "lavender",
     "guide",

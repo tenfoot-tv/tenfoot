@@ -87,7 +87,7 @@ static TONES: Pack = pack!("crossbar", "side");
 pub fn pack_of(home: &str) -> Option<&'static Pack> {
     Some(match home {
         "blue-bar" | "estuary" => &CLASSIC,
-        "living-room" | "one-row" => &WARM,
+        "living-room" | "one-row" | "dock" => &WARM,
         "lavender" => &SOFT,
         "crossbar" => &TONES,
         "guide" => &REMOTE,

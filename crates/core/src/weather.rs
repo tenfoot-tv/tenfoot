@@ -27,6 +27,8 @@ pub const RETRY_WITHOUT_DATA_SECS: u64 = 5 * 60;
 /// An answer older than this is shown marked as old.
 pub const STALE_AFTER_SECS: u64 = 2 * REFRESH_EVERY_SECS;
 pub const FORECAST_DAYS: usize = 5;
+/// Two days of hours, so the next half day is there until late at night.
+pub const FORECAST_HOURS: usize = 48;
 const CACHE_SCHEMA: u32 = 1;
 
 /// The kinds of weather the UI draws (`WeatherKind` in types.ts).
@@ -74,7 +76,24 @@ pub struct Forecast {
     /// The sun is down there now.
     #[serde(default)]
     pub night: bool,
+    /// What the air feels like; an older kept answer has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feels_like: Option<f64>,
     pub days: Vec<ForecastDay>,
+    /// Hour by hour from midnight today, at most [`FORECAST_HOURS`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hours: Vec<ForecastHour>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForecastHour {
+    /// The place's own time, `YYYY-MM-DDTHH:MM`.
+    pub time: String,
+    pub code: u8,
+    pub temperature: f64,
+    #[serde(default)]
+    pub night: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -112,6 +131,10 @@ pub struct UiWeather {
     pub unit: String,
     pub now: UiNow,
     pub days: Vec<UiDay>,
+    /// Hour by hour from midnight on the day of the answer; empty in an answer
+    /// kept from before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hours: Vec<UiHour>,
     pub fetched_at: String,
     pub stale: bool,
     pub attribution: String,
@@ -124,6 +147,19 @@ pub struct UiNow {
     pub kind: WeatherKind,
     pub description: String,
     /// The sun is down there now: a moon instead of a sun (16 December 2026).
+    #[serde(default)]
+    pub night: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feels_like: Option<i32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UiHour {
+    /// The place's own time, `YYYY-MM-DDTHH:MM`.
+    pub time: String,
+    pub kind: WeatherKind,
+    pub temperature: i32,
     #[serde(default)]
     pub night: bool,
 }
@@ -308,7 +344,8 @@ pub fn forecast_url(place: &WeatherPlace, unit: TemperatureUnit) -> String {
     };
     format!(
         "https://api.open-meteo.com/v1/forecast?latitude={:.4}&longitude={:.4}\
-         &current=temperature_2m,weather_code,is_day\
+         &current=temperature_2m,apparent_temperature,weather_code,is_day\
+         &hourly=temperature_2m,weather_code,is_day\
          &daily=weather_code,temperature_2m_max,temperature_2m_min\
          &forecast_days={FORECAST_DAYS}&timezone=auto&temperature_unit={unit}",
         place.latitude, place.longitude
@@ -347,11 +384,14 @@ pub fn percent_encode(text: &str) -> String {
 struct RawForecast {
     current: RawCurrent,
     daily: RawDaily,
+    #[serde(default)]
+    hourly: RawHourly,
 }
 
 #[derive(Deserialize)]
 struct RawCurrent {
     temperature_2m: Option<f64>,
+    apparent_temperature: Option<f64>,
     weather_code: Option<u8>,
     is_day: Option<u8>,
 }
@@ -362,6 +402,16 @@ struct RawDaily {
     weather_code: Vec<Option<u8>>,
     temperature_2m_max: Vec<Option<f64>>,
     temperature_2m_min: Vec<Option<f64>>,
+}
+
+/// The hours are extra: an answer without them is still a forecast.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct RawHourly {
+    time: Vec<String>,
+    temperature_2m: Vec<Option<f64>>,
+    weather_code: Vec<Option<u8>>,
+    is_day: Vec<Option<u8>>,
 }
 
 pub fn parse_forecast(json: &str) -> Result<Forecast, String> {
@@ -385,8 +435,29 @@ pub fn parse_forecast(json: &str) -> Result<Forecast, String> {
     if days.is_empty() {
         return Err("the weather answer has no forecast days".into());
     }
-    let night = raw.current.is_day == Some(0);
-    Ok(Forecast { temperature, code: raw.current.weather_code.unwrap_or(3), night, days })
+    let h = raw.hourly;
+    let hours = h
+        .time
+        .iter()
+        .enumerate()
+        .filter_map(|(i, time)| {
+            Some(ForecastHour {
+                time: time.clone(),
+                code: (*h.weather_code.get(i)?)?,
+                temperature: (*h.temperature_2m.get(i)?)?,
+                night: h.is_day.get(i) == Some(&Some(0)),
+            })
+        })
+        .take(FORECAST_HOURS)
+        .collect();
+    Ok(Forecast {
+        temperature,
+        code: raw.current.weather_code.unwrap_or(3),
+        night: raw.current.is_day == Some(0),
+        feels_like: raw.current.apparent_temperature,
+        days,
+        hours,
+    })
 }
 
 #[derive(Deserialize)]
@@ -484,11 +555,22 @@ pub fn to_ui(cache: &WeatherCache, now: u64) -> Option<UiWeather> {
             kind,
             description: description.into(),
             night: forecast.night,
+            feels_like: forecast.feels_like.map(round),
         },
         days: forecast
             .days
             .iter()
             .map(|d| UiDay { date: d.date.clone(), kind: describe(d.code).0, high: round(d.high), low: round(d.low) })
+            .collect(),
+        hours: forecast
+            .hours
+            .iter()
+            .map(|h| UiHour {
+                time: h.time.clone(),
+                kind: describe(h.code).0,
+                temperature: round(h.temperature),
+                night: h.night,
+            })
             .collect(),
         fetched_at: iso_utc(fetched_at),
         stale: now.saturating_sub(fetched_at) > STALE_AFTER_SECS,
@@ -706,6 +788,30 @@ mod tests {
     }
 
     #[test]
+    fn hours_and_feels_like_are_read_and_may_be_missing() {
+        let old = parse_forecast(FORECAST).unwrap();
+        assert_eq!((old.feels_like, old.hours.len()), (None, 0), "an answer without them");
+        let json =
+            FORECAST.replace("\"interval\": 900,", "\"interval\": 900, \"apparent_temperature\": -0.6,").replacen(
+                "\"daily\": {",
+                r#""hourly": {"time": ["2026-12-06T00:00", "2026-12-06T01:00", "2026-12-06T02:00"],
+                "temperature_2m": [2.4, null, 1.6], "weather_code": [0, 1, 61], "is_day": [0, 0, 1]}, "daily": {"#,
+                1,
+            );
+        let f = parse_forecast(&json).unwrap();
+        assert_eq!(f.feels_like, Some(-0.6));
+        let hours: Vec<_> = f.hours.iter().map(|h| (h.time.as_str(), h.temperature, h.night)).collect();
+        assert_eq!(hours, [("2026-12-06T00:00", 2.4, true), ("2026-12-06T02:00", 1.6, false)], "a gap is left out");
+        let cache = after_request(None, &berlin(), TemperatureUnit::Celsius, 10, Ok(f));
+        let ui = to_ui(&cache, 10).unwrap();
+        assert_eq!((ui.now.feels_like, ui.hours[1].kind, ui.hours[1].temperature), (Some(-1), WeatherKind::Rain, 2));
+        // What an earlier version kept or sends still reads.
+        let kept = serde_json::to_string(&old).unwrap();
+        assert!(!kept.contains("hours") && !kept.contains("feelsLike"), "{kept}");
+        assert_eq!(serde_json::from_str::<Forecast>(&kept).unwrap(), old);
+    }
+
+    #[test]
     fn forecast_skips_days_with_missing_values_and_rejects_garbage() {
         let json = FORECAST.replace("[5.4, 4.0", "[null, 4.0");
         let f = parse_forecast(&json).unwrap();
@@ -815,7 +921,8 @@ mod tests {
         let url = forecast_url(&berlin(), TemperatureUnit::Fahrenheit);
         assert!(url.starts_with("https://api.open-meteo.com/v1/forecast?latitude=52.5200&longitude=13.4100"));
         assert!(url.contains("forecast_days=5") && url.contains("temperature_unit=fahrenheit"));
-        assert!(url.contains("current=temperature_2m,weather_code"));
+        assert!(url.contains("current=temperature_2m,apparent_temperature,weather_code"), "{url}");
+        assert!(url.contains("&hourly=temperature_2m,weather_code,is_day"), "{url}");
         assert_eq!(
             geocode_url("São Paulo & co", Some("br")),
             "https://geocoding-api.open-meteo.com/v1/search?name=S%C3%A3o%20Paulo%20%26%20co&count=20&language=en&format=json&countryCode=BR"

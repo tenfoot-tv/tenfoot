@@ -59,8 +59,8 @@ mod tests {
         assert_eq!(paths.load_config().unwrap().active_shell, "lavender");
         assert!(run_in(&paths, &args(&["shell", "nope"])).is_err());
 
-        assert!(run_in(&paths, &args(&["set", "living-room-one-row-shared"])).is_ok());
-        assert_eq!(paths.load_config().unwrap().active_shell, "one-row");
+        assert!(run_in(&paths, &args(&["set", "dock-shared"])).is_ok());
+        assert_eq!(paths.load_config().unwrap().active_shell, "dock");
         assert!(run_in(&paths, &args(&["set", "missing"])).is_err());
         assert!(run_in(&paths, &args(&["reset"])).is_ok());
         assert_eq!(paths.load_config().unwrap().active_skin, "default");

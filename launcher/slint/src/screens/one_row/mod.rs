@@ -53,7 +53,7 @@ pub(crate) fn shown_rows(rows: &[Row]) -> Vec<Row> {
 }
 
 /// "tile-1-2" -> (1, 2).
-fn tile_position(item: &str) -> Option<(usize, usize)> {
+pub(crate) fn tile_position(item: &str) -> Option<(usize, usize)> {
     let (r, c) = item.strip_prefix("tile-")?.split_once('-')?;
     Some((r.parse().ok()?, c.parse().ok()?))
 }
@@ -66,7 +66,7 @@ fn tile_of(rows: &[Row], app: &str) -> Option<String> {
 }
 
 /// Where an app is shown in the row it was on (`row_id`), else its first copy.
-fn tile_in(rows: &[Row], row_id: &str, app: &str) -> Option<String> {
+pub(crate) fn tile_in(rows: &[Row], row_id: &str, app: &str) -> Option<String> {
     rows.iter()
         .enumerate()
         .filter(|(_, row)| row.id == row_id)

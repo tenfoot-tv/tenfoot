@@ -16,7 +16,7 @@ pub const DEFAULT_SHELL: &str = "living-room";
 
 /// The home screen a new install starts with (owner, 29 December 2026).
 /// `DEFAULT_SHELL` stays what stands in for an unknown or removed one.
-pub const NEW_INSTALL_SHELL: &str = "one-row";
+pub const NEW_INSTALL_SHELL: &str = "dock";
 
 /// Shells Tenfoot once had (removed by the owner, 9 December 2026). A config,
 /// saved skin or theme code that names one shows the default shell's own look.
@@ -40,6 +40,10 @@ const BUILTIN: &[Builtin] = &[
     },
     // Shells built for the Slint UI only (no React version): their files
     // live with their screens in launcher/slint/ui/screens.
+    Builtin {
+        shell_json: include_str!("../../../../launcher/slint/ui/screens/dock/shell.json"),
+        skin_json: include_str!("../../../../launcher/slint/ui/screens/dock/skin.json"),
+    },
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/one-row/shell.json"),
         skin_json: include_str!("../../../../launcher/slint/ui/screens/one-row/skin.json"),
@@ -420,6 +424,7 @@ mod tests {
             ids,
             [
                 "living-room",
+                "dock",
                 "one-row",
                 "lavender",
                 "guide",

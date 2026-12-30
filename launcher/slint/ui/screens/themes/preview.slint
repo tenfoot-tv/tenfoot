@@ -23,7 +23,7 @@ import { Poster } from "../blue-bar/screen.slint";
 
 // The skin the preview shows (src/screens/themes/preview.rs fills it).
 export struct PreviewLook {
-    // A shell id: "living-room", "one-row", "lavender", "guide", "split",
+    // A shell id: "living-room", "dock", "one-row", "lavender", "guide", "split",
     // "pop-sticker", "rainy-window", "split-horizon", "horizon-minimal",
     // "discover-rail", "crossbar", "nebula" or "blue-bar"
     // (or a shell pack's).
@@ -47,6 +47,12 @@ export struct PreviewLook {
     radius-dock: float,
     // The weather without its box (Living Room and One row).
     weather-plain: bool,
+    // The Dock: how opaque its panels are, the app it is on at the others'
+    // size, and that app's fill and words.
+    panel: float,
+    same-size: bool,
+    selected: color,
+    on-selected: color,
     has-wallpaper: bool,
     // The live wallpaper (Tokens.wallpaper) is the right picture: no second copy is loaded.
     live-wallpaper: bool,
@@ -948,6 +954,104 @@ component MiniRainyWindow inherits Rectangle {
     }
 }
 
+// The Dock (ui/screens/dock): the picture, the first row in one dock along
+// the bottom, the first app selected, and the corner at the top right.
+component MiniDock inherits Rectangle {
+    in property <PreviewLook> look;
+    in property <length> r;
+    in property <[RowData]> rows;
+    in property <float> user-scale: Tokens.user-text-scale;
+    property <float> ts: user-scale;
+    property <length> pad: 0.8 * r;
+    property <length> tile-w: (look.same-size ? 10.6 : 9.2) * r * ts;
+    property <length> lit-w: look.same-size ? tile-w : 20.4 * r * min(ts, 1.4);
+    property <length> tile-h: 8 * r * ts;
+    property <int> count: rows[0].tiles.length;
+    property <length> strip: lit-w + (count - 1) * tile-w;
+    property <color> panel: look.surface-strong.with-alpha(look.panel);
+    background: look.background;
+    clip: true;
+    if look.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: look.live-wallpaper ? Tokens.wallpaper : look.wallpaper;
+        image-fit: cover;
+        accessible-role: none;
+    }
+
+    Rectangle {
+        x: root.width - 4.8 * r - self.width;
+        y: 2.8 * r;
+        width: corner.preferred-width;
+        height: corner.preferred-height;
+        border-radius: look.radius-tile * r + 0.4 * r;
+        background: root.panel;
+        corner := HorizontalLayout {
+            padding: 0.8 * r;
+            spacing: 1.2 * r;
+            for words in [HomeData.has-weather ? HomeData.temperature : "", HomeData.time]: Text {
+                visible: words != "";
+                text: words;
+                font-family: look.font-body;
+                font-size: 1.4 * r * ts;
+                vertical-alignment: center;
+                color: look.text;
+                accessible-role: none;
+            }
+            Image {
+                width: 1.6 * r * ts;
+                height: self.width;
+                source: HomeData.gear-icon;
+                colorize: look.text;
+                accessible-role: none;
+            }
+        }
+    }
+
+    Rectangle {
+        width: min(root.width - 9.6 * r, root.strip + 2 * pad);
+        height: root.tile-h + 2 * pad;
+        x: (parent.width - self.width) / 2;
+        y: root.height - 2.8 * r - self.height;
+        border-radius: look.radius-dock * r;
+        background: root.panel;
+        clip: true;
+        for t[j] in root.rows[0].tiles: Rectangle {
+            property <bool> on: j == 0;
+            property <bool> wide: self.on && !look.same-size;
+            x: pad + (j == 0 ? 0 : root.lit-w + (j - 1) * root.tile-w);
+            y: pad;
+            width: self.on ? root.lit-w : root.tile-w;
+            height: root.tile-h;
+            border-radius: look.radius-tile * r;
+            background: self.on ? look.selected : transparent;
+            MiniBadge {
+                x: parent.wide ? 1.6 * r : (parent.width - self.width) / 2;
+                y: parent.wide ? (parent.height - self.height) / 2 : 0.8 * r * ts;
+                look: root.look;
+                data: t;
+                size: (parent.wide ? 4.6 : 3.8) * r * min(ts, 1.4);
+                letters: self.size * 0.42;
+            }
+            Text {
+                x: parent.wide ? 1.6 * r + 4.6 * r * min(ts, 1.4) + 1.2 * r : 0.4 * r;
+                y: parent.wide ? 0 : parent.height - self.height - 0.5 * r;
+                width: parent.width - self.x - 0.4 * r;
+                height: parent.wide ? parent.height : self.preferred-height;
+                text: t.name;
+                overflow: elide;
+                horizontal-alignment: parent.wide ? left : center;
+                vertical-alignment: center;
+                font-family: parent.wide ? look.font-display : look.font-body;
+                font-size: (parent.wide ? 2 : 1.4) * r * ts;
+                font-weight: parent.on ? Tokens.font-weight-strong : Tokens.font-weight-regular;
+                color: parent.on ? look.on-selected : look.text;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
 // Split Horizon (ui/screens/split-horizon, the owner's design): the thin
 // clock at the top left and the first apps as tall tiles along the bottom,
 // the drawn pictures on Standard, plain tiles on Minimal, the first one
@@ -1512,6 +1616,14 @@ export component MiniHome inherits Rectangle {
         user-scale: root.user-scale;
         rows: root.shown-rows;
     }
+    if look.shell == "dock": MiniDock {
+        width: parent.width;
+        height: parent.height;
+        look: root.look;
+        r: root.r;
+        user-scale: root.user-scale;
+        rows: root.shown-rows;
+    }
     if look.shell == "one-row": MiniLivingRoom {
         width: parent.width;
         height: parent.height;
@@ -1602,7 +1714,7 @@ export component MiniHome inherits Rectangle {
         user-scale: root.user-scale;
         rows: root.shown-rows;
     }
-    if look.shell != "living-room" && look.shell != "lavender" && look.shell != "one-row" && look.shell != "guide" && look.shell != "split" && look.shell != "pop-sticker" && look.shell != "rainy-window" && look.shell != "split-horizon" && look.shell != "horizon-minimal" && look.shell != "discover-rail" && look.shell != "crossbar" && look.shell != "nebula" && look.shell != "blue-bar": MiniFallback {
+    if look.shell != "living-room" && look.shell != "lavender" && look.shell != "one-row" && look.shell != "dock" && look.shell != "guide" && look.shell != "split" && look.shell != "pop-sticker" && look.shell != "rainy-window" && look.shell != "split-horizon" && look.shell != "horizon-minimal" && look.shell != "discover-rail" && look.shell != "crossbar" && look.shell != "nebula" && look.shell != "blue-bar": MiniFallback {
         width: parent.width;
         height: parent.height;
         look: root.look;

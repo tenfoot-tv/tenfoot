@@ -829,10 +829,10 @@ mod tests {
     }
 
     #[test]
-    fn a_new_install_starts_on_one_row() {
+    fn a_new_install_starts_on_the_dock() {
         let paths = temp_root("new-install");
         let c = paths.load_config().unwrap();
-        assert_eq!((c.active_shell.as_str(), c.active_skin.as_str()), ("one-row", "default"));
+        assert_eq!((c.active_shell.as_str(), c.active_skin.as_str()), ("dock", "default"));
         assert_eq!(c.look_defaults, LOOK_DEFAULTS);
     }
 

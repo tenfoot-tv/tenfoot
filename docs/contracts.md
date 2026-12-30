@@ -169,11 +169,13 @@ null = USB}, visualizer: {enabled}}`, **help** `{repo}`), `apps/`, `rows.json`, 
 - *Added 15 December 2026 (Blue Bar's player):* `nowPlaying` **canStop** (absent = false); `media {seek{ms}}`
   is carried out (from the start of the track).
 - *Added 15 December 2026 (interface sounds, the owner):* `config.json` **uiSounds** (bool, default false).
-- *Added 29 December 2026 (the owner: One row on the cat picture for new installs):* `config.json` **lookDefaults**
-  (number; absent: 0). Without a file `activeShell` is `one-row` (`theme::NEW_INSTALL_SHELL`) and lookDefaults is 1; a
+- *Added 29 December 2026 (the owner: the Dock on the cat picture for new installs):* `config.json` **lookDefaults**
+  (number; absent: 0). Without a file `activeShell` is `dock` (`theme::NEW_INSTALL_SHELL`) and lookDefaults is 1; a
   file without `activeShell` still reads as `living-room`. At start, and when a backup is restored, a file below 1 that
   has One row in use keeps Dusk (a saved theme) and the weather's box (`theme::keep_earlier_looks`), once. A TVL2 code
   for One row carries `d: 1`; without it the code is read against One row's first look.
+- *Added 29 December 2026 (the Dock's weather):* `weather` **now.feelsLike** (a whole number; absent: not known) and
+  **hours** (`[{time, kind, temperature, night}]`, `time` as local `YYYY-MM-DDTHH:MM`; absent or empty: not known).
 - *Added 16 December 2026 (Files):* `config.json` **musicFolder** (a full path on this PC, absent: not set; written only
   by `files musicFolder`). Pictures made ready for the screen are in `<config>/cache/pictures` (`ConfigPaths::pictures_cache_dir`).
 - `adminCodeHash` is `sha256:<salt hex>:<hex sha256(salt bytes + code)>` (`crates/core/src/admin.rs`);

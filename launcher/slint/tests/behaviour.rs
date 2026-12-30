@@ -168,8 +168,8 @@ fn one_focus(app: &AppRc, when: &str) {
     let focused = a.focused().unwrap_or_else(|| panic!("nothing focused {when}"));
     assert!(a.items().iter().any(|i| i.id == focused), "the focused item {focused} is not on screen {when}");
     assert_eq!(a.ui().global::<Focus>().get_focused(), focused.as_str(), "Slint and the core disagree {when}");
-    let rings = ElementHandle::find_by_element_id(a.ui(), "FocusRing::ring").count();
-    assert_eq!(rings, 1, "{rings} focus rings {when}");
+    let marks = common::checks::focus_marks(a.ui());
+    assert_eq!(marks, 1, "{marks} focus marks {when}");
 }
 
 fn has_label(app: &AppRc, label: &str) -> bool {
@@ -594,14 +594,14 @@ fn text_fields_take_typing() {
     one_focus(&app, "in the address field");
 }
 
-/// The Living Room and its one-row version draw the launcher's notice
+/// The Living Room, its one-row version and the Dock draw the launcher's notice
 /// themselves (above the first dock): the core's overlay stays hidden, so the
 /// notice shows once.
 fn home_screens_draw_the_notice_once() {
     let replies = Replies::default();
     let app = offline(&replies);
     let ui = app.borrow().ui().clone_strong();
-    for shell in ["living-room", "one-row"] {
+    for shell in ["living-room", "one-row", "dock"] {
         app.borrow_mut().set_home(shell);
         common::settle();
         receive(&app, DaemonMessage::Notice { message: "YouTube did not open.".into() });

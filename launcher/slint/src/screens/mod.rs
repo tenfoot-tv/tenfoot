@@ -12,6 +12,7 @@ pub mod blue_bar;
 pub mod buttons;
 pub mod crossbar;
 pub mod discover_rail;
+pub mod dock;
 pub mod estuary;
 pub mod files;
 pub mod games;
@@ -64,6 +65,7 @@ pub struct ScreenDef {
 
 pub const REGISTRY: &[ScreenDef] = &[
     ScreenDef { id: "living-room", home: true, views: HOME_WITH_CARD, make: living_room::make },
+    ScreenDef { id: "dock", home: true, views: DOCK, make: dock::make },
     ScreenDef { id: "lavender", home: true, views: HOME_WITH_CARD, make: lavender::make },
     ScreenDef { id: "guide", home: true, views: HOME_WITH_CARD, make: guide::make },
     ScreenDef { id: "one-row", home: true, views: HOME_WITH_CARD, make: one_row::make },
@@ -99,6 +101,9 @@ pub const REGISTRY: &[ScreenDef] = &[
 /// The views of a home screen with the now-playing card: the start, then the
 /// card with sample data (offline only; `now_playing::VIEWS`).
 const HOME_WITH_CARD: &[&str] = &["", now_playing::VIEWS[0], now_playing::VIEWS[1]];
+
+/// The Dock's: also with the forecast open.
+const DOCK: &[&str] = &["", now_playing::VIEWS[0], now_playing::VIEWS[1], dock::WEATHER_VIEW];
 
 /// What `Screen::text` receives for Backspace in a text field.
 pub const BACKSPACE: &str = "\u{8}";

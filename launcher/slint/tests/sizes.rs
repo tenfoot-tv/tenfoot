@@ -34,8 +34,11 @@ const SIZES: [(u32, u32, &str); 10] = [
     (3840, 2160, "4K"),
 ];
 
-const VIEWS: [(&str, &str); 15] = [
+const VIEWS: [(&str, &str); 18] = [
     ("living-room", ""),
+    ("dock", ""),
+    ("dock", "now-playing-long"),
+    ("dock", "weather"),
     ("one-row", ""),
     ("lavender", ""),
     ("guide", ""),
@@ -82,7 +85,7 @@ fn sizes_contract() {
                 let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/sizes");
                 std::fs::create_dir_all(&out).expect("the folder");
                 let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
-                save_png(&out.join(format!("contract-{w}x{h}-{screen}-{scale}x.png")), &buf);
+                save_png(&out.join(format!("contract-{w}x{h}-{}-{scale}x.png", common::label(screen, view))), &buf);
                 common::checks::texts_inside_window(&app, &name, &mut failures);
                 common::checks::focusables_apart(&app, &name, &mut failures);
                 common::checks::check_view(&app, &name, screen, view, false, &mut failures);
@@ -164,7 +167,7 @@ fn sizes() {
                 common::show(&app, screen, view, common::display(false, 1.0));
             }
             let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
-            save_png(&out.join(format!("{w}x{h}-{screen}.png")), &buf);
+            save_png(&out.join(format!("{w}x{h}-{}.png", common::label(screen, view))), &buf);
             if failures.is_empty() {
                 let _ = writeln!(report, "- {screen}: ok");
             } else {
