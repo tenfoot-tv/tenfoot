@@ -96,66 +96,50 @@ struct Place {
     text_scale: f64,
 }
 
-const PLACES: [Place; 14] = [
-    Place {
-        name: Cow::Borrowed("living room, sample rows"),
-        rows: 0,
-        shell: "living-room",
-        screen: None,
-        text_scale: 1.0,
-    },
-    Place {
-        name: Cow::Borrowed("living room, forty apps"),
-        rows: 2,
-        shell: "living-room",
-        screen: None,
-        text_scale: 1.0,
-    },
-    Place {
-        name: Cow::Borrowed("living room, long names"),
-        rows: 3,
-        shell: "living-room",
-        screen: None,
-        text_scale: 1.5,
-    },
+const PLACES: [Place; 16] = [
+    Place { name: Cow::Borrowed("one row, sample rows"), rows: 0, shell: "one-row", screen: None, text_scale: 1.0 },
     Place { name: Cow::Borrowed("one row, forty apps"), rows: 2, shell: "one-row", screen: None, text_scale: 1.0 },
     Place { name: Cow::Borrowed("one row, long names"), rows: 3, shell: "one-row", screen: None, text_scale: 1.5 },
     Place { name: Cow::Borrowed("dock, forty apps"), rows: 2, shell: "dock", screen: None, text_scale: 1.0 },
     Place { name: Cow::Borrowed("dock, long names"), rows: 3, shell: "dock", screen: None, text_scale: 1.5 },
+    Place { name: Cow::Borrowed("no-dock, forty apps"), rows: 2, shell: "no-dock", screen: None, text_scale: 1.0 },
+    Place { name: Cow::Borrowed("no-dock, long names"), rows: 3, shell: "no-dock", screen: None, text_scale: 1.5 },
+    Place { name: Cow::Borrowed("app-grid, forty apps"), rows: 2, shell: "app-grid", screen: None, text_scale: 1.0 },
+    Place { name: Cow::Borrowed("app-grid, long names"), rows: 3, shell: "app-grid", screen: None, text_scale: 1.5 },
     Place { name: Cow::Borrowed("lavender, forty apps"), rows: 2, shell: "lavender", screen: None, text_scale: 1.0 },
     Place { name: Cow::Borrowed("lavender, long names"), rows: 3, shell: "lavender", screen: None, text_scale: 1.5 },
     Place {
         name: Cow::Borrowed("settings general, 1.5x"),
         rows: 0,
-        shell: "living-room",
+        shell: "one-row",
         screen: Some(("settings", "general")),
         text_scale: 1.5,
     },
     Place {
         name: Cow::Borrowed("app library, 1.5x"),
         rows: 0,
-        shell: "living-room",
+        shell: "one-row",
         screen: Some(("add-app", "")),
         text_scale: 1.5,
     },
     Place {
         name: Cow::Borrowed("buttons, 1.5x"),
         rows: 0,
-        shell: "living-room",
+        shell: "one-row",
         screen: Some(("buttons", "")),
         text_scale: 1.5,
     },
     Place {
         name: Cow::Borrowed("settings voice, 2x"),
         rows: 0,
-        shell: "living-room",
+        shell: "one-row",
         screen: Some(("settings", "voice")),
         text_scale: 2.0,
     },
     Place {
         name: Cow::Borrowed("themes share, 2x"),
         rows: 0,
-        shell: "living-room",
+        shell: "one-row",
         screen: Some(("themes", "share")),
         text_scale: 2.0,
     },
@@ -173,7 +157,7 @@ fn places() -> Vec<Place> {
         for def in tenfoot_ui::screens::REGISTRY.iter().filter(|d| d.id != "lock") {
             let Some(view) = def.views.first() else { continue };
             let (shell, screen, rows) =
-                if def.home { (def.id, None, 2) } else { ("living-room", Some((def.id, *view)), 0) };
+                if def.home { (def.id, None, 2) } else { ("one-row", Some((def.id, *view)), 0) };
             all.push(Place {
                 name: Cow::Owned(format!("{}, {scale}x", def.id)),
                 rows,

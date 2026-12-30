@@ -1,0 +1,38 @@
+// No Dock's sizes (the owner's picks of 29 and 30 December 2026), at
+// 1920 x 1080, where 1 rem is 20 px. Colours, the corner, the forecast and
+// the player are the Dock's (DockTokens).
+
+import { Tokens } from "../../tokens.slint";
+
+export global NoDockTokens {
+    // ----- The top left -----
+    // A light clock face of this size has this much room over its figures.
+    out property <length> top: 2.8 * Tokens.rem;
+    out property <length> clock-size: 7.5 * Tokens.rem;
+    out property <length> main-size: max(Tokens.font-size-label-floor, 3 * Tokens.rem * Tokens.text-scale);
+    out property <length> line-size: max(Tokens.font-size-label-floor, 1.8 * Tokens.rem * Tokens.text-scale);
+    out property <length> line-gap: 0.6 * Tokens.rem;
+    // Between the words at the top left and the corner.
+    out property <length> apart: 2 * Tokens.rem;
+
+    // ----- The row -----
+    // The least room of one app; the row holds as many as fit.
+    out property <length> cell: 14 * Tokens.rem;
+    out property <length> quiet: 4.6 * Tokens.rem;
+    out property <length> large: 8.6 * Tokens.rem;
+    // Letters, symbols and plain pictures fill their square, so they look
+    // larger than a logo of the same size.
+    out property <float> square: 0.86;
+    out property <length> name-gap: 0.4 * Tokens.rem;
+    out property <length> name-size: max(Tokens.font-size-label-floor, 2.3 * Tokens.rem * Tokens.text-scale);
+    out property <length> title-size: max(Tokens.font-size-label-floor, 2 * Tokens.rem * Tokens.text-scale);
+    out property <length> title-gap: 1.2 * Tokens.rem;
+    out property <length> next-size: max(Tokens.font-size-label-floor, 1.4 * Tokens.rem * Tokens.text-scale);
+    out property <length> bottom: 2.4 * Tokens.rem;
+
+    // ----- The shade -----
+    // The picture is darkened in full only behind words, and this share as
+    // much halfway between the clock and the row.
+    out property <float> shade-least: 0.4;
+    out property <length> shade-room: 1.2 * Tokens.rem;
+}

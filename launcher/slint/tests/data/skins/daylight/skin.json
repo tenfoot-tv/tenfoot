@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Daylight",
-  "shell": "living-room",
+  "shell": "one-row",
   "colors": {
     "background": "#f3efe7",
     "surface": "#fbf8f2e6",

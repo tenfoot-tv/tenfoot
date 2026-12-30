@@ -6,7 +6,7 @@
 //! screen but writes nothing there except the weather cache (and, with shell
 //! packs, the list of packs that stopped working).
 //!
-//! tenfoot [--setup] [--safe-theme] [--sample] [--shell living-room|dock|one-row|lavender|guide]
+//! tenfoot [--setup] [--safe-theme] [--sample] [--shell dock|no-dock|app-grid|one-row|lavender|split]
 //!         [--skin <skin.json | theme code file>] [--text 1.5] [--lite] [--reduce-motion]
 //!         [--size 1920x1080] [--focus-style a|b|c|bold] [--open <screen>[:<view>]] [--tour <ms>]
 //!         [--shell-pack <folder>] [--pack-set <id>=<value>] [--check-pack <folder>]   (feature shell-packs)

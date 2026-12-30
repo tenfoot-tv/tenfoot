@@ -34,8 +34,12 @@ export global SplitTokens {
     out property <length> np-x: max(safe-x, 3.6 * Tokens.rem);
     out property <length> np-right: 2 * Tokens.rem;
     out property <length> np-bottom: 3 * Tokens.rem;
-    out property <length> kicker-size: max(Tokens.font-size-label-floor, 1.35 * Tokens.rem * Tokens.text-scale);
+    out property <length> kicker-size: max(Tokens.font-size-label-floor, 1.6 * Tokens.rem * Tokens.text-scale);
     out property <length> title-size: (Tokens.large-text ? 3.2 : 3.75) * Tokens.rem;
+    // The focused app's name while nothing plays: the picture's one big
+    // thing; smaller only when its longest word would not fit.
+    out property <length> app-size: 7.2 * Tokens.rem;
+    out property <float> app-fit: 0.98;
     out property <float> title-tracking: -0.01;
     out property <length> artist-size: max(Tokens.font-size-label-floor, 1.8 * Tokens.rem * Tokens.text-scale);
     out property <length> kicker-gap: 0.2 * Tokens.rem;
@@ -72,10 +76,14 @@ export global SplitTokens {
     out property <int> columns: Tokens.text-scale >= 1.75 ? 1 : 2;
     // Room for the focus ring outside the categories' clip.
     out property <length> spill: 1 * Tokens.rem;
-    out property <length> cell-height: 4.75 * Tokens.rem;
+    out property <length> cell-height: 5.5 * Tokens.rem;
     out property <length> cell-pad-x: 0.85 * Tokens.rem;
     out property <length> cell-pad-y: 0.5 * Tokens.rem;
     out property <length> name-size: max(Tokens.font-size-label-floor, 2.6 * Tokens.rem * Tokens.text-scale);
+
+    // What follows below the window: a small arrow and the next category.
+    out property <length> more-arrow: 1.8 * Tokens.rem * Tokens.text-scale;
+    out property <length> more-gap: 1.2 * Tokens.rem;
 
     // The bottom line: a line across, "Add an app" and "Settings" right.
     out property <length> footer-bottom: 3 * Tokens.rem;

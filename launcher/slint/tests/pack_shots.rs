@@ -59,10 +59,6 @@ fn pack_pictures() {
     let out = spike.join("shots");
     std::fs::create_dir_all(&out).expect("the shots folder");
 
-    let builtin = common::app();
-    shoot(&builtin, "living-room", &out, "builtin-living-room", &[Action::Right, Action::Down]);
-    drop(builtin);
-
     for name in ["living-room", "tall-list"] {
         let pack = packs::load(&spike.join("packs").join(name), &Default::default()).expect("the pack loads");
         packs::activate(pack);

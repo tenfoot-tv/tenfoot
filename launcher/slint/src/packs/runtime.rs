@@ -8,7 +8,7 @@
 //!
 //! **The fallback** (only for a pack started with `start`, the way
 //! `tenfoot --shell-pack` does; the self-check and most tests run without it).
-//! The pack is replaced by the built-in Living Room, the focus goes to its
+//! The pack is replaced by the built-in Dock, the focus goes to its
 //! first item, the core shows `FALLBACK_NOTICE`, and the failure is
 //! remembered (failures.rs) so the next start skips the pack until it
 //! changes. Triggers:
@@ -39,7 +39,7 @@ use super::{failures, manifest::Choices, ring};
 use crate::{AppWindow, Nav, PackHostData};
 
 /// What the viewer reads when the pack gives way (the core's notice).
-pub const FALLBACK_NOTICE: &str = "This look stopped working, so Tenfoot went back to Living Room.";
+pub const FALLBACK_NOTICE: &str = "This look stopped working, so Tenfoot went back to the Dock.";
 /// The shell that takes over.
 pub const FALLBACK_SHELL: &str = crate::screens::DEFAULT_HOME;
 

@@ -69,12 +69,12 @@ fn act(app: &AppRc, action: Action) {
 #[test]
 fn motion() {
     common::init();
-    let app = &common::app();
+    let app = &common::one_row_app();
     an_arrow_at_the_end_of_a_row_is_silent(app);
     the_player_wakes_quickly_and_goes_calm_slowly(app);
     the_waves_and_the_rain_rest_under_the_screensaver(app);
     a_notice_leaves_at_its_own_size(app);
-    a_living_room_focus_move_lands_as_one(app);
+    a_focus_move_lands_as_one(app);
     less_movement_keeps_the_fades(app);
 }
 
@@ -94,7 +94,7 @@ fn sounds_on(app: &AppRc) {
 
 /// A move sound means the focus moved: at the end of a row the press is silent.
 fn an_arrow_at_the_end_of_a_row_is_silent(app: &AppRc) {
-    home(app, "living-room");
+    home(app, "one-row");
     sounds_on(app);
     let played = || app.borrow().sounds.played().len();
     // To the row's first tile: Left until the focus stays.
@@ -120,7 +120,7 @@ fn an_arrow_at_the_end_of_a_row_is_silent(app: &AppRc) {
 // ----- The player -----
 
 fn the_player_wakes_quickly_and_goes_calm_slowly(app: &AppRc) {
-    home(app, "living-room");
+    home(app, "one-row");
     app.borrow_mut().open("player", "");
     app.borrow_mut().pump();
     common::settle();
@@ -189,9 +189,10 @@ fn the_waves_and_the_rain_rest_under_the_screensaver(app: &AppRc) {
 /// empty pill first.
 fn a_notice_leaves_at_its_own_size(app: &AppRc) {
     for (shell, id) in [
-        ("living-room", "LivingRoomScreen::notice"),
         ("one-row", "OneRowScreen::notice"),
-        ("dock", "DockScreen::notice"),
+        ("dock", "OpenCards::notice"),
+        ("no-dock", "OpenCards::notice"),
+        ("app-grid", "OpenCards::notice"),
     ] {
         home(app, shell);
         let ui = app.borrow().ui().clone_strong();
@@ -240,8 +241,9 @@ fn face_of(app: &AppRc, id: &str) -> ElementHandle {
         .unwrap_or_else(|| panic!("the face of {id}"))
 }
 
-fn a_living_room_focus_move_lands_as_one(app: &AppRc) {
-    home(app, "living-room");
+fn a_focus_move_lands_as_one(app: &AppRc) {
+    common::two_rows(app);
+    home(app, "one-row");
 
     // The newly focused face brightens on the focus clock, with its growth
     // and shadow, instead of jumping first.
@@ -258,7 +260,7 @@ fn a_living_room_focus_move_lands_as_one(app: &AppRc) {
     // Down from the first row: the rows travel on the focus clock (150 ms),
     // and the header is gone before they pass under it (100 ms).
     act(app, Action::Home);
-    let header = || element(app, "LivingRoomScreen::header").computed_opacity();
+    let header = || element(app, "OneRowScreen::header").computed_opacity();
     assert!(header() > 0.5, "the header shows on the first row");
     app.borrow_mut().action(Action::Down);
     // The frame after the key: the screen reports where the focused row is.
@@ -287,7 +289,7 @@ fn a_living_room_focus_move_lands_as_one(app: &AppRc) {
 /// "Less movement" stops what slides, not what fades: the rows jump to the
 /// focused row at once, and the focused face still brightens softly.
 fn less_movement_keeps_the_fades(app: &AppRc) {
-    home(app, "living-room");
+    home(app, "one-row");
     app.borrow_mut().set_display(tenfoot_ui::skin::Display { reduce_motion: true, ..common::display(false, 1.0) });
     common::settle();
     app.borrow_mut().refresh_focus(false);

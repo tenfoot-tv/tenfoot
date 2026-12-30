@@ -70,7 +70,7 @@ fn a_set_is_chosen_with_one_press() {
     choose(&app, "themes-preset-ember");
     let sent = saved(&app);
     assert_eq!(sent.len(), 1, "one press saves");
-    assert_eq!(sent[0].name, "Living Room: Ember");
+    assert_eq!(sent[0].name, "Dock: Ember");
     assert_eq!(sent[0].colors.background.as_str(), "#1a100b");
     assert_eq!(chosen(&app), "ember", "the daemon's answer shows it chosen");
     assert_eq!(focused(&app), "themes-preset-ember", "the focus stays on it");
@@ -95,15 +95,8 @@ fn each_screen_has_its_own_sets() {
     assert_eq!(sent.last().map(|s| s.name.as_str()), Some("Lavender: Rose dusk"));
     assert_eq!(chosen(&app), "rose-dusk");
 
-    // Guide, Split, Pop Sticker, Rainy Window, Split Horizon, Discover Rail, Crossbar and Nebula: their own colours stay the default, the sets are options.
+    // Split, Pop Sticker, Rainy Window, Split Horizon, Discover Rail, Crossbar and Nebula: their own colours stay the default, the sets are options.
     for (shell, name, want, pick, saved_as) in [
-        (
-            "guide",
-            "Guide",
-            &["night-guide Night guide", "late-show Late show", "high-contrast High contrast"][..],
-            "late-show",
-            "Guide: Late show",
-        ),
         (
             "split",
             "Split",
@@ -131,13 +124,6 @@ fn each_screen_has_its_own_sets() {
             &["evergreen Evergreen", "charcoal Charcoal", "high-contrast High contrast"][..],
             "charcoal",
             "Split Horizon: Charcoal",
-        ),
-        (
-            "horizon-minimal",
-            "Split Horizon Minimal",
-            &["evergreen Evergreen", "charcoal Charcoal", "high-contrast High contrast"][..],
-            "evergreen",
-            "Split Horizon Minimal: Evergreen",
         ),
         (
             "discover-rail",
@@ -313,7 +299,7 @@ fn a_change_lost_with_the_link_shows_the_colours_in_use() {
     choose(&app, "themes-swatch-8");
     app.borrow_mut().link_lost();
     common::settle();
-    app.borrow_mut().receive(DaemonMessage::Skin { shell: "living-room".into(), skin: None, safe: false });
+    app.borrow_mut().receive(DaemonMessage::Skin { shell: "dock".into(), skin: None, safe: false });
     common::settle();
     assert!(status(&app).starts_with("That change was not made"), "{}", status(&app));
     assert_eq!(shown_text_colour(&app), in_use, "the colors in use, not the lost ones");
@@ -328,7 +314,7 @@ fn only_the_colours_sent_answer_a_change() {
     replies.push("theme", vec![]);
     choose(&app, "themes-role-text");
     choose(&app, "themes-swatch-8");
-    app.borrow_mut().receive(DaemonMessage::Skin { shell: "living-room".into(), skin: None, safe: false });
+    app.borrow_mut().receive(DaemonMessage::Skin { shell: "dock".into(), skin: None, safe: false });
     common::settle();
     assert_ne!(status(&app), CHANGED, "not the answer");
     let sent = saved(&app).pop().expect("the change");
@@ -360,7 +346,7 @@ fn a_refused_change_shows_the_colours_in_use() {
 #[test]
 fn colours_wait_for_safe_theme_mode_to_end() {
     let app = themes_with(&Replies::default());
-    app.borrow_mut().receive(DaemonMessage::Skin { shell: "living-room".into(), skin: None, safe: true });
+    app.borrow_mut().receive(DaemonMessage::Skin { shell: "dock".into(), skin: None, safe: true });
     common::settle();
     choose(&app, "themes-role-text");
     choose(&app, "themes-swatch-8");
@@ -378,12 +364,12 @@ fn a_pick_never_undoes_a_new_picture() {
     let replies = Replies::default();
     let app = themes_with(&replies);
     // The person's own picture is in use.
-    let mut own = launcher_core::theme::safe_skin("living-room");
+    let mut own = launcher_core::theme::safe_skin("dock");
     let looks_own = own.wallpaper.reference.clone();
-    own.name = "Living Room (my colors)".into();
+    own.name = "Dock (my colors)".into();
     own.wallpaper.reference = "user:holiday.jpg".into();
     app.borrow_mut().receive(DaemonMessage::Skin {
-        shell: "living-room".into(),
+        shell: "dock".into(),
         skin: Some(Box::new(own.clone())),
         safe: false,
     });
@@ -398,7 +384,7 @@ fn a_pick_never_undoes_a_new_picture() {
     pictured.wallpaper.reference = looks_own.clone();
     pictured.colors.accent = launcher_core::skin::HexColor::parse("#ff8800").unwrap();
     app.borrow_mut().receive(DaemonMessage::Skin {
-        shell: "living-room".into(),
+        shell: "dock".into(),
         skin: Some(Box::new(pictured.clone())),
         safe: false,
     });
@@ -519,13 +505,9 @@ fn a_theme_has_no_text_size_of_its_own() {
 
     let scale = || app.borrow().ui().global::<tenfoot_ui::Tokens>().get_text_scale();
     let before = scale();
-    let mut big = launcher_core::theme::safe_skin("living-room");
+    let mut big = launcher_core::theme::safe_skin("dock");
     big.text_scale = 1.5;
-    app.borrow_mut().receive(DaemonMessage::Skin {
-        shell: "living-room".into(),
-        skin: Some(Box::new(big)),
-        safe: false,
-    });
+    app.borrow_mut().receive(DaemonMessage::Skin { shell: "dock".into(), skin: Some(Box::new(big)), safe: false });
     common::settle();
     assert_eq!(scale(), before, "the theme's own size is not applied");
 }

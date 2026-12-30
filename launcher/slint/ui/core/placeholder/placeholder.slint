@@ -140,3 +140,32 @@ export component AppPicture inherits Rectangle {
         accessible-role: none;
     }
 }
+
+// An app's logo over a whole card: the card takes the app's own colour (its
+// picture's background, or the tile colour with the plate a bare logo needs
+// to stand out), and the logo sits large in the middle, so no small badge or
+// drawn picture is needed. Only for pictures (kind 2); a screen shows letters
+// and symbols its own way.
+export component LogoCard inherits Rectangle {
+    in property <TileData> data;
+    in property <length> radius;
+    // The logo's share of the card's shorter side.
+    in property <float> share: PlaceholderTokens.logo-share;
+    // The card's shorter side at the size it comes to rest at.
+    in property <length> rest: min(root.width, root.height);
+    border-radius: root.radius;
+    background: root.data.fill.alpha > 0 ? root.data.fill : root.data.face;
+    clip: true;
+    // The faint plate means the logo stands out as it is.
+    if root.data.bare && root.data.plate.alpha > PlaceholderTokens.faint-plate: Rectangle {
+        background: root.data.plate;
+    }
+    AppPicture {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(root.width, root.height) * root.share;
+        height: self.width;
+        rest: root.rest * root.share;
+        data: root.data;
+    }
+}

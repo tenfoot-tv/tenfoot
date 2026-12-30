@@ -1,9 +1,8 @@
 // Pop Sticker: the owner's Pop Sticker design (stitch-later/01, sent
 // 8 December 2026), built as their picture shows it. Yellow dotted paper;
 // the person's apps as one row of ink-outlined stickers with hard shadows
-// and slight tilts, the focused one larger with a cream halo, its row's
-// name under its own and a "Still open" sticker on its corner while it
-// runs; a clock card with the day at the top left and the weather pill
+// and slight tilts, the focused one larger on its white sticker backing,
+// and a "Still open" sticker on its corner while it runs; a clock card with the day at the top left and the weather pill
 // beside it; a round dark Settings button at the top right; the remote's
 // keys at the bottom and how many apps there are.
 //
@@ -238,21 +237,29 @@ component AppIcon inherits Rectangle {
         colorize: root.ink;
         accessible-role: none;
     }
+    // A bundled logo sits on its brand's own colour, with room around it.
+    if root.data.kind == 2 && root.data.logo: Rectangle {
+        border-radius: PopStickerTokens.icon-radius;
+        background: root.data.fill;
+    }
     if root.data.kind == 2: AppPicture {
         property <bool> needs-plate: root.data.bare && root.data.plate != LivingRoomTokens.icon-plate;
         width: root.size;
         height: root.size;
         data: root.data;
         plate: self.needs-plate;
-        inset: self.needs-plate ? PopStickerTokens.plate-pad : 0;
+        inset: self.needs-plate ? PopStickerTokens.plate-pad : root.data.logo ? root.size * PopStickerTokens.logo-room : 0;
         radius: PopStickerTokens.icon-radius;
     }
 }
 
 // One app. The Focusable reaches `lead` past the sticker at the top and left
 // and `trail` at the bottom and right, so the core's ring sits just outside
-// the cream halo and clear of the hard shadow, where every focus style shows.
+// the cream halo and clear of the hard shadow, where every focus style shows
+// (in the default style: as far as the white backing).
 component PopTile inherits Focusable {
+    // Its white backing marks it in the default focus style.
+    own-mark: true;
     in property <TileData> data;
     in property <string> kind;
     in property <int> index;
@@ -268,18 +275,40 @@ component PopTile inherits Focusable {
     property <length> face-w: root.width - root.lead - root.trail;
     property <length> face-h: root.height - root.lead - root.trail;
     property <bool> on: root.has-focus;
+    property <angle> tilt: PopStickerTokens.tilts[mod(root.index, PopStickerTokens.tilts.length)];
     property <length> drop: root.big ? PopStickerTokens.hero-shadow : PopStickerTokens.card-shadow;
     // The height the words and the picture need (the large tile grows to it).
-    out property <length> need: inner.preferred-height + 2 * root.pad + root.lead + root.trail;
+    out property <length> need: inner.preferred-height + 2 * root.pad;
     radius: (root.big ? PopStickerTokens.hero-radius : PopStickerTokens.tile-radius) + root.lead;
-    // The name, "still open", and the row it is in (the large tile shows it).
+    // The name, "still open", and the row it is in.
     label: (root.data.running ? root.data.name + ", still open" : root.data.name) + (root.kind != "" ? ", in " + root.kind : "");
 
     Rectangle {
-        // The cream halo: the focused tile sits on cream that fills the whole
-        // focus ring, so no background shows inside it (the owner, 13
-        // December); it fades, only its opacity moves.
-        Rectangle {
+        // The default focus style: the tile on its white backing, outlined in
+        // ink and tilted with it. It fades, only its opacity moves.
+        if Tokens.focus-default: Rectangle {
+            opacity: root.on ? 1 : 0;
+            animate opacity {
+                duration: Tokens.motion-fade;
+                easing: MotionTokens.ease;
+            }
+            StickerShape {
+                w: root.face-w + 2 * PopStickerTokens.edge-width + root.drop;
+                h: root.face-h + 2 * PopStickerTokens.edge-width + root.drop;
+                r: PopStickerTokens.hero-radius + PopStickerTokens.edge-width;
+                dx: root.lead - PopStickerTokens.edge-width;
+                dy: root.lead - PopStickerTokens.edge-width;
+                tilt: root.tilt;
+                inset: PopStickerTokens.hero-border / 2;
+                fill: PopStickerTokens.edge;
+                stroke: Tokens.color-text;
+                stroke-width: PopStickerTokens.hero-border;
+            }
+        }
+
+        // The other focus styles draw a ring: a cream halo fills all of it, so
+        // no background shows inside it (the owner, 13 December).
+        if !Tokens.focus-default: Rectangle {
             x: -Tokens.focus-gap;
             y: -Tokens.focus-gap;
             width: parent.width + 2 * Tokens.focus-gap;
@@ -303,7 +332,7 @@ component PopTile inherits Focusable {
                 width: parent.width;
                 height: parent.height;
                 face: root.face;
-                tilt: PopStickerTokens.tilts[mod(root.index, PopStickerTokens.tilts.length)];
+                tilt: root.tilt;
                 radius: root.big ? PopStickerTokens.hero-radius : PopStickerTokens.tile-radius;
                 border: root.big ? PopStickerTokens.hero-border : PopStickerTokens.card-border;
                 shadow: root.drop;
@@ -326,7 +355,6 @@ component PopTile inherits Focusable {
                 }
 
                 VerticalLayout {
-                    spacing: PopStickerTokens.sub-gap;
                     Label {
                         text: root.data.name;
                         horizontal-alignment: center;
@@ -336,19 +364,6 @@ component PopTile inherits Focusable {
                         font-family: PopStickerTokens.display;
                         font-size: root.big ? PopStickerTokens.hero-name-size : PopStickerTokens.name-size;
                         font-weight: PopStickerTokens.weight-bold;
-                        color: root.ink;
-                    }
-
-                    // The row it is in, under the focused app's name.
-                    if root.big && root.kind != "": Label {
-                        text: root.kind;
-                        horizontal-alignment: center;
-                        max-lines: 1;
-                        // The tile says it (its description).
-                        full-text-elsewhere: true;
-                        font-family: PopStickerTokens.font;
-                        font-size: PopStickerTokens.sub-size;
-                        font-weight: PopStickerTokens.weight-semibold;
                         color: root.ink;
                     }
                 }
@@ -391,13 +406,13 @@ component CornerSticker inherits StickerBox {
     }
 }
 
-// A key cap in the hint line: "OK", or the left and right arrows.
+// A key cap in the hint line: "OK".
 component KeyCap inherits StickerBox {
     in property <string> text;
     pad-x: PopStickerTokens.key-pad-x;
     pad-y: PopStickerTokens.key-pad-y;
     radius: PopStickerTokens.key-radius;
-    if root.text != "": Text {
+    Text {
         text: root.text;
         vertical-alignment: center;
         font-family: PopStickerTokens.display;
@@ -405,42 +420,6 @@ component KeyCap inherits StickerBox {
         font-weight: PopStickerTokens.weight-bold;
         color: Tokens.color-text;
         accessible-role: none;
-    }
-    if root.text == "": HorizontalLayout {
-        spacing: PopStickerTokens.key-arrow-gap;
-        // As tall as the OK cap's word.
-        min-height: probe.preferred-height;
-        probe := Text {
-            visible: false;
-            width: 0;
-            text: "OK";
-            font-family: PopStickerTokens.display;
-            font-size: PopStickerTokens.key-size;
-            font-weight: PopStickerTokens.weight-bold;
-            accessible-role: none;
-        }
-
-        Path {
-            y: (parent.height - self.height) / 2;
-            width: PopStickerTokens.key-arrow;
-            height: PopStickerTokens.key-arrow;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: "M 20 3 L 20 21 L 4 12 Z";
-            fill: Tokens.color-text;
-            accessible-role: none;
-        }
-
-        Path {
-            y: (parent.height - self.height) / 2;
-            width: PopStickerTokens.key-arrow;
-            height: PopStickerTokens.key-arrow;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: "M 4 3 L 4 21 L 20 12 Z";
-            fill: Tokens.color-text;
-            accessible-role: none;
-        }
     }
 }
 
@@ -584,8 +563,11 @@ export component PopStickerScreen inherits Rectangle {
     property <int> n: PopStickerState.tiles.length;
     property <int> a: PopStickerState.active < 0 ? -1 : clamp(PopStickerState.active, 0, max(0, root.n - 1));
     // The Focusable's reach past a sticker (see PopTile).
-    property <length> lead: max(0, PopStickerTokens.halo - Tokens.focus-gap);
-    property <length> trail: max(root.lead, PopStickerTokens.hero-shadow + PopStickerTokens.halo + PopStickerTokens.tilt-room - Tokens.focus-gap);
+    property <length> halo: Tokens.focus-default ? PopStickerTokens.edge-width : max(0, PopStickerTokens.halo - Tokens.focus-gap);
+    property <length> lead: root.halo;
+    property <length> trail: PopStickerTokens.hero-shadow + PopStickerTokens.tilt-room + root.halo;
+    // A tile at rest reaches only over its shadow, so neighbours keep apart.
+    property <length> rest-trail: PopStickerTokens.card-shadow + PopStickerTokens.tilt-room;
     property <length> tile-w: PopStickerTokens.tile-width;
     property <length> tile-h: PopStickerTokens.tile-height;
     property <length> hero: PopStickerTokens.hero-size;
@@ -647,27 +629,29 @@ export component PopStickerScreen inherits Rectangle {
     // The apps come first in the tree, so Home lands on the first one.
     for t[i] in PopStickerState.tiles: Glide {
         property <bool> big: i == root.a;
-        to-x: root.centre(i) - root.tile-w / 2 - root.lead;
-        to-y: root.row-mid - root.tile-h / 2 - root.lead;
-        width: root.tile-w + root.lead + root.trail;
-        height: root.tile-h + root.lead + root.trail;
+        to-x: root.centre(i) - root.tile-w / 2;
+        to-y: root.row-mid - root.tile-h / 2;
+        width: root.tile-w + root.rest-trail;
+        height: root.tile-h + root.rest-trail;
 
         // The large tile grows by moving its corners out (only x and y
-        // move; the size follows them), as the Living Room's tiles do.
+        // move; its reach and size follow them).
         tile := PopTile {
             property <length> grow-x: (root.hero - root.tile-w) / 2;
-            property <length> grow-y: (max(root.hero + root.lead + root.trail, self.need) - parent.height) / 2;
+            property <length> grow-y: (max(root.hero, self.need) - root.tile-h) / 2;
             fid: "tile-0-" + i;
             data: t;
             kind: i < PopStickerState.kinds.length ? PopStickerState.kinds[i] : "";
             index: i;
             big: parent.big;
-            lead: root.lead;
-            trail: root.trail;
-            x: parent.big ? -self.grow-x : 0;
-            y: parent.big ? -self.grow-y : 0;
-            width: parent.width - 2 * self.x;
-            height: parent.height - 2 * self.y;
+            // How far it has grown (0 to 1), read off x: its reach grows along.
+            property <float> grown: -self.x / (self.grow-x + root.lead);
+            lead: self.grown * root.lead;
+            trail: root.rest-trail + self.grown * (root.trail - root.rest-trail);
+            x: parent.big ? -self.grow-x - root.lead : 0;
+            y: parent.big ? -self.grow-y - root.lead : 0;
+            width: root.tile-w - 2 * self.x - self.lead + self.trail;
+            height: root.tile-h - 2 * self.y - self.lead + self.trail;
             animate x, y {
                 duration: Tokens.motion-focus;
                 easing: MotionTokens.ease;
@@ -769,7 +753,7 @@ export component PopStickerScreen inherits Rectangle {
         accessible-role: none;
     }
 
-    // The bottom line: what OK does, what the arrows do; the count at the right.
+    // The bottom line: what OK does; the count at the right.
     footer := HorizontalLayout {
         x: root.safe-x;
         y: root.foot-y;
@@ -782,18 +766,6 @@ export component PopStickerScreen inherits Rectangle {
 
         HintText {
             text: PopStickerState.ok-hint;
-        }
-
-        HintText {
-            text: "·";
-            color: Tokens.color-text.with-alpha(PopStickerTokens.hint-dot-alpha);
-            accessible-role: none;
-        }
-
-        KeyCap { }
-
-        HintText {
-            text: "Switch apps";
         }
     }
 

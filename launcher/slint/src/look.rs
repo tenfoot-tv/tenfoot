@@ -24,14 +24,13 @@ const SKY: &str = "#84d2f6";
 const LOOKS: &[(&str, SystemLook)] = &[
     (crate::screens::blue_bar::ID, SystemLook::Glass),
     (crate::screens::estuary::ID, SystemLook::Glass),
-    ("living-room", SystemLook::LivingRoom),
     ("one-row", SystemLook::LivingRoom),
     ("dock", SystemLook::LivingRoom),
+    ("no-dock", SystemLook::LivingRoom),
+    ("app-grid", SystemLook::LivingRoom),
     ("lavender", SystemLook::Lavender),
-    ("guide", SystemLook::Guide),
     ("split", SystemLook::Split),
     ("split-horizon", SystemLook::Horizon),
-    ("horizon-minimal", SystemLook::HorizonMinimal),
     ("discover-rail", SystemLook::DiscoverRail),
     ("crossbar", SystemLook::Crossbar),
     ("nebula", SystemLook::Nebula),
@@ -84,7 +83,7 @@ pub fn palette(skin: &SkinV1, look: SystemLook) -> Palette {
 
     let (lit, on_lit) = match look {
         // The home screen's own focus: a solid bar with dark words.
-        SystemLook::Lavender | SystemLook::Guide | SystemLook::Split | SystemLook::RainyWindow
+        SystemLook::Lavender | SystemLook::Split | SystemLook::RainyWindow
             if c.on_selected.contrast(&c.selected) >= TEXT && c.selected.contrast(&surface) >= 3.0 =>
         {
             (c.selected.clone(), c.on_selected.clone())

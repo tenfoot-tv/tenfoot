@@ -6,10 +6,9 @@ https://opengameart.org/content/interface-sounds: mixed to mono at 24 kHz, the s
 
 | Folder | Home screens | move | ok | back | notice |
 |---|---|---|---|---|---|
-| `warm/` | Living Room, One Row | `drop_002` | `confirmation_001` | `back_002` | `question_004` |
+| `warm/` | One row, Dock | `drop_002` | `confirmation_001` | `back_002` | `question_004` |
 | `soft/` | Lavender | `select_002` | `select_006` | `minimize_008` | `question_002` |
-| `remote/` | Guide | `click_001` | `switch_004` | `switch_002` | `bong_001` |
-| `glass/` | Split, Split Horizon, Split Horizon Minimal, Discover Rail, Nebula | `glass_006` | `glass_001` | `glass_005` | `question_001` |
+| `glass/` | Split, Split Horizon, Discover Rail, Nebula | `glass_006` | `glass_001` | `glass_005` | `question_001` |
 | `drops/` | Rainy Window | `drop_003` | `glass_003` | `drop_004` | `confirmation_004` |
 | `crossbar/` | Crossbar | drawn for this project from the owner's design (a tone of its own for Left and Right: `side`) | | | |
 | `pop/` | Pop Sticker | `pluck_001` | `maximize_009` | `minimize_009` | `question_003` |

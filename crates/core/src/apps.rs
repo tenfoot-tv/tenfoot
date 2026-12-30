@@ -261,7 +261,7 @@ pub enum TileSize {
     Large,
 }
 
-/// `rows.json`: the home screen's rows, in order (Living Room: one row by default).
+/// `rows.json`: the home screen's rows, in order (one row by default).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RowsFile {
@@ -424,7 +424,7 @@ pub fn is_shortcut_file(path: &str) -> bool {
 }
 
 impl RowsFile {
-    /// One row called "Watch" holding the given apps: the Living Room default.
+    /// One row called "Watch" holding the given apps: what a new install starts with.
     pub fn single_row(apps: Vec<String>) -> RowsFile {
         RowsFile {
             schema: APP_SCHEMA_VERSION,

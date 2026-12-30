@@ -575,7 +575,7 @@ mod tests {
 
     #[test]
     fn accent_focus_falls_back_to_the_text_colour() {
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("one-row");
         assert_eq!(focus_soft(&skin), skin.colors.accent, "the default accent keeps 3:1");
         skin.colors.accent = HexColor::parse("#20264a").expect("colour");
         assert_eq!(focus_soft(&skin), skin.colors.text);
@@ -619,7 +619,7 @@ mod tests {
 
     #[test]
     fn shell_tokens_read_colours_and_rem() {
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("one-row");
         skin.shell_tokens.insert("dockTop".into(), "30rem".into());
         skin.shell_tokens.insert("sun".into(), "#ff0000".into());
         assert_eq!(token_rem(&skin, "dockTop"), Some(30.0));
@@ -633,6 +633,6 @@ mod tests {
         let daylight = load(&data.join("skins/daylight/skin.json")).expect("daylight");
         assert!(daylight.folder.is_some());
         let plum = load(&data.join("skins/plum-night.code.txt")).expect("theme code");
-        assert_eq!(plum.skin.shell, "living-room");
+        assert_eq!(plum.skin.shell, "dock", "shared from the Living Room, which the Dock took over");
     }
 }

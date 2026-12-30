@@ -42,6 +42,44 @@ pub fn app() -> AppRc {
     app
 }
 
+/// The window with One row as the home screen under every other screen, for
+/// tests of what the Dock does its own way (rings, rows under each other).
+#[allow(dead_code)]
+pub fn one_row_app() -> AppRc {
+    set_under("one-row");
+    let app = app();
+    app.borrow_mut().set_home("one-row");
+    settle();
+    app
+}
+
+/// The sample's first row, and a second one with the same apps under other
+/// ids: the sample has one row of apps, and most home screens show only apps.
+#[allow(dead_code)]
+pub fn two_rows(app: &AppRc) {
+    let mut rows = tenfoot_ui::data::sample_rows();
+    let mut more = rows[0].clone();
+    more.id = "more".into();
+    more.title = "More".into();
+    more.tiles.iter_mut().for_each(|t| t.id += "-2");
+    rows.insert(1, more);
+    app.borrow_mut().set_rows_for_test(rows);
+    settle();
+}
+
+/// OK on the home screen's "Add an app" tile, which it shows while there are
+/// no apps; the sample's rows are back afterwards.
+#[allow(dead_code)]
+pub fn press_add_an_app(app: &AppRc) {
+    app.borrow_mut().set_rows_for_test(Vec::new());
+    settle();
+    assert!(focus(app, "tile-0-0"), "the Add an app tile can take the focus");
+    app.borrow_mut().action(launcher_core::protocol::Action::Ok);
+    settle();
+    app.borrow_mut().set_rows_for_test(tenfoot_ui::data::sample_rows());
+    settle();
+}
+
 /// The views to visit: (screen, view, home shell). Home screens are visited
 /// as the home of their own shell; every other screen over the default home.
 pub fn views() -> Vec<(&'static str, &'static str)> {

@@ -57,7 +57,7 @@ fn open(app: &AppRc, shell: &str) {
 fn it_opens_on_play_and_back_goes_back_to_music() {
     common::init();
     let app = common::app();
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     app.borrow_mut().open("music", "");
     answered(&app);
     app.borrow_mut().open("player", "");
@@ -75,7 +75,7 @@ fn it_opens_on_play_and_back_goes_back_to_music() {
 fn calm_shows_only_the_song_and_the_first_button_wakes_it() {
     common::init();
     let app = common::app();
-    open(&app, "living-room");
+    open(&app, "one-row");
     assert!(playing(&app), "the made-up song plays");
     set_calm(&app);
     answered(&app);
@@ -174,7 +174,7 @@ fn save(app: &AppRc, name: &str) {
 fn player_pictures() {
     common::init();
     let app = common::app();
-    for shell in ["living-room", "crossbar", "nebula", "pop-sticker", "blue-bar", "rainy-window"] {
+    for shell in ["one-row", "crossbar", "nebula", "pop-sticker", "blue-bar", "rainy-window"] {
         open(&app, shell);
         save(&app, shell);
         app.borrow().ui().global::<PlayerState>().set_calm(true);

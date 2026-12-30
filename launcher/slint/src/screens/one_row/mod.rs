@@ -1,10 +1,9 @@
-//! Living Room, one row (the owner's images 15 and 16, 8 December 2026): the
-//! Living Room's header and wallpaper, the family's rows without a panel,
-//! apps only. Owns ui/screens/one-row/ and this folder; the
-//! header pieces and the tiles are the Living Room's.
+//! One row (the owner's images 15 and 16, 8 December 2026): a large clock and
+//! the weather over the wallpaper, the family's rows without a panel, apps
+//! only. Owns ui/screens/one-row/ and this folder; the header pieces and the
+//! tiles are shared parts (`living_room`).
 //!
-//! Focus ids: [`SETTINGS`], [`NETWORK`] (the network widget, shared with the
-//! Living Room), "tile-<row>-<col>" (rows as shown: apps only, empty rows
+//! Focus ids: [`SETTINGS`], [`NETWORK`] (the network widget), "tile-<row>-<col>" (rows as shown: apps only, empty rows
 //! left out) and, while something plays, the now-playing card's buttons
 //! (`now_playing`). Views: "" and, offline only, the card with sample data.
 //!
@@ -36,12 +35,13 @@ struct OneRow {
     /// The row and the app that had the focus last (the same app can be in
     /// Recently used and in its own row).
     last_app: Option<(String, String)>,
+    own_tokens: Option<living_room::OwnTokens>,
 }
 
 /// The rows as this shell shows them: apps only (Settings has its own
 /// button; "Add an app", "Add a row", Wallpaper and Themes tiles are left
 /// out, so the sample's "Make it yours" row goes), and no empty rows. No
-/// apps at all: the Living Room's one "Add an app" tile, so something can
+/// apps at all: one "Add an app" tile, so something can
 /// take the focus.
 pub(crate) fn shown_rows(rows: &[Row]) -> Vec<Row> {
     let shown: Vec<Row> = rows
@@ -80,7 +80,7 @@ impl OneRow {
         let state = ctx.ui.global::<OneRowState>();
         state.set_rows(home_rows_model(ctx, ID, &self.rows));
         state.set_empty(living_room::is_empty_home(&self.rows));
-        // The weather card's credit and label are the Living Room's (it keeps them up to date).
+        living_room::show_weather_words(ctx);
         let layout = Layout::resolve(&living_room::SLOTS, ctx.shared.home_widgets.get(ID).map(Vec::as_slice));
         state.set_slot_main(layout.in_slot("main").into());
         state.set_slot_under(layout.in_slot("under").into());
@@ -115,10 +115,11 @@ impl Screen for OneRow {
         }
     }
 
-    fn skin_changed(&mut self, ctx: &mut Ctx, _look: &crate::skin::Look) {
-        // Rows carry tile colours that depend on the skin (plain tiles). The
-        // shared Living Room tokens follow the skin in the Living Room's own
-        // `skin_changed`, which runs for every skin.
+    fn skin_changed(&mut self, ctx: &mut Ctx, look: &crate::skin::Look) {
+        // For every skin, not only when this is the home screen: others
+        // draw with these tokens too.
+        living_room::apply_tokens(ctx, look, &mut self.own_tokens);
+        // Rows carry tile colours that depend on the skin (plain tiles).
         if Self::is_home(ctx) {
             self.show(ctx);
         }

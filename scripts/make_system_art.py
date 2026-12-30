@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the pictures of the system screens (Settings, Buttons, Network, Icons,
-Add an app, Themes, Setup, the code screen): the image half of the pipeline
-next to make_shell_art.py, which draws the home shells' art.
+Add an app, Themes, Setup, the code screen): the image half of the
+pipeline.
 
 Original artwork, made by this script and nothing else. Every picture is
 static: the launcher never draws a gradient or a blur at run time (plan §6.4).

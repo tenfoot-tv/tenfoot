@@ -32,10 +32,6 @@ fn inset_is_bounded() {
 /// with the weather out of its box (29 December 2026).
 pub const LOOK_DEFAULTS: u32 = 1;
 
-fn earlier_shell() -> String {
-    crate::theme::DEFAULT_SHELL.into()
-}
-
 /// `config.json`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -54,9 +50,8 @@ pub struct Config {
     pub lite: bool,
     /// Plan §6.4 rule 8: no movement at all.
     pub reduce_motion: bool,
-    /// A file without it is an older install's, on the Living Room; a new
-    /// install starts on [`crate::theme::NEW_INSTALL_SHELL`].
-    #[serde(default = "earlier_shell")]
+    /// The home screen, a shell id; a new install starts on
+    /// [`crate::theme::DEFAULT_SHELL`].
     pub active_shell: String,
     /// File name in `skins/` without `.json`; `default` is the shell's own skin.
     pub active_skin: String,
@@ -367,7 +362,7 @@ impl Default for Config {
             youtube_h264: H264Method::None,
             lite: false,
             reduce_motion: false,
-            active_shell: crate::theme::NEW_INSTALL_SHELL.into(),
+            active_shell: crate::theme::DEFAULT_SHELL.into(),
             active_skin: "default".into(),
             weather: None,
             temperature_unit: TemperatureUnit::Fahrenheit,
@@ -578,14 +573,29 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
 }
 
 impl ConfigPaths {
-    /// The config, with a shell Tenfoot no longer has
-    /// (`theme::shells::REMOVED_SHELLS`) replaced by the default shell and its
-    /// own skin. The file itself changes at the next save.
+    /// The config, with a shell Tenfoot no longer has replaced by the one that
+    /// took its place (`theme::shells::replacement`): the person's own skin
+    /// moves along where it fits, and so do the settings the new shell also
+    /// has. The file itself changes at the next save.
     pub fn load_config(&self) -> io::Result<Config> {
         let mut config: Config = read_json(&self.config_file())?.unwrap_or_default();
-        if crate::theme::shells::is_removed_shell(&config.active_shell) {
-            config.active_shell = crate::theme::DEFAULT_SHELL.into();
-            config.active_skin = crate::theme::DEFAULT_SKIN.into();
+        if let Some((now, keeps_colors)) = crate::theme::shells::replacement(&config.active_shell) {
+            let old = std::mem::replace(&mut config.active_shell, now.into());
+            if !keeps_colors {
+                config.active_skin = crate::theme::DEFAULT_SKIN.into();
+            } else if config.active_skin != crate::theme::DEFAULT_SKIN {
+                config.shell_skins.insert(now.into(), config.active_skin.clone());
+            }
+            if let Some(shell) = crate::theme::find_shell(now)
+                && let Some(options) = config.shell_options.remove(&old)
+            {
+                let kept = config.shell_options.entry(now.into()).or_default();
+                for (id, value) in options {
+                    if shell.option(&id).is_some_and(|o| o.allows(&value)) {
+                        kept.entry(id).or_insert(value);
+                    }
+                }
+            }
         }
         Ok(config)
     }
@@ -824,7 +834,7 @@ mod tests {
     fn partial_config_keeps_defaults() {
         let c: Config = serde_json::from_str(r#"{"lite":true}"#).unwrap();
         assert!(c.lite);
-        assert_eq!(c.active_shell, "living-room");
+        assert_eq!(c.active_shell, "dock");
         assert_eq!(c.look_defaults, 0, "written before the looks changed");
     }
 

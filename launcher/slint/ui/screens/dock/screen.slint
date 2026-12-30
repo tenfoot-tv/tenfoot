@@ -38,6 +38,15 @@ export struct DockApp {
     // fill of the selected app (transparent: none).
     plate: color,
     lit-plate: color,
+    // Its bundled logo on nothing: in one light colour, and in its own (No
+    // Dock). Empty pictures when it has none.
+    quiet: image,
+    logo: image,
+    // A card in the app's own colour, and the words on it (App Grid).
+    card: color,
+    ink: color,
+    // The logo is the app's name, written the brand's way.
+    named: bool,
 }
 
 export struct DockRow {
@@ -63,6 +72,8 @@ export global DockState {
     in property <string> slot-left: "weather";
     in property <string> slot-middle: "";
     in property <string> slot-right: "clock";
+    // The large place at the top left (No Dock only).
+    in property <string> slot-main;
     // No apps at all: the dock holds the "Add an app" tile and a line of help.
     in property <bool> empty;
     // The picture of the app that plays, when it is one of the person's own.
@@ -70,14 +81,17 @@ export global DockState {
     in property <TileData> source;
 }
 
-component Panel inherits Rectangle {
+export component Panel inherits Rectangle {
     border-radius: DockTokens.radius;
     border-width: Tokens.hairline;
     border-color: DockTokens.line;
-    background: DockTokens.face.with-alpha(DockState.solid ? 1 : DockTokens.clear);
+    // Something with words of its own can lie behind it.
+    in property <bool> solid: DockState.solid;
+    out property <color> face: DockTokens.face.with-alpha(root.solid ? 1 : DockTokens.clear);
+    background: root.face;
 }
 
-component Words inherits Text {
+export component Words inherits Text {
     font-family: Tokens.font-body;
     font-size: DockTokens.name-size;
     font-weight: Tokens.font-weight-regular;
@@ -88,7 +102,7 @@ component Words inherits Text {
 // ---------------------------------------------------------------- the dock
 
 // An app's picture, its letters, or the plus of "Add an app".
-component AppIcon inherits Rectangle {
+export component AppIcon inherits Rectangle {
     in property <DockApp> app;
     in property <bool> lit;
     in property <length> size;
@@ -292,6 +306,58 @@ component AppRow inherits Rectangle {
     }
 }
 
+// The row's name, and the next row's at the right with a small arrow.
+export component RowNames inherits HorizontalLayout {
+    in property <length> size: DockTokens.name-size;
+    in property <length> next-size: DockTokens.name-size;
+    in property <string> face: Tokens.font-body;
+    if !DockState.empty: HorizontalLayout {
+        spacing: DockTokens.row-gap;
+        // Said in full, also where a long name is shortened.
+        accessible-role: groupbox;
+        accessible-label: DockState.row < DockState.rows.length - 1 ? DockState.rows[DockState.row].title + ", next: " + DockState.rows[DockState.row + 1].title : DockState.rows[DockState.row].title;
+        Label {
+            horizontal-stretch: 0;
+            text: DockState.rows[DockState.row].title;
+            max-lines: 1;
+            wrap: no-wrap;
+            full-text-elsewhere: true;
+            font-family: root.face;
+            font-size: root.size;
+            font-weight: Tokens.font-weight-strong;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if DockState.row < DockState.rows.length - 1: Label {
+            horizontal-stretch: 0;
+            text: DockState.rows[DockState.row + 1].title;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            max-lines: 1;
+            wrap: no-wrap;
+            full-text-elsewhere: true;
+            font-size: root.next-size;
+        }
+        if DockState.row < DockState.rows.length - 1: VerticalLayout {
+            alignment: center;
+            Path {
+                width: DockTokens.chevron;
+                height: self.width;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M 5 9 L 12 16 L 19 9";
+                stroke: Tokens.color-text;
+                stroke-width: self.width * Tokens.icon-stroke-share * 1.5;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                fill: transparent;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
 component AppDock inherits Panel {
     // The most the panel may be wide.
     in property <length> most;
@@ -329,50 +395,12 @@ component AppDock inherits Panel {
         }
     }
 
-    names := HorizontalLayout {
+    names := RowNames {
         x: root.pad + DockTokens.name-pad;
         y: root.pad;
         width: root.width - 2 * self.x;
         height: self.preferred-height;
-        if root.named: HorizontalLayout {
-            spacing: DockTokens.row-gap;
-            // Said in full, also where a long name is shortened.
-            accessible-role: groupbox;
-            accessible-label: DockState.row < DockState.rows.length - 1 ? DockState.rows[DockState.row].title + ", next: " + DockState.rows[DockState.row + 1].title : DockState.rows[DockState.row].title;
-            Label {
-                horizontal-stretch: 1;
-                text: DockState.rows[DockState.row].title;
-                max-lines: 1;
-                wrap: no-wrap;
-                full-text-elsewhere: true;
-                font-size: DockTokens.name-size;
-                font-weight: Tokens.font-weight-strong;
-            }
-            if DockState.row < DockState.rows.length - 1: Label {
-                text: DockState.rows[DockState.row + 1].title;
-                horizontal-alignment: right;
-                max-lines: 1;
-                wrap: no-wrap;
-                full-text-elsewhere: true;
-                font-size: DockTokens.name-size;
-            }
-            if DockState.row < DockState.rows.length - 1: VerticalLayout {
-                alignment: center;
-                Path {
-                    width: DockTokens.chevron;
-                    height: self.width;
-                    viewbox-width: 24;
-                    viewbox-height: 24;
-                    commands: "M 5 9 L 12 16 L 19 9";
-                    stroke: Tokens.color-text;
-                    stroke-width: self.width * Tokens.icon-stroke-share * 1.5;
-                    stroke-line-cap: round;
-                    stroke-line-join: round;
-                    fill: transparent;
-                    accessible-role: none;
-                }
-            }
-        }
+        visible: root.named;
     }
 
     Rectangle {
@@ -414,8 +442,10 @@ component AppDock inherits Panel {
 component CornerItem inherits Focusable {
     // Its card is open while the focus is elsewhere in it.
     in property <bool> open;
+    // The size of its words.
+    in property <length> size: DockTokens.name-size;
     out property <color> ink: root.has-focus ? DockTokens.on-lit : Tokens.color-text;
-    height: DockTokens.item-h;
+    height: max(DockTokens.item-h, DockTokens.item-line * root.size);
     radius: DockTokens.item-radius;
     own-mark: true;
     Rectangle {
@@ -443,10 +473,15 @@ component CornerIcon inherits Rectangle {
     }
 }
 
-component CornerWidget inherits HorizontalLayout {
+// A widget as one line of words. Weather and network can be opened.
+export component CornerWidget inherits HorizontalLayout {
     in property <string> widget;
+    in property <length> size: DockTokens.name-size;
+    // The day and the month in full.
+    in property <bool> whole-date;
     if root.widget == "weather": weather := CornerItem {
         fid: "dock-weather";
+        size: root.size;
         label: HomeData.has-weather ? LivingRoomState.weather-label + ": " + HomeData.temperature + ", " + HomeData.summary : "Weather: not checked yet";
         description: DockState.open == "weather" ? "Closes the forecast." : "Shows the next hours and days.";
         if HomeData.has-weather: CornerIcon {
@@ -455,12 +490,14 @@ component CornerWidget inherits HorizontalLayout {
         }
         Words {
             text: HomeData.has-weather ? HomeData.temperature : "Weather";
+            font-size: root.size;
             color: weather.ink;
             accessible-role: none;
         }
     }
     if root.widget == "network": network := CornerItem {
         fid: "dock-network";
+        size: root.size;
         label: HomeData.network-label;
         CornerIcon {
             icon: HomeData.network-icon;
@@ -468,6 +505,7 @@ component CornerWidget inherits HorizontalLayout {
         }
         if HomeData.network-text != "": Words {
             text: HomeData.network-text;
+            font-size: root.size;
             color: network.ink;
             accessible-role: none;
         }
@@ -476,21 +514,30 @@ component CornerWidget inherits HorizontalLayout {
         padding-left: DockTokens.item-pad;
         padding-right: DockTokens.item-pad;
         SteadyText {
-            text: root.widget == "date" ? HomeData.date-short : HomeData.period == "" ? HomeData.time : HomeData.time + " " + HomeData.period;
+            text: root.widget == "date" ? (root.whole-date ? HomeData.date : HomeData.date-short) : HomeData.period == "" ? HomeData.time : HomeData.time + " " + HomeData.period;
             probe-text: root.widget == "date" ? "" : HomeData.period == "" ? HomeData.time-probe : HomeData.time-probe + " " + HomeData.period;
-            font-size: DockTokens.name-size;
+            font-size: root.size;
             horizontal-alignment: right;
             vertical-alignment: center;
         }
     }
 }
 
-component Corner inherits Panel {
+export component Corner inherits Panel {
     in property <length> most;
+    // No panel behind it: the screen darkens the picture itself.
+    in property <bool> plain;
+    in property <length> size: DockTokens.name-size;
+    // The first two places stand elsewhere on the screen.
+    in property <bool> right-only;
+    // The third place comes after Settings.
+    in property <bool> right-last;
     // The network shows by itself when something is wrong with it.
-    property <bool> network-set: DockState.slot-left == "network" || DockState.slot-middle == "network" || DockState.slot-right == "network";
+    property <bool> network-set: DockState.slot-left == "network" || DockState.slot-middle == "network" || DockState.slot-right == "network" || DockState.slot-main == "network";
     property <length> song-room: min(DockTokens.song-most, root.most - 2 * DockTokens.bar-pad - others.preferred-width - DockTokens.bar-gap - 2 * DockTokens.item-pad - DockTokens.item-gap - DockTokens.item-icon);
     border-radius: DockTokens.bar-radius;
+    border-width: root.plain ? 0 : Tokens.hairline;
+    background: root.plain ? transparent : self.face;
     width: bar.preferred-width;
     height: bar.preferred-height;
     bar := HorizontalLayout {
@@ -498,6 +545,7 @@ component Corner inherits Panel {
         spacing: DockTokens.bar-gap;
         if NowPlaying.shown: song := CornerItem {
             fid: "dock-song";
+            size: root.size;
             label: "Now playing: " + NowPlaying.spoken;
             description: DockState.open == "song" ? "Closes the player." : "Opens the player.";
             open: DockState.open == "song";
@@ -524,7 +572,7 @@ component Corner inherits Panel {
                 max-lines: 1;
                 full-text-elsewhere: true;
                 vertical-alignment: center;
-                font-size: DockTokens.name-size;
+                font-size: root.size;
                 color: song.ink;
             }
         }
@@ -537,24 +585,33 @@ component Corner inherits Panel {
                 accessible-label: "USB stick plugged in";
             }
             if HomeData.network-warning && !root.network-set: CornerWidget {
+                size: root.size;
                 widget: "network";
             }
-            if DockState.slot-left != "": CornerWidget {
+            if DockState.slot-left != "" && !root.right-only: CornerWidget {
+                size: root.size;
                 widget: DockState.slot-left;
             }
-            if DockState.slot-middle != "": CornerWidget {
+            if DockState.slot-middle != "" && !root.right-only: CornerWidget {
+                size: root.size;
                 widget: DockState.slot-middle;
             }
-            if DockState.slot-right != "": CornerWidget {
+            if DockState.slot-right != "" && !root.right-last: CornerWidget {
+                size: root.size;
                 widget: DockState.slot-right;
             }
             settings := CornerItem {
                 fid: "dock-settings";
+                size: root.size;
                 label: "Settings";
                 CornerIcon {
                     icon: HomeData.gear-icon;
                     ink: settings.ink;
                 }
+            }
+            if DockState.slot-right != "" && root.right-last: CornerWidget {
+                size: root.size;
+                widget: DockState.slot-right;
             }
         }
     }
@@ -928,37 +985,18 @@ component WeatherPanel inherits Panel {
     }
 }
 
-// --------------------------------------------------------------- the screen
+// ------------------------------------------------------ what opens over it
 
-export component DockScreen inherits Rectangle {
+// The forecast along the bottom, the player's card under the corner, and a
+// message from the launcher: the same on every home screen made of these parts.
+export component OpenCards inherits Rectangle {
+    // Where the corner ends, and how tall what stands along the bottom is.
+    in property <length> corner-bottom;
+    in property <length> foot;
+    // The player's card can cover words: never see-through.
+    in property <bool> solid-card: DockState.solid;
     property <bool> weather: DockState.open == "weather";
     property <bool> song: DockState.open == "song" && NowPlaying.shown;
-    property <length> foot: root.weather ? forecast.height : dock.height;
-    background: Tokens.color-background;
-    init => {
-        Nav.notice-in-screen = true;
-    }
-    if Tokens.has-wallpaper: Image {
-        width: parent.width;
-        height: parent.height;
-        source: Tokens.wallpaper;
-        image-fit: cover;
-    }
-    MovingLayer {
-        width: parent.width;
-        height: parent.height;
-    }
-
-    // The dock comes first in the tree, so Home lands on the first app.
-    Fade {
-        to-opacity: root.weather ? 0 : 1;
-        duration: Tokens.motion-fade;
-        dock := AppDock {
-            most: root.width - 2 * DockTokens.side;
-            x: (parent.width - self.width) / 2;
-            y: parent.height - DockTokens.edge - self.height;
-        }
-    }
 
     Fade {
         to-opacity: root.weather ? 1 : 0;
@@ -971,22 +1009,17 @@ export component DockScreen inherits Rectangle {
         }
     }
 
-    corner := Corner {
-        most: root.width - 2 * DockTokens.side;
-        x: parent.width - DockTokens.side - self.width;
-        y: DockTokens.edge;
-    }
-
     // It slides out from under the corner as it fades in.
     Glide {
         to-x: root.width - DockTokens.side - DockTokens.card-w;
-        to-y: DockTokens.edge + corner.height + (root.song ? DockTokens.card-gap : 0);
+        to-y: root.corner-bottom + (root.song ? DockTokens.card-gap : 0);
         width: DockTokens.card-w;
         height: card.height;
         Fade {
             to-opacity: root.song ? 1 : 0;
             duration: Tokens.motion-fade;
             card := SongCard {
+                solid: root.solid-card;
                 x: 0;
                 y: 0;
             }
@@ -1008,7 +1041,7 @@ export component DockScreen inherits Rectangle {
         width: min(DockTokens.notice-w, notice-row.preferred-width);
         height: notice-row.preferred-height;
         x: (parent.width - self.width) / 2;
-        y: root.height - DockTokens.edge - root.foot - self.height - Tokens.space-m;
+        y: root.height - DockTokens.edge - (root.weather ? forecast.height : root.foot) - self.height - Tokens.space-m;
         border-radius: Tokens.radius-card;
         border-width: Tokens.hairline;
         border-color: Tokens.color-warning;
@@ -1041,5 +1074,48 @@ export component DockScreen inherits Rectangle {
                 font-weight: Tokens.font-weight-strong;
             }
         }
+    }
+}
+
+// --------------------------------------------------------------- the screen
+
+export component DockScreen inherits Rectangle {
+    background: Tokens.color-background;
+    init => {
+        Nav.notice-in-screen = true;
+    }
+    if Tokens.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Tokens.wallpaper;
+        image-fit: cover;
+    }
+    MovingLayer {
+        width: parent.width;
+        height: parent.height;
+    }
+
+    // The dock comes first in the tree, so Home lands on the first app.
+    Fade {
+        to-opacity: DockState.open == "weather" ? 0 : 1;
+        duration: Tokens.motion-fade;
+        dock := AppDock {
+            most: root.width - 2 * DockTokens.side;
+            x: (parent.width - self.width) / 2;
+            y: parent.height - DockTokens.edge - self.height;
+        }
+    }
+
+    corner := Corner {
+        most: root.width - 2 * DockTokens.side;
+        x: parent.width - DockTokens.side - self.width;
+        y: DockTokens.edge;
+    }
+
+    OpenCards {
+        width: parent.width;
+        height: parent.height;
+        corner-bottom: corner.y + corner.height;
+        foot: dock.height;
     }
 }

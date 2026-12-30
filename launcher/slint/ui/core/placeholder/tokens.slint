@@ -16,4 +16,9 @@ export global PlaceholderTokens {
     // An app's own picture is drawn at most one of its pixels to one screen
     // pixel (AppPicture): a small icon stays sharp instead of being stretched.
     out property <physical-length> picture-pixel: 1phx;
+    // A logo that fills a whole card (LogoCard): its share of the card's
+    // shorter side.
+    out property <float> logo-share: 0.76;
+    // A plate this faint or fainter only marks a logo that needs none.
+    out property <float> faint-plate: 0.2;
 }

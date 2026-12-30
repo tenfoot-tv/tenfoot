@@ -38,7 +38,7 @@ fn keyboard() {
     common::init();
     every_key_reaches_every_key();
     page_switch_keeps_the_place();
-    let app = common::app();
+    let app = common::one_row_app();
     every_printable_character(&app);
     shift_is_one_letter_and_caps_sticks(&app);
     symbols_and_back_keep_the_focus_on_the_page_key(&app);

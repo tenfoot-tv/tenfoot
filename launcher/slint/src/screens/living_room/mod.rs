@@ -1,23 +1,17 @@
-//! The Living Room home (launcher/ui/src/shells/living-room/Home.tsx). Owns
-//! ui/screens/living-room/ and this folder.
-//!
-//! Focus ids: "living-room-network", "living-room-settings",
-//! "tile-<row>-<col>" (rows as shown: without the Settings tile, empty rows
-//! left out) and, while something plays, the now-playing card's buttons
-//! under the clock (`now_playing`).
-//!
-//! Views: "" and, offline only, the card with sample data (`now_playing::VIEWS`).
+//! What One row and other home screens share, from the Living Room they grew
+//! out of (that home screen was removed on 30 December 2026): the rows with
+//! their "Add an app" tile, the header's widget slots, the weather's words and
+//! the tokens a skin may change. Owns ui/screens/living-room/ and this folder.
 
 use launcher_core::weather::UiWeather;
 use slint::{Color, ComponentHandle};
 
-use super::{Ctx, Screen, now_playing};
-use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, TileColors, TileIcon, home_rows_model};
+use super::Ctx;
+use crate::core::widgets::{ShellSlots, Size, Slot};
+use crate::data::{Row, Tile, TileAction, TileColors, TileIcon};
 use crate::skin::{Look, token_color, token_rem};
 use crate::{LivingRoomState, LivingRoomTokens};
 
-pub const SETTINGS: &str = "living-room-settings";
 pub const NETWORK: &str = "living-room-network";
 
 /// The home screen's widget slots (`core::widgets`): the clock's place top
@@ -32,20 +26,6 @@ pub static SLOTS: ShellSlots = ShellSlots {
     ],
     defaults: &[("clock", "main"), ("date", "under"), ("network", "chips"), ("weather", "side")],
 };
-
-pub fn make() -> Box<dyn Screen> {
-    Box::new(LivingRoom::default())
-}
-
-#[derive(Default)]
-struct LivingRoom {
-    /// The rows as shown.
-    rows: Vec<Row>,
-    /// The shell's own colours (tokens.slint), kept before a skin overrides them.
-    own_colors: Option<[Color; 4]>,
-    /// tokens.slint's sizes, read once before a skin overrides any of them.
-    own_sizes: Option<[f32; 8]>,
-}
 
 fn is_settings_tile(t: &Tile) -> bool {
     t.action == TileAction::Screen("settings".into())
@@ -84,7 +64,7 @@ pub(crate) fn fallback_rows() -> Vec<Row> {
     }]
 }
 
-/// The rows as the Living Room shows them: the header has its own Settings
+/// The rows with their "Add an app" tile: the header has its own Settings
 /// button, so the Settings tile is left out, and so are rows left empty. The
 /// first row ends in one "Add an app" tile unless a row already offers it.
 pub(crate) fn shown_rows(rows: &[Row]) -> Vec<Row> {
@@ -121,128 +101,46 @@ pub(crate) fn credit(weather: &UiWeather) -> String {
     }
 }
 
-/// "tile-1-2" -> (1, 2).
-fn tile_position(item: &str) -> Option<(usize, usize)> {
-    let (r, c) = item.strip_prefix("tile-")?.split_once('-')?;
-    Some((r.parse().ok()?, c.parse().ok()?))
-}
-
-impl LivingRoom {
-    fn show(&mut self, ctx: &mut Ctx) {
-        self.rows = shown_rows(&ctx.shared.home_rows());
-        let state = ctx.ui.global::<LivingRoomState>();
-        state.set_rows(home_rows_model(ctx, "living-room", &self.rows));
-        state.set_empty(is_empty_home(&self.rows));
-        if let Some(w) = &ctx.shared.weather {
-            state.set_credit(credit(w).into());
-            state.set_weather_label(format!("Weather in {}", w.place).into());
-        }
-        let layout = Layout::resolve(&SLOTS, ctx.shared.home_widgets.get("living-room").map(Vec::as_slice));
-        state.set_slot_main(layout.in_slot("main").into());
-        state.set_slot_under(layout.in_slot("under").into());
-        state.set_slot_chips(layout.in_slot("chips").into());
-        state.set_slot_side(layout.in_slot("side").into());
-        // The shell's own setting (shell.json `options`, chosen in Themes).
-        state.set_row_names(ctx.shared.shell_option("living-room", "row-names") != "hide");
-        state.set_weather_plain(ctx.shared.shell_option("living-room", "weather") == "plain");
-        let (bottom, across) = apps_layout(ctx, "living-room");
-        state.set_apps_bottom(bottom);
-        state.set_apps_across(across);
-    }
-}
-
-/// The shell's "Where the apps sit" and "Apps per row" settings (Saturday
+/// A shell's "Where the apps sit" and "Apps per row" settings (Saturday
 /// item 10): at the bottom or not, and how many tiles across (0: the shell's
-/// own tile size). Shared with One row.
+/// own tile size).
 pub(crate) fn apps_layout(ctx: &Ctx, shell: &str) -> (bool, i32) {
     let bottom = ctx.shared.shell_option(shell, "apps-place") == "bottom";
     let across = ctx.shared.shell_option(shell, "apps-across").parse().unwrap_or(0);
     (bottom, across)
 }
 
-impl Screen for LivingRoom {
-    fn enter(&mut self, ctx: &mut Ctx, view: &str) {
-        now_playing::enter(ctx, view);
-        self.show(ctx);
+/// The weather's credit and its label for screen readers.
+pub(crate) fn show_weather_words(ctx: &Ctx) {
+    if let Some(w) = &ctx.shared.weather {
         let state = ctx.ui.global::<LivingRoomState>();
-        state.set_active_row(0);
-        state.set_active_col(0);
-    }
-
-    fn data_changed(&mut self, ctx: &mut Ctx) {
-        self.show(ctx);
-    }
-
-    fn focus_changed(&mut self, ctx: &mut Ctx, item: &str) {
-        let state = ctx.ui.global::<LivingRoomState>();
-        if item == SETTINGS || item == NETWORK || now_playing::is_button(item) {
-            state.set_active_row(-1);
-        } else if let Some((r, c)) = tile_position(item) {
-            state.set_active_row(r as i32);
-            state.set_active_col(c as i32);
-        }
-    }
-
-    fn menu(&mut self, ctx: &mut Ctx, focused: &str) {
-        if let Some(at) = tile_position(focused) {
-            super::tile_menu(ctx, &self.rows, at);
-        }
-    }
-
-    fn select(&mut self, ctx: &mut Ctx, item: &str) {
-        if now_playing::select(ctx, item) {
-            return;
-        }
-        match item {
-            SETTINGS => return ctx.open("settings", ""),
-            NETWORK => return ctx.open("network", ""),
-            _ => {}
-        }
-        let tile = tile_position(item).and_then(|(r, c)| self.rows.get(r)?.tiles.get(c)).cloned();
-        if let Some(tile) = tile {
-            ctx.open_tile(&tile);
-        }
-    }
-
-    fn skin_changed(&mut self, ctx: &mut Ctx, look: &Look) {
-        let t = ctx.ui.global::<LivingRoomTokens>();
-        let skin = &look.skin;
-        let rem = |name: &str, default: f32| token_rem(skin, name).unwrap_or(default);
-        // A skin without a size gets tokens.slint's (smaller than React's, at the owner's request).
-        let [dock_top, dock_inset, row_gap, tile_gap, tile_height, icon_size, weather_width, tile_width] =
-            *self.own_sizes.get_or_insert_with(|| {
-                [
-                    t.get_dock_top_rem(),
-                    t.get_dock_inset_rem(),
-                    t.get_row_gap_rem(),
-                    t.get_tile_gap_rem(),
-                    t.get_tile_height_rem(),
-                    t.get_icon_size_rem(),
-                    t.get_weather_width_rem(),
-                    t.get_tile_width_rem(),
-                ]
-            });
-        t.set_dock_top_rem(rem("dockTop", dock_top));
-        t.set_dock_inset_rem(rem("dockInset", dock_inset));
-        t.set_row_gap_rem(rem("rowGap", row_gap));
-        t.set_tile_gap_rem(rem("tileGap", tile_gap));
-        t.set_tile_height_rem(rem("tileHeight", tile_height));
-        t.set_icon_size_rem(rem("iconSize", icon_size));
-        t.set_weather_width_rem(rem("weatherWidth", weather_width));
-        t.set_tile_width_rem(rem("tileWidth", tile_width));
-        let own =
-            *self.own_colors.get_or_insert_with(|| [t.get_hairline(), t.get_sun(), t.get_rain(), t.get_running()]);
-        t.set_hairline(token_color(skin, "hairline").unwrap_or(own[0]));
-        t.set_sun(token_color(skin, "sun").unwrap_or(own[1]));
-        t.set_rain(token_color(skin, "rain").unwrap_or(own[2]));
-        t.set_running(token_color(skin, "running").unwrap_or(own[3]));
-        // Rows carry tile colours that depend on the skin (plain tiles).
-        self.show(ctx);
+        state.set_credit(credit(w).into());
+        state.set_weather_label(format!("Weather in {}", w.place).into());
     }
 }
 
-#[cfg(test)]
-mod states;
+/// tokens.slint's own values, kept before a skin overrides any of them.
+pub(crate) struct OwnTokens {
+    colors: [Color; 4],
+    weather_width: f32,
+}
+
+/// The skin's shell tokens (One row's `shell.json` lists them), or the
+/// tokens' own values. Every home screen that draws with `LivingRoomTokens`
+/// needs this for every skin.
+pub(crate) fn apply_tokens(ctx: &Ctx, look: &Look, own: &mut Option<OwnTokens>) {
+    let t = ctx.ui.global::<LivingRoomTokens>();
+    let skin = &look.skin;
+    let own = own.get_or_insert_with(|| OwnTokens {
+        colors: [t.get_hairline(), t.get_sun(), t.get_rain(), t.get_running()],
+        weather_width: t.get_weather_width_rem(),
+    });
+    t.set_weather_width_rem(token_rem(skin, "weatherWidth").unwrap_or(own.weather_width));
+    t.set_hairline(token_color(skin, "hairline").unwrap_or(own.colors[0]));
+    t.set_sun(token_color(skin, "sun").unwrap_or(own.colors[1]));
+    t.set_rain(token_color(skin, "rain").unwrap_or(own.colors[2]));
+    t.set_running(token_color(skin, "running").unwrap_or(own.colors[3]));
+}
 
 #[cfg(test)]
 mod contrast;
@@ -250,13 +148,6 @@ mod contrast;
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn tile_ids_carry_row_and_column() {
-        assert_eq!(tile_position("tile-1-2"), Some((1, 2)));
-        assert_eq!(tile_position(SETTINGS), None);
-        assert_eq!(tile_position("tile-x-2"), None);
-    }
 
     #[test]
     fn settings_leaves_the_rows_and_an_empty_home_offers_add_an_app() {

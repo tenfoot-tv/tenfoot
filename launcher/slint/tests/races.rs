@@ -392,7 +392,7 @@ fn lavender_rows_rewritten_under_an_app_deep_in_a_long_row() {
     settle(&r);
     assert_eq!(focused(&r), "tile-0-20");
     ok(&r, "after the rows were rewritten under it");
-    r.model.borrow().say(DaemonMessage::Skin { shell: "living-room".into(), skin: None, safe: false });
+    r.model.borrow().say(DaemonMessage::Skin { shell: "one-row".into(), skin: None, safe: false });
     r.app.borrow_mut().pump();
     settle(&r);
 }
@@ -422,7 +422,7 @@ fn pointer_home_ends_a_button_capture() {
 /// A skin (and shell) change arrives 50 ms into a focus move and a row slide.
 fn a_skin_change_mid_animation() {
     let r = Rig::new(2, Options::default()); // forty apps: the row slides
-    for shell in ["dock", "one-row", "lavender", "living-room", "living-room"] {
+    for shell in ["dock", "one-row", "no-dock", "lavender", "app-grid", "one-row"] {
         for _ in 0..6 {
             press(&r, Key::RightArrow);
         }

@@ -31,8 +31,7 @@ use crate::config::{ConfigPaths, read_json, write_json};
 use crate::skin::{SkinV1, WallpaperRef};
 
 pub use shells::{
-    DEFAULT_SHELL, NEW_INSTALL_SHELL, ShellInfo, ShellOption, default_skin, find_shell, is_shell, safe_skin, shells,
-    validate_skin,
+    DEFAULT_SHELL, ShellInfo, ShellOption, default_skin, find_shell, is_shell, safe_skin, shells, validate_skin,
 };
 
 /// `config.json`'s `activeSkin` value that means "the shell's own skin".
@@ -98,10 +97,8 @@ pub fn load_saved_skin(paths: &ConfigPaths, name: &str) -> Result<SkinV1, String
         Ok(None) => return Err(format!("there is no saved theme called \"{name}\"")),
         Err(e) => return Err(format!("the theme \"{name}\" cannot be read ({e})")),
     };
-    // Saved for a shell Tenfoot no longer has: the default shell's own skin.
-    if shells::is_removed_shell(&skin.shell) {
-        return Ok(safe_skin(DEFAULT_SHELL));
-    }
+    // Saved for a shell Tenfoot no longer has: as its replacement shows it.
+    let skin = shells::current_skin(skin);
     validate_skin(&skin).map_err(|p| format!("the theme \"{name}\" cannot be used: {}", p.join("; ")))?;
     Ok(skin)
 }
@@ -191,7 +188,7 @@ pub fn fold_skin_text_scale(paths: &ConfigPaths) -> Result<Option<f64>, String> 
             continue;
         }
         let shown = path.file_stem().and_then(|s| s.to_str()) == Some(config.active_skin.as_str())
-            && skin.shell == config.active_shell;
+            && shells::replacement(&skin.shell).map_or(skin.shell.as_str(), |(now, _)| now) == config.active_shell;
         if shown && skin.text_scale.is_finite() && skin.text_scale > 0.0 {
             factor = skin.text_scale;
         }
@@ -628,13 +625,13 @@ mod tests {
         ConfigPaths::new(dir)
     }
 
-    fn living_room() -> Config {
-        Config { active_shell: "living-room".into(), ..Config::default() }
+    fn on_the_dock() -> Config {
+        Config { active_shell: "dock".into(), ..Config::default() }
     }
 
     /// Settings as a Tenfoot from before 29 December 2026 wrote them.
     fn older_install(paths: &ConfigPaths, change: impl FnOnce(&mut Config)) {
-        let mut config = living_room();
+        let mut config = on_the_dock();
         change(&mut config);
         let mut json = serde_json::to_value(&config).unwrap();
         json.as_object_mut().unwrap().remove("lookDefaults");
@@ -691,7 +688,7 @@ mod tests {
         assert!(!paths.config_file().exists());
         older_install(&paths, |_| {});
         assert_eq!(keep_earlier_looks(&paths), Ok(false));
-        assert_eq!(paths.load_config().unwrap().active_shell, "living-room");
+        assert_eq!(paths.load_config().unwrap().active_shell, "dock");
         set_shell(&paths, "one-row").unwrap();
         assert_eq!(load_active_skin(&paths, false).skin, safe_skin("one-row"), "never used: the look of today");
         // One row left for another home screen comes back as it was.
@@ -699,14 +696,14 @@ mod tests {
             c.home_widgets.insert("one-row".into(), Vec::new());
         });
         assert_eq!(keep_earlier_looks(&paths), Ok(true));
-        assert_eq!(load_active_skin(&paths, false).skin.shell, "living-room");
+        assert_eq!(load_active_skin(&paths, false).skin.shell, "dock");
         set_shell(&paths, "one-row").unwrap();
         assert_eq!(load_active_skin(&paths, false).skin.wallpaper.reference, "bundled:dusk");
         let _ = fs::remove_dir_all(&paths.root);
     }
 
     fn blue() -> SkinV1 {
-        let mut s = safe_skin("living-room");
+        let mut s = safe_skin("dock");
         s.name = "Grandma's Blue!".into();
         s.colors.accent = HexColor::parse("#7fb2ff").unwrap();
         s
@@ -743,7 +740,7 @@ mod tests {
         let name = save_skin(&paths, &blue()).unwrap();
         // Written as an older Tenfoot did, with the theme's own size.
         write_json(&skin_file(&paths, &name), &skin).unwrap();
-        let config = Config { text_scale: 1.25, active_skin: name.clone(), ..living_room() };
+        let config = Config { text_scale: 1.25, active_skin: name.clone(), ..on_the_dock() };
         paths.save_config(&config).unwrap();
 
         assert_eq!(fold_skin_text_scale(&paths).unwrap(), Some(1.5));
@@ -798,7 +795,7 @@ mod tests {
         write_json(&skin_file(&paths, "purple"), &lavender).unwrap();
         let mut shell_skins = std::collections::BTreeMap::new();
         shell_skins.insert("lavender".to_string(), "purple".to_string());
-        let config = Config { active_skin: "living".into(), shell_skins, ..living_room() };
+        let config = Config { active_skin: "living".into(), shell_skins, ..on_the_dock() };
         paths.save_config(&config).unwrap();
 
         assert_eq!(fold_skin_text_scale(&paths).unwrap(), Some(1.25));
@@ -819,9 +816,9 @@ mod tests {
         lavender.text_scale = 1.5;
         fs::create_dir_all(paths.skins_dir()).unwrap();
         write_json(&skin_file(&paths, "purple"), &lavender).unwrap();
-        let config = Config { active_skin: "purple".into(), ..living_room() };
+        let config = Config { active_skin: "purple".into(), ..on_the_dock() };
         paths.save_config(&config).unwrap();
-        assert_eq!(config.active_shell, "living-room");
+        assert_eq!(config.active_shell, "dock");
         assert_eq!(fold_skin_text_scale(&paths).unwrap(), None);
         assert_eq!(paths.load_config().unwrap().text_scale, 1.0);
         assert_eq!(load_saved_skin(&paths, "purple").unwrap().text_scale, 1.0);
@@ -841,7 +838,7 @@ mod tests {
         assert!(kept.ends_with(".png"), "{kept}");
         assert_eq!(skin.wallpaper.accent, crate::skin::AccentMode::Auto);
         assert!(paths.wallpapers_dir().join(&kept).is_file(), "copied into Tenfoot's own folder");
-        let own = safe_skin(NEW_INSTALL_SHELL);
+        let own = safe_skin(DEFAULT_SHELL);
         assert_ne!(skin.colors.accent, own.colors.accent, "the accent comes from the picture");
         assert!(validate_skin(&skin).is_ok(), "the contrast floor holds");
 
@@ -943,7 +940,7 @@ mod tests {
         let paths = temp("empty");
         let active = load_active_skin(&paths, false);
         assert_eq!(active.source, SkinSource::ShellDefault);
-        assert_eq!(active.skin, safe_skin(NEW_INSTALL_SHELL));
+        assert_eq!(active.skin, safe_skin(DEFAULT_SHELL));
     }
 
     #[test]
@@ -956,9 +953,9 @@ mod tests {
         fs::create_dir_all(paths.skins_dir()).unwrap();
         fs::write(skin_file(&paths, "garbage"), "{ not json").unwrap();
         for (shell, skin) in [
-            ("living-room", "bad"),
-            ("living-room", "garbage"),
-            ("living-room", "missing"),
+            ("dock", "bad"),
+            ("dock", "garbage"),
+            ("dock", "missing"),
             ("x-shell", "default"),
             ("lavender", "../../etc"),
         ] {
@@ -976,10 +973,10 @@ mod tests {
 
     /// Big & Clear, Reactor, Meadow and Marquee were removed (9 December
     /// 2026). A config that still names one, a skin saved for one, or a
-    /// theme code made for one shows the Living Room's own look: no error,
+    /// theme code made for one shows the Dock's own look: no error,
     /// no safe mode.
     #[test]
-    fn a_removed_shell_falls_back_to_the_living_room() {
+    fn a_removed_shell_falls_back_to_the_dock() {
         let paths = temp("removed");
         let mut old = safe_skin(DEFAULT_SHELL);
         old.shell = "reactor".into();
@@ -993,7 +990,7 @@ mod tests {
         assert_eq!(active, ActiveSkin { skin: safe_skin(DEFAULT_SHELL), source: SkinSource::ShellDefault });
         assert_eq!(load_active_skin(&paths, true).skin, safe_skin(DEFAULT_SHELL));
 
-        // The skin saved for Reactor, chosen again: the Living Room's own.
+        // The skin saved for Reactor, chosen again: the Dock's own.
         assert_eq!(load_saved_skin(&paths, "reactor-blue"), Ok(safe_skin(DEFAULT_SHELL)));
         set_active_skin(&paths, "reactor-blue").unwrap();
         assert_eq!(load_active_skin(&paths, false).skin, safe_skin(DEFAULT_SHELL));
@@ -1010,13 +1007,67 @@ mod tests {
         fs::remove_dir_all(&paths.root).unwrap();
     }
 
+    fn blue_for(shell: &str) -> SkinV1 {
+        SkinV1 { shell: shell.into(), ..blue() }
+    }
+
+    /// Living Room, Guide and Split Horizon Minimal were removed (30
+    /// December 2026): the Dock takes the Living Room's people with their own
+    /// colours and the settings it shares, and keeps them.
+    #[test]
+    fn people_on_the_living_room_move_to_the_dock_with_their_colors() {
+        let paths = temp("moved");
+        write_json(&skin_file(&paths, "mine"), &blue_for("living-room")).unwrap();
+        let options = [("background", "rain"), ("apps-place", "bottom"), ("themed-icons", "on")]
+            .map(|(id, value)| (id.to_string(), value.to_string()));
+        let mut config = Config { active_shell: "living-room".into(), active_skin: "mine".into(), ..Config::default() };
+        config.shell_options.insert("living-room".into(), options.into());
+        config.shell_options.insert("dock".into(), [("themed-icons".to_string(), "off".to_string())].into());
+        paths.save_config(&config).unwrap();
+
+        let config = paths.load_config().unwrap();
+        assert_eq!((config.active_shell.as_str(), config.active_skin.as_str()), ("dock", "mine"));
+        let options = &config.shell_options["dock"];
+        assert_eq!(options.get("background").map(String::as_str), Some("rain"));
+        assert_eq!(options.get("themed-icons").map(String::as_str), Some("off"), "the Dock's own choice stays");
+        assert!(!options.contains_key("apps-place"), "a setting the Dock does not have");
+        assert_eq!(load_active_skin(&paths, false).skin, blue());
+
+        // Away and back: still theirs.
+        set_shell(&paths, "lavender").unwrap();
+        set_shell(&paths, "dock").unwrap();
+        assert_eq!(load_active_skin(&paths, false).skin, blue());
+        fs::remove_dir_all(&paths.root).unwrap();
+    }
+
+    #[test]
+    fn each_removed_shell_moves_to_the_closest_one() {
+        for (old, now, keeps) in
+            [("living-room", "dock", true), ("horizon-minimal", "split-horizon", true), ("guide", "lavender", false)]
+        {
+            let paths = temp(&format!("moved-{old}"));
+            let mut config = Config { active_shell: old.into(), ..Config::default() };
+            paths.save_config(&config).unwrap();
+            let active = load_active_skin(&paths, false);
+            assert_eq!(active, ActiveSkin { skin: safe_skin(now), source: SkinSource::ShellDefault }, "{old}");
+
+            write_json(&skin_file(&paths, "mine"), &blue_for(old)).unwrap();
+            config.active_skin = "mine".into();
+            paths.save_config(&config).unwrap();
+            let skin = load_active_skin(&paths, false).skin;
+            assert_eq!(skin.shell, now);
+            assert_eq!(skin.colors == blue().colors, keeps, "{old}");
+            fs::remove_dir_all(&paths.root).unwrap();
+        }
+    }
+
     #[test]
     fn safe_mode_uses_the_active_shells_default() {
         let paths = temp("safe");
         let name = save_skin(&paths, &blue()).unwrap();
         set_active_skin(&paths, &name).unwrap();
         assert_eq!(load_active_skin(&paths, false).skin, blue());
-        assert_eq!(load_active_skin(&paths, true).skin, safe_skin("living-room"));
+        assert_eq!(load_active_skin(&paths, true).skin, safe_skin("dock"));
         set_shell(&paths, "lavender").unwrap();
         let active = load_active_skin(&paths, true);
         assert_eq!(active.skin, safe_skin("lavender"));
@@ -1044,7 +1095,7 @@ mod tests {
 
         set_shell(&paths, "lavender").unwrap();
         assert_eq!(load_active_skin(&paths, false).skin, safe_skin("lavender"));
-        assert!(set_shell(&paths, "windows-xp").unwrap_err().contains("living-room"));
+        assert!(set_shell(&paths, "windows-xp").unwrap_err().contains("dock"));
         fs::remove_dir_all(&paths.root).unwrap();
     }
 
@@ -1057,16 +1108,16 @@ mod tests {
         config.shell_options.insert("lavender".into(), [("name".to_string(), "on".to_string())].into());
         paths.save_config(&config).unwrap();
 
-        // Away and back: the Living Room's colours come back.
+        // Away and back: the Dock's colours come back.
         set_shell(&paths, "lavender").unwrap();
         assert_eq!(load_active_skin(&paths, false).skin, safe_skin("lavender"));
-        set_shell(&paths, "living-room").unwrap();
+        set_shell(&paths, "dock").unwrap();
         assert_eq!(load_active_skin(&paths, false).skin, blue());
 
         // A remembered skin that is gone or broken: the shell's own.
         fs::remove_file(skin_file(&paths, &name)).unwrap();
         set_shell(&paths, "lavender").unwrap();
-        set_shell(&paths, "living-room").unwrap();
+        set_shell(&paths, "dock").unwrap();
         assert_eq!(load_active_skin(&paths, false).source, SkinSource::ShellDefault);
 
         // Reset one shell: its colours, settings and widgets; the others stay.
@@ -1078,8 +1129,8 @@ mod tests {
         assert!(reset_shell(&paths, "lavender").unwrap().starts_with("Lavender"));
         let config = paths.load_config().unwrap();
         assert!(!config.shell_options.contains_key("lavender") && !config.home_widgets.contains_key("lavender"));
-        assert_eq!(config.shell_skins.get("living-room"), Some(&name));
-        reset_shell(&paths, "living-room").unwrap();
+        assert_eq!(config.shell_skins.get("dock"), Some(&name));
+        reset_shell(&paths, "dock").unwrap();
         assert_eq!(load_active_skin(&paths, false).source, SkinSource::ShellDefault);
         assert!(paths.load_config().unwrap().shell_skins.is_empty());
         assert!(reset_shell(&paths, "nowhere").is_err());
@@ -1124,7 +1175,7 @@ mod tests {
     #[test]
     fn import_says_what_it_corrected() {
         let paths = temp("corrected");
-        let mut grey = safe_skin("living-room");
+        let mut grey = safe_skin("dock");
         grey.name = "Grey".into();
         grey.colors.text = HexColor::parse("#30384a").unwrap();
         let code = code::encode(&grey, None).unwrap();

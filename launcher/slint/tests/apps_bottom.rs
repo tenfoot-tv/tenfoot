@@ -24,14 +24,13 @@ const WIDTH: f32 = common::SIZE.0 as f32;
 #[test]
 fn apps_bottom() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
     app.borrow_mut().set_rows_for_test(three_rows());
-    for shell in ["living-room", "one-row"] {
-        let middle = the_first_row_by_default(&app, shell);
-        at_the_bottom_rows_stack_upwards(&app, shell, middle);
-        eight_across_fit_without_cut_text(&app, shell);
-        set_options(&app, shell, &[]);
-    }
+    let shell = "one-row";
+    let middle = the_first_row_by_default(&app, shell);
+    at_the_bottom_rows_stack_upwards(&app, shell, middle);
+    eight_across_fit_without_cut_text(&app, shell);
+    set_options(&app, shell, &[]);
     the_setting_is_chosen_in_themes(&app);
 }
 
@@ -170,7 +169,7 @@ fn eight_across_fit_without_cut_text(app: &AppRc, shell: &str) {
 /// The settings are the shell's own (shell.json `options`): chosen in Themes,
 /// sent to the daemon (the only writer) and shown at once.
 fn the_setting_is_chosen_in_themes(app: &AppRc) {
-    set_options(app, "living-room", &[]);
+    set_options(app, "one-row", &[]);
     common::show(app, "themes", "options", common::display(false, 1.0));
     choose(app, "themes-opt-apps-place-bottom");
     choose(app, "themes-opt-apps-across-8");
@@ -179,7 +178,7 @@ fn the_setting_is_chosen_in_themes(app: &AppRc) {
         _ => None,
     });
     let (shell, options) = last.expect("shellSettings sent");
-    assert_eq!(shell, "living-room");
+    assert_eq!(shell, "one-row");
     assert_eq!(options.get("apps-place").map(String::as_str), Some("bottom"));
     assert_eq!(options.get("apps-across").map(String::as_str), Some("8"));
 }

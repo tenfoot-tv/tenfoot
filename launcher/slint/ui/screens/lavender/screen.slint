@@ -272,6 +272,9 @@ component Row inherits Rectangle {
     in property <int> row-index;
     in property <bool> is-active;
     in property <int> active-col;
+    // A row the window would cut waits until it is whole (the remote still
+    // reaches it).
+    in property <bool> whole: true;
     property <length> apps-x: LavenderTokens.label-column - LavenderTokens.item-pad-x;
     property <length> view-w: self.width - root.apps-x;
     property <length> strip-w: strip.preferred-width;
@@ -312,6 +315,7 @@ component Row inherits Rectangle {
     }
 
     title := Label {
+        opacity: root.whole ? 1 : 0;
         x: 0;
         y: (parent.height - self.height) / 2;
         width: root.apps-x - Tokens.space-m;
@@ -349,7 +353,7 @@ component Row inherits Rectangle {
                     property <bool> mine: root.is-active && root.active-col == i;
                     // Only a whole name shows (the focused one always is):
                     // one the right edge would cut waits until the row slides.
-                    shown: self.mine || !root.more-right || self.x + self.width - LavenderTokens.item-pad-x - root.slide <= root.view-w - root.arrow-room;
+                    shown: self.mine || (root.whole && (!root.more-right || self.x + self.width - LavenderTokens.item-pad-x - root.slide <= root.view-w - root.arrow-room));
                     function report() {
                         if self.mine {
                             root.active-x = self.x;
@@ -381,7 +385,7 @@ component Row inherits Rectangle {
             height: parent.height;
             colorize: Tokens.color-background;
         }
-        if root.more-right: Glyph {
+        if root.more-right && root.whole: Glyph {
             x: parent.width - self.width;
             y: (parent.height - self.height) / 2;
             size: LavenderTokens.more-arrow;
@@ -391,6 +395,7 @@ component Row inherits Rectangle {
 
     // The thin line under the row.
     Rectangle {
+        opacity: root.whole ? 1 : 0;
         x: 0;
         y: parent.height - self.height;
         width: parent.width;
@@ -664,6 +669,7 @@ export component LavenderScreen inherits Rectangle {
                     row-data: rd;
                     row-index: r;
                     is-active: r == LavenderState.active-row;
+                    whole: self.is-active || (self.y >= root.shift - Tokens.clip-tolerance && self.y + self.height <= root.shift + root.rows-h + Tokens.clip-tolerance);
                     active-col: LavenderState.active-col;
                     function report() {
                         if self.is-active {
@@ -716,6 +722,15 @@ export component LavenderScreen inherits Rectangle {
             fid: "lavender-settings";
             text: "Settings";
         }
+    }
+
+    // More rows below: a small arrow under the row names.
+    if !root.playing && column.preferred-height - root.shift > root.rows-h + Tokens.clip-tolerance: Glyph {
+        x: root.safe-x;
+        y: root.footer-y + (footer.preferred-height - self.height) / 2;
+        kind: "down";
+        size: LavenderTokens.more-arrow;
+        ink: Tokens.color-text-muted;
     }
 
     // The bottom line, left: the hint bar (with the banner; otherwise the

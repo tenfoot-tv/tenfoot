@@ -60,7 +60,7 @@ type Step = fn(&mut Vec<String>);
 fn packs_at_run_time() {
     common::init();
     let mut failures = Vec::new();
-    let steps: [(&str, Step); 8] = [
+    let steps: [(&str, Step); 7] = [
         ("the core's ring", the_core_ring_shows_whatever_the_pack_does),
         ("glide markers", a_glide_in_a_pack_is_measured_where_it_ends),
         ("fast presses", fast_presses_in_a_pack_end_where_slow_presses_end),
@@ -68,7 +68,6 @@ fn packs_at_run_time() {
         ("slow frames", fallback_when_frames_stay_slow),
         ("a panic", fallback_when_the_host_panics),
         ("load errors", a_pack_that_failed_is_skipped_until_it_changes),
-        ("pixels", the_living_room_pack_draws_like_the_built_in_one),
     ];
     for (name, step) in steps {
         let started = std::time::Instant::now();
@@ -384,77 +383,4 @@ fn a_pack_that_failed_is_skipped_until_it_changes(failures: &mut Vec<String>) {
     packs::deactivate();
     runtime::reset();
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-// ----- Pixels -----
-
-fn snapshot(app: &AppRc) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
-    app.borrow_mut().refresh_focus(false);
-    app.borrow().ui().window().take_snapshot().expect("a frame")
-}
-
-/// Pixels that differ, and the box around them.
-fn differ(
-    a: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
-    b: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
-) -> (usize, Option<(u32, u32, u32, u32)>) {
-    let w = a.width();
-    let mut count = 0;
-    let mut bounds: Option<(u32, u32, u32, u32)> = None;
-    for (i, (p, q)) in a.as_slice().iter().zip(b.as_slice()).enumerate() {
-        if p != q {
-            count += 1;
-            let (x, y) = (i as u32 % w, i as u32 / w);
-            bounds = Some(match bounds {
-                None => (x, y, x, y),
-                Some((x0, y0, x1, y1)) => (x0.min(x), y0.min(y), x1.max(x), y1.max(y)),
-            });
-        }
-    }
-    (count, bounds)
-}
-
-/// The pictures a shell gives: each mode, then after each move.
-fn pictures(app: &AppRc, screen: &str) -> Vec<(String, slint::SharedPixelBuffer<slint::Rgba8Pixel>)> {
-    let mut out = Vec::new();
-    for (mode, lite, scale) in [("full-1x", false, 1.0), ("lite-1x", true, 1.0), ("full-1.5x", false, 1.5)] {
-        {
-            let mut a = app.borrow_mut();
-            a.set_display(common::display(lite, scale));
-            a.show_view(screen, "");
-        }
-        common::settle();
-        out.push((mode.to_string(), snapshot(app)));
-    }
-    {
-        let mut a = app.borrow_mut();
-        a.set_display(common::display(false, 1.0));
-        a.show_view(screen, "");
-    }
-    common::settle();
-    for (i, arrow) in
-        [Action::Right, Action::Right, Action::Down, Action::Left, Action::Up, Action::Up].into_iter().enumerate()
-    {
-        app.borrow_mut().action(arrow);
-        common::settle();
-        out.push((format!("move {} {arrow:?}", i + 1), snapshot(app)));
-    }
-    out
-}
-
-fn the_living_room_pack_draws_like_the_built_in_one(failures: &mut Vec<String>) {
-    let builtin = common::app();
-    let want = pictures(&builtin, "living-room");
-    drop(builtin);
-    let app = pack_app(&spike().join("packs/living-room"));
-    let got = pictures(&app, packs::SCREEN);
-    done(app);
-    for ((name, w), (_, g)) in want.iter().zip(&got) {
-        let (count, bounds) = differ(w, g);
-        println!("pixels {name}: {count} differ{}", bounds.map(|b| format!(" within {b:?}")).unwrap_or_default());
-        if count > 0 {
-            failures
-                .push(format!("pixels {name}: {count} pixels differ from the built-in Living Room within {bounds:?}"));
-        }
-    }
 }

@@ -14,7 +14,7 @@
 //! Views: "" and, offline only, what plays with sample data (`now_playing::VIEWS`).
 
 use launcher_core::protocol::Action;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use super::lavender::shown_rows;
 use super::living_room::add_app_tile;
@@ -79,6 +79,7 @@ impl Split {
         // words at the bottom.
         self.rows = shown_rows(&ctx.shared.rows);
         let state = ctx.ui.global::<SplitState>();
+        state.set_first_ends(ModelRc::new(VecModel::from(vec![0.0; self.rows.len()])));
         state.set_rows(home_rows_model(ctx, "split", &self.rows));
         state.set_empty(self.rows.is_empty());
         if let Some(w) = &ctx.shared.weather {
@@ -108,6 +109,8 @@ impl Split {
                 if let Some(row) = self.rows.get(r) {
                     state.set_focus_row(row.title.clone().into());
                     if let Some(t) = row.tiles.get(c) {
+                        let longest = t.name.split_whitespace().max_by_key(|w| w.chars().count()).unwrap_or_default();
+                        state.set_focus_word(longest.into());
                         state.set_focus_name(t.name.clone().into());
                     }
                 }

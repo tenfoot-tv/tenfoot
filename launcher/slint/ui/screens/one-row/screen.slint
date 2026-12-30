@@ -157,9 +157,12 @@ export component OneRowScreen inherits Rectangle {
     // Compact header (the Living Room's rule for a header short of room):
     // when the full header would push the first row off the screen (very
     // large text), the week's forecast is left out and the weather becomes
-    // its chip, so the clock, the date, Settings and the player stay.
+    // its chip, so the clock, the date, Settings and the player stay. The same
+    // when the date and the card would stand closer than `space-xl`.
     property <length> full-header-h: max(clock-col.preferred-height, chip-probe.preferred-height + Tokens.space-m + card-probe.preferred-height);
-    property <bool> compact: OneRowState.slot-side == "weather" && !OneRowState.apps-bottom && max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + root.full-header-h + root.header-pad) + root.first-h + root.margin > self.height;
+    property <bool> too-tall: !OneRowState.apps-bottom && max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + root.full-header-h + root.header-pad) + root.first-h + root.margin > self.height;
+    property <bool> too-wide: clock-col.preferred-width + Tokens.space-xl + card-probe.width > root.width - 2 * LivingRoomTokens.edge;
+    property <bool> compact: OneRowState.slot-side == "weather" && (root.too-tall || root.too-wide);
     property <length> first-h;
     property <length> column-top: max(OneRowTokens.rows-top, LivingRoomTokens.edge-top + header-h + header-pad);
     // The focused row takes the first one's place (the Living Room's rule).

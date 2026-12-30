@@ -26,12 +26,12 @@ use launcher_core::skin::HexColor;
 use launcher_core::theme::share::{self, CONTRAST_NOTE, SharedLook};
 use slint::{ComponentHandle, Model};
 use tenfoot_ui::app::AppRc;
-use tenfoot_ui::{LavenderState, LivingRoomState, Nav, ThemesState};
+use tenfoot_ui::{LavenderState, Nav, OneRowState, ThemesState};
 
 #[test]
 fn theme_codes() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
     settings_apply_at_once_and_each_look_keeps_its_own(&app);
     reset_touches_one_look(&app);
     export_shows_a_short_code_and_saves_a_file(&app);
@@ -81,15 +81,15 @@ fn shell_settings_sent(app: &AppRc) -> Vec<(String, BTreeMap<String, String>)> {
 
 fn settings_apply_at_once_and_each_look_keeps_its_own(app: &AppRc) {
     themes(app, "options", 1.0);
-    assert_eq!(app.borrow().focused().as_deref(), Some("themes-opt-weather-box"));
-    assert_eq!(get(app, |s| s.get_shell_name()), "Living Room");
+    assert_eq!(app.borrow().focused().as_deref(), Some("themes-opt-weather-plain"));
+    assert_eq!(get(app, |s| s.get_shell_name()), "One row");
     choose(app, "themes-opt-row-names-hide");
     let sent = shell_settings_sent(app);
-    assert_eq!(sent.last().map(|(s, o)| (s.as_str(), o["row-names"].as_str())), Some(("living-room", "hide")));
+    assert_eq!(sent.last().map(|(s, o)| (s.as_str(), o["row-names"].as_str())), Some(("one-row", "hide")));
     assert_eq!(get(app, |s| s.get_options_status()), "Saved. Row names: Hidden.");
-    assert!(!app.borrow().ui().global::<LivingRoomState>().get_row_names(), "the home screen hides them at once");
+    assert!(!app.borrow().ui().global::<OneRowState>().get_row_names(), "the home screen hides them at once");
 
-    // A colour of the Living Room's own, used at once (the skin's: the Themes
+    // A colour of One row's own, used at once (the skin's: the Themes
     // screen itself draws in the Neutral system palette).
     choose(app, "themes-role-background");
     choose(app, "themes-swatch-3");
@@ -104,11 +104,11 @@ fn settings_apply_at_once_and_each_look_keeps_its_own(app: &AppRc) {
     assert!(app.borrow().ui().global::<LavenderState>().get_show_name());
     assert_ne!(app.borrow().ui().global::<tenfoot_ui::Tokens>().get_skin_color_background(), saved);
 
-    // And back: the Living Room's colour and setting come back.
-    choose(app, "themes-shell-living-room");
-    assert_eq!(app.borrow().home_screen(), "living-room");
+    // And back: One row's colour and setting come back.
+    choose(app, "themes-shell-one-row");
+    assert_eq!(app.borrow().home_screen(), "one-row");
     assert_eq!(app.borrow().ui().global::<tenfoot_ui::Tokens>().get_skin_color_background(), saved);
-    assert!(!app.borrow().ui().global::<LivingRoomState>().get_row_names());
+    assert!(!app.borrow().ui().global::<OneRowState>().get_row_names());
     let rows = get(app, |s| s.get_options());
     assert_eq!(rows.row_data(1).map(|r| r.value.to_string()).as_deref(), Some("hide"));
 }
@@ -116,19 +116,19 @@ fn settings_apply_at_once_and_each_look_keeps_its_own(app: &AppRc) {
 fn reset_touches_one_look(app: &AppRc) {
     themes(app, "", 1.0);
     choose(app, "themes-reset");
-    assert!(app.borrow().sent().contains(&UiMessage::Theme(ThemeRequest::ResetShell { shell: "living-room".into() })));
+    assert!(app.borrow().sent().contains(&UiMessage::Theme(ThemeRequest::ResetShell { shell: "one-row".into() })));
     assert!(
-        get(app, |s| s.get_status()).starts_with("Living Room is back to how it comes"),
+        get(app, |s| s.get_status()).starts_with("One row is back to how it comes"),
         "{}",
         get(app, |s| s.get_status())
     );
-    assert!(app.borrow().ui().global::<LivingRoomState>().get_row_names());
+    assert!(app.borrow().ui().global::<OneRowState>().get_row_names());
     // Lavender keeps its name on.
     choose(app, "themes-shell-lavender");
     assert!(app.borrow().ui().global::<LavenderState>().get_show_name());
     choose(app, "themes-reset");
     assert!(!app.borrow().ui().global::<LavenderState>().get_show_name());
-    choose(app, "themes-shell-living-room");
+    choose(app, "themes-shell-one-row");
 }
 
 fn export_shows_a_short_code_and_saves_a_file(app: &AppRc) {
@@ -136,11 +136,11 @@ fn export_shows_a_short_code_and_saves_a_file(app: &AppRc) {
     choose(app, "themes-export");
     let code = get(app, |s| s.get_code()).to_string();
     assert!(code.starts_with("TVL2-") && code.len() < 60, "{code}");
-    assert_eq!(share::read_code(&code).map(|r| r.look.skin.shell), Ok("living-room".to_string()));
+    assert_eq!(share::read_code(&code).map(|r| r.look.skin.shell), Ok("one-row".to_string()));
     assert_eq!(app.borrow().focused().as_deref(), Some("themes-copy"), "the code comes into view");
     choose(app, "themes-export-file");
-    assert_eq!(files(app).first().map(String::as_str), Some("living-room.txt"));
-    assert!(get(app, |s| s.get_export_status()).contains("living-room.txt"), "{}", get(app, |s| s.get_export_status()));
+    assert_eq!(files(app).first().map(String::as_str), Some("one-row.txt"));
+    assert!(get(app, |s| s.get_export_status()).contains("one-row.txt"), "{}", get(app, |s| s.get_export_status()));
 }
 
 fn files_bring_looks_or_say_why_not(app: &AppRc) {
@@ -172,7 +172,7 @@ fn files_bring_looks_or_say_why_not(app: &AppRc) {
     assert!(get(app, |s| s.get_files_status()).starts_with("This is not a theme code"));
     assert!(get(app, |s| s.get_files_warning()));
     assert_eq!(app.borrow().home_screen(), "one-row", "nothing changed");
-    choose(app, "themes-shell-living-room");
+    choose(app, "themes-shell-one-row");
 }
 
 fn rgb(c: slint::Color) -> [u8; 3] {
@@ -207,19 +207,19 @@ fn typed_codes_are_checked(app: &AppRc) {
     assert_eq!(get(app, |s| s.get_share_status()), "The look “Bright” is in use.");
     assert_eq!(app.borrow().home_screen(), "lavender");
 
-    // A code made for Reactor, removed on 9 December 2026: the Living Room's
+    // A code made for Reactor, removed on 9 December 2026: the Dock's
     // own look, and a sentence that says why.
     get(app, |s| s.set_pasted(json_code(br#"{"s":"reactor","o":{"glow":"off"}}"#).as_str().into()));
     choose(app, "themes-import");
     let said = get(app, |s| s.get_share_status()).to_string();
     assert!(said.contains(share::REMOVED_NOTE), "{said}");
-    assert_eq!(app.borrow().home_screen(), "living-room");
-    choose(app, "themes-shell-living-room");
+    assert_eq!(app.borrow().home_screen(), "dock");
+    choose(app, "themes-shell-one-row");
 }
 
 /// A code whose text is 9 times the size: refused.
 fn out_of_range() -> String {
-    json_code(br#"{"s":"living-room","p":{"t":9}}"#)
+    json_code(br#"{"s":"one-row","p":{"t":9}}"#)
 }
 
 /// A `TVL2-` code of any JSON, with its checksum.
@@ -269,7 +269,7 @@ fn pictures() {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/slint/theme-codes"));
     std::fs::create_dir_all(&out).expect("the pictures folder");
-    let app = common::app();
+    let app = common::one_row_app();
     let save = |name: &str| {
         common::settle();
         let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
@@ -316,18 +316,17 @@ fn pictures() {
         choose(&app, &id);
         save(&format!("import-not-a-code-{scale}"));
 
-        // Reset the look in use, then back to the Living Room's own.
+        // Reset the look in use, then back to One row's own.
         choose(&app, "themes-reset");
         save(&format!("reset-{scale}"));
-        choose(&app, "themes-shell-living-room");
+        choose(&app, "themes-shell-one-row");
         choose(&app, "themes-reset");
         app.borrow_mut().action(Action::Home);
         common::settle();
     }
 
     // Each shell's setting on its home screen.
-    let shots: [(&str, &str, &str); 3] = [
-        ("living-room", "themes-opt-row-names-hide", "home-living-room-no-row-names"),
+    let shots: [(&str, &str, &str); 2] = [
         ("one-row", "themes-opt-row-names-hide", "home-one-row-no-row-names"),
         ("lavender", "themes-opt-name-on", "home-lavender-name"),
     ];

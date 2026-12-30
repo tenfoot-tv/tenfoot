@@ -248,7 +248,7 @@ try {
     Test-Step "0 home after start" ((Get-StateName $s) -eq "home") "state $(Get-StateName $s)"
     $u = Wait-Ui { param($u) $u.visible -and $u.focused } 20
     $first = $u.focused
-    Test-Step "0 the window reports its focus" ($null -ne $first -and $u.screen -eq "living-room") "screen $($u.screen), focused $first, process $($u.pid)"
+    Test-Step "0 the window reports its focus" ($null -ne $first -and $u.screen -eq "dock") "screen $($u.screen), focused $first, process $($u.pid)"
     $front = Get-Front
     Write-Result "INFO  0 in front after start: $($front.Name) (process $($front.Pid)) `"$($front.Title)`""
 

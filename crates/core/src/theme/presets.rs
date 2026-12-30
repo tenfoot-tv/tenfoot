@@ -4,10 +4,8 @@
 //! tokens stay). Themes applies one with a single press through the same
 //! `theme save` as the colour editor, so the daemon stays the only writer.
 //!
-//! Living Room and One row share a palette, so they share their sets. Guide
-//! Split, Pop Sticker, Rainy Window, Split Horizon (both versions, one
-//! palette, so they share their sets), Discover Rail, Crossbar, Nebula and Estuary
-//! keep their own colours as the default; their sets are options.
+//! One row and the Dock share their sets. Split, Pop Sticker, Rainy Window,
+//! Split Horizon, Discover Rail, Crossbar, Nebula and Estuary keep their own colours as the default; their sets are options.
 
 use crate::skin::{AccentMode, ColorRoles, HexColor, SkinV1};
 use crate::theme::default_skin;
@@ -26,13 +24,12 @@ pub struct Preset {
     colors: [&'static str; 13],
 }
 
-const LIVING: &[&str] = &["living-room", "one-row", "dock"];
+const LIVING: &[&str] = &["one-row", "dock", "no-dock", "app-grid"];
 const LAVENDER: &[&str] = &["lavender"];
-const GUIDE: &[&str] = &["guide"];
 const SPLIT: &[&str] = &["split"];
 const POP_STICKER: &[&str] = &["pop-sticker"];
 const RAINY_WINDOW: &[&str] = &["rainy-window"];
-const SPLIT_HORIZON: &[&str] = &["split-horizon", "horizon-minimal"];
+const SPLIT_HORIZON: &[&str] = &["split-horizon"];
 const DISCOVER_RAIL: &[&str] = &["discover-rail"];
 const CROSSBAR: &[&str] = &["crossbar"];
 const NEBULA: &[&str] = &["nebula"];
@@ -40,7 +37,7 @@ const BLUE_BAR: &[&str] = &["blue-bar"];
 const ESTUARY: &[&str] = &["estuary"];
 
 const PRESETS: &[Preset] = &[
-    // ----- Living Room and One row (navy and warm gold) -----
+    // ----- One row and the Dock (navy and warm gold) -----
     Preset {
         id: "midnight",
         name: "Midnight",
@@ -155,67 +152,6 @@ const PRESETS: &[Preset] = &[
             "#ffffff",
             "#000000",
             "#f2ecff",
-            "#000000",
-            "#000000cc",
-            "#ffb4a8",
-            "#ffffff",
-            "#000000",
-        ],
-    },
-    // ----- Guide (navy and gold, a TV guide) -----
-    Preset {
-        id: "night-guide",
-        name: "Night guide",
-        shells: GUIDE,
-        colors: [
-            "#050b17",
-            "#0c1729",
-            "#142238",
-            "#ffffff",
-            "#b8c3d4",
-            "#ffc72c",
-            "#0a1426",
-            "#ffd75e",
-            "#050b17",
-            "#000000b3",
-            "#ffb4a8",
-            "#ffffff",
-            "#0a1426",
-        ],
-    },
-    Preset {
-        id: "late-show",
-        name: "Late show",
-        shells: GUIDE,
-        colors: [
-            "#1a0d0d",
-            "#2a1414",
-            "#341a1a",
-            "#fff7f0",
-            "#e8c9c0",
-            "#ffb38a",
-            "#1a0d0d",
-            "#ffcf9e",
-            "#1a0d0d",
-            "#000000b3",
-            "#ffb4a8",
-            "#f6e0d6",
-            "#1a0d0d",
-        ],
-    },
-    Preset {
-        id: "high-contrast",
-        name: "High contrast",
-        shells: GUIDE,
-        colors: [
-            "#000000",
-            "#0a0a0a",
-            "#141414",
-            "#ffffff",
-            "#e6e6e6",
-            "#ffd400",
-            "#000000",
-            "#ffff00",
             "#000000",
             "#000000cc",
             "#ffb4a8",
@@ -1066,8 +1002,8 @@ mod tests {
         // Every built-in home screen, so a new screen without sets fails here.
         let all = shells();
         assert!(
-            all.len() >= 15,
-            "living room, dock, one row, lavender, guide, split, pop sticker, rainy window, split horizon (two), discover rail, crossbar, nebula, blue bar, estuary"
+            all.len() >= 12,
+            "dock, one row, lavender, split, pop sticker, rainy window, split horizon, discover rail, crossbar, nebula, blue bar, estuary"
         );
         for shell in all.iter().map(|s| s.id.as_str()) {
             let ids: Vec<&str> = presets(shell).iter().map(|p| p.id).collect();
@@ -1083,9 +1019,9 @@ mod tests {
 
     #[test]
     fn a_set_keeps_the_screens_own_fonts_and_picture() {
-        let own = default_skin("living-room").unwrap();
-        let ember = preset_skin("living-room", "ember").unwrap();
-        assert_eq!(ember.name, "Living Room: Ember");
+        let own = default_skin("dock").unwrap();
+        let ember = preset_skin("dock", "ember").unwrap();
+        assert_eq!(ember.name, "Dock: Ember");
         assert_eq!((&ember.fonts, &ember.wallpaper.reference), (&own.fonts, &own.wallpaper.reference));
         assert_eq!(ember.wallpaper.accent, AccentMode::Manual, "the set's accent is kept");
         assert_eq!(preset_of(&own), None, "the screen's own colors are no set");

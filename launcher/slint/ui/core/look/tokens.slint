@@ -16,7 +16,7 @@
 //           lit from their edges (ui/core/glass)
 //   the rest: the plain layout in that home screen's own colours, font,
 //           shapes and background (`own-look`)
-export enum SystemLook { plain, glass, living-room, lavender, guide, split, pop-sticker, rainy-window, horizon, horizon-minimal, discover-rail, crossbar, nebula }
+export enum SystemLook { plain, glass, living-room, lavender, split, pop-sticker, rainy-window, horizon, discover-rail, crossbar, nebula }
 
 export struct LookStyle {
     // The font pair; "" = the skin's own.
@@ -64,11 +64,6 @@ export global Looks {
         body: "Inter Tight", display: "Inter Tight", nav: "", display-weight: 0, regular: 450, strong: 700, title: 700, grow: 1.04,
         flat: true, line: 0.2, outline: 0, shadow: 0, rail: 0, rail-darker: 0, veil: 0.6,
     };
-    // The TV guide: square cells, the white bar, condensed words.
-    out property <LookStyle> guide: {
-        body: "Barlow Semi Condensed", display: "Barlow Semi Condensed", nav: "", display-weight: 0, regular: 500, strong: 600, title: 700, grow: 1.12,
-        flat: false, line: 0.16, outline: 0, shadow: 0, rail: 1, rail-darker: 0, veil: 1,
-    };
     // Teal with thin lines; the road behind the rail.
     out property <LookStyle> split: {
         body: "Figtree", display: "Figtree", nav: "", display-weight: 0, regular: 500, strong: 600, title: 700, grow: 1,
@@ -89,11 +84,6 @@ export global Looks {
         body: "Inter", display: "Inter", nav: "", display-weight: 0, regular: 400, strong: 700, title: 300, grow: 1,
         flat: false, line: 0.12, outline: 0, shadow: 0, rail: 0.6, rail-darker: 0.2, veil: 0.86,
     };
-    // The same without the drawing.
-    out property <LookStyle> horizon-minimal: {
-        body: "Inter", display: "Inter", nav: "", display-weight: 0, regular: 400, strong: 700, title: 300, grow: 1,
-        flat: true, line: 0.16, outline: 0, shadow: 0, rail: 0, rail-darker: 0, veil: 1,
-    };
     // Deep teal with light high on the right; its darker rail.
     out property <LookStyle> discover-rail: {
         body: "Instrument Sans", display: "Mulish", nav: "", display-weight: 700, regular: 400, strong: 500, title: 700, grow: 1.04,
@@ -113,12 +103,10 @@ export global Looks {
     public pure function of(look: SystemLook) -> LookStyle {
         look == SystemLook.living-room ? root.living-room
             : look == SystemLook.lavender ? root.lavender
-            : look == SystemLook.guide ? root.guide
             : look == SystemLook.split ? root.split
             : look == SystemLook.pop-sticker ? root.pop-sticker
             : look == SystemLook.rainy-window ? root.rainy-window
             : look == SystemLook.horizon ? root.horizon
-            : look == SystemLook.horizon-minimal ? root.horizon-minimal
             : look == SystemLook.discover-rail ? root.discover-rail
             : look == SystemLook.crossbar ? root.crossbar
             : look == SystemLook.nebula ? root.nebula

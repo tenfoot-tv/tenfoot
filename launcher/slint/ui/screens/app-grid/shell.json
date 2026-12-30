@@ -1,6 +1,6 @@
 {
-  "id": "horizon-minimal",
-  "name": "Split Horizon Minimal",
+  "id": "app-grid",
+  "name": "App Grid",
   "tokens": [],
   "options": [
     {
@@ -21,7 +21,7 @@
       "id": "visualiser",
       "name": "Visualizer",
       "hint": "The moving picture for music. Off takes its button away.",
-      "choices": [["lights", "Lights"], ["canyon", "Canyon"], ["dream", "Dream"], ["bars", "Bars"], ["rings", "Rings"], ["off", "Off"]]
+      "choices": [["bars", "Bars"], ["canyon", "Canyon"], ["dream", "Dream"], ["lights", "Lights"], ["rings", "Rings"], ["off", "Off"]]
     },
     {
       "id": "background",

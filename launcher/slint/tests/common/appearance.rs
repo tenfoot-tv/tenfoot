@@ -77,6 +77,13 @@ fn rect_of(app: &AppRc, id: &str) -> Option<Rect> {
 
 /// Measures the focus indicator of `id`, which must be focused now.
 pub fn measure(app: &AppRc, id: &str) -> Option<Appearance> {
+    measure_in(app, id, false)
+}
+
+/// As `measure`; `whole` counts the inside of the item too, for one with no
+/// edge of its own, whose mark is the logo in its middle and the name that
+/// shows under it (half the item's height more).
+pub fn measure_in(app: &AppRc, id: &str, whole: bool) -> Option<Appearance> {
     let ui = app.borrow().ui().clone_strong();
     let focus = ui.global::<Focus>();
     let t = ui.global::<Tokens>();
@@ -95,11 +102,13 @@ pub fn measure(app: &AppRc, id: &str) -> Option<Appearance> {
     let (w, h) = (focused.width() as i32, focused.height() as i32);
     let (out, inset) = (BAND_OUT_REM * rem, BAND_IN_REM * rem);
     let (x0, y0) = (((rect.x - out).floor() as i32).max(0), ((rect.y - out).floor() as i32).max(0));
-    let (x1, y1) =
-        (((rect.x + rect.width + out).ceil() as i32).min(w), ((rect.y + rect.height + out).ceil() as i32).min(h));
+    let under = if whole { rect.height / 2.0 } else { 0.0 };
+    let bottom = rect.y + rect.height + out + under;
+    let (x1, y1) = (((rect.x + rect.width + out).ceil() as i32).min(w), (bottom.ceil() as i32).min(h));
     let inside = |x: i32, y: i32| {
         let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-        fx > rect.x + inset
+        !whole
+            && fx > rect.x + inset
             && fx < rect.x + rect.width - inset
             && fy > rect.y + inset
             && fy < rect.y + rect.height - inset

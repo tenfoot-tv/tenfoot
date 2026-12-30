@@ -1,0 +1,310 @@
+// No Dock (the owner's picks of 29 and 30 December 2026): the picture with
+// nothing boxed on it. A large clock with the date and the weather at the top
+// left, the network and Settings at the top right, and one row of bare logos
+// along the bottom.
+//
+// - The logos stand in one light colour; the one the focus is on turns large
+//   and takes its own colours, with its name under it. No line, no pill.
+// - The picture is darkened only behind the words, as much as it needs for
+//   them (DockTokens.clear, src/skin.rs).
+// - Rows, the forecast and the player work as on the Dock, and are its parts
+//   (ui/screens/dock/screen.slint, src/screens/dock/).
+//
+// Focus ids: as on the Dock.
+
+import { MotionTokens, Tokens } from "../../tokens.slint";
+import { Fade, Focus, Focusable, Glide } from "../../core/focus.slint";
+import { Label, SteadyText } from "../../core/widgets.slint";
+import { HomeData, Nav } from "../../core/data.slint";
+import { Pictures } from "../../core/placeholder/placeholder.slint";
+import { PlaceholderTokens } from "../../core/placeholder/tokens.slint";
+import { MovingLayer } from "../../core/moving/layer.slint";
+import { AppIcon, Corner, CornerWidget, DockApp, DockRow, DockState, DockTokens, OpenCards, RowNames } from "../dock/screen.slint";
+import { NoDockTokens } from "tokens.slint";
+
+export { NoDockTokens }
+
+// An app at one of its two sizes: its bare logo, or its picture or letters.
+component Bare inherits Rectangle {
+    in property <DockApp> app;
+    in property <bool> large;
+    property <length> size: root.large ? NoDockTokens.large : NoDockTokens.quiet;
+    property <image> logo: root.large ? root.app.logo : root.app.quiet;
+    width: root.size;
+    height: root.size;
+    if root.logo.width > 0: Image {
+        property <int> pixels: round(root.size / PlaceholderTokens.picture-pixel);
+        width: root.size;
+        height: root.size;
+        source: Pictures.sized(root.logo, 0, 0, 0, 0, self.pixels, self.pixels);
+        image-fit: contain;
+        accessible-role: none;
+    }
+    if root.logo.width == 0: AppIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        app: root.app;
+        size: root.size * NoDockTokens.square;
+    }
+}
+
+component BareApp inherits Focusable {
+    in property <DockApp> app;
+    label: root.app.data.running ? root.app.data.name + ", still open" : root.app.data.name;
+    own-mark: true;
+    Rectangle {
+        // One fades into the other.
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (NoDockTokens.large - self.height) / 2;
+            width: NoDockTokens.quiet;
+            height: self.width;
+            opacity: root.has-focus ? 0 : 1;
+            animate opacity {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
+            Bare {
+                app: root.app;
+            }
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 0;
+            width: NoDockTokens.large;
+            height: self.width;
+            opacity: root.has-focus ? 1 : 0;
+            animate opacity {
+                duration: Tokens.motion-focus;
+                easing: MotionTokens.ease;
+            }
+            Bare {
+                app: root.app;
+                large: true;
+            }
+        }
+    }
+}
+
+// One row of apps. It slides only as far as the focused app needs.
+component BareRow inherits Rectangle {
+    in property <DockRow> of;
+    in property <int> index;
+    in property <length> room;
+    in property <length> side;
+    property <int> count: self.of.apps.length;
+    property <bool> live: DockState.row == root.index && DockState.in-dock;
+    property <int> at: clamp(DockState.col, 0, max(0, root.count - 1));
+    property <int> across: max(1, floor(root.room / NoDockTokens.cell));
+    property <length> cell: root.room / root.across;
+    property <length> strip: root.count * root.cell;
+    property <length> slide;
+    function fit() {
+        if root.live {
+            if (root.at + 1) * root.cell - root.slide > root.room {
+                root.slide = (root.at + 1) * root.cell - root.room;
+            } else if root.at * root.cell < root.slide {
+                root.slide = root.at * root.cell;
+            }
+        }
+        root.slide = clamp(root.slide, 0, max(0, root.strip - root.room));
+    }
+    init => {
+        fit();
+    }
+    changed at => {
+        fit();
+    }
+    changed live => {
+        fit();
+    }
+    changed strip => {
+        fit();
+    }
+    changed room => {
+        fit();
+    }
+
+    Glide {
+        to-x: root.side - root.slide;
+        to-y: 0;
+        width: root.strip;
+        height: root.height;
+        for app[i] in root.of.apps: BareApp {
+            x: i * root.cell;
+            y: 0;
+            width: root.cell;
+            height: NoDockTokens.large;
+            fid: "tile-" + root.index + "-" + i;
+            app: app;
+        }
+    }
+
+    // The focused app's name, in the middle under it, never past the edges.
+    if root.live && root.count > 0 && Focus.focused != "": name := Label {
+        property <length> wide: min(root.room, self.preferred-width + Tokens.hairline);
+        x: root.side + clamp((root.at + 0.5) * root.cell - root.slide - self.wide / 2, 0, root.room - self.wide);
+        y: NoDockTokens.large + NoDockTokens.name-gap;
+        width: self.wide;
+        height: root.height - self.y;
+        text: root.of.apps[root.at].data.name;
+        wrap: no-wrap;
+        max-lines: 1;
+        full-text-elsewhere: true;
+        horizontal-alignment: center;
+        font-family: Tokens.font-display;
+        font-size: NoDockTokens.name-size;
+        font-weight: Tokens.font-weight-strong;
+    }
+}
+
+// The large place: the clock, or another widget in large words.
+component MainPlace inherits HorizontalLayout {
+    if DockState.slot-main == "clock": SteadyText {
+        text: HomeData.time;
+        probe-text: HomeData.time-probe;
+        font-family: Tokens.font-display;
+        font-size: NoDockTokens.clock-size;
+        font-weight: Tokens.font-weight-strong;
+        accessible-label: HomeData.period == "" ? HomeData.time : HomeData.time + " " + HomeData.period;
+    }
+    if DockState.slot-main != "" && DockState.slot-main != "clock": CornerWidget {
+        widget: DockState.slot-main;
+        size: NoDockTokens.main-size;
+        whole-date: true;
+    }
+}
+
+export component NoDockScreen inherits Rectangle {
+    property <length> side: DockTokens.side;
+    property <length> room: root.width - 2 * root.side;
+    property <length> name-h: name-probe.preferred-height;
+    property <length> row-h: NoDockTokens.large + NoDockTokens.name-gap + root.name-h;
+    property <length> row-y: root.height - NoDockTokens.bottom - root.row-h;
+    property <length> title-y: root.row-y - NoDockTokens.title-gap - titles.height;
+    property <length> head-bottom: max(line.y + line.height, corner.y + corner.height);
+    // Where the shade behind the clock ends and the one behind the row starts.
+    property <float> shade-top: clamp((root.head-bottom + NoDockTokens.shade-room) / root.height, 0, 0.5);
+    property <float> shade-low: clamp((root.title-y - NoDockTokens.shade-room) / root.height, root.shade-top, 1);
+    property <float> shade-mid: (root.shade-top + root.shade-low) / 2;
+    property <float> shade-a: (root.shade-top + root.shade-mid) / 2;
+    property <float> shade-b: (root.shade-low + root.shade-mid) / 2;
+    property <color> dark: DockTokens.face.with-alpha(DockTokens.clear);
+    property <color> light: DockTokens.face.with-alpha(DockTokens.clear * NoDockTokens.shade-least);
+    property <color> between: DockTokens.face.with-alpha(DockTokens.clear * (1 + NoDockTokens.shade-least) / 2);
+    background: Tokens.color-background;
+    init => {
+        Nav.notice-in-screen = true;
+    }
+    if Tokens.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Tokens.wallpaper;
+        image-fit: cover;
+    }
+    MovingLayer {
+        width: parent.width;
+        height: parent.height;
+    }
+    Rectangle {
+        background: @linear-gradient(180deg, root.dark 0%, root.dark root.shade-top * 100%, root.between root.shade-a * 100%, root.light root.shade-mid * 100%, root.between root.shade-b * 100%, root.dark root.shade-low * 100%, root.dark 100%);
+    }
+
+    // The apps come first in the tree, so Home lands on the first one.
+    Fade {
+        to-opacity: DockState.open == "weather" ? 0 : 1;
+        duration: Tokens.motion-fade;
+        titles := RowNames {
+            x: root.side;
+            y: root.title-y;
+            width: root.room;
+            height: self.preferred-height;
+            size: NoDockTokens.title-size;
+            next-size: NoDockTokens.next-size;
+            face: Tokens.font-display;
+        }
+        Rectangle {
+            x: 0;
+            y: root.row-y;
+            width: root.width;
+            height: root.row-h;
+            clip: true;
+            Glide {
+                to-x: 0;
+                to-y: -DockState.row * (root.row-h + NoDockTokens.title-gap);
+                width: root.width;
+                height: DockState.rows.length * (root.row-h + NoDockTokens.title-gap);
+                for row[r] in DockState.rows: BareRow {
+                    x: 0;
+                    y: r * (root.row-h + NoDockTokens.title-gap);
+                    width: root.width;
+                    height: root.row-h;
+                    of: row;
+                    index: r;
+                    room: root.room;
+                    side: root.side;
+                }
+            }
+        }
+        if DockState.empty: Label {
+            x: root.side + NoDockTokens.cell + NoDockTokens.apart;
+            y: root.row-y;
+            width: root.room - NoDockTokens.cell - NoDockTokens.apart;
+            height: NoDockTokens.large;
+            text: "Add your first app and it will show up here.";
+            prose: true;
+            vertical-alignment: center;
+            font-size: NoDockTokens.next-size;
+        }
+    }
+
+    main := MainPlace {
+        x: root.side - (DockState.slot-main == "clock" ? 0 : DockTokens.item-pad);
+        y: NoDockTokens.top;
+        width: self.preferred-width;
+        height: self.preferred-height;
+    }
+    line := HorizontalLayout {
+        x: root.side - DockTokens.item-pad;
+        y: DockState.slot-main == "" ? NoDockTokens.top : main.y + main.height + NoDockTokens.line-gap;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        spacing: DockTokens.bar-gap;
+        if DockState.slot-left != "": CornerWidget {
+            widget: DockState.slot-left;
+            size: NoDockTokens.line-size;
+            whole-date: true;
+        }
+        if DockState.slot-middle != "": CornerWidget {
+            widget: DockState.slot-middle;
+            size: NoDockTokens.line-size;
+            whole-date: true;
+        }
+    }
+
+    corner := Corner {
+        plain: true;
+        right-only: true;
+        size: NoDockTokens.line-size;
+        most: root.room - NoDockTokens.apart - max(main.width, DockState.slot-main == "" ? line.width : 0);
+        x: parent.width - root.side + DockTokens.bar-pad + DockTokens.item-pad - self.width;
+        y: NoDockTokens.top;
+    }
+
+    OpenCards {
+        width: parent.width;
+        height: parent.height;
+        corner-bottom: corner.y + corner.height;
+        foot: root.height - DockTokens.edge - root.title-y;
+        solid-card: true;
+    }
+
+    name-probe := Text {
+        visible: false;
+        text: "Mg";
+        font-family: Tokens.font-display;
+        font-size: NoDockTokens.name-size;
+        font-weight: Tokens.font-weight-strong;
+        accessible-role: none;
+    }
+}

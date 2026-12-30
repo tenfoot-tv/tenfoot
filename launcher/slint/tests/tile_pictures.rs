@@ -18,7 +18,7 @@ use tenfoot_ui::app::AppRc;
 use tenfoot_ui::core::input::KeyPress;
 use tenfoot_ui::core::keyboard::KeyAct;
 use tenfoot_ui::data::{self, Row, Tile, TileAction, TileColors, TileIcon};
-use tenfoot_ui::{IconsState, Keyboard, LivingRoomState, ThemesState, Tokens};
+use tenfoot_ui::{IconsState, Keyboard, ThemesState, Tokens};
 
 fn act(app: &AppRc, action: Action) {
     app.borrow_mut().action(action);
@@ -192,7 +192,7 @@ fn online_asks_once_then_searches(app: &AppRc) {
 #[test]
 fn tile_pictures() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
     the_menu_offers_every_source(&app);
     app_logos_search_while_typing(&app);
     online_asks_once_then_searches(&app);
@@ -223,7 +223,7 @@ fn an_own_picture_keeps_its_colours() {
     common::init();
     let dir = std::env::temp_dir().join(format!("tenfoot-tile-pictures-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let app = common::app();
+    let app = common::one_row_app();
     let tile = |id: &str, icon: TileIcon| Tile {
         id: id.into(),
         name: id.into(),
@@ -256,46 +256,47 @@ fn an_own_picture_keeps_its_colours() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn living_room_faces(app: &AppRc) -> Vec<slint::Color> {
-    let rows = app.borrow().ui().global::<LivingRoomState>().get_rows();
+fn one_row_faces(app: &AppRc) -> Vec<slint::Color> {
+    let rows = app.borrow().ui().global::<tenfoot_ui::OneRowState>().get_rows();
     rows.row_data(0).unwrap().tiles.iter().map(|t| t.face).collect()
 }
 
 fn options(app: &AppRc, list: &[(&str, &str)]) {
     let set: BTreeMap<String, String> = list.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect();
-    let all = [("living-room".to_string(), set)].into();
+    let all = [("one-row".to_string(), set)].into();
     app.borrow_mut().receive(DaemonMessage::ShellSettings { options: all, skins: Default::default() });
     common::settle();
 }
 
-/// Themed icons on the Living Room: off by default; on, every icon in the
+/// Themed icons on One row: off by default; on, every icon in the
 /// look's colour; a colour picked wins; off again, their own colours.
 #[test]
 fn themed_icons_follow_the_look_or_a_picked_colour() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
+    app.borrow_mut().set_home("one-row");
     act(&app, Action::Home);
-    let own = living_room_faces(&app);
+    let own = one_row_faces(&app);
     options(&app, &[("themed-icons", "on")]);
-    let looks = living_room_faces(&app);
+    let looks = one_row_faces(&app);
     assert_ne!(own, looks, "the icons take the look's colours");
     let accent = app.borrow().ui().global::<Tokens>().get_skin_color_accent();
     let [r, g, b] = data::tones_of(accent).plate();
     assert!(looks.contains(&slint::Color::from_rgb_u8(r, g, b)), "{looks:?}");
     options(&app, &[("themed-icons", "on"), ("icon-color", "#5fe0a0")]);
-    let green = living_room_faces(&app);
+    let green = one_row_faces(&app);
     let [r, g, b] = data::tones_of(slint::Color::from_rgb_u8(0x5f, 0xe0, 0xa0)).plate();
     assert!(green.contains(&slint::Color::from_rgb_u8(r, g, b)), "the colour picked: {green:?}");
     options(&app, &[]);
-    assert_eq!(living_room_faces(&app), own, "off: their own colours again");
+    assert_eq!(one_row_faces(&app), own, "off: their own colours again");
 }
 
-/// The setting on the Living Room's page: Themed icons (On, Off; off), and
+/// The setting on One row's page: Themed icons (On, Off; off), and
 /// once on, an Icon color with the colour editor's swatches.
 #[test]
 fn the_themed_icons_setting() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
     common::show(&app, "themes", "options", common::display(false, 1.0));
     let ids = |app: &AppRc| -> Vec<(String, String, bool)> {
         let a = app.borrow();
@@ -309,7 +310,7 @@ fn the_themed_icons_setting() {
     let list = ids(&app);
     let themed = list.iter().position(|(id, _, _)| id == "themed-icons").expect("Themed icons is offered");
     assert_eq!(list[themed - 1].0, "row-names", "under Row names");
-    assert_eq!(list[themed].1, "off", "off on the Living Room");
+    assert_eq!(list[themed].1, "off", "off at first");
     assert!(!list.iter().any(|(id, _, _)| id == "icon-color"), "the colour only while it is on");
 
     assert!(common::focus(&app, "themes-opt-themed-icons-on"));
@@ -332,7 +333,7 @@ fn the_themed_icons_setting() {
         _ => None,
     });
     let (shell, options) = sent.expect("saved");
-    assert_eq!((shell.as_str(), options["icon-color"].as_str()), ("living-room", hex.as_str()));
+    assert_eq!((shell.as_str(), options["icon-color"].as_str()), ("one-row", hex.as_str()));
     assert_eq!(options["themed-icons"], "on");
     let chosen = {
         let a = app.borrow();

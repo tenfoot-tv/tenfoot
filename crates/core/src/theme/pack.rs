@@ -395,7 +395,7 @@ pub(crate) mod tests {
     }
 
     fn skin_json(wallpaper: &str) -> Vec<u8> {
-        let mut s = safe_skin("living-room");
+        let mut s = safe_skin("dock");
         s.name = "Blue hills".into();
         s.wallpaper.reference = wallpaper.into();
         serde_json::to_vec(&s).unwrap()

@@ -1,25 +1,14 @@
-// Living Room tokens (launcher/ui/src/shells/living-room/theme/tokens.css):
-// structural sizes and the few colours only this shell uses. A skin may
-// override the names listed in shell.json through shellTokens (set by
-// src/screens/living_room/mod.rs). Sizes in rem: 1 rem = 20 px at 1920 px.
-//
-// Deliberate change from React (owner, after the Wyse test): "the ui is a bit
-// big". Tiles, dock padding, chips, the weather card and the gaps are about
-// 15-20 % smaller than React's, five tiles fit across instead of four, and the
-// clock and row titles come down a little. Body and label text keep their size.
+// Sizes and the few colours of the parts One row draws with, from the Living
+// Room, a home screen removed on 30 December 2026; other home screens use its
+// icon plates and status colours. One row's skins may override the names in
+// its shell.json through shellTokens (src/screens/living_room/mod.rs). Sizes in
+// rem: 1 rem = 20 px at 1920 px.
 
 import { Tokens } from "../../tokens.slint";
 
 export global LivingRoomTokens {
-    // ----- From the skin's shellTokens (rem; 0 tile-width = tiles-across across the dock) -----
-    in property <float> dock-top-rem: 26;
-    in property <float> dock-inset-rem: 3.6;
-    in property <float> row-gap-rem: 2;
-    in property <float> tile-gap-rem: 1.3;
-    in property <float> tile-height-rem: 9.2;
-    in property <float> icon-size-rem: 4.6;
+    // ----- From the skin's shellTokens (rem) -----
     in property <float> weather-width-rem: 25;
-    in property <float> tile-width-rem: 17.6;
     in property <color> hairline: #ffffff2e;
     in property <color> sun: #ffd98a;
     in property <color> rain: #a8d8ff;
@@ -35,41 +24,15 @@ export global LivingRoomTokens {
     // landing with them (on the focus clock; with less movement it still fades).
     out property <duration> header-leave: Tokens.motion-fade * 2 / 3;
     out property <duration> header-wait: Tokens.motion-fade / 3;
-    // The dock sits on the wall (visual redesign §3.7): a warm hairline along
-    // its top, lamplight from above, and a printed shelf shadow under it.
-    out property <color> warm-edge: #f2c98a66;
-    // The shelf shadow is a nine-slice picture: its ends keep the size they
-    // were drawn for (24 px of room), and only the middle stretches.
-    out property <length> shelf-side: min(24px, 1.2 * Tokens.rem);
-    out property <length> shelf-rise: 0.4 * Tokens.rem;
-    out property <length> shelf-drop: 2.6 * Tokens.rem;
 
     // Page frame: the clock, the chips and the weather sit this far from the screen edges.
     out property <length> edge: max(Tokens.safe-x, 3.6 * Tokens.rem);
     out property <length> edge-top: max(Tokens.safe-y, 2.8 * Tokens.rem);
-    // Room between the clock column and the right-hand column.
-    out property <length> header-gap: Tokens.space-xl;
-
-    // The floating dock. Large text (1.25x and up) uses the compact values.
-    out property <length> dock-top: (Tokens.large-text ? 24 : dock-top-rem) * Tokens.rem;
-    out property <length> dock-inset: dock-inset-rem * Tokens.rem;
-    out property <length> dock-pad-top: 1.1 * Tokens.rem;
-    out property <length> dock-pad-side: 1.3 * Tokens.rem;
-    out property <length> dock-pad-bottom: (Tokens.large-text ? 1 : 1.5) * Tokens.rem;
-    out property <length> row-gap: (Tokens.large-text ? 1 : row-gap-rem) * Tokens.rem;
-    // Room above and below the dock's clip for the ring and the shadow to spill into.
-    out property <length> dock-spill: 3 * Tokens.rem;
-    // Row titles, a little under the shared title size.
-    out property <float> title-scale: 0.9;
+    // Between the header and the rows; large text (1.25x and up) is compact.
+    out property <length> row-gap: (Tokens.large-text ? 1 : 2) * Tokens.rem;
 
     // Tiles
-    out property <int> tiles-across: 5;
-    // "Apps per row" never makes a tile narrower than this (a long word in
-    // the name must still fit): with large text, fewer tiles share a row.
-    out property <length> tile-min-width: 9 * Tokens.rem * Tokens.text-scale;
-    out property <length> tile-gap: tile-gap-rem * Tokens.rem;
-    out property <length> tile-height: tile-height-rem * Tokens.rem;
-    out property <length> tile-width-fixed: tile-width-rem * Tokens.rem;
+    out property <length> tile-height: 9.2 * Tokens.rem;
     out property <length> tile-pad: (Tokens.large-text ? 0.8 : 1) * Tokens.rem;
     // The smallest a tile's picture or symbol is drawn, whatever the screen:
     // three times the smallest text (Tokens.font-size-least), so on a small
@@ -77,7 +40,7 @@ export global LivingRoomTokens {
     // names instead of shrinking to a dot. At 720p and up 3.6 rem is larger,
     // so nothing changes there (docs/handoff/screen-sizes.md).
     out property <length> icon-least: 3 * Tokens.font-size-least;
-    out property <length> icon-size: max(icon-least, (Tokens.large-text ? 3.6 : icon-size-rem) * Tokens.rem);
+    out property <length> icon-size: max(icon-least, (Tokens.large-text ? 3.6 : 4.6) * Tokens.rem);
     out property <length> icon-radius: 0.9 * Tokens.rem;
     // A tile picture that is a glyph on nothing sits on a plate, inset by
     // plate-pad, so every logo shows at one optical size (design audit). The
@@ -91,8 +54,7 @@ export global LivingRoomTokens {
     out property <length> symbol-size: max(icon-least, (Tokens.large-text ? 3 : 3.6) * Tokens.rem);
     out property <float> monogram-scale: 0.4;
     out property <length> running-dot: 0.7 * Tokens.rem;
-    // How far the focus shadow picture reaches beyond the tile (never wider
-    // than the dock's side padding, where it would be cut). A nine-slice
+    // How far the focus shadow picture reaches beyond the tile. A nine-slice
     // picture: its corners keep the size they were drawn for, so the room is
     // never more than that (26, 8 and 52 px), whatever the tile's size.
     out property <length> shadow-side: min(26px, 1.3 * Tokens.rem);
@@ -115,10 +77,7 @@ export global LivingRoomTokens {
     out property <length> status-button: 2.8 * Tokens.rem;
     out property <length> chip-pad: 1 * Tokens.rem;
 
-    // No apps at all: the line beside the "Add an app" tile.
-    out property <length> empty-max-width: 40 * Tokens.rem;
-
-    // The launcher's notice above the first dock (React's weather width x 1.6).
+    // The launcher's notice above the first row.
     out property <length> notice-max-width: 48 * Tokens.rem;
     out property <length> notice-icon: 2.4 * Tokens.rem;
 

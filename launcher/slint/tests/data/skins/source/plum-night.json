@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Plum night",
-  "shell": "living-room",
+  "shell": "one-row",
   "colors": {
     "background": "#1c1226",
     "surface": "#22132ecc",

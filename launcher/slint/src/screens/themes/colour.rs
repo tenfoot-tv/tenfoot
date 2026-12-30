@@ -140,7 +140,7 @@ mod tests {
         for (i, (key, _)) in ROLE_NAMES.iter().enumerate() {
             assert_eq!(ColorRoles::ROLES[i].0, *key);
         }
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("one-row");
         *role_mut(&mut skin.colors, 3) = hex("#123456");
         assert_eq!(skin.colors.text, hex("#123456"));
         assert_eq!(role(&skin.colors, 3), &hex("#123456"));
@@ -148,7 +148,7 @@ mod tests {
 
     #[test]
     fn warnings_match_the_core_rules() {
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("one-row");
         assert!(contrast_warnings(&skin).is_empty());
         assert_eq!(skin.contrast_warnings().len(), 0);
         skin.colors.text = hex("#30365a");
@@ -166,7 +166,7 @@ mod tests {
     /// is warned about, and so is a warning colour.
     #[test]
     fn text_on_the_panels_is_warned_about() {
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("one-row");
         skin.colors.background = hex("#f4f4f4");
         skin.colors.surface = hex("#ffffffcc");
         skin.colors.text = hex("#1c2026");

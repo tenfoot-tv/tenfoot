@@ -73,6 +73,10 @@ Each section names the code that is the source of truth; the tests named there p
   Room's own skin, and a TVL1 or TVL2 code for one imports as the Living Room's own look with a note
   ("This code was made for a look Tenfoot no longer has ..."). Any other unknown shell in a code is still
   refused.
+- *Changed 30 December 2026 (the owner removed Living Room, Guide and Split Horizon Minimal):* `living-room` reads as
+  `dock`, `guide` as `lavender` and `horizon-minimal` as `split-horizon`, in `config.json`, saved skins, widget and
+  shell settings and theme codes. A look's own colours go along to the Dock and Split Horizon, not to Lavender. The
+  stand-in for an unknown or earlier removed shell is `dock`. New ids: `no-dock`, `app-grid`.
 - *Added on slint-rebuild:* `shell.json` **options** `[{id, name, hint, choices: [[value, label]…]}]`; the
   first choice is the default.
 - **Skin delivery:** the daemon sends `skin {shell, skin, safe}` after `ready` and after every theme change

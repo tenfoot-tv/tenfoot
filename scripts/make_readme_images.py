@@ -30,14 +30,13 @@ OUT = ROOT / "docs" / "images"
 # Every home screen, then every other picture: shots/slint/readme/<name>.png
 # becomes docs/images/<name>.jpg.
 HOMES = [
-    "living-room",
     "dock",
+    "no-dock",
+    "app-grid",
     "one-row",
     "lavender",
-    "guide",
     "split",
     "split-horizon",
-    "horizon-minimal",
     "discover-rail",
     "crossbar",
     "nebula",
@@ -64,7 +63,7 @@ SCREENS = [
     "general",
     "keyboard",
     "lite-mode",
-    "living-room-2x",
+    "one-row-2x",
     "network",
     "now-playing",
     "phone-code",

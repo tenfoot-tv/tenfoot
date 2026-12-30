@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "App Grid",
+  "shell": "app-grid",
+  "colors": {
+    "background": "#080a10",
+    "surface": "#121110e6",
+    "surfaceStrong": "#121110",
+    "text": "#f6f1e7",
+    "textMuted": "#d6cfc3",
+    "accent": "#e9b872",
+    "onAccent": "#1a1206",
+    "focus": "#ffd23f",
+    "focusInner": "#0d0c0b",
+    "scrim": "#000000b3",
+    "warning": "#ffb4a8",
+    "selected": "#f6f1e7",
+    "onSelected": "#141210"
+  },
+  "fonts": { "body": "Atkinson Hyperlegible Next", "display": "Lexend" },
+  "textScale": 1,
+  "radii": { "tile": 0.5, "card": 1, "dock": 1.2 },
+  "wallpaper": { "ref": "bundled:cat", "accent": "auto" },
+  "sounds": { "enabled": false },
+  "motion": { "focusMs": 150, "screenMs": 200, "focusScale": 1.05, "shadows": true },
+  "shellTokens": {}
+}

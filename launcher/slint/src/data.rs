@@ -14,7 +14,7 @@ use launcher_core::icons::picture::{self, VisibleBox};
 use launcher_core::icons::tint::{self, Tones};
 use launcher_core::protocol::{ConnectionKind, NetworkStatus, NowPlaying, signal_bars};
 use launcher_core::weather::{UiWeather, WeatherKind};
-use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
+use slint::{Color, ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::icons::{self, WeatherInk};
 use crate::{AppWindow, DayData, HomeData, HourData, RowData, TileData, Tokens};
@@ -569,6 +569,7 @@ fn tile_data(ui: &AppWindow, t: &Tile) -> TileData {
         // A small picture with its own background is drawn at its own size;
         // the room around it takes that background (AppPicture).
         fill: visible.and_then(|v| v.fill).map_or(Color::default(), |[r, g, b]| Color::from_rgb_u8(r, g, b)),
+        logo: false,
         face,
         fg,
         running: t.running,
@@ -639,6 +640,139 @@ pub fn rows_model(ui: &AppWindow, rows: &[Row]) -> ModelRc<RowData> {
 pub fn home_rows_model(ctx: &crate::screens::Ctx, shell: &str, rows: &[Row]) -> ModelRc<RowData> {
     let accent = ctx.ui.global::<Tokens>().get_skin_color_accent();
     rows_model_in(ctx.ui, rows, ctx.shared.icon_tones(shell, accent))
+}
+
+/// The rows for a screen whose cards an app's logo fills (LogoCard): every app
+/// the bundled logos know gets its sharp drawing on the brand's own ground,
+/// instead of a website's small icon stretched thin. A picture the person
+/// chose stays, and so do icons in a theme's colour.
+pub fn logo_rows_model(ctx: &crate::screens::Ctx, shell: &str, rows: &[Row]) -> ModelRc<RowData> {
+    let model = home_rows_model(ctx, shell, rows);
+    let accent = ctx.ui.global::<Tokens>().get_skin_color_accent();
+    if ctx.shared.icon_tones(shell, accent).is_some() {
+        return model;
+    }
+    for (r, row) in rows.iter().enumerate() {
+        let Some(drawn) = model.row_data(r) else { continue };
+        for (i, tile) in row.tiles.iter().enumerate() {
+            if let Some(card) = drawn.tiles.row_data(i).and_then(|d| logo_card(tile, d)) {
+                drawn.tiles.set_row_data(i, card);
+            }
+        }
+    }
+    model
+}
+
+/// A logo's side in pixels: enough for a card on a 4K screen.
+const LOGO_PIXELS: u32 = 512;
+
+/// The tile with its bundled logo, when there is one for exactly its name.
+fn logo_card(t: &Tile, drawn: TileData) -> Option<TileData> {
+    thread_local! {
+        /// By app name and ink (the pack is read once per new name, not kept).
+        static LOGOS: std::cell::RefCell<std::collections::HashMap<String, Option<(Image, Color)>>> =
+            std::cell::RefCell::default();
+    }
+    if t.action != TileAction::App || !matches!(t.icon, TileIcon::Picture(_) | TileIcon::Monogram(_)) {
+        return None;
+    }
+    let made = LOGOS.with(|l| l.borrow().get(&t.name).cloned()).unwrap_or_else(|| {
+        let made = make_logo(t);
+        LOGOS.with(|l| l.borrow_mut().insert(t.name.clone(), made.clone()));
+        made
+    });
+    let (icon, fill) = made?;
+    Some(TileData {
+        kind: 2,
+        icon,
+        clip_x: 0,
+        clip_y: 0,
+        clip_side: 0,
+        bare: false,
+        solid: true,
+        fill,
+        logo: true,
+        ..drawn
+    })
+}
+
+fn make_logo(t: &Tile) -> Option<(Image, Color)> {
+    use launcher_core::icons::logos::{LogoPack, card_colors};
+    let pack = LogoPack::load()?;
+    let logo = pack.named(&t.name)?;
+    let rgb = |[r, g, b]: [u8; 3]| Color::from_rgb_u8(r, g, b);
+    let (ink, ground) = card_colors(&logo.slug).or_else(|| {
+        // The app's own colours: its icon's stronger ink, on black or white.
+        let TileIcon::Picture(path) = &t.icon else { return None };
+        let seen = visible_box_of(path).filter(|v| v.bare)?;
+        let vivid = |c: &[u8; 3]| c.iter().max().unwrap_or(&0) - c.iter().min().unwrap_or(&0);
+        let ink = seen.inks.into_iter().max_by_key(vivid)?;
+        let on = |ground: [u8; 3]| crate::style::contrast(rgb(ink), rgb(ground));
+        let (dark, light) = ([0x12, 0x12, 0x14], [0xf6, 0xf6, 0xf6]);
+        Some((ink, if on(dark) >= on(light) { dark } else { light }))
+    })?;
+    Some((slint_image(&logo.render_bare(ink, LOGO_PIXELS).ok()?), rgb(ground)))
+}
+
+/// Whether the bundled logo of the app `name` is its name in letters.
+pub fn logo_says_name(name: &str) -> bool {
+    use launcher_core::icons::logos::{LogoPack, is_wordmark};
+    thread_local! {
+        static SAYS: std::cell::RefCell<std::collections::HashMap<String, bool>> = std::cell::RefCell::default();
+    }
+    if let Some(says) = SAYS.with(|s| s.borrow().get(name).copied()) {
+        return says;
+    }
+    let says = LogoPack::load().is_some_and(|p| p.named(name).is_some_and(|l| is_wordmark(&l.slug)));
+    SAYS.with(|s| s.borrow_mut().insert(name.to_string(), says));
+    says
+}
+
+/// The app's bundled logo on nothing: in the light text colour, and in the
+/// brand's own, or the text colour again where that would not stand out on a
+/// darkened picture. `None`: no logo, or a picture the person chose.
+pub fn bare_logo(ui: &AppWindow, t: &Tile) -> Option<[Image; 2]> {
+    use launcher_core::icons::logos::{LogoPack, card_colors};
+    type Key = (String, u32, u32);
+    thread_local! {
+        static BARE: std::cell::RefCell<std::collections::HashMap<Key, Option<[Image; 2]>>> =
+            std::cell::RefCell::default();
+    }
+    if t.action != TileAction::App || !matches!(t.icon, TileIcon::Picture(_) | TileIcon::Monogram(_)) {
+        return None;
+    }
+    let tokens = ui.global::<Tokens>();
+    let (text, dark) = (tokens.get_skin_color_text(), tokens.get_skin_color_surface_strong());
+    let key = (t.name.clone(), text.as_argb_encoded(), dark.as_argb_encoded());
+    if let Some(made) = BARE.with(|b| b.borrow().get(&key).cloned()) {
+        return made;
+    }
+    let make = || {
+        let pack = LogoPack::load()?;
+        let logo = pack.named(&t.name)?;
+        let own = card_colors(&logo.slug)
+            .map(|(ink, _)| Color::from_rgb_u8(ink[0], ink[1], ink[2]))
+            .filter(|ink| crate::style::contrast(*ink, dark) >= GLYPH_CONTRAST)
+            .unwrap_or(text);
+        let draw = |ink: Color| {
+            logo.render_bare([ink.red(), ink.green(), ink.blue()], LOGO_PIXELS).ok().map(|p| slint_image(&p))
+        };
+        Some([draw(text)?, draw(own)?])
+    };
+    let made = make();
+    BARE.with(|b| b.borrow_mut().insert(key, made.clone()));
+    made
+}
+
+/// The colour of a card for a tile (its logo's ground, or the app's own), and
+/// the one of the skin's two text colours that reads best on it.
+pub fn card_ink(ui: &AppWindow, drawn: &TileData) -> (Color, Color) {
+    let tokens = ui.global::<Tokens>();
+    let card = if drawn.fill.alpha() > 0 { drawn.fill } else { drawn.face };
+    let inks = [tokens.get_skin_color_text(), tokens.get_skin_color_on_selected(), Color::from_rgb_u8(0, 0, 0)];
+    let on = |ink: &Color| crate::style::contrast(*ink, card);
+    let best = inks.into_iter().max_by(|a, b| on(a).total_cmp(&on(b))).unwrap_or_default();
+    (card, best)
 }
 
 /// The same with every icon in a theme's colour, when there are `tones`.

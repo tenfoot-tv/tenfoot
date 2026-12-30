@@ -201,7 +201,7 @@ fn no_daemon(report: &mut Report) {
         }
     }
     // OK on the first app tile with nobody to start it.
-    common::show(&rig.app, "living-room", "", common::display(false, 1.0));
+    common::show(&rig.app, "one-row", "", common::display(false, 1.0));
     if common::focus(&rig.app, "tile-0-0") {
         random::run(&rig, &Op::Key(RETURN));
         rig.settled();

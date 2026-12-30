@@ -3,17 +3,16 @@
 //! ui/screens/discover-rail/ and this folder.
 //!
 //! The rail on the left lists the rows; the page shows the chosen row as big
-//! cards and the next row under it as small ones. A card is an app (the
-//! design's titles, episodes and progress are made up): its name, "Still
-//! open" or what plays in it, and the progress line on the card of the app
-//! that plays when the player tells its position.
+//! cards and the next two under it as smaller ones, as many as fit. A card is
+//! an app's logo over its own colour; under it its name, "Still open" or what
+//! plays in it, and the progress line of the app that plays when the player
+//! tells its position.
 //!
 //! Keys: Left and Right go along a row (Left from the first card goes to
-//! the rail); Down from the big row goes to the small one, Down from the
-//! small one brings the next row up (the small row becomes the big one);
-//! Up goes back the same way. On the rail Up and Down choose a row (the page
-//! shows it as you go), Right or OK goes to its cards, Settings sits at the
-//! bottom. Back from a card goes to the rail, as the design's key hints say.
+//! the rail); Down goes to the row below, and from the last row on the page
+//! brings the next one up under it; Up goes back the same way. On the rail Up
+//! and Down choose a row (the page shows it as you go), Right or OK goes to
+//! its cards, Settings sits at the bottom. Back from a card goes to the rail.
 //!
 //! Focus ids: "tile-<row>-<col>" (rows as shown: the Recently used row when
 //! it is on, then the person's rows, without the Settings tile; the first of
@@ -32,7 +31,7 @@ use super::living_room::shown_rows;
 use super::{Ctx, Screen, now_playing};
 use crate::core::walk;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, home_rows_model};
+use crate::data::{Row, Tile, TileAction, logo_rows_model};
 use crate::{DiscoverCard, DiscoverEntry, DiscoverRailState};
 
 pub const ID: &str = "discover-rail";
@@ -42,11 +41,11 @@ const RAIL: &str = "discover-rail-row-";
 /// Back from a card goes to the rail.
 const BACK_KEY: &str = "discover-rail";
 
-/// The date over the clock at the top left, the weather at the top right
+/// The date beside the clock at the top left, the weather at the top right
 /// (the owner's design); the network status is off.
 pub static SLOTS: ShellSlots = ShellSlots {
     slots: &[
-        Slot { id: "line", name: "Top left, over the clock", size: Size::Small },
+        Slot { id: "line", name: "Top left, beside the clock", size: Size::Small },
         Slot { id: "clock", name: "Top left, big", size: Size::Large },
         Slot { id: "corner", name: "Top right", size: Size::Small },
     ],
@@ -116,16 +115,6 @@ pub(crate) fn rail_icon(title: &str) -> i32 {
     }
 }
 
-/// "1 app", "5 apps"; nothing for none.
-fn count(n: usize) -> String {
-    match n {
-        // No apps: no count ("Make it yours" holds settings, not apps).
-        0 => String::new(),
-        1 => "1 app".to_string(),
-        _ => format!("{n} apps"),
-    }
-}
-
 /// The app that plays: the first whose name is where it plays ("Spotify").
 fn playing_app(rows: &[Row], source: &str) -> Option<(usize, usize)> {
     if source.is_empty() {
@@ -163,7 +152,7 @@ fn card_words(t: &Tile, plays: Option<(bool, &str, &str)>) -> (String, String, S
 struct DiscoverRail {
     /// The rows as shown.
     rows: Vec<Row>,
-    /// The row shown big; the next one shows small under it.
+    /// The row shown big; the next ones show smaller under it.
     top: usize,
     /// Where the focus is: a card, or a rail entry (`None` elsewhere).
     at: Target,
@@ -232,7 +221,7 @@ impl DiscoverRail {
     /// The cards of row `r` for the page.
     fn cards(&self, ctx: &Ctx, r: usize) -> Vec<DiscoverCard> {
         let Some(row) = self.rows.get(r) else { return Vec::new() };
-        let model = home_rows_model(ctx, ID, std::slice::from_ref(row));
+        let model = logo_rows_model(ctx, ID, std::slice::from_ref(row));
         let data = model.row_data(0).map(|d| d.tiles).unwrap_or_default();
         let playing = ctx.ui.global::<crate::NowPlaying>();
         let (title, artist) = (playing.get_title().to_string(), playing.get_artist().to_string());
@@ -249,38 +238,39 @@ impl DiscoverRail {
                     kicker: kicker.into(),
                     sub: sub.into(),
                     label: label.into(),
-                    art: i32::try_from(r * 4 + c).unwrap_or(0),
                     playing: plays.is_some(),
                 }
             })
             .collect()
     }
 
-    /// The page for `self.top`: its row big, the next one small, and where
+    /// The page for `self.top`: its row big, the next two smaller, and where
     /// the focus is.
     fn show_rows(&self, ctx: &Ctx) {
         let state = ctx.ui.global::<DiscoverRailState>();
-        let (big, small) = (self.top, self.top + 1);
-        state.set_big(ModelRc::new(VecModel::from(self.cards(ctx, big))));
-        state.set_small(ModelRc::new(VecModel::from(self.cards(ctx, small))));
-        state.set_big_row(big as i32);
-        state.set_small_row(if small < self.rows.len() { small as i32 } else { -1 });
+        let cards = |r: usize| ModelRc::new(VecModel::from(self.cards(ctx, r)));
         let title = |r: usize| self.rows.get(r).map(|row| row.title.clone()).unwrap_or_default();
-        // The apps only: "Add an app" is not one.
-        let note = |r: usize| {
-            self.rows
-                .get(r)
-                .map(|row| count(row.tiles.iter().filter(|t| t.action == TileAction::App).count()))
-                .unwrap_or_default()
-        };
-        state.set_big_title(title(big).into());
-        state.set_big_note(note(big).into());
-        state.set_small_title(title(small).into());
-        state.set_small_note(note(small).into());
+        state.set_big(cards(self.top));
+        state.set_small(cards(self.top + 1));
+        state.set_third(cards(self.top + 2));
+        state.set_big_row(self.top as i32);
+        state.set_big_title(title(self.top).into());
+        state.set_small_title(title(self.top + 1).into());
+        state.set_third_title(title(self.top + 2).into());
         self.point_at(ctx);
     }
 
-    /// The chosen rail entry, the focused card of each row and the key hints.
+    /// The last row whose cards are on the page now (how many fit depends on
+    /// the screen and the text size).
+    fn last_shown(&self, ctx: &Ctx) -> usize {
+        walk::focusable_items(ctx.ui)
+            .iter()
+            .filter_map(|i| if let Target::Card(r, _) = target(&i.id) { Some(r) } else { None })
+            .max()
+            .unwrap_or(self.top)
+    }
+
+    /// The chosen rail entry, the focused card of each row.
     fn point_at(&self, ctx: &Ctx) {
         let state = ctx.ui.global::<DiscoverRailState>();
         let active = |row: usize| match self.at {
@@ -289,15 +279,15 @@ impl DiscoverRail {
         };
         state.set_big_active(active(self.top));
         state.set_small_active(active(self.top + 1));
+        state.set_third_active(active(self.top + 2));
         let chosen = match self.at {
             Target::Card(r, _) | Target::Rail(r) => r,
             _ => self.top,
         };
         state.set_chosen(chosen as i32);
-        state.set_on_rail(matches!(self.at, Target::Rail(_) | Target::Settings));
     }
 
-    /// Shows row `top` big (and the next small) if it is not already.
+    /// Shows row `top` big (and the next ones under it) if it is not already.
     fn bring(&mut self, ctx: &Ctx, top: usize) {
         let top = top.min(self.rows.len().saturating_sub(1));
         if top != self.top {
@@ -325,7 +315,7 @@ impl DiscoverRail {
         let len = |r: usize| self.rows.get(r).map_or(0, |row| row.tiles.len());
         let network_shown = Self::layout(ctx).get("network").is_some_and(|p| p.on);
         let to_card = |me: &mut Self, ctx: &Ctx, r: usize, col: usize| {
-            if r < me.top || r > me.top + 1 {
+            if r < me.top || r > me.last_shown(ctx) {
                 me.bring(ctx, r.min(last));
             }
             Some(tile_id((r, me.col_in(r, col))))
@@ -334,17 +324,18 @@ impl DiscoverRail {
             (Target::Card(r, c), Action::Left) if c > 0 => Some(tile_id((r, c - 1))),
             (Target::Card(r, _), Action::Left) => Some(rail_id(r)),
             (Target::Card(r, c), Action::Right) => Some(tile_id((r, (c + 1).min(len(r).saturating_sub(1))))),
-            // Down: from the big row to the small one; from the small one,
-            // the next row comes up under it.
+            // Down: to the row below; from the last row on the page, the
+            // rows move up so the next one shows under it.
             (Target::Card(r, c), Action::Down) if r < last => {
-                if r == self.top + 1 {
-                    self.bring(ctx, r);
+                let end = self.last_shown(ctx);
+                if r >= end {
+                    self.bring(ctx, self.top + r + 1 - end);
                 }
                 Some(tile_id((r + 1, self.col_in(r + 1, c))))
             }
             (Target::Card(..), Action::Down) => Some(from.to_string()),
-            // Up: from the small row to the big one; from the big one, the
-            // row before it comes back.
+            // Up: to the row above; from the big one, the row before it
+            // comes back.
             (Target::Card(r, c), Action::Up) if r > 0 => to_card(self, ctx, r - 1, c),
             (Target::Card(..), Action::Up) if network_shown => Some(NETWORK.to_string()),
             (Target::Card(..), Action::Up) => Some(from.to_string()),
@@ -446,7 +437,7 @@ impl Screen for DiscoverRail {
             Target::Rail(r) => self.bring(ctx, r),
             // A card of a row not on the page (the core's first item, a
             // card asked for by `return_focus`): its row comes up.
-            Target::Card(r, _) if r != self.top && r != self.top + 1 => self.bring(ctx, r),
+            Target::Card(r, _) if r < self.top || r > self.last_shown(ctx) => self.bring(ctx, r),
             _ => {}
         }
         self.point_at(ctx);
@@ -469,7 +460,7 @@ impl Screen for DiscoverRail {
         self.away = None;
         let before = self.top;
         let to = self.way(ctx, from, action)?;
-        // A card the page does not show (the small row is left out on a
+        // A card the page does not show (fewer rows show on a
         // short screen or with large text): its row comes up big.
         if let Target::Card(r, _) = target(&to)
             && self.top == before
@@ -489,7 +480,7 @@ impl Screen for DiscoverRail {
         let (r, c) = self.away.take().or(self.last_card)?;
         let r = r.min(self.rows.len().checked_sub(1)?);
         let c = c.min(self.rows[r].tiles.len().checked_sub(1)?);
-        if r != self.top && r != self.top + 1 {
+        if r < self.top || r > self.last_shown(ctx) {
             self.bring(ctx, r);
         }
         Some(tile_id((r, c)))
@@ -576,10 +567,7 @@ mod tests {
     }
 
     #[test]
-    fn counts_and_the_playing_app() {
-        assert_eq!(count(0), "", "a row of settings has no count");
-        assert_eq!(count(1), "1 app");
-        assert_eq!(count(4), "4 apps");
+    fn the_playing_app_is_found_by_its_name() {
         let rows = shown_rows(&sample_rows());
         let name = rows[0].tiles[1].name.clone();
         assert_eq!(playing_app(&rows, &name.to_uppercase()), Some((0, 1)));
@@ -595,7 +583,7 @@ mod tests {
         assert_eq!(
             ["line", "clock", "corner"].map(|s| layout.in_slot(s)),
             ["date", "clock", "weather"],
-            "the owner's design: the date over the clock, the weather top right"
+            "the owner's design: the date beside the clock, the weather top right"
         );
     }
 }

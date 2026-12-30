@@ -4,6 +4,11 @@
 
 The Slint UI is the product and is merged into `main`. Still open before a release: the test-machine run, the screen-reader checks.
 
+- **Home screens sorted out (30 December).** New: No Dock and App Grid, made of the Dock's parts (`tests/dock_kin.rs`).
+  Split Horizon and Discover Rail show whole-card logos; Lavender, Split and Pop Sticker have new spacing and real logos.
+  Removed: Living Room, Guide and Split Horizon Minimal; whoever used one moves to Dock, Lavender or Split Horizon at the
+  next start. `ui/screens/living-room` stays as the parts One row is made of. **Needs device test:** the seven screens
+  on a real TV with a remote and a gamepad, and an update over an install that used a removed one.
 - **Dock, the home screen of new installs (29 December).** Apps in a bar at the bottom, what plays as a small card
   under the song's name, the weather in the dock's place. `tests/dock.rs` walks it with the remote and measures the
   words on see-through panels: at least 7:1 on pictures from black to white. **Needs device test:** a real remote and

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Ocean pack",
-  "shell": "living-room",
+  "shell": "one-row",
   "colors": {
     "background": "#0b1d2a",
     "surface": "#06202ecc",

@@ -8,6 +8,10 @@
 //! the buttons of the card under the song (`now_playing`). Views: "", offline
 //! only the card with sample data, and "weather" with the forecast open.
 //!
+//! No Dock (`no_dock`) and App Grid (`app_grid`) are this home screen drawn
+//! another way: a [`Kind`] each, with the same rows, corner, forecast, player
+//! and [`DockState`].
+//!
 //! OK on the song or the weather opens it and closes it again; so do Back,
 //! Home and moving on. Every arrow is decided here, not by the core's walk:
 //! the dock's apps change width as the focus moves.
@@ -19,8 +23,8 @@ use super::living_room;
 use super::one_row::{shown_rows, tile_in, tile_position};
 use super::{Ctx, Screen, now_playing};
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, TileAction, home_rows_model, plates};
-use crate::{DockApp, DockRow, DockState, HomeData, NowPlaying};
+use crate::data::{Row, TileAction, bare_logo, card_ink, home_rows_model, logo_rows_model, logo_says_name, plates};
+use crate::{AppGridState, DockApp, DockRow, DockState, Focus, HomeData, NowPlaying, Tokens};
 
 pub const ID: &str = "dock";
 pub const SONG: &str = "dock-song";
@@ -43,8 +47,44 @@ pub static SLOTS: ShellSlots = ShellSlots {
     defaults: &[("weather", "left"), ("clock", "right")],
 };
 
+/// How a home screen made of the Dock's parts differs from it.
+pub struct Kind {
+    pub id: &'static str,
+    pub slots: &'static ShellSlots,
+    /// The places left to right as the arrows go through them; [`SONG`] also
+    /// stands for a network warning, and [`SETTINGS`] for itself.
+    pub order: &'static [&'static str],
+    /// How the apps are drawn.
+    pub icons: Icons,
+    /// Up and Down go line by line through each row, as many apps a line as
+    /// this says; otherwise a row is one line.
+    pub across: Option<fn(&Ctx) -> usize>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Icons {
+    /// The person's own pictures.
+    Own,
+    /// Bare logos on the picture.
+    Bare,
+    /// Logos on cards in the apps' own colours.
+    Cards,
+}
+
+static KIND: Kind = Kind {
+    id: ID,
+    slots: &SLOTS,
+    order: &[SONG, "left", "middle", "right", SETTINGS],
+    icons: Icons::Own,
+    across: None,
+};
+
 pub fn make() -> Box<dyn Screen> {
-    Box::new(Dock::default())
+    make_kind(&KIND)
+}
+
+pub fn make_kind(kind: &'static Kind) -> Box<dyn Screen> {
+    Box::new(Dock { kind, rows: Vec::new(), slots: Default::default(), open: Open::default(), last_app: None })
 }
 
 /// What is open besides the dock.
@@ -80,15 +120,34 @@ impl Open {
     }
 }
 
-#[derive(Default)]
 struct Dock {
+    kind: &'static Kind,
     /// The rows as shown.
     rows: Vec<Row>,
-    /// The widget in each place of the corner.
-    slots: [String; 3],
+    /// The widget in each place: [`PLACES`].
+    slots: [String; 4],
     open: Open,
     /// The row and the app that had the focus last.
     last_app: Option<(String, String)>,
+}
+
+/// The places a home screen of this kind can have.
+const PLACES: [&str; 4] = ["left", "middle", "right", "main"];
+
+/// Up or Down from the app at `(r, c)` where rows go on over several lines of
+/// `across` apps: the app above or below it, in the next row where this one
+/// ends. `None`: there is no line that way.
+fn next_line(counts: &[usize], (r, c): (usize, usize), across: usize, down: bool) -> Option<(usize, usize)> {
+    let (line, col) = (c / across, c % across);
+    let lines = |r: usize| counts[r].div_ceil(across).max(1);
+    let (r, line) = match (down, line) {
+        (true, l) if l + 1 < lines(r) => (r, l + 1),
+        (true, _) if r + 1 < counts.len() => (r + 1, 0),
+        (false, l) if l > 0 => (r, l - 1),
+        (false, _) if r > 0 => (r - 1, lines(r - 1) - 1),
+        _ => return None,
+    };
+    Some((r, (line * across + col).min(counts[r].saturating_sub(1))))
 }
 
 /// The item beside `from` in a line of items; its ends stay put.
@@ -107,7 +166,14 @@ impl Dock {
         self.rows = shown_rows(&ctx.shared.home_rows());
         let state = ctx.ui.global::<DockState>();
         use slint::Model as _;
-        let rows: Vec<DockRow> = home_rows_model(ctx, ID, &self.rows)
+        let id = self.kind.id;
+        let themed = ctx.shared.icon_tones(id, ctx.ui.global::<Tokens>().get_skin_color_accent()).is_some();
+        let bare = self.kind.icons == Icons::Bare && !themed;
+        let model = match self.kind.icons {
+            Icons::Cards => logo_rows_model(ctx, id, &self.rows),
+            Icons::Own | Icons::Bare => home_rows_model(ctx, id, &self.rows),
+        };
+        let rows: Vec<DockRow> = model
             .iter()
             .zip(&self.rows)
             .map(|(drawn, row)| {
@@ -117,12 +183,17 @@ impl Dock {
                     .zip(&row.tiles)
                     .map(|(data, tile)| {
                         let [plate, lit_plate] = plates(ctx.ui, tile, &data);
-                        DockApp { data, plate, lit_plate }
+                        let [quiet, logo] = bare.then(|| bare_logo(ctx.ui, tile)).flatten().unwrap_or_default();
+                        let (card, ink) = card_ink(ctx.ui, &data);
+                        let named = data.logo && logo_says_name(&tile.name);
+                        DockApp { data, plate, lit_plate, quiet, logo, card, ink, named }
                     })
                     .collect();
                 DockRow { title: drawn.title, apps: ModelRc::from(std::rc::Rc::new(VecModel::from(apps))) }
             })
             .collect();
+        let counts: Vec<i32> = self.rows.iter().map(|r| r.tiles.len() as i32).collect();
+        ctx.ui.global::<AppGridState>().set_counts(ModelRc::from(std::rc::Rc::new(VecModel::from(counts))));
         state.set_longest(self.rows.iter().map(|r| r.tiles.len()).max().unwrap_or(1) as i32);
         // The app it was on may have moved, or its row be shorter now.
         let (row, col) = self
@@ -135,14 +206,16 @@ impl Dock {
         state.set_col(col as i32);
         state.set_rows(ModelRc::from(std::rc::Rc::new(VecModel::from(rows))));
         state.set_empty(living_room::is_empty_home(&self.rows));
-        let layout = Layout::resolve(&SLOTS, ctx.shared.home_widgets.get(ID).map(Vec::as_slice));
-        self.slots = ["left", "middle", "right"].map(|slot| layout.in_slot(slot).to_string());
+        living_room::show_weather_words(ctx);
+        let layout = Layout::resolve(self.kind.slots, ctx.shared.home_widgets.get(id).map(Vec::as_slice));
+        self.slots = PLACES.map(|slot| layout.in_slot(slot).to_string());
         state.set_slot_left(self.slots[0].as_str().into());
         state.set_slot_middle(self.slots[1].as_str().into());
         state.set_slot_right(self.slots[2].as_str().into());
+        state.set_slot_main(self.slots[3].as_str().into());
         // The shell's own settings (shell.json `options`, chosen in Themes).
-        state.set_solid(ctx.shared.shell_option(ID, "panels") == "solid");
-        state.set_same_size(ctx.shared.shell_option(ID, "selected-app") == "same");
+        state.set_solid(ctx.shared.shell_option(id, "panels") == "solid");
+        state.set_same_size(ctx.shared.shell_option(id, "selected-app") == "same");
         if self.open == Open::Weather && !self.slots.iter().any(|w| w == "weather") {
             self.set_open(ctx, Open::Nothing);
         }
@@ -188,19 +261,21 @@ impl Dock {
 
     /// The corner's items, left to right (ui/screens/dock/screen.slint `Corner`).
     fn corner(&self, ctx: &Ctx) -> Vec<&'static str> {
+        let playing = ctx.ui.global::<NowPlaying>().get_shown();
+        let warned = ctx.ui.global::<HomeData>().get_network_warning() && !self.slots.iter().any(|w| w == "network");
+        let in_place = |place: &str| PLACES.iter().position(|p| *p == place).map_or("", |i| self.slots[i].as_str());
         let mut items = Vec::new();
-        if ctx.ui.global::<NowPlaying>().get_shown() {
-            items.push(SONG);
+        for place in self.kind.order {
+            match *place {
+                SETTINGS => items.push(SETTINGS),
+                SONG => items.extend([playing.then_some(SONG), warned.then_some(NETWORK)].into_iter().flatten()),
+                place => match in_place(place) {
+                    "weather" => items.push(WEATHER),
+                    "network" => items.push(NETWORK),
+                    _ => {}
+                },
+            }
         }
-        if ctx.ui.global::<HomeData>().get_network_warning() && !self.slots.iter().any(|w| w == "network") {
-            items.push(NETWORK);
-        }
-        items.extend(self.slots.iter().filter_map(|w| match w.as_str() {
-            "weather" => Some(WEATHER),
-            "network" => Some(NETWORK),
-            _ => None,
-        }));
-        items.push(SETTINGS);
         items
     }
 
@@ -238,8 +313,8 @@ impl Dock {
         buttons.iter().find(|b| **b == now_playing::PLAY_PAUSE).or(buttons.first()).copied()
     }
 
-    fn is_home(ctx: &Ctx) -> bool {
-        ctx.shared.home == ID
+    fn is_home(&self, ctx: &Ctx) -> bool {
+        ctx.shared.home == self.kind.id
     }
 }
 
@@ -266,13 +341,19 @@ impl Screen for Dock {
     }
 
     fn data_changed(&mut self, ctx: &mut Ctx) {
-        if Self::is_home(ctx) {
+        if self.is_home(ctx) {
             self.show(ctx);
+            // The selected app may have moved: the focus goes with it.
+            let item = self.dock_item(ctx);
+            let focused = ctx.ui.global::<Focus>().get_focused();
+            if tile_position(&focused).is_some() && focused != item.as_str() {
+                ctx.focus_item(&item);
+            }
         }
     }
 
     fn skin_changed(&mut self, ctx: &mut Ctx, _look: &crate::skin::Look) {
-        if Self::is_home(ctx) {
+        if self.is_home(ctx) {
             self.show(ctx);
         }
     }
@@ -297,12 +378,25 @@ impl Screen for Dock {
         if let Some((r, c)) = tile_position(from) {
             let last = self.rows.get(r)?.tiles.len().checked_sub(1)?;
             let tile = |r: usize, c: usize| Some(format!("tile-{r}-{c}"));
+            // What plays first, then the weather.
+            let up = || {
+                let corner = self.corner(ctx);
+                corner.iter().find(|i| **i == SONG).or(corner.first()).map(ToString::to_string)
+            };
+            if let (Some(across), Action::Up | Action::Down) = (self.kind.across, action) {
+                let counts: Vec<usize> = self.rows.iter().map(|r| r.tiles.len()).collect();
+                let down = action == Action::Down;
+                return match next_line(&counts, (r, c), across(ctx).max(1), down) {
+                    Some((r, c)) => tile(r, c),
+                    None if down => stay,
+                    None => up(),
+                };
+            }
             return match action {
                 Action::Left => tile(r, c.saturating_sub(1)),
                 Action::Right => tile(r, (c + 1).min(last)),
                 Action::Up if r > 0 => tile(r - 1, c.min(self.rows[r - 1].tiles.len().saturating_sub(1))),
-                // What plays first, then the weather.
-                Action::Up => self.corner(ctx).first().map(ToString::to_string),
+                Action::Up => up(),
                 Action::Down => match self.rows.get(r + 1) {
                     Some(next) => tile(r + 1, c.min(next.tiles.len().saturating_sub(1))),
                     None => stay,
@@ -402,6 +496,19 @@ mod tests {
         assert_eq!(beside(&line, WEATHER, Action::Right).as_deref(), Some(SETTINGS));
         assert_eq!(beside(&line, SETTINGS, Action::Right).as_deref(), Some(SETTINGS));
         assert_eq!(beside(&line, SONG, Action::Right), None);
+    }
+
+    #[test]
+    fn up_and_down_go_line_by_line_through_long_rows() {
+        // Three apps, then fourteen on three lines of six, six and two.
+        let next = |at, down| next_line(&[3, 14], at, 6, down);
+        assert_eq!(next((0, 1), true), Some((1, 1)));
+        assert_eq!(next((1, 1), true), Some((1, 7)));
+        assert_eq!(next((1, 10), true), Some((1, 13)), "a short line: its last app");
+        assert_eq!(next((1, 13), true), None);
+        assert_eq!(next((1, 12), false), Some((1, 6)));
+        assert_eq!(next((1, 5), false), Some((0, 2)));
+        assert_eq!(next((0, 0), false), None);
     }
 
     #[test]

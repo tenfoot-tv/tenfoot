@@ -427,7 +427,7 @@ fn each_press_has_its_sound_once_sounds_are_on() {
     assert_eq!(played(), [Sound::Side, Sound::Ok, Sound::Back], "Home has none");
 
     // The switch is for every home screen, each with its own sounds.
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     common::settle();
     act(app, Action::Right);
     assert_eq!(played().len(), 4);

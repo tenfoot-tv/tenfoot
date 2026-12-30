@@ -11,9 +11,6 @@ import "fonts/lexend-450.ttf";
 import "fonts/lexend-650.ttf";
 import "fonts/inter-tight-450.ttf";
 import "fonts/inter-tight-700.ttf";
-import "fonts/barlow-sc-500.ttf";
-import "fonts/barlow-sc-600.ttf";
-import "fonts/barlow-sc-700.ttf";
 import "fonts/figtree-500.ttf";
 import "fonts/figtree-600.ttf";
 import "fonts/figtree-700.ttf";
@@ -50,11 +47,11 @@ import { FilePicker, PickerRow as FilePickerRow, PickerState, PickerTokens } fro
 import { BrowserData, BrowserEntry } from "core/browser.slint";
 import { SideItem } from "core/glass/parts.slint";
 import { Voice, VoiceOverlay } from "core/voice/overlay.slint";
-import { LivingRoomScreen } from "screens/living-room/screen.slint";
 import { LavenderScreen } from "screens/lavender/screen.slint";
-import { GuideScreen } from "screens/guide/screen.slint";
 import { OneRowScreen } from "screens/one-row/screen.slint";
 import { DockScreen } from "screens/dock/screen.slint";
+import { NoDockScreen } from "screens/no-dock/screen.slint";
+import { AppGridScreen } from "screens/app-grid/screen.slint";
 import { SplitScreen } from "screens/split/screen.slint";
 import { PopStickerScreen } from "screens/pop-sticker/screen.slint";
 import { RainyWindowScreen } from "screens/rainy-window/screen.slint";
@@ -85,9 +82,10 @@ export { Tokens, FocusStyle, SystemLook, GlassNav, GlassTokens, Choices, Focus, 
 // sizes (<Name>Tokens). Put everything a screen's Rust module needs in these.
 export { LivingRoomState, LivingRoomTokens } from "screens/living-room/screen.slint";
 export { LavenderState, LavenderTokens } from "screens/lavender/screen.slint";
-export { GuideState, GuideTokens, GuideLine } from "screens/guide/screen.slint";
 export { OneRowState, OneRowTokens } from "screens/one-row/screen.slint";
 export { DockState, DockTokens } from "screens/dock/screen.slint";
+export { NoDockTokens } from "screens/no-dock/screen.slint";
+export { AppGridState, AppGridTokens, GridShape } from "screens/app-grid/screen.slint";
 export { SplitState, SplitTokens } from "screens/split/screen.slint";
 export { PopStickerState, PopStickerTokens } from "screens/pop-sticker/screen.slint";
 export { RainyWindowState, RainyWindowTokens } from "screens/rainy-window/screen.slint";
@@ -189,20 +187,23 @@ export component AppWindow inherits Window {
             height: parent.height;
         }
 
-        if Nav.screen == "living-room": LivingRoomScreen {
-            width: parent.width;
-            height: parent.height;
-        }
         if Nav.screen == "lavender": LavenderScreen {
             width: parent.width;
             height: parent.height;
         }
-        if Nav.screen == "guide": GuideScreen { width: parent.width; height: parent.height; }
         if Nav.screen == "one-row": OneRowScreen {
             width: parent.width;
             height: parent.height;
         }
         if Nav.screen == "dock": DockScreen {
+            width: parent.width;
+            height: parent.height;
+        }
+        if Nav.screen == "no-dock": NoDockScreen {
+            width: parent.width;
+            height: parent.height;
+        }
+        if Nav.screen == "app-grid": AppGridScreen {
             width: parent.width;
             height: parent.height;
         }
@@ -218,7 +219,7 @@ export component AppWindow inherits Window {
             width: parent.width;
             height: parent.height;
         }
-        if Nav.screen == "split-horizon" || Nav.screen == "horizon-minimal": SplitHorizonScreen {
+        if Nav.screen == "split-horizon": SplitHorizonScreen {
             width: parent.width;
             height: parent.height;
         }
@@ -301,8 +302,8 @@ export component AppWindow inherits Window {
 
         if Nav.screen == Nav.home && Nav.sleep-minutes > 0 && Nav.notice == "": Rectangle {
             // Keep the clock, weather and both ends of a shelf clear at large text.
-            property <bool> footer-busy: Nav.home == "living-room" || Nav.home == "one-row" || Nav.home == "horizon-minimal" || Nav.home == "dock";
-            x: Nav.home == "discover-rail" ? parent.width - self.width - Tokens.space-xl : Nav.home == "dock" ? Tokens.space-xxl : (parent.width - self.width) / 2;
+            property <bool> footer-busy: Nav.home == "one-row" || Nav.home == "dock" || Nav.home == "no-dock" || Nav.home == "app-grid";
+            x: Nav.home == "discover-rail" ? parent.width - self.width - Tokens.space-xl : Nav.home == "dock" || Nav.home == "app-grid" ? Tokens.space-xxl : (parent.width - self.width) / 2;
             y: Nav.home == "discover-rail" ? Tokens.space-xl + Tokens.space-l
                 : Nav.home == "estuary" ? Tokens.space-xs
                 : Nav.home == "nebula" ? parent.height / 2 - self.height

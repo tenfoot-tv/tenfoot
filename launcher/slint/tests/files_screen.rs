@@ -19,7 +19,7 @@ use tenfoot_ui::link::offline::Replies;
 use tenfoot_ui::{FilesState, HomeData, PickerState, SettingsState};
 
 /// One home screen in the glass look, one with the plain pages.
-const LOOKS: [&str; 2] = ["blue-bar", "living-room"];
+const LOOKS: [&str; 2] = ["blue-bar", "one-row"];
 
 #[test]
 fn files_screen() {
@@ -236,12 +236,12 @@ fn the_tile_opens_the_screen() {
     entry.launch = Launch::BuiltIn { screen: "files".into() };
     paths.save_app(&entry).expect("saved");
     receive(app, DaemonMessage::ConfigChanged { what: ConfigFile::Apps });
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     choose(app, "tile-0-1");
     assert_eq!(on(app), "files");
     assert!(!app.borrow().sent().iter().any(|m| matches!(m, UiMessage::Launch { .. })));
     act(app, Action::Back);
-    assert_eq!(on(app), "living-room");
+    assert_eq!(on(app), "one-row");
 }
 
 fn every_size_keeps_the_focus_in_view() {
@@ -301,7 +301,7 @@ fn save(app: &AppRc, name: &str) {
 fn files_pictures() {
     common::init();
     let app = common::app();
-    for (home, name) in [("blue-bar", "blue-bar"), ("living-room", "living-room")] {
+    for (home, name) in [("blue-bar", "blue-bar"), ("one-row", "one-row")] {
         common::set_under(home);
         for (scale, tag) in [(1.0, ""), (2.0, "-2x")] {
             let show = |screen: &str, view: &str| common::show(&app, screen, view, common::display(false, scale));

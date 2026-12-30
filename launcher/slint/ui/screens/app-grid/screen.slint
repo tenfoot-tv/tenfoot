@@ -1,0 +1,312 @@
+// App Grid (the owner's picks of 29 December 2026): every row of apps under
+// its name, as cards in the apps' own colours with their logo and name, over
+// a darkened picture. What plays, the weather, Settings and the time stand at
+// the top right.
+//
+// - A row goes on to a second line instead of off the screen. As many cards
+//   stand side by side as fit at the text size in use.
+// - The page moves by whole lines (`scroll`, src/screens/app_grid.rs), so the
+//   topmost line is never cut; the next one shows at the bottom edge.
+// - The forecast and the player are the Dock's (ui/screens/dock/screen.slint,
+//   src/screens/dock/).
+//
+// Focus ids: as on the Dock.
+
+import { MotionTokens, Tokens } from "../../tokens.slint";
+import { Fade, Focusable, Glide } from "../../core/focus.slint";
+import { Label } from "../../core/widgets.slint";
+import { Nav } from "../../core/data.slint";
+import { AppPicture, Placeholder, PlusGlyph } from "../../core/placeholder/placeholder.slint";
+import { MovingLayer } from "../../core/moving/layer.slint";
+import { LivingRoomTokens } from "../living-room/tokens.slint";
+import { Corner, DockApp, DockState, DockTokens, OpenCards } from "../dock/screen.slint";
+import { AppGridTokens } from "tokens.slint";
+
+export { AppGridTokens }
+
+export struct GridShape {
+    // The cards side by side.
+    across: int,
+    // How tall what shows of the page is, a card, the way from one line to the
+    // next, a row's name with the gap under it, and the gap above the next name.
+    view: length,
+    card: length,
+    line: length,
+    title: length,
+    row-gap: length,
+}
+
+export global AppGridState {
+    // The apps in each row.
+    in property <[int]> counts;
+    // The cards side by side, for the arrow keys.
+    out property <int> across: 6;
+    // Where a row starts on the page, and how far the page is moved up from
+    // `from` so that the app shows (src/screens/app_grid.rs).
+    pure callback row-top(/* counts */ [int], /* row */ int, GridShape) -> length;
+    pure callback scroll(/* counts */ [int], /* from */ length, /* row */ int, /* col */ int, GridShape) -> length;
+    public function set-across(n: int) {
+        root.across = n;
+    }
+}
+
+component GridCard inherits Focusable {
+    in property <DockApp> app;
+    in property <bool> shown;
+    property <bool> pictured: root.app.data.kind != 0;
+    property <length> lead: root.pictured ? AppGridTokens.icon + AppGridTokens.icon-gap : 0;
+    property <length> name-room: root.width - 2 * AppGridTokens.pad - root.lead;
+    property <bool> fits: big.preferred-width <= root.name-room;
+    property <length> name-w: min(root.name-room, (root.fits ? big.preferred-width : small.preferred-width) + Tokens.hairline);
+    property <length> start: (root.width - root.lead - root.name-w) / 2;
+    label: root.app.data.running ? root.app.data.name + ", still open" : root.app.data.name;
+    radius: AppGridTokens.radius;
+    Rectangle {
+        border-radius: AppGridTokens.radius;
+        background: root.app.card;
+        opacity: root.shown ? 1 : 0;
+        animate opacity {
+            duration: Tokens.motion-fade;
+            easing: MotionTokens.ease;
+        }
+        if root.app.data.kind == 1 && Placeholder.is-add(root.app.data): PlusGlyph {
+            x: root.start;
+            y: (parent.height - self.height) / 2;
+            size: AppGridTokens.icon;
+            line: AppGridTokens.icon * Tokens.icon-stroke-share;
+            ink: root.app.ink;
+        }
+        if root.app.data.kind == 1 && !Placeholder.is-add(root.app.data): Image {
+            x: root.start;
+            y: (parent.height - self.height) / 2;
+            width: AppGridTokens.icon;
+            height: self.width;
+            source: root.app.data.icon;
+            colorize: root.app.ink;
+            accessible-role: none;
+        }
+        if root.app.named: AppPicture {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(parent.width - 2 * AppGridTokens.pad, AppGridTokens.wordmark);
+            height: self.width;
+            data: root.app.data;
+        }
+        if root.app.data.kind == 2 && !root.app.named: AppPicture {
+            x: root.start;
+            y: (parent.height - self.height) / 2;
+            width: AppGridTokens.icon;
+            height: self.width;
+            data: root.app.data;
+            plate: root.app.data.bare;
+            inset: root.app.data.bare && root.app.data.plate.alpha > 0 ? self.width * AppGridTokens.plate-inset : 0;
+            radius: DockTokens.icon-radius;
+        }
+        if !root.app.named: Label {
+            x: root.start + root.lead;
+            y: 0;
+            width: root.name-w;
+            height: parent.height;
+            text: root.app.data.name;
+            max-lines: root.fits ? 1 : 2;
+            full-text-elsewhere: true;
+            vertical-alignment: center;
+            horizontal-alignment: root.pictured ? TextHorizontalAlignment.left : TextHorizontalAlignment.center;
+            font-family: Tokens.font-display;
+            font-size: root.fits ? AppGridTokens.name-size : AppGridTokens.name-small;
+            font-weight: Tokens.font-weight-strong;
+            color: root.app.ink;
+        }
+        if root.app.data.running: Rectangle {
+            x: parent.width - self.width - AppGridTokens.pad;
+            y: AppGridTokens.pad;
+            width: DockTokens.dot;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: LivingRoomTokens.running;
+            border-width: Tokens.hairline;
+            border-color: root.app.ink;
+        }
+        big := Text {
+            visible: false;
+            text: root.app.data.name;
+            font-family: Tokens.font-display;
+            font-size: AppGridTokens.name-size;
+            font-weight: Tokens.font-weight-strong;
+            accessible-role: none;
+        }
+        small := Text {
+            visible: false;
+            text: root.app.data.name;
+            font-family: Tokens.font-display;
+            font-size: AppGridTokens.name-small;
+            font-weight: Tokens.font-weight-strong;
+            accessible-role: none;
+        }
+    }
+}
+
+export component AppGridScreen inherits Rectangle {
+    property <length> side: AppGridTokens.side;
+    property <length> room: root.width - 2 * root.side;
+    property <int> across: max(AppGridTokens.least, floor((root.room + AppGridTokens.gap) / (AppGridTokens.card-w + AppGridTokens.gap)));
+    property <length> card-w: (root.room - (root.across - 1) * AppGridTokens.gap) / root.across;
+    property <length> page-y: corner.y + corner.height;
+    property <GridShape> shape: {
+        across: root.across,
+        view: root.height - root.page-y - AppGridTokens.bottom,
+        card: AppGridTokens.card-h,
+        line: AppGridTokens.card-h + AppGridTokens.line-gap,
+        title: title-probe.preferred-height + AppGridTokens.title-gap,
+        row-gap: AppGridTokens.row-gap,
+    };
+    property <length> scroll;
+    function fit() {
+        AppGridState.set-across(root.across);
+        root.scroll = AppGridState.scroll(AppGridState.counts, root.scroll, DockState.row, DockState.col, root.shape);
+    }
+    property <int> at-row: DockState.row;
+    property <int> at-col: DockState.col;
+    property <[int]> counts: AppGridState.counts;
+    changed at-row => {
+        fit();
+    }
+    changed at-col => {
+        fit();
+    }
+    changed counts => {
+        fit();
+    }
+    changed shape => {
+        fit();
+    }
+
+    background: Tokens.color-background;
+    init => {
+        Nav.notice-in-screen = true;
+        fit();
+    }
+    if Tokens.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Tokens.wallpaper;
+        image-fit: cover;
+    }
+    MovingLayer {
+        width: parent.width;
+        height: parent.height;
+    }
+    Rectangle {
+        background: DockTokens.face.with-alpha(DockTokens.clear);
+    }
+
+    // The apps come first in the tree, so Home lands on the first one.
+    Fade {
+        to-opacity: DockState.open == "weather" ? 0 : 1;
+        duration: Tokens.motion-fade;
+        Rectangle {
+            x: 0;
+            y: root.page-y - AppGridTokens.bleed;
+            width: root.width;
+            height: root.height - self.y;
+            clip: true;
+            Glide {
+                to-x: 0;
+                to-y: AppGridTokens.bleed - root.scroll;
+                width: root.width;
+                height: root.height;
+                for row[r] in DockState.rows: block := Rectangle {
+                    property <length> top: AppGridState.row-top(AppGridState.counts, r, root.shape);
+                    x: 0;
+                    y: self.top;
+                    width: root.width;
+                    height: root.shape.title + ceil(row.apps.length / root.across) * root.shape.line;
+                    // The row's name, said in full where it is shortened.
+                    if !DockState.empty: Rectangle {
+                        x: root.side;
+                        y: 0;
+                        width: root.room;
+                        height: title-probe.preferred-height;
+                        accessible-role: groupbox;
+                        accessible-label: row.title;
+                        opacity: block.top >= root.scroll - Tokens.clip-tolerance ? 1 : 0;
+                        animate opacity {
+                            duration: Tokens.motion-fade;
+                            easing: MotionTokens.ease;
+                        }
+                        Label {
+                            x: 0;
+                            width: min(self.preferred-width, parent.width);
+                            height: parent.height;
+                            text: row.title;
+                            wrap: no-wrap;
+                            max-lines: 1;
+                            full-text-elsewhere: true;
+                            font-family: Tokens.font-display;
+                            font-size: AppGridTokens.title-size;
+                            font-weight: Tokens.font-weight-strong;
+                        }
+                    }
+                    for app[i] in row.apps: place := Rectangle {
+                        property <int> line: floor(i / root.across);
+                        property <length> grow-x: self.width * (AppGridTokens.grow - 1) / 2;
+                        property <length> grow-y: self.height * (AppGridTokens.grow - 1) / 2;
+                        x: root.side + mod(i, root.across) * (root.card-w + AppGridTokens.gap);
+                        y: root.shape.title + self.line * root.shape.line;
+                        width: root.card-w;
+                        height: root.shape.card;
+                        // The focused card grows by moving its corners out.
+                        card := GridCard {
+                            fid: "tile-" + r + "-" + i;
+                            app: app;
+                            shown: block.top + place.y >= root.scroll - Tokens.clip-tolerance;
+                            x: self.has-focus ? -place.grow-x : 0;
+                            y: self.has-focus ? -place.grow-y : 0;
+                            width: parent.width - 2 * self.x;
+                            height: parent.height - 2 * self.y;
+                            animate x, y {
+                                duration: Tokens.motion-focus;
+                                easing: MotionTokens.ease;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if DockState.empty: Label {
+            x: root.side;
+            y: root.page-y + root.shape.title + root.shape.line;
+            width: root.room;
+            height: self.preferred-height;
+            text: "Add your first app and it will show up here.";
+            prose: true;
+            font-size: AppGridTokens.title-size;
+        }
+    }
+
+    corner := Corner {
+        plain: true;
+        right-last: true;
+        size: AppGridTokens.line-size;
+        most: root.room;
+        x: parent.width - root.side + DockTokens.bar-pad + DockTokens.item-pad - self.width;
+        y: AppGridTokens.top;
+    }
+
+    OpenCards {
+        width: parent.width;
+        height: parent.height;
+        corner-bottom: corner.y + corner.height;
+        foot: 0;
+        solid-card: true;
+    }
+
+    title-probe := Text {
+        visible: false;
+        text: "Mg";
+        font-family: Tokens.font-display;
+        font-size: AppGridTokens.title-size;
+        font-weight: Tokens.font-weight-strong;
+        accessible-role: none;
+    }
+}

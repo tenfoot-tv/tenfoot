@@ -191,3 +191,12 @@ or Apache-2.0); the encryption is `rustls` with `ring`, which Tenfoot already us
 New installs start on the Dock. The selected app is wide, far past rule 5's 6 % growth: a per-screen exception to that
 limit only, and the setting "Same size" takes it away. Its focus move still takes 150 ms. See-through panels are drawn
 without blur; they get as dark as the picture behind them needs for 7:1. Icons keep their own colors in the dock.
+
+## The home screens that stay (owner, 30 December 2026)
+
+Kept as they were: Rainy Window, Nebula, One row, and the copies of other players' looks. Changed, each picked from
+a before and after: Split Horizon and Discover Rail (an app's logo fills its card, no drawn pictures), Lavender (even
+spacing), Pop Sticker and Split (real logos). Removed: Living Room, Guide and Split Horizon Minimal. Added: No Dock
+(the selected logo is larger with its name under it, no line or pill) and App Grid.
+
+On No Dock the selected logo grows far past rule 5's 6 %: the same per-screen exception as the Dock's.

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Living Room",
-  "shell": "living-room",
+  "shell": "one-row",
   "colors": {
     "background": "#141833",
     "surface": "#0a0f24cc",

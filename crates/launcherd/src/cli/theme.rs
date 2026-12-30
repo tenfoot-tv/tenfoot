@@ -64,7 +64,7 @@ mod tests {
         assert!(run_in(&paths, &args(&["set", "missing"])).is_err());
         assert!(run_in(&paths, &args(&["reset"])).is_ok());
         assert_eq!(paths.load_config().unwrap().active_skin, "default");
-        assert!(run_in(&paths, &args(&["reset-shell", "living-room"])).unwrap().contains("Living Room"));
+        assert!(run_in(&paths, &args(&["reset-shell", "one-row"])).unwrap().contains("One row"));
 
         for bad in [&[][..], &["set"][..], &["reset", "x"][..], &["import"][..], &["paint"][..]] {
             assert!(run_in(&paths, &args(bad)).unwrap_err().starts_with("usage"), "{bad:?}");

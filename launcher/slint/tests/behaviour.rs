@@ -49,7 +49,7 @@ fn behaviour() {
     common::init();
     // Offline link.
     launch_opens_and_returns_to_the_tile();
-    home_inside_an_app_lands_on_the_first_item();
+    home_inside_an_app_lands_where_the_home_screen_says();
     a_failed_launch_shows_a_notice_and_keeps_the_tile();
     opening_covers_the_screen_from_the_click();
     home_works_from_anywhere();
@@ -245,7 +245,7 @@ fn launch_opens_and_returns_to_the_tile() {
     assert!(app.borrow().visible(), "the window shows again on the way back");
     assert!(app.borrow().heartbeat());
     assert_eq!(opening(&app), "");
-    assert_eq!(app.borrow().current_screen(), "living-room");
+    assert_eq!(app.borrow().current_screen(), tenfoot_ui::screens::DEFAULT_HOME);
     assert_eq!(focused(&app), "tile-0-1", "the tile that was opened has the focus");
     assert_home_frame(&app, "on the way back");
     state(&app, SessionState::Home);
@@ -254,19 +254,25 @@ fn launch_opens_and_returns_to_the_tile() {
 }
 
 /// Home pressed inside the app (the daemon closes it; the UI only hears the
-/// states): Home's rule, the home screen's first item.
-fn home_inside_an_app_lands_on_the_first_item() {
-    let replies = Replies::default();
-    let app = offline(&replies);
-    let first = first_item(&app);
-    focus(&app, "tile-0-2");
-    press(&app, Key::Return);
-    state(&app, SessionState::App { app_ids: vec!["youtube".into()] });
-    state(&app, SessionState::Returning);
-    state(&app, SessionState::Home);
-    assert_eq!(focused(&app), first);
-    assert_eq!(opening(&app), "");
-    one_focus(&app, "after Home inside an app");
+/// states): the app just used on a home screen that remembers it
+/// (`Screen::return_focus`), the first item on any other.
+fn home_inside_an_app_lands_where_the_home_screen_says() {
+    for (shell, remembers) in [("dock", true), ("lavender", false)] {
+        let replies = Replies::default();
+        let app = offline(&replies);
+        app.borrow_mut().set_home(shell);
+        common::settle();
+        press(&app, Key::Home);
+        let first = first_item(&app);
+        focus(&app, "tile-0-2");
+        press(&app, Key::Return);
+        state(&app, SessionState::App { app_ids: vec!["youtube".into()] });
+        state(&app, SessionState::Returning);
+        state(&app, SessionState::Home);
+        assert_eq!(focused(&app), if remembers { "tile-0-2".to_string() } else { first }, "{shell}");
+        assert_eq!(opening(&app), "");
+        one_focus(&app, "after Home inside an app");
+    }
 }
 
 /// `launchFailed`: a plain notice, no "Opening ...", the same tile focused,
@@ -321,7 +327,7 @@ fn opening_covers_the_screen_from_the_click() {
         app.borrow_mut().set_display(common::display(lite, 1.0));
         common::settle();
         replies.push("launch", vec![]); // the daemon has not answered yet
-        focus(&app, "tile-1-0");
+        focus(&app, "tile-0-1");
         focus(&app, "tile-0-0");
         press(&app, Key::Return);
         assert_eq!(opening(&app), "Stremio", "lite {lite}");
@@ -360,7 +366,7 @@ fn home_works_from_anywhere() {
     let mut places: Vec<(String, Place)> = vec![(
         "the home screen".into(),
         Box::new(|app: &AppRc| {
-            focus(app, "tile-1-2");
+            focus(app, "tile-0-2");
         }),
     )];
     let settings_last = tenfoot_ui::screens::settings::VIEWS.last().copied().unwrap_or("");
@@ -594,14 +600,14 @@ fn text_fields_take_typing() {
     one_focus(&app, "in the address field");
 }
 
-/// The Living Room, its one-row version and the Dock draw the launcher's notice
+/// One row and the Dock draw the launcher's notice
 /// themselves (above the first dock): the core's overlay stays hidden, so the
 /// notice shows once.
 fn home_screens_draw_the_notice_once() {
     let replies = Replies::default();
     let app = offline(&replies);
     let ui = app.borrow().ui().clone_strong();
-    for shell in ["living-room", "one-row", "dock"] {
+    for shell in ["one-row", "dock", "no-dock", "app-grid"] {
         app.borrow_mut().set_home(shell);
         common::settle();
         receive(&app, DaemonMessage::Notice { message: "YouTube did not open.".into() });
@@ -811,7 +817,7 @@ fn joined_app() -> (AppRc, Rc<Joined>) {
     let paths = ConfigPaths::new(&root);
     paths.save_app(&program("stremio", "Stremio")).expect("an app file");
     write_json(&paths.rows_file(), &RowsFile::single_row(vec!["stremio".into()])).expect("rows.json");
-    let config = Config { active_shell: "living-room".into(), ..Config::default() };
+    let config = Config { active_shell: "one-row".into(), ..Config::default() };
     paths.save_config(&config).expect("config.json");
 
     let opts = DaemonOptions {
@@ -908,14 +914,14 @@ fn most_used_first_and_only_when_home_starts_again() {
     assert_eq!(first_row(), ["roku", "stremio"], "the most opened first");
 
     counts(&[("roku", 3), ("stremio", 5)]);
-    focus(&app, "tile-0-1");
+    focus(&app, "tile-0-0");
     press(&app, Key::RightArrow);
     assert_eq!(first_row(), ["roku", "stremio"], "nothing moves while the person is at home");
     // Another file change (a rename in the tile menu) reloads the rows, but a
     // most-used row keeps its order until home starts again (like Recently used).
     receive(&app, DaemonMessage::ConfigChanged { what: launcher_core::protocol::ConfigFile::Rows });
     assert_eq!(first_row(), ["roku", "stremio"], "a reload of the rows leaves the order alone");
-    assert_eq!(focused(&app), "tile-0-2", "the focus stays where it was");
+    assert_eq!(focused(&app), "tile-0-1", "the focus stays where it was");
     press(&app, Key::Home);
     assert_eq!(first_row(), ["stremio", "roku"], "re-sorted when home starts again");
     assert_eq!(focused(&app), first_item(&app));
@@ -1071,7 +1077,7 @@ fn joined_add_launch_and_return() {
         _ => None,
     });
     assert_eq!(last_state, Some(SessionState::Home));
-    assert_eq!(focused(&app), first, "Home inside an app lands on the first item");
+    assert_eq!(focused(&app), first, "Home inside an app lands on the app just used, the first here");
     one_focus(&app, "after Home inside Stremio (joined)");
 }
 
@@ -1086,7 +1092,7 @@ fn a_scrolled_page_comes_back_up_and_its_header_stays() {
     let rings = |app: &AppRc| ElementHandle::find_by_element_id(app.borrow().ui(), "FocusRing::ring").count();
     let scroll = |app: &AppRc| app.borrow().ui().global::<tenfoot_ui::Focus>().get_scroll_y();
     for (screen, view, back, first) in [
-        ("themes", "", "themes-back", "themes-shell-living-room"),
+        ("themes", "", "themes-back", "themes-shell-one-row"),
         ("settings", "general", "settings-back", "general-autolaunch"),
     ] {
         common::show(&app, screen, view, common::display(false, 1.0));

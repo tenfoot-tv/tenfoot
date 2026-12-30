@@ -118,7 +118,7 @@ impl Rig {
         let d = Daemon::new(FakeDesktop::new(), opts, tx, Box::new(NoSession), 0);
         let mut rig = Rig { d, out, now: 0, root };
         rig.ui_appears();
-        rig.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+        rig.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
         // Past the UI's start allowance, so rules 1 and 6 are watching.
         rig.wait(4_000);
         rig.drain();
@@ -411,7 +411,7 @@ fn running_of(m: &[DaemonMessage]) -> Vec<Vec<String>> {
 #[test]
 fn a_new_ui_is_told_when_nothing_plays() {
     let mut r = Rig::new("nothingplays", &[], &[]);
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     let m = r.drain();
     assert!(m.contains(&DaemonMessage::NowPlaying { session: None }), "{m:?}");
 }
@@ -881,7 +881,7 @@ fn ui_crash_restarts_with_backoff_and_safe_theme_after_three() {
         assert_eq!(last.app, UI_KEY);
         assert_eq!(last.args.iter().any(|a| a == SAFE_THEME_FLAG), round == 3, "round {round}");
         r.ui_appears();
-        r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+        r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
         r.wait(4_000);
     }
     assert!(r.drain().iter().any(|m| matches!(m, DaemonMessage::ThemeReset { .. })));
@@ -1371,7 +1371,7 @@ fn run_loop_handles_messages_and_ends_when_the_pipes_close() {
     let (tx, rx) = channel();
     let (reply, replies) = channel();
     tx.send(Incoming::UiConnected).unwrap();
-    tx.send(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() })).unwrap();
+    tx.send(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() })).unwrap();
     tx.send(Incoming::ctl(CtlRequest::Status, reply)).unwrap();
     drop(tx);
     run_loop(&mut d, &rx, &Stepping(std::cell::Cell::new(0)));
@@ -1440,7 +1440,7 @@ fn ready_sends_the_skin_and_display() {
     d.handle(Incoming::Ui(UiMessage::Setup { id: 1, request: SetupRequest::LoadProgress }), 6);
     let m: Vec<DaemonMessage> = out.try_iter().collect();
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::SetupReply { id: 1, ok: true, .. })), "{m:?}");
-    d.handle(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() }), 10);
+    d.handle(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() }), 10);
     let m: Vec<DaemonMessage> = out.try_iter().collect();
     assert!(m.contains(&DaemonMessage::InputMap { remapped_keys: vec![166] }), "{m:?}");
     assert!(
@@ -1529,7 +1529,7 @@ fn shell_settings_reset_and_code_files() {
     use std::collections::BTreeMap;
 
     let mut r = Rig::new("shell-settings", &[], &[]);
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     let m = r.drain();
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::ShellSettings { options, .. } if options.is_empty())), "{m:?}");
 
@@ -1548,20 +1548,19 @@ fn shell_settings_reset_and_code_files() {
     r.ui(UiMessage::ShellSettings { shell: "nowhere".into(), options: BTreeMap::new() });
     r.drain();
 
-    // Living Room colours saved, away to Lavender and back: they come back.
-    let mut skin = launcher_core::theme::safe_skin("living-room");
+    // One row colours saved, away to Lavender and back: they come back.
+    let mut skin = launcher_core::theme::safe_skin("one-row");
     skin.name = "Blue".into();
     skin.colors.accent = launcher_core::skin::HexColor::parse("#7fb2ff").unwrap();
     r.ui(UiMessage::Theme(ThemeRequest::Save { skin: Box::new(skin.clone()) }));
     let m = r.drain();
     assert!(
-        m.iter().any(
-            |x| matches!(x, DaemonMessage::ShellSettings { skins, .. } if skins.get("living-room") == Some(&skin))
-        ),
+        m.iter()
+            .any(|x| matches!(x, DaemonMessage::ShellSettings { skins, .. } if skins.get("one-row") == Some(&skin))),
         "{m:?}"
     );
     r.ui(UiMessage::Theme(ThemeRequest::Shell { shell: "lavender".into() }));
-    r.ui(UiMessage::Theme(ThemeRequest::Shell { shell: "living-room".into() }));
+    r.ui(UiMessage::Theme(ThemeRequest::Shell { shell: "one-row".into() }));
     let m = r.drain();
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: Some(s), .. } if **s == skin)), "{m:?}");
 
@@ -1578,15 +1577,15 @@ fn shell_settings_reset_and_code_files() {
     r.ui(UiMessage::Theme(ThemeRequest::ImportFile { file: "blue.txt".into() }));
     assert!(r.drain().iter().any(|x| matches!(x, DaemonMessage::Skin { skin: Some(_), .. })));
 
-    // Reset Lavender: its name setting goes, the Living Room keeps its colours.
+    // Reset Lavender: its name setting goes, One row keeps its colours.
     r.ui(UiMessage::Theme(ThemeRequest::ResetShell { shell: "lavender".into() }));
     let m = r.drain();
     assert!(stored(&m).expect("answered").is_empty(), "{m:?}");
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::UiSettings { .. })), "{m:?}");
     let config = ConfigPaths::new(&r.root).load_config().unwrap();
-    assert!(config.shell_skins.contains_key("living-room"));
-    // Reset the Living Room: its own colours again.
-    r.ui(UiMessage::Theme(ThemeRequest::ResetShell { shell: "living-room".into() }));
+    assert!(config.shell_skins.contains_key("one-row"));
+    // Reset One row: its own colours again.
+    r.ui(UiMessage::Theme(ThemeRequest::ResetShell { shell: "one-row".into() }));
     let m = r.drain();
     assert!(m.iter().any(|x| matches!(x, DaemonMessage::Skin { skin: None, .. })), "{m:?}");
 }
@@ -1610,7 +1609,7 @@ fn set_locked(file: &std::path::Path, locked: bool) {
 fn a_setting_that_could_not_be_saved_is_not_shown_as_saved() {
     use launcher_core::config::OnScreenKeyboard;
     let mut r = Rig::new("uisettings-unsaved", &[], &[]);
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     // A first save writes config.json; then it is made read-only.
     r.ui(UiMessage::UiSettings {
         on_screen_keyboard: None,
@@ -1669,7 +1668,7 @@ fn ui_settings_and_the_system_keyboard() {
     use launcherd::platform::fake::keyboard::FakeSystemKeyboard;
 
     let mut r = Rig::new("uisettings", &[], &[]);
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     let m = r.drain();
     let default = DaemonMessage::UiSettings {
         on_screen_keyboard: OnScreenKeyboard::Tenfoot,
@@ -1690,7 +1689,7 @@ fn ui_settings_and_the_system_keyboard() {
     });
     let place = |w: &str, s: &str, on| WidgetPlacement { widget: w.into(), slot: s.into(), on };
     let lr = vec![place("clock", "card", true), place("weather", "main", false)];
-    let widgets = HomeWidgets::from([("living-room".to_string(), lr.clone())]);
+    let widgets = HomeWidgets::from([("one-row".to_string(), lr.clone())]);
     r.ui(UiMessage::UiSettings {
         on_screen_keyboard: None,
         home_widgets: Some(widgets.clone()),
@@ -1719,7 +1718,7 @@ fn ui_settings_and_the_system_keyboard() {
     assert!(m.contains(&DaemonMessage::ConfigChanged { what: ConfigFile::Config }));
     let config = ConfigPaths::new(&r.root).load_config().unwrap();
     assert_eq!(config.on_screen_keyboard, OnScreenKeyboard::Off);
-    assert_eq!(config.home_widgets["living-room"], lr);
+    assert_eq!(config.home_widgets["one-row"], lr);
     assert_eq!(config.code_asks, asks);
     // Another shell's widgets leave this one's alone.
     let bc = HomeWidgets::from([("lavender".to_string(), vec![place("date", "side", true)])]);
@@ -1823,7 +1822,7 @@ fn network_status_and_wifi_on_the_fake() {
     r.d.handle(watcher(&wired), r.now);
     r.d.handle(watcher(&wired), r.now);
     assert_eq!(networks(&r.drain()), 1, "the same status is sent once");
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     assert!(r.drain().contains(&DaemonMessage::Network { status: wired.clone() }), "ready carries the status");
     assert_eq!(r.ctl(CtlRequest::Status).status.unwrap().network, wired);
 
@@ -1974,7 +1973,7 @@ fn home_hides_an_app_kept_open_and_its_tile_brings_it_back() {
     assert_eq!(last_running(&m), Some((ids(&["tube"]), ids(&["tube"]))));
     assert!(!m.iter().any(|x| matches!(x, DaemonMessage::AppExited { .. })));
     // A window that starts again hears it after `ready`.
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     assert_eq!(last_running(&r.drain()), Some((ids(&["tube"]), ids(&["tube"]))));
 
     // Its tile: the same window, full screen, no second start.
@@ -2253,7 +2252,7 @@ fn now_playing_goes_on_while_its_app_is_hidden() {
     let sent: Vec<MediaCommand> = commands.try_iter().collect();
     assert_eq!(sent, [MediaCommand::AtHome(true)], "only where the person is; the player is not touched");
     assert!(!r.drain().iter().any(|m| matches!(m, DaemonMessage::NowPlaying { .. })), "not taken away");
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     assert!(r.drain().contains(&message), "a new window hears it too");
 }
 
@@ -2368,7 +2367,7 @@ fn now_playing_follows_the_setting_and_home() {
     let message = DaemonMessage::NowPlaying { session: Some(song) };
     r.d.handle(Incoming::JobDone(JobDone { messages: vec![message.clone()], ..JobDone::default() }), r.now);
     assert_eq!(r.drain(), vec![message.clone()]);
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     assert!(r.drain().contains(&message), "sent again after ready");
 
     // An app in front, then home again.
@@ -2392,7 +2391,7 @@ fn now_playing_follows_the_setting_and_home() {
     let none = DaemonMessage::NowPlaying { session: None };
     r.d.handle(Incoming::JobDone(JobDone { messages: vec![none], ..JobDone::default() }), r.now);
     r.drain();
-    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() });
+    r.ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() });
     let m = r.drain();
     assert!(m.contains(&DaemonMessage::NowPlaying { session: None }), "{m:?}");
     assert!(!m.iter().any(|m| matches!(m, DaemonMessage::NowPlaying { session: Some(_) })));
@@ -2406,13 +2405,13 @@ fn an_older_themes_text_size_moves_into_the_one_text_size_at_start() {
     let root = std::env::temp_dir().join(format!("tvl-runloop-fold-text-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let paths = ConfigPaths::new(&root);
-    let mut skin = launcher_core::theme::safe_skin("living-room");
+    let mut skin = launcher_core::theme::safe_skin("one-row");
     skin.name = "Big blue".into();
     let name = launcher_core::theme::save_skin(&paths, &skin).unwrap();
     skin.text_scale = 1.5;
     launcher_core::config::write_json(&launcher_core::theme::skin_file(&paths, &name), &skin).unwrap();
     let mut config = paths.load_config().unwrap();
-    config.active_shell = "living-room".into();
+    config.active_shell = "one-row".into();
     config.active_skin = name.clone();
     paths.save_config(&config).unwrap();
 
@@ -2426,7 +2425,7 @@ fn an_older_themes_text_size_moves_into_the_one_text_size_at_start() {
     };
     let (out_tx, out_rx) = channel();
     let mut d = Daemon::new(FakeDesktop::new(), opts, out_tx, Box::new(NoSession), 0);
-    d.handle(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "living-room".into() }), 0);
+    d.handle(Incoming::Ui(UiMessage::Ready { protocol: PROTOCOL_VERSION, shell: "one-row".into() }), 0);
     let said: Vec<DaemonMessage> = out_rx.try_iter().collect();
     assert!(
         said.iter().any(|m| matches!(m, DaemonMessage::Display { text_scale, .. } if *text_scale == 1.5)),

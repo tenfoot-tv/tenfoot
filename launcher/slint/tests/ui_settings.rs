@@ -30,7 +30,7 @@ use slint::platform::Key;
 use tenfoot_ui::app::AppRc;
 use tenfoot_ui::core::input::KeyPress;
 use tenfoot_ui::core::keyboard::{self, KeyAct};
-use tenfoot_ui::{Keyboard, LivingRoomState, OneRowState, SettingsState, SetupState, ThemesState};
+use tenfoot_ui::{Keyboard, OneRowState, SettingsState, SetupState, ThemesState};
 
 #[test]
 fn ui_settings() {
@@ -194,7 +194,7 @@ fn keyboard_choice_in_setup() {
         one_focus(&app, &format!("after choosing {value} in setup"));
     }
     // The remote reaches it from the top of the step with Down only.
-    focus(&app, "look-living-room");
+    focus(&app, "look-one-row");
     let mut presses = 0;
     while !focused(&app).starts_with("keyboard-") && presses < 12 {
         act(&app, Action::Down);
@@ -353,22 +353,18 @@ fn back_on_with_the_remote_only() {
 
 fn slots(app: &AppRc, shell: &str) -> [String; 4] {
     let ui = app.borrow().ui().clone_strong();
-    if shell == "living-room" {
-        let s = ui.global::<LivingRoomState>();
-        [s.get_slot_main(), s.get_slot_under(), s.get_slot_chips(), s.get_slot_side()].map(|s| s.to_string())
-    } else if shell == "one-row" {
+    if shell == "one-row" {
         let s = ui.global::<OneRowState>();
         [s.get_slot_main(), s.get_slot_under(), s.get_slot_chips(), s.get_slot_side()].map(|s| s.to_string())
     } else {
-        panic!("{shell} has no Living Room slots")
+        panic!("{shell} does not have these slots")
     }
 }
 
 const DEFAULTS: [&str; 4] = ["clock", "date", "network", "weather"];
 
-/// Every built-in home shell with the Living Room's widget slots (Lavender
-/// has its own four places on its top line).
-const HOME_SHELLS: [&str; 2] = ["living-room", "one-row"];
+/// The built-in home shell with these four places.
+const HOME_SHELLS: [&str; 1] = ["one-row"];
 
 fn widget_defaults_are_the_old_home_screens() {
     let app = common::app();
@@ -379,7 +375,7 @@ fn widget_defaults_are_the_old_home_screens() {
     }
     // The Slint defaults are the same (the frame before the first `show`).
     let ui = app.borrow().ui().clone_strong();
-    let lr = ui.global::<LivingRoomState>();
+    let lr = ui.global::<OneRowState>();
     let defaults = [lr.get_slot_main(), lr.get_slot_under(), lr.get_slot_chips(), lr.get_slot_side()];
     assert_eq!(defaults.map(|s| s.to_string()), DEFAULTS.map(String::from));
 }
@@ -478,7 +474,7 @@ fn now_playing_switch_and_card() {
     };
 
     // Off by default: what plays is not shown.
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     common::settle();
     app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(song.clone()) });
     common::settle();
@@ -493,33 +489,32 @@ fn now_playing_switch_and_card() {
     assert!(ui.global::<SettingsState>().get_show_now_playing(), "the switch shows on");
     one_focus(&app, "after the switch");
 
-    for shell in ["living-room", "one-row"] {
-        app.borrow_mut().set_home(shell);
-        common::settle();
-        app.borrow_mut().show_view(shell, "");
-        common::settle();
-        assert!(card().get_shown(), "{shell}: the card shows");
-        assert_eq!(card().get_title(), "Stillwater Tides");
-        assert_eq!(card().get_spoken(), "Stillwater Tides by The Harbour Lights");
-        assert!(card().get_playing());
-        assert!(!card().get_can_previous(), "only the buttons the app allows");
-        assert!(!common::focus(&app, "now-playing-previous"), "{shell}: no Previous button");
-        let before = media(&app).len();
-        choose(&app, "now-playing-play-pause");
-        choose(&app, "now-playing-next");
-        assert_eq!(media(&app)[before..], [MediaRequest::PlayPause, MediaRequest::Next], "{shell}");
-        // Home from the card goes to the first app, as on every screen.
-        act(&app, Action::Home);
-        assert!(focused(&app).starts_with("tile-"), "{shell}: Home went to {}", focused(&app));
-        // Nothing plays any more: the card goes and the focus stays on screen.
-        choose(&app, "now-playing-next");
-        app.borrow_mut().receive(DaemonMessage::NowPlaying { session: None });
-        common::settle();
-        assert!(!card().get_shown(), "{shell}: nothing plays");
-        one_focus(&app, &format!("{shell}: after the card went"));
-        app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(song.clone()) });
-        common::settle();
-    }
+    let shell = "one-row";
+    app.borrow_mut().set_home(shell);
+    common::settle();
+    app.borrow_mut().show_view(shell, "");
+    common::settle();
+    assert!(card().get_shown(), "{shell}: the card shows");
+    assert_eq!(card().get_title(), "Stillwater Tides");
+    assert_eq!(card().get_spoken(), "Stillwater Tides by The Harbour Lights");
+    assert!(card().get_playing());
+    assert!(!card().get_can_previous(), "only the buttons the app allows");
+    assert!(!common::focus(&app, "now-playing-previous"), "{shell}: no Previous button");
+    let before = media(&app).len();
+    choose(&app, "now-playing-play-pause");
+    choose(&app, "now-playing-next");
+    assert_eq!(media(&app)[before..], [MediaRequest::PlayPause, MediaRequest::Next], "{shell}");
+    // Home from the card goes to the first app, as on every screen.
+    act(&app, Action::Home);
+    assert!(focused(&app).starts_with("tile-"), "{shell}: Home went to {}", focused(&app));
+    // Nothing plays any more: the card goes and the focus stays on screen.
+    choose(&app, "now-playing-next");
+    app.borrow_mut().receive(DaemonMessage::NowPlaying { session: None });
+    common::settle();
+    assert!(!card().get_shown(), "{shell}: nothing plays");
+    one_focus(&app, &format!("{shell}: after the card went"));
+    app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(song.clone()) });
+    common::settle();
 
     // Lavender's banner follows the same card.
     app.borrow_mut().set_home("lavender");
@@ -564,53 +559,37 @@ fn now_playing_switch_and_card() {
     common::settle();
     assert!(lavender.get_playing_progress() < 0.0, "no position: no line");
 
-    // Guide's and Split's lines follow the same position (the owner's designs
-    // draw one); Guide also says the times.
-    for shell in ["guide", "split"] {
-        app.borrow_mut().set_home(shell);
-        common::settle();
-        app.borrow_mut().show_view(shell, "");
-        common::settle();
-        let progress = || match shell {
-            "guide" => ui.global::<tenfoot_ui::GuideState>().get_progress(),
-            _ => ui.global::<tenfoot_ui::SplitState>().get_playing_progress(),
-        };
-        let near = |want: f32, why: &str| {
-            let got = progress();
-            assert!((got - want).abs() < 0.002, "{shell}, {why}: {got}, not {want}");
-        };
-        assert!(progress() < 0.0, "{shell}: no position, no line");
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
-        let placed = NowPlaying {
-            position_ms: Some(60_000),
-            duration_ms: Some(200_000),
-            position_at: Some(now),
-            ..song.clone()
-        };
-        app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(placed.clone()) });
-        common::settle();
-        near(0.3, "where the player said");
-        if shell == "guide" {
-            let g = ui.global::<tenfoot_ui::GuideState>();
-            assert_eq!((g.get_elapsed().as_str(), g.get_length().as_str()), ("1:00", "3:20"));
-        }
-        wait(3_000);
-        near(0.315, "3 s later");
-        if shell == "guide" {
-            assert_eq!(ui.global::<tenfoot_ui::GuideState>().get_elapsed(), "1:03", "the time moves with the line");
-        }
-        let paused = NowPlaying { playing: false, position_ms: Some(63_000), ..placed.clone() };
-        app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(paused) });
-        common::settle();
-        wait(5_000);
-        near(0.315, "paused");
-        app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(song.clone()) });
-        common::settle();
-        assert!(progress() < 0.0, "{shell}: no position any more, no line");
-    }
+    // Split's line follows the same position (the owner's design draws one).
+    let shell = "split";
+    app.borrow_mut().set_home(shell);
+    common::settle();
+    app.borrow_mut().show_view(shell, "");
+    common::settle();
+    let progress = || ui.global::<tenfoot_ui::SplitState>().get_playing_progress();
+    let near = |want: f32, why: &str| {
+        let got = progress();
+        assert!((got - want).abs() < 0.002, "{shell}, {why}: {got}, not {want}");
+    };
+    assert!(progress() < 0.0, "{shell}: no position, no line");
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let placed =
+        NowPlaying { position_ms: Some(60_000), duration_ms: Some(200_000), position_at: Some(now), ..song.clone() };
+    app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(placed.clone()) });
+    common::settle();
+    near(0.3, "where the player said");
+    wait(3_000);
+    near(0.315, "3 s later");
+    let paused = NowPlaying { playing: false, position_ms: Some(63_000), ..placed.clone() };
+    app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(paused) });
+    common::settle();
+    wait(5_000);
+    near(0.315, "paused");
+    app.borrow_mut().receive(DaemonMessage::NowPlaying { session: Some(song.clone()) });
+    common::settle();
+    assert!(progress() < 0.0, "{shell}: no position any more, no line");
 
     // Off again: the card goes.
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     common::settle();
     app.borrow_mut().show_view("settings", "widgets");
     common::settle();

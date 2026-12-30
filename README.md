@@ -19,7 +19,7 @@ Made to run well on low-end hardware, and on a gaming desktop too.
 For 64-bit Windows 10 and 11. About 14 MB, free and open source.<br>
 Windows may show a warning, because the installer isn't code-signed yet. Choose **More info**, then **Run anyway**.
 
-<img src="docs/images/living-room.jpg" alt="The Living Room home screen: a large clock and date, a five-day weather forecast, and rows of app tiles." width="100%">
+<img src="docs/images/dock.jpg" alt="The Dock home screen: a cat's shadow on a wall, with the apps in a see-through bar along the bottom and the selected one wide." width="100%">
 
 </div>
 
@@ -45,41 +45,35 @@ Press Home to come back to Tenfoot.
 
 ## Home screens
 
-There are 15, and each is a whole layout of its own. Each keeps its own colors, settings and widgets.
+There are 14, and each is a whole layout of its own. Each keeps its own colors, settings and widgets.
 Settings and other pages match the home screen you're using. A new install starts with
-the Dock. Living Room is at the top of this page; here are the other 14.
+the Dock, at the top of this page. Here are the other 13.
 
-**Dock**
+**No Dock** and **App Grid**
 
 <p>
-<img src="docs/images/dock.jpg" alt="Dock: a cat's shadow on a wall, with the apps in a see-through bar along the bottom and the selected one wide." width="410">
+<img src="docs/images/no-dock.jpg" alt="No Dock: a large clock over a row of app logos with nothing behind them; the selected one is larger and named." width="410">
+<img src="docs/images/app-grid.jpg" alt="App Grid: rows of cards in the apps' own colors, each with its logo and name." width="410">
 </p>
 
-**Living Room, one row** and **Lavender**
+**One row** and **Lavender**
 
 <p>
-<img src="docs/images/one-row.jpg" alt="Living Room, one row: the clock and weather above large tiles with no panel around them." width="410">
+<img src="docs/images/one-row.jpg" alt="One row: the clock and weather above large tiles with no panel around them." width="410">
 <img src="docs/images/lavender.jpg" alt="Lavender: the chosen app's name written large over a city at dusk, with rows of app names as words." width="410">
 </p>
 
-**Guide** and **Split**
+**Split** and **Split Horizon**
 
 <p>
-<img src="docs/images/guide.jpg" alt="Guide: a list like a TV guide, with one line per app." width="410">
 <img src="docs/images/split.jpg" alt="Split: a misty road photo on the left and the apps in two columns on the right." width="410">
-</p>
-
-**Split Horizon** and **Split Horizon Minimal**
-
-<p>
-<img src="docs/images/split-horizon.jpg" alt="Split Horizon: tall tiles with geometric artwork under a large clock." width="410">
-<img src="docs/images/horizon-minimal.jpg" alt="Split Horizon Minimal: tall plain tiles under a large clock." width="410">
+<img src="docs/images/split-horizon.jpg" alt="Split Horizon: tall cards filled by the apps' logos under a large clock." width="410">
 </p>
 
 **Discover Rail** and **Crossbar**
 
 <p>
-<img src="docs/images/discover-rail.jpg" alt="Discover Rail: a menu on the left and large illustrated cards." width="410">
+<img src="docs/images/discover-rail.jpg" alt="Discover Rail: a menu on the left and large cards filled by the apps' logos." width="410">
 <img src="docs/images/crossbar.jpg" alt="Crossbar: a row of categories crossing a column of apps over a red wave." width="410">
 </p>
 
@@ -122,7 +116,7 @@ skin, wallpapers, icons and a safe subset of CSS.
 
 <p>
 <img src="docs/images/themes-share.jpg" alt="A theme code on the screen, with a button to copy it." width="410">
-<img src="docs/images/themed-icons.jpg" alt="The Living Room home screen with every app icon in the same warm color." width="410">
+<img src="docs/images/themed-icons.jpg" alt="The home screen with every app icon in the same warm color." width="410">
 </p>
 
 Themed icons, in the second picture, turn all app icons one color.
@@ -400,7 +394,7 @@ version fails to start three times. **What's new** shows what changed.
 - **Less movement** stops things from sliding.
 
 <p>
-<img src="docs/images/living-room-2x.jpg" alt="The home screen with text at twice the usual size." width="410">
+<img src="docs/images/one-row-2x.jpg" alt="The home screen with text at twice the usual size." width="410">
 </p>
 
 ## Slow PCs

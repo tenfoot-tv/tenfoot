@@ -12,18 +12,60 @@ use serde::Deserialize;
 use crate::skin::{AccentMode, ColorRoles, Fonts, HexColor, Motion, Radii, SkinV1, Sounds, Wallpaper};
 
 /// The shell used when the configured one is unknown.
-pub const DEFAULT_SHELL: &str = "living-room";
+/// Also the home screen a new install starts with (owner, 29 December 2026).
+pub const DEFAULT_SHELL: &str = "dock";
 
-/// The home screen a new install starts with (owner, 29 December 2026).
-/// `DEFAULT_SHELL` stays what stands in for an unknown or removed one.
-pub const NEW_INSTALL_SHELL: &str = "dock";
+/// A shell Tenfoot once had. A config, saved skin or theme code that names
+/// one shows the shell that took its place.
+struct RemovedShell {
+    id: &'static str,
+    name: &'static str,
+    now: &'static str,
+    /// The new one is drawn in the same colour roles in the same way, so the
+    /// person's own colours and picture move along.
+    keeps_colors: bool,
+}
 
-/// Shells Tenfoot once had (removed by the owner, 9 December 2026). A config,
-/// saved skin or theme code that names one shows the default shell's own look.
-pub const REMOVED_SHELLS: [&str; 4] = ["big-clear", "reactor", "meadow", "marquee"];
+const fn removed(id: &'static str, name: &'static str, now: &'static str, keeps_colors: bool) -> RemovedShell {
+    RemovedShell { id, name, now, keeps_colors }
+}
 
-pub fn is_removed_shell(id: &str) -> bool {
-    REMOVED_SHELLS.contains(&id)
+/// Removed by the owner on 9 December 2026 (the first four) and 30 December 2026.
+const REMOVED_SHELLS: [RemovedShell; 7] = [
+    removed("big-clear", "Big & Clear", DEFAULT_SHELL, false),
+    removed("reactor", "Reactor", DEFAULT_SHELL, false),
+    removed("meadow", "Meadow", DEFAULT_SHELL, false),
+    removed("marquee", "Marquee", DEFAULT_SHELL, false),
+    removed("living-room", "Living Room", "dock", true),
+    removed("guide", "Guide", "lavender", false),
+    removed("horizon-minimal", "Split Horizon Minimal", "split-horizon", true),
+];
+
+fn removed_shell(id: &str) -> Option<&'static RemovedShell> {
+    REMOVED_SHELLS.iter().find(|r| r.id == id)
+}
+
+/// The shell that took the place of a removed one, and whether the person's
+/// own colours move along. `None`: `id` was never removed.
+pub fn replacement(id: &str) -> Option<(&'static str, bool)> {
+    removed_shell(id).map(|r| (r.now, r.keeps_colors))
+}
+
+/// A skin made for a removed shell, as the shell that took its place shows
+/// it: with the skin's colours and picture where they fit, else that shell's
+/// own skin. Any other skin comes back as it is.
+pub fn current_skin(skin: SkinV1) -> SkinV1 {
+    let Some(old) = removed_shell(&skin.shell) else { return skin };
+    let own = safe_skin(old.now);
+    if !old.keeps_colors {
+        return own;
+    }
+    // "Living Room: Ember" is the Dock's own set "Dock: Ember" now.
+    let name = match skin.name.strip_prefix(old.name) {
+        Some(rest) => format!("{}{rest}", own.name).chars().take(40).collect(),
+        None => skin.name,
+    };
+    SkinV1 { name, colors: skin.colors, wallpaper: skin.wallpaper, ..own }
 }
 
 struct Builtin {
@@ -31,18 +73,20 @@ struct Builtin {
     skin_json: &'static str,
 }
 
-/// Adding a shell to `launcher/ui/src/shells/registry.ts` means adding it here too
-/// (the test `every_ui_shell_is_known` fails otherwise).
+/// Each shell's files live with its screen in launcher/slint/ui/screens; the
+/// test `every_ui_shell_is_known` fails when one is missing here.
 const BUILTIN: &[Builtin] = &[
-    Builtin {
-        shell_json: include_str!("../../../../launcher/ui/src/shells/living-room/shell.json"),
-        skin_json: include_str!("../../../../launcher/ui/src/shells/living-room/skin.json"),
-    },
-    // Shells built for the Slint UI only (no React version): their files
-    // live with their screens in launcher/slint/ui/screens.
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/dock/shell.json"),
         skin_json: include_str!("../../../../launcher/slint/ui/screens/dock/skin.json"),
+    },
+    Builtin {
+        shell_json: include_str!("../../../../launcher/slint/ui/screens/no-dock/shell.json"),
+        skin_json: include_str!("../../../../launcher/slint/ui/screens/no-dock/skin.json"),
+    },
+    Builtin {
+        shell_json: include_str!("../../../../launcher/slint/ui/screens/app-grid/shell.json"),
+        skin_json: include_str!("../../../../launcher/slint/ui/screens/app-grid/skin.json"),
     },
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/one-row/shell.json"),
@@ -51,10 +95,6 @@ const BUILTIN: &[Builtin] = &[
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/lavender/shell.json"),
         skin_json: include_str!("../../../../launcher/slint/ui/screens/lavender/skin.json"),
-    },
-    Builtin {
-        shell_json: include_str!("../../../../launcher/slint/ui/screens/guide/shell.json"),
-        skin_json: include_str!("../../../../launcher/slint/ui/screens/guide/skin.json"),
     },
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/split/shell.json"),
@@ -71,10 +111,6 @@ const BUILTIN: &[Builtin] = &[
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/split-horizon/shell.json"),
         skin_json: include_str!("../../../../launcher/slint/ui/screens/split-horizon/skin.json"),
-    },
-    Builtin {
-        shell_json: include_str!("../../../../launcher/slint/ui/screens/split-horizon/minimal/shell.json"),
-        skin_json: include_str!("../../../../launcher/slint/ui/screens/split-horizon/minimal/skin.json"),
     },
     Builtin {
         shell_json: include_str!("../../../../launcher/slint/ui/screens/discover-rail/shell.json"),
@@ -267,13 +303,13 @@ pub fn validate_skin(skin: &SkinV1) -> Result<(), Vec<String>> {
     skin.validate(&tokens)
 }
 
-/// The Living Room default skin as code: used only if the bundled JSON files
+/// The Dock's default skin as code: used only if the bundled JSON files
 /// cannot be read, so safe theme mode works even in a broken build.
 fn emergency_skin() -> SkinV1 {
     let c = |s: &str| HexColor::parse(s).unwrap_or_else(|| HexColor::parse("#000000").expect("literal color"));
     SkinV1 {
         version: 1,
-        name: "Living Room".into(),
+        name: "Dock".into(),
         shell: DEFAULT_SHELL.into(),
         colors: ColorRoles {
             background: c("#171b38"),
@@ -317,13 +353,49 @@ mod tests {
     }
 
     #[test]
+    fn a_removed_shell_has_a_working_replacement() {
+        for old in &REMOVED_SHELLS {
+            assert!(!is_shell(old.id), "{} is still built in", old.id);
+            assert!(is_shell(old.now), "{} -> {}", old.id, old.now);
+        }
+        assert_eq!(replacement("dock"), None);
+        assert_eq!(replacement("windows-xp"), None);
+    }
+
+    #[test]
+    fn own_colors_move_to_the_shell_that_took_over() {
+        let made_for = |shell: &str, name: &str| {
+            let mut skin = safe_skin("lavender");
+            skin.shell = shell.into();
+            skin.name = name.into();
+            skin.radii.tile = 3.0;
+            skin
+        };
+        let old = made_for("living-room", "Living Room: Ember");
+        let new = current_skin(old.clone());
+        assert_eq!((new.shell.as_str(), new.name.as_str()), ("dock", "Dock: Ember"));
+        assert_eq!((&new.colors, &new.wallpaper), (&old.colors, &old.wallpaper));
+        assert_eq!(new.radii, safe_skin("dock").radii, "its shapes are the Dock's own");
+        assert_eq!(validate_skin(&new), Ok(()));
+        assert_eq!(current_skin(made_for("horizon-minimal", "Mine")).name, "Mine");
+        assert_eq!(current_skin(made_for("guide", "Mine")), safe_skin("lavender"), "other colors than Lavender's");
+        assert_eq!(current_skin(made_for("reactor", "Mine")), safe_skin(DEFAULT_SHELL));
+        let mine = made_for("lavender", "Mine");
+        assert_eq!(current_skin(mine.clone()), mine);
+    }
+
+    #[test]
     fn every_ui_shell_is_known() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         for dir in ["launcher/ui/src/shells", "launcher/slint/ui/screens"] {
             for entry in std::fs::read_dir(root.join(dir)).unwrap().flatten() {
                 if entry.path().join("shell.json").is_file() {
                     let id = entry.file_name().to_string_lossy().into_owned();
-                    assert!(is_shell(&id), "add shell {id} to BUILTIN in theme/shells.rs");
+                    // The reference UI keeps the Living Room it was built with.
+                    assert!(
+                        is_shell(&id) || replacement(&id).is_some(),
+                        "add shell {id} to BUILTIN in theme/shells.rs"
+                    );
                 }
             }
         }
@@ -381,15 +453,15 @@ mod tests {
     /// Themed icons (owner, 20 December 2026): every look with app icons of
     /// its own offers them, off by default, with an Icon color that is the
     /// look's colour or one picked; Blue Bar keeps its own "Icon colors";
-    /// Estuary and Crossbar (1:1 copies) and Guide (no app icons) offer neither.
+    /// Estuary and Crossbar (1:1 copies) offer neither.
     #[test]
     fn themed_icons_are_offered_where_they_apply() {
         for shell in shells() {
             let themed = shell.option("themed-icons");
             let colour = shell.option("icon-color");
             match shell.id.as_str() {
-                // Copies of their originals, and Guide, which draws no app icons.
-                "estuary" | "crossbar" | "guide" => assert!(themed.is_none() && colour.is_none(), "{}", shell.id),
+                // Copies of their originals.
+                "estuary" | "crossbar" => assert!(themed.is_none() && colour.is_none(), "{}", shell.id),
                 "blue-bar" => {
                     assert!(themed.is_none() && shell.option("icon-colors").is_some());
                     assert!(colour.is_some());
@@ -411,28 +483,27 @@ mod tests {
             }
         }
         let kept = crate::config::clean_shell_options(BTreeMap::from([(
-            "living-room".to_string(),
+            "dock".to_string(),
             BTreeMap::from([("icon-color".to_string(), "#5fe0a0".to_string()), ("x".into(), "#5FE0A0".into())]),
         )]));
-        assert_eq!(kept["living-room"].len(), 1, "a colour is stored, in lower case only");
+        assert_eq!(kept["dock"].len(), 1, "a colour is stored, in lower case only");
     }
 
     #[test]
-    fn the_shells_are_the_three_that_stay() {
+    fn the_built_in_shells_are_the_ones_that_stay() {
         let ids: Vec<String> = shells().into_iter().map(|s| s.id).collect();
         assert_eq!(
             ids,
             [
-                "living-room",
                 "dock",
+                "no-dock",
+                "app-grid",
                 "one-row",
                 "lavender",
-                "guide",
                 "split",
                 "pop-sticker",
                 "rainy-window",
                 "split-horizon",
-                "horizon-minimal",
                 "discover-rail",
                 "crossbar",
                 "nebula",
@@ -440,11 +511,6 @@ mod tests {
                 "estuary"
             ]
         );
-        for gone in REMOVED_SHELLS {
-            assert!(!is_shell(gone) && is_removed_shell(gone), "{gone}");
-            assert_eq!(safe_skin(gone), safe_skin(DEFAULT_SHELL), "{gone}");
-        }
-        assert!(!is_removed_shell(DEFAULT_SHELL) && !is_removed_shell("space-age"));
     }
 
     #[test]

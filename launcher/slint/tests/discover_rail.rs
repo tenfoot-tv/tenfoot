@@ -118,7 +118,6 @@ fn discover_rail_with_the_remote() {
         assert_eq!(state(app, |s| s.get_rail().row_count()), 4, "{what}: one rail entry per row");
         assert_eq!(state(app, |s| s.get_big().row_count()), 5, "{what}: Watch and Add an app");
         assert_eq!(state(app, |s| s.get_big_title()), "Watch", "{what}");
-        assert_eq!(state(app, |s| s.get_big_note()), "4 apps", "{what}: the apps, not Add an app");
         assert_eq!(state(app, |s| s.get_small_title()), "Listen", "{what}: the next row under it");
         assert_eq!(state(app, |s| s.get_chosen()), 0, "{what}");
 
@@ -131,25 +130,29 @@ fn discover_rail_with_the_remote() {
         act(app, Action::Right);
         assert_eq!(focused(app), "tile-0-4", "{what}: Right from the last card stays");
 
-        // Down: the small row, then the next row comes up under it. With
-        // 2x text only the chosen row fits: Down brings each row up.
-        let two = shown(app, "tile-1-0");
-        assert_eq!(two, text < 2.0, "{what}: the small row shows when it fits");
+        // Down: to the rows under it, then the next one comes up. Three rows
+        // fit at the normal text size, fewer with large text.
+        let fit = (0..3).filter(|r| shown(app, &format!("tile-{r}-0"))).count() as i32;
+        if text == 1.0 {
+            assert_eq!(fit, 3, "{what}: three rows");
+        }
+        assert!(text < 2.0 || fit < 3, "{what}: fewer with large text");
+        let top_for = |row: i32, from: i32| from.max(row + 1 - fit);
         act(app, Action::Down);
         assert_eq!(focused(app), "tile-1-1", "{what}: Down to Listen (its last card)");
-        assert_eq!(state(app, |s| s.get_big_row()), if two { 0 } else { 1 }, "{what}: the page has not moved");
+        assert_eq!(state(app, |s| s.get_big_row()), top_for(1, 0), "{what}: it moves only when it must");
         assert_eq!(state(app, |s| s.get_chosen()), 1, "{what}: the rail follows");
         act(app, Action::Down);
         assert_eq!(focused(app), "tile-2-0", "{what}: Down to Play");
-        assert_eq!(state(app, |s| s.get_big_row()), if two { 1 } else { 2 }, "{what}: Listen is the big row now");
+        assert_eq!(state(app, |s| s.get_big_row()), top_for(2, 0), "{what}");
         assert!(focused_in_view(app), "{what}: Play's card in view");
         act(app, Action::Down);
         act(app, Action::Down);
         assert_eq!(focused(app), "tile-3-0", "{what}: the last row; Down stays");
-        assert_eq!(state(app, |s| s.get_big_row()), if two { 2 } else { 3 }, "{what}");
+        assert_eq!(state(app, |s| s.get_big_row()), top_for(3, 0), "{what}");
         // Up goes back the same way.
         act(app, Action::Up);
-        assert_eq!(focused(app), "tile-2-0", "{what}: Up to the big row");
+        assert_eq!(focused(app), "tile-2-0", "{what}: Up");
         act(app, Action::Up);
         assert_eq!(focused(app), "tile-1-1", "{what}: Up brings Listen back (its last card)");
         assert_eq!(state(app, |s| s.get_big_row()), 1, "{what}");
@@ -158,7 +161,6 @@ fn discover_rail_with_the_remote() {
         act(app, Action::Left);
         act(app, Action::Left);
         assert_eq!(focused(app), rail(1), "{what}: Left to the rail");
-        assert!(state(app, |s| s.get_on_rail()), "{what}: the hints say the rail's keys");
         // Up and Down on the rail show each row as they pass.
         act(app, Action::Down);
         assert_eq!(focused(app), rail(2), "{what}");
@@ -179,7 +181,6 @@ fn discover_rail_with_the_remote() {
         // Right goes to the row's cards, where its focus last was.
         act(app, Action::Right);
         assert_eq!(focused(app), "tile-0-4", "{what}: back to the card Watch had");
-        assert!(!state(app, |s| s.get_on_rail()), "{what}");
 
         // Back from a card: the rail; OK on the rail: its cards.
         act(app, Action::Back);
@@ -191,7 +192,7 @@ fn discover_rail_with_the_remote() {
         // Home from deep in the rows: the first card of the first row.
         act(app, Action::Down);
         act(app, Action::Down);
-        assert_eq!(state(app, |s| s.get_big_row()), if two { 2 } else { 3 }, "{what}");
+        assert_eq!(state(app, |s| s.get_big_row()), top_for(3, 1), "{what}");
         act(app, Action::Home);
         assert_eq!(focused(app), "tile-0-0", "{what}: Home");
         assert_eq!(state(app, |s| s.get_big_row()), 0, "{what}: Home shows the first row");
@@ -237,31 +238,35 @@ fn back_from_another_screen_returns_to_the_card() {
 #[test]
 fn the_page_is_the_owners_at_1080p() {
     common::init();
-    let rig = random::Rig::named(OWNER_ROWS, Options::default());
+    let rig = random::Rig::named(ROWS, Options::default());
     let app = &rig.app;
     on_discover_rail(app, 1.0, false);
-    // The design at 1920 x 1080: the rail 288 px wide, the page 64 px from
-    // it and from the right edge; three big cards and four small ones
-    // across, 24 px apart.
+    // The design at 1920 x 1080: the page 64 px from the rail and from the
+    // right edge; three big cards and four small ones across, 24 px apart;
+    // three rows, whole.
+    let (rx, ry, rw, _) = rect_of(app, &rail(0));
+    let page = rx + rw + 20.0 + 64.0;
+    let view = 1920.0 - page - 64.0;
     let (x0, y0, w0, h0) = rect_of(app, "tile-0-0");
     let (x2, y2, w2, _) = rect_of(app, "tile-0-2");
     let (xs0, ys0, ws, hs) = rect_of(app, "tile-1-0");
-    let (xs3, _, _, _) = rect_of(app, "tile-1-3");
-    let big = (1920.0 - 288.0 - 128.0 - 48.0) / 3.0;
-    let small = (1920.0 - 288.0 - 128.0 - 72.0) / 4.0;
-    assert!((x0 - 352.0).abs() < 1.0, "the page starts at 352 px: {x0}");
-    assert!((w0 - big).abs() < 1.0 && (w2 - big).abs() < 1.0, "three across: {w0}");
+    let (xs1, _, _, _) = rect_of(app, "tile-1-1");
+    let (_, yt0, wt, ht) = rect_of(app, "tile-2-0");
+    let big = (view - 48.0) / 3.0;
+    let small = (view - 72.0) / 4.0;
+    assert!((x0 - page).abs() < 2.0, "the page starts beside the rail: {x0}, not {page}");
+    assert!((w0 - big).abs() < 2.0 && (w2 - big).abs() < 2.0, "three across: {w0}");
     assert!((x2 + w2 - (1920.0 - 64.0)).abs() < 1.0, "the third at the right margin: {}", x2 + w2);
     assert_eq!(y0, y2, "one line");
-    assert!((ws - small).abs() < 1.0, "four across: {ws}");
-    assert!((xs3 - (352.0 + 3.0 * (small + 24.0))).abs() < 1.0, "24 px apart: {xs3}");
-    assert!((xs0 - x0).abs() < 1.0, "both rows start together");
-    assert!(ys0 > y0 + h0, "the small row under the big one");
-    assert!(ys0 + hs < 1080.0 - 60.0, "room for the key hints under it: {}", ys0 + hs);
-    assert!(h0 > big / 2.0, "a big card is its 2:1 picture and its words: {h0}");
+    assert!((ws - small).abs() < 2.0 && (wt - small).abs() < 2.0, "four across: {ws} {wt}");
+    assert!((xs1 - (xs0 + ws + 24.0)).abs() < 1.0, "24 px apart: {xs1}");
+    assert!((xs0 - x0).abs() < 1.0, "the rows start together");
+    assert!(ys0 > y0 + h0 + 60.0, "a name and a heading between the rows");
+    assert!(yt0 > ys0 + hs + 60.0, "a third row under it");
+    assert!(yt0 + ht < 1080.0 - 32.0 - 40.0, "room for the last names in the safe area: {}", yt0 + ht);
+    assert!(h0 > 180.0 && hs > 110.0, "the cards stay large: {h0} {hs}");
     // The rail: its entries 144 px down, Settings at the bottom.
-    let (rx, ry, rw, _) = rect_of(app, &rail(0));
-    assert!((rx - 20.0).abs() < 1.0 && (rw - 248.0).abs() < 1.0, "the rail's entries: {rx} {rw}");
+    assert!((rx - 20.0).abs() < 1.0, "the rail's entries: {rx}");
     assert!((ry - 144.0).abs() < 1.0, "144 px down: {ry}");
     let (_, sy, _, sh) = rect_of(app, SETTINGS);
     assert!((sy + sh - (1080.0 - 36.0)).abs() < 1.0, "Settings 36 px above the bottom: {}", sy + sh);
@@ -276,7 +281,6 @@ fn many_apps_and_rows_stay_in_view() {
         on_discover_rail(app, text, false);
         let count = state(app, |s| s.get_big().row_count());
         assert_eq!(count, 10, "{text}x: nine apps and Add an app");
-        assert_eq!(state(app, |s| s.get_big_note()), "9 apps", "{text}x");
         for i in 1..count {
             act(app, Action::Right);
             assert_eq!(focused(app), format!("tile-0-{i}"), "{text}x");

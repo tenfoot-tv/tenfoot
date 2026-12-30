@@ -1,20 +1,14 @@
 // Split Horizon: the owner's Split Horizon design (Stitch,
-// stitch_couch_pc_tv_launcher_ui/4._split_horizon), in its two versions
-// (the owner, 13 December 2026):
+// stitch_couch_pc_tv_launcher_ui/4._split_horizon), with whole-card logos
+// (their pick, 30 December 2026): on dark navy, a very large thin clock at the
+// top left with the weather line under it, the gear at the top right, and the
+// person's apps as one row of tall cards along the bottom. A card is the app's
+// own colour with its logo large in the middle and its name under it. The
+// focused card grows a little inside the ring, with a warm glow, and its name
+// turns bold and bright.
 //
-// - Standard ("split-horizon"): on dark navy, a very large thin clock at the
-//   top left with the weather line under it, the gear at the top right, and
-//   the person's apps as one row of tall tiles along the bottom, each a flat
-//   drawn picture (the design's shapes in sage, mustard, slate and cream,
-//   redrawn for this project) with the app in a round badge in its middle and its name under
-//   it. The focused tile grows a little inside the ring, with a warm glow,
-//   and its name turns bold and bright.
-// - Minimal ("horizon-minimal"): the same layout with only the clock,
-//   the row and a quiet background: no weather line, and plain tiles with
-//   the badge and no drawn picture.
-//
-// Widgets in slots (src/core/widgets.rs): "clock" (big; the time) and, on
-// Standard only, "line" (small, under it; the weather).
+// Widgets in slots (src/core/widgets.rs): "clock" (big; the time) and "line"
+// (small, under it; the weather).
 //
 // Focus ids: "tile-0-<n>" (every app once, in the order of the rows),
 // "split-horizon-settings" and "split-horizon-network" (when the network
@@ -24,7 +18,7 @@ import { MotionTokens, Tokens } from "../../tokens.slint";
 import { Focusable, Glide } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { HomeData, TileData } from "../../core/data.slint";
-import { Placeholder, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
+import { Placeholder, PlusGlyph, AppPicture, LogoCard } from "../../core/placeholder/placeholder.slint";
 import { LivingRoomTokens } from "../living-room/tokens.slint";
 import { SplitHorizonTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
@@ -38,8 +32,6 @@ export global SplitHorizonState {
     in property <[int]> symbols;
     // The focused app; -1 while the focus is off the row.
     in property <int> active: 0;
-    // Minimal: plain tiles, no drawn pictures.
-    in property <bool> minimal;
     // The widget in each slot ("" = empty).
     in property <string> slot-clock: "clock";
     in property <string> slot-line: "weather";
@@ -93,21 +85,22 @@ component Badge inherits Rectangle {
     }
 }
 
-// One app: its drawn picture (Standard) or a plain face (Minimal), the
-// badge in the middle. The picture is drawn once at the grown size and the
+// One app: its logo over the whole tile, or, for an app without one, a drawn
+// picture with the badge in the middle. The picture is drawn once at the grown size and the
 // tile shows the middle of it, so growing never redraws it.
 component HorizonTile inherits Focusable {
     in property <TileData> data;
     in property <int> index;
     in property <int> symbol;
-    in property <bool> plain;
     in property <length> art-w;
     in property <length> art-h;
+    // An app with a logo: the logo fills the tile.
+    property <bool> logo: root.data.kind == 2 && !Placeholder.is-add(root.data);
     radius: SplitHorizonTokens.tile-radius;
     label: root.data.running ? root.data.name + ", still open" : root.data.name;
 
     Rectangle {
-        if !root.plain && Tokens.shadow-opacity-focused > 0: Image {
+        if Tokens.shadow-opacity-focused > 0: Image {
             x: -SplitHorizonTokens.glow-room;
             y: -SplitHorizonTokens.glow-room;
             width: parent.width + 2 * SplitHorizonTokens.glow-room;
@@ -127,7 +120,7 @@ component HorizonTile inherits Focusable {
             border-radius: SplitHorizonTokens.tile-radius;
             background: Tokens.color-surface-strong;
             clip: true;
-            if !root.plain: Image {
+            if !root.logo: Image {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: root.art-w;
@@ -136,7 +129,12 @@ component HorizonTile inherits Focusable {
                 image-fit: cover;
                 accessible-role: none;
             }
-            Badge {
+            if root.logo: LogoCard {
+                data: root.data;
+                radius: SplitHorizonTokens.tile-radius;
+                rest: min(root.art-w, root.art-h);
+            }
+            if !root.logo: Badge {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 data: root.data;
@@ -334,7 +332,6 @@ export component SplitHorizonScreen inherits Rectangle {
             data: t;
             index: i;
             symbol: SplitHorizonState.symbols[i];
-            plain: SplitHorizonState.minimal;
             art-w: root.tile-w * SplitHorizonTokens.focus-grow;
             art-h: root.tile-h * SplitHorizonTokens.focus-grow;
             x: self.has-focus ? -root.grow-x : 0;

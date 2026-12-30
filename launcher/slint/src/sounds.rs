@@ -75,7 +75,6 @@ static CLASSIC: Pack = pack!("classic");
 // until the owner has chosen.
 static WARM: Pack = pack!("warm");
 static SOFT: Pack = pack!("soft");
-static REMOTE: Pack = pack!("remote");
 static GLASS: Pack = pack!("glass");
 static DROPS: Pack = pack!("drops");
 static POP: Pack = pack!("pop");
@@ -87,11 +86,10 @@ static TONES: Pack = pack!("crossbar", "side");
 pub fn pack_of(home: &str) -> Option<&'static Pack> {
     Some(match home {
         "blue-bar" | "estuary" => &CLASSIC,
-        "living-room" | "one-row" | "dock" => &WARM,
+        "one-row" | "dock" | "no-dock" | "app-grid" => &WARM,
         "lavender" => &SOFT,
         "crossbar" => &TONES,
-        "guide" => &REMOTE,
-        "split" | "split-horizon" | "horizon-minimal" | "discover-rail" | "nebula" => &GLASS,
+        "split" | "split-horizon" | "discover-rail" | "nebula" => &GLASS,
         "rainy-window" => &DROPS,
         "pop-sticker" => &POP,
         _ => return None,

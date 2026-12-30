@@ -111,6 +111,8 @@ fn dock() {
     remote(&app);
     player(&app);
     rows(&app);
+    the_focus_goes_with_its_app(&app);
+    set_rows(&app, three_rows());
     settings(&app);
     corner_widgets(&app);
     no_apps(&app);
@@ -279,6 +281,21 @@ fn rows(app: &AppRc) {
         act(app, Action::Left);
         inside(&format!("tile-0-{n}"));
     }
+}
+
+/// The selected app moves in its row (another app was added or removed): the
+/// focus goes with it, so the wide tile is always the one OK opens.
+fn the_focus_goes_with_its_app(app: &AppRc) {
+    set_rows(app, vec![row("watch", "Watch", &["YouTube", "Netflix", "Stremio"])]);
+    act(app, Action::Home);
+    act(app, Action::Right);
+    assert_eq!(focused(app), "tile-0-1");
+    set_rows(app, vec![row("watch", "Watch", &["Plex", "YouTube", "Netflix", "Stremio"])]);
+    assert_eq!(focused(app), "tile-0-2", "still on Netflix");
+    assert_eq!(app.borrow().ui().global::<DockState>().get_col(), 2);
+    set_rows(app, vec![row("watch", "Watch", &["YouTube", "Stremio"])]);
+    assert_eq!(focused(app), "tile-0-0", "Netflix is gone: the first app");
+    assert_eq!(app.borrow().ui().global::<DockState>().get_col(), 0);
 }
 
 fn settings(app: &AppRc) {

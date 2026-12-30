@@ -87,26 +87,29 @@ const LOOK_PICTURE: &str = "themes-look-picture";
 /// What each look is like, in Themes and in the setup wizard's Look step.
 pub(crate) fn description(shell: &str) -> &'static str {
     match shell {
-        "living-room" => "Your apps in a floating row over a calm picture, with the time and the weather.",
         "lavender" => {
             "Your apps as plain words in rows on deep purple, the one you are on written large over a city at dusk."
         }
-        "guide" => "Your apps as a TV guide: one line each under its row’s name, with what plays on top.",
         "dock" => {
             "Your apps in one dock along the bottom of the picture, with the song, the weather and the time small at the top."
         }
-        "one-row" => "The Living Room with just your apps: each row’s name above it, no panel around them.",
+        "no-dock" => {
+            "Bare logos on the picture with no boxes at all, the one you are on large and in color, under a large clock."
+        }
+        "app-grid" => {
+            "All your rows on one page, as cards in the apps’ own colors with their logo and name, over a darkened picture."
+        }
+        "one-row" => {
+            "Just your apps over a calm picture, each row’s name above it, with a large clock and the weather."
+        }
         "split" => "A misty road on the left with what’s playing, your apps in two columns on deep teal on the right.",
         "pop-sticker" => "Your apps as bright stickers in one row on yellow dotted paper, the one you are on larger.",
-        "split-horizon" => {
-            "A large clock over a row of tall tiles of drawn shapes in sage, mustard and slate, on dark navy."
-        }
-        "horizon-minimal" => "Split Horizon with only the clock and your apps on plain tiles: nothing else.",
+        "split-horizon" => "A large clock over one row of tall tiles, each filled with its app’s logo, on dark navy.",
         "blue-bar" => {
             "The classic media-center look: your rows as big words on a black bar, the chosen row’s apps as cards over it, on blue lights."
         }
         "discover-rail" => {
-            "Your rows in a rail on the left, the chosen row as big cards of drawn shapes, the next one under it, on deep teal."
+            "Your rows in a rail on the left, the chosen row as big cards filled with the apps’ logos, the next ones under it, on deep teal."
         }
         "crossbar" => {
             "Your rows as icons across the screen and their apps running down through them, over slow waves of light."

@@ -46,15 +46,14 @@ pub const WIDGETS: [(&str, &str); 4] =
 /// The slots of a home shell (`None`: a shell without slots, such as a pack).
 pub fn shell_slots(shell: &str) -> Option<&'static ShellSlots> {
     match shell {
-        "living-room" => Some(&crate::screens::living_room::SLOTS),
         "lavender" => Some(&crate::screens::lavender::SLOTS),
-        "guide" => Some(&crate::screens::guide::SLOTS),
         "dock" => Some(&crate::screens::dock::SLOTS),
+        "no-dock" => Some(&crate::screens::no_dock::SLOTS),
+        "app-grid" => Some(&crate::screens::app_grid::SLOTS),
         "one-row" => Some(&crate::screens::living_room::SLOTS),
         "split" => Some(&crate::screens::split::SLOTS),
         "pop-sticker" => Some(&crate::screens::pop_sticker::SLOTS),
         "split-horizon" => Some(&crate::screens::split_horizon::SLOTS),
-        "horizon-minimal" => Some(&crate::screens::split_horizon::MINIMAL_SLOTS),
         "discover-rail" => Some(&crate::screens::discover_rail::SLOTS),
         "crossbar" => Some(&crate::screens::crossbar::SLOTS),
         "nebula" => Some(&crate::screens::nebula::SLOTS),

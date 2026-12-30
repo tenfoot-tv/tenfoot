@@ -21,11 +21,10 @@ use tenfoot_ui::{HomeData, NetworkState};
 #[test]
 fn network() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
     the_chip_follows_the_network_message(&app);
-    ok_on_the_chip_opens_the_screen(&app, "living-room", "living-room-network");
     ok_on_the_chip_opens_the_screen(&app, "one-row", "living-room-network");
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     common::settle();
     opening_scans_and_lists_strongest_first(&app);
     a_password_is_typed_then_sent(&app);

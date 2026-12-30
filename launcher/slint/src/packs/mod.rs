@@ -7,7 +7,7 @@
 //! - `load`: compiling the pack against the "@tenfoot" API;
 //! - `bridge`: the core's values into the pack, the pack's clicks to the core;
 //! - `check`: the self-check that runs the contract rules on a pack, and
-//!   times its focus moves against the built-in Living Room;
+//!   times its focus moves against the built-in Dock;
 //! - `ring`: where the core draws the focus ring over a pack;
 //! - `runtime`: the ring following the focus, and the fallback to the
 //!   built-in shell when a pack stops working;

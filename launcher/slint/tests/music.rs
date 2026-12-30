@@ -112,7 +112,7 @@ fn home(app: &AppRc, shell: &str, view: &str) {
 fn the_visualizer_opens_from_what_plays_and_keeps_the_style() {
     common::init();
     let app = common::app();
-    for (shell, style) in [("blue-bar", "lights"), ("living-room", "lights"), ("one-row", "bars"), ("dock", "bars")] {
+    for (shell, style) in [("blue-bar", "lights"), ("one-row", "bars"), ("dock", "bars"), ("no-dock", "bars")] {
         home(&app, shell, "now-playing");
         assert!(common::focus(&app, "now-playing-visualiser"), "{shell}");
         let before = listens(&app).len();
@@ -175,9 +175,9 @@ fn the_visualizer_opens_from_what_plays_and_keeps_the_style() {
 
     // Off: no way to it on what plays.
     let options = [("visualiser".to_string(), "off".to_string())].into();
-    app.borrow_mut().send(UiMessage::ShellSettings { shell: "living-room".into(), options });
+    app.borrow_mut().send(UiMessage::ShellSettings { shell: "one-row".into(), options });
     answered(&app);
-    home(&app, "living-room", "now-playing");
+    home(&app, "one-row", "now-playing");
     assert!(!common::focus(&app, "now-playing-visualiser"));
     assert!(common::focus(&app, "now-playing-next"));
 }
@@ -299,7 +299,7 @@ fn no_movement_is_one_still_picture() {
 fn radio_with_the_remote() {
     common::init();
     let app = common::app();
-    for shell in ["blue-bar", "living-room"] {
+    for shell in ["blue-bar", "one-row"] {
         home(&app, shell, "");
         app.borrow_mut().open("music", "radio");
         answered(&app);
@@ -370,7 +370,7 @@ fn the_sections_of_music() {
     }
     assert_eq!(screen(&app), "blue-bar");
     // The plain look: the same sections over the list.
-    home(&app, "living-room", "now-playing");
+    home(&app, "one-row", "now-playing");
     app.borrow_mut().open("music", "");
     answered(&app);
     assert!(common::focus(&app, "music-visualiser"));
@@ -481,19 +481,19 @@ fn music_pictures() {
         colours(&app, "blue-bar", None);
         home(&app, "pop-sticker", "");
         visualiser(&app, "rings", "pop-sticker");
-        home(&app, "living-room", "now-playing");
+        home(&app, "one-row", "now-playing");
         cover(&app);
-        save(&app, "home-living-room");
-        visualiser(&app, "bars", "living-room");
-        home(&app, "living-room", "now-playing");
+        save(&app, "home-one-row");
+        visualiser(&app, "bars", "one-row");
+        home(&app, "one-row", "now-playing");
         cover(&app);
         app.borrow_mut().open("music", "");
         answered(&app);
-        save(&app, "living-room-music-now");
+        save(&app, "one-row-music-now");
         app.borrow_mut().open("music", "radio");
         answered(&app);
         common::focus(&app, "music-station-0");
-        save(&app, "living-room-music-radio");
+        save(&app, "one-row-music-radio");
     }
     // Large text, and a small old screen.
     if only.is_empty() || only == "sizes" {

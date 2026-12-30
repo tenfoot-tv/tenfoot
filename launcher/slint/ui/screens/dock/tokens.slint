@@ -60,7 +60,8 @@ export global DockTokens {
     out property <length> bar-pad: 0.4 * Tokens.rem;
     out property <length> bar-gap: 0.4 * Tokens.rem;
     out property <length> bar-radius: root.item-radius + root.bar-pad;
-    out property <length> item-h: max(2.4 * Tokens.rem, 1.75 * root.name-size);
+    out property <float> item-line: 1.75;
+    out property <length> item-h: max(2.4 * Tokens.rem, root.item-line * root.name-size);
     out property <length> item-pad: 0.6 * Tokens.rem;
     out property <length> item-gap: 0.6 * Tokens.rem;
     out property <length> item-radius: 0.4 * Tokens.rem;

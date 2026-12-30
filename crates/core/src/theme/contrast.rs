@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn grey_on_grey_becomes_readable() {
-        let mut colors = safe_skin("living-room").colors;
+        let mut colors = safe_skin("dock").colors;
         colors.text = HexColor::parse("#777777").unwrap();
         colors.background = HexColor::parse("#666666").unwrap();
         assert!(raise_contrast(&mut colors));
@@ -262,7 +262,7 @@ mod tests {
     /// panel pass against a light background but not on the panel.
     #[test]
     fn text_on_the_panels_is_raised_too() {
-        let mut colors = safe_skin("living-room").colors;
+        let mut colors = safe_skin("dock").colors;
         colors.background = HexColor::parse("#f4f4f4").unwrap();
         colors.text = HexColor::parse("#1c2026").unwrap();
         colors.text_muted = HexColor::parse("#4a4f57").unwrap();
@@ -278,7 +278,7 @@ mod tests {
 
     #[test]
     fn a_warning_is_checked_on_every_ground() {
-        let mut colors = safe_skin("living-room").colors;
+        let mut colors = safe_skin("dock").colors;
         colors.warning = colors.surface_strong.clone();
         let weak = shortfalls(&colors);
         assert_eq!(weak.len(), 1, "one warning per ink: {weak:?}");
@@ -296,7 +296,7 @@ mod tests {
             selected in hex(), on_selected in hex(),
             surface in hex(), strong in hex(), warning in hex(),
         ) {
-            let mut colors = safe_skin("living-room").colors;
+            let mut colors = safe_skin("dock").colors;
             colors.text = text;
             colors.text_muted = muted;
             colors.background = background.clone();
@@ -317,7 +317,7 @@ mod tests {
         /// Colours that already pass are never touched.
         #[test]
         fn passing_colours_stay(text in hex(), background in hex()) {
-            let mut colors = safe_skin("living-room").colors;
+            let mut colors = safe_skin("dock").colors;
             colors.text = text;
             colors.background = background;
             let before = colors.clone();

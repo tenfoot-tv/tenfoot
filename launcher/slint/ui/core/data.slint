@@ -28,6 +28,9 @@ export struct TileData {
     // around it when it is drawn smaller than its place (AppPicture);
     // transparent otherwise.
     fill: color,
+    // A bundled app logo, drawn to its edges on `fill` (data.rs
+    // logo_rows_model): a small icon of it needs room around it.
+    logo: bool,
     // The tile colour, already contrast-checked against `fg`.
     face: color,
     fg: color,

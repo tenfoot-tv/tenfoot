@@ -44,6 +44,56 @@ const FIRST: &[&str] = &[
     "googlechrome",
 ];
 
+/// (slug, ink, ground): how a logo that fills a whole card is coloured, for the
+/// apps people put on a TV most. Any other logo takes its app's own colours.
+const CARDS: &[(&str, [u8; 3], [u8; 3])] = &[
+    ("applemusic", [0xff, 0xff, 0xff], [0xd6, 0x1f, 0x3c]),
+    ("crunchyroll", [0xff, 0x7a, 0x1a], [0x14, 0x14, 0x16]),
+    ("deezer", [0xa2, 0x38, 0xff], [0xf6, 0xf6, 0xf6]),
+    ("emby", [0x52, 0xb5, 0x4b], [0x10, 0x18, 0x12]),
+    ("jellyfin", [0xaa, 0x8c, 0xf0], [0x10, 0x12, 0x20]),
+    ("kodi", [0x3f, 0xc1, 0xf0], [0x0f, 0x2a, 0x38]),
+    ("netflix", [0xe5, 0x09, 0x14], [0x00, 0x00, 0x00]),
+    ("plex", [0xeb, 0xaf, 0x00], [0x1f, 0x22, 0x26]),
+    ("primevideo", [0xff, 0xff, 0xff], [0x0b, 0x4f, 0x8a]),
+    ("spotify", [0x1e, 0xd7, 0x60], [0x0f, 0x15, 0x11]),
+    ("steam", [0xff, 0xff, 0xff], [0x1a, 0x3a, 0x58]),
+    ("stremio", [0x91, 0x7b, 0xff], [0x1b, 0x14, 0x40]),
+    ("tidal", [0xff, 0xff, 0xff], [0x05, 0x05, 0x05]),
+    ("twitch", [0xff, 0xff, 0xff], [0x7a, 0x35, 0xe8]),
+    ("vlcmediaplayer", [0xff, 0x88, 0x00], [0x16, 0x16, 0x18]),
+    ("youtube", [0xff, 0x00, 0x00], [0xf6, 0xf6, 0xf6]),
+    ("youtubemusic", [0xff, 0x00, 0x00], [0xf6, 0xf6, 0xf6]),
+];
+
+/// The logos that are the app's name in letters, so a card needs no name beside them.
+const WORDMARKS: &[&str] = &[
+    "appletv",
+    "dazn",
+    "fox",
+    "fubo",
+    "hbo",
+    "hbomax",
+    "iheartradio",
+    "itvx",
+    "plex",
+    "roku",
+    "sky",
+    "starz",
+    "tubi",
+    "ufc",
+];
+
+/// Whether the logo `slug` says the app's name.
+pub fn is_wordmark(slug: &str) -> bool {
+    WORDMARKS.contains(&slug)
+}
+
+/// The colours of the logo `slug` on a card: (ink, ground).
+pub fn card_colors(slug: &str) -> Option<([u8; 3], [u8; 3])> {
+    CARDS.iter().find(|(s, ..)| *s == slug).map(|(_, ink, ground)| (*ink, *ground))
+}
+
 /// One logo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Logo {
@@ -69,6 +119,15 @@ impl Logo {
             &ink.as_str()[..7],
             self.path
         )
+    }
+
+    /// The logo alone in `ink`, on nothing, to the edges of its square.
+    pub fn render_bare(&self, [r, g, b]: [u8; 3], size: u32) -> Result<RgbaImage, String> {
+        let svg = format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#{r:02x}{g:02x}{b:02x}" d="{}"/></svg>"##,
+            self.path
+        );
+        picture::render_svg(svg.as_bytes(), size)
     }
 
     /// The logo as a tile picture: `ink` on `plate`, a full square.
@@ -126,6 +185,19 @@ impl LogoPack {
 
     pub fn get(&self, slug: &str) -> Option<&Logo> {
         self.logos.binary_search_by(|l| l.slug.as_str().cmp(slug)).ok().map(|i| &self.logos[i])
+    }
+
+    /// The logo of the app called `name`: only when its name (or another name
+    /// it is known by) is exactly that, so no app gets a stranger's logo.
+    pub fn named(&self, name: &str) -> Option<&Logo> {
+        let name = fold(name);
+        if name.is_empty() {
+            return None;
+        }
+        self.logos
+            .iter()
+            .find(|l| fold(&l.title) == name)
+            .or_else(|| self.logos.iter().find(|l| l.other.iter().any(|o| fold(o) == name)))
     }
 
     /// The logos for what was typed, best first, at most `limit`, and how
@@ -265,6 +337,46 @@ script\tScript\t\t<script>alert(1)</script>
         assert_eq!(pack.get("youtube").unwrap().other, ["YT"]);
         assert!(pack.get("script").is_none());
         assert!(LogoPack::parse_text("netflix\tNetflix\t\tM0 0z").is_err(), "no version line");
+    }
+
+    #[test]
+    fn an_app_gets_a_logo_only_for_exactly_its_name() {
+        let pack = sample();
+        let slug = |name: &str| pack.named(name).map(|l| l.slug.as_str());
+        assert_eq!(slug("Netflix"), Some("netflix"));
+        assert_eq!(slug(" youtube "), Some("youtube"));
+        assert_eq!(slug("YT"), Some("youtube"), "another name it is known by");
+        assert_eq!(slug("Netflix Kids"), None);
+        assert_eq!(slug("Net"), None);
+        assert_eq!(slug(""), None);
+    }
+
+    #[test]
+    fn every_card_logo_is_in_the_pack_and_stands_out() {
+        let pack = LogoPack::load().expect("the pack in resources");
+        let hex = |[r, g, b]: [u8; 3]| HexColor::parse(&format!("#{r:02x}{g:02x}{b:02x}")).unwrap();
+        for (slug, ink, ground) in CARDS {
+            // Not in the pack every year: the maker of the pack may drop a brand.
+            if pack.get(slug).is_none() {
+                continue;
+            }
+            assert_eq!(card_colors(slug), Some((*ink, *ground)));
+            let ratio = hex(*ink).contrast(&hex(*ground));
+            assert!(ratio >= 3.0, "{slug}: {ratio:.2}:1");
+        }
+        assert!(CARDS.iter().filter(|(s, ..)| pack.get(s).is_some()).count() >= 10);
+        assert!(WORDMARKS.iter().all(|s| pack.get(s).is_some()));
+        assert_eq!(card_colors("netgear"), None);
+        assert!(is_wordmark("plex") && !is_wordmark("netflix"));
+    }
+
+    #[test]
+    fn a_bare_logo_is_drawn_to_its_edges_on_nothing() {
+        let pack = sample();
+        let drawn = pack.get("netgear").unwrap().render_bare([200, 10, 20], 48).unwrap();
+        assert_eq!(drawn.get_pixel(0, 0).0, [200, 10, 20, 255], "a full square reaches the corner");
+        let drawn = pack.get("netflix").unwrap().render_bare([200, 10, 20], 48).unwrap();
+        assert_eq!(drawn.get_pixel(0, 24).0[3], 0, "nothing beside the letter");
     }
 
     #[test]

@@ -34,19 +34,22 @@ const SIZES: [(u32, u32, &str); 10] = [
     (3840, 2160, "4K"),
 ];
 
-const VIEWS: [(&str, &str); 18] = [
-    ("living-room", ""),
+const VIEWS: [(&str, &str); 21] = [
+    ("one-row", ""),
     ("dock", ""),
     ("dock", "now-playing-long"),
     ("dock", "weather"),
-    ("one-row", ""),
+    ("no-dock", ""),
+    ("no-dock", "now-playing-long"),
+    ("no-dock", "weather"),
+    ("app-grid", ""),
+    ("app-grid", "now-playing-long"),
+    ("app-grid", "weather"),
     ("lavender", ""),
-    ("guide", ""),
     ("split", ""),
     ("pop-sticker", ""),
     ("rainy-window", ""),
     ("split-horizon", ""),
-    ("horizon-minimal", ""),
     ("discover-rail", ""),
     ("crossbar", ""),
     ("nebula", ""),
@@ -99,8 +102,7 @@ fn sizes_contract() {
 }
 
 /// The left and right header groups never meet: a long date at 2x text on
-/// the Living Room, and the Guide's widgets against its wordmark (layout
-/// review, 18 December).
+/// One row (layout review, 18 December).
 #[test]
 fn header_groups_keep_apart() {
     use i_slint_backend_testing::ElementHandle;
@@ -117,29 +119,25 @@ fn header_groups_keep_apart() {
         common::settle();
         let gap = app.borrow().ui().global::<Tokens>().get_space_xl() - 0.5;
         for text in [1.0, 1.5, 2.0] {
-            for (screen, left, right) in [
-                ("living-room", "LivingRoomScreen::clock-col", "LivingRoomScreen::right-col"),
-                ("guide", "GuideScreen::wordmark", "GuideScreen::top"),
-            ] {
-                common::show(&app, screen, "", common::display(false, text));
-                {
-                    let a = app.borrow();
-                    let home = a.ui().global::<tenfoot_ui::HomeData>();
-                    home.set_date("Wednesday, September 30".into());
-                    home.set_condition("Thunderstorm with slight hail".into());
-                }
-                common::settle();
-                if text > 1.9 {
-                    let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/sizes");
-                    std::fs::create_dir_all(&out).expect("the folder");
-                    let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
-                    save_png(&out.join(format!("header-{w}x{h}-{screen}-2x.png")), &buf);
-                }
-                let (_, l) = boxes(&app, left);
-                let (r, _) = boxes(&app, right);
-                if r - l < gap {
-                    failures.push(format!("{screen} at {w}x{h} {text}x: {:.0} px between the header groups", r - l));
-                }
+            let (screen, left, right) = ("one-row", "OneRowScreen::clock-col", "OneRowScreen::right-col");
+            common::show(&app, screen, "", common::display(false, text));
+            {
+                let a = app.borrow();
+                let home = a.ui().global::<tenfoot_ui::HomeData>();
+                home.set_date("Wednesday, September 30".into());
+                home.set_condition("Thunderstorm with slight hail".into());
+            }
+            common::settle();
+            if text > 1.9 {
+                let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/sizes");
+                std::fs::create_dir_all(&out).expect("the folder");
+                let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
+                save_png(&out.join(format!("header-{w}x{h}-{screen}-2x.png")), &buf);
+            }
+            let (_, l) = boxes(&app, left);
+            let (r, _) = boxes(&app, right);
+            if r - l < gap {
+                failures.push(format!("{screen} at {w}x{h} {text}x: {:.0} px between the header groups", r - l));
             }
         }
     }
@@ -162,7 +160,7 @@ fn sizes() {
             let mut failures = Vec::new();
             common::checks::no_clipped_text(&app, screen, view, 1.0, &mut failures);
             common::show(&app, screen, view, common::display(false, 1.0));
-            if screen == "living-room" || screen == "settings" {
+            if screen == "one-row" || screen == "settings" {
                 common::checks::reachable(&app, screen, screen, view, &mut failures);
                 common::show(&app, screen, view, common::display(false, 1.0));
             }

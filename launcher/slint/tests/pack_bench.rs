@@ -106,11 +106,11 @@ fn pack_timings() {
         record(&format!("compile {name}: again x5 {}", stats(again)));
     }
 
-    // The built-in Living Room: first frame and focus moves.
+    // The built-in default home screen: first frame and focus moves.
     let (builtin, took) = first_frame(Options::default());
-    record(&format!("first frame built-in living-room: {:.1} ms (window, layout, first full draw)", ms(took)));
+    record(&format!("first frame built-in home screen: {:.1} ms (window, layout, first full draw)", ms(took)));
     let frames = move_frames(&builtin, [Action::Right, Action::Left]);
-    record(&format!("focus-move frames built-in living-room: {}", stats(frames)));
+    record(&format!("focus-move frames built-in home screen: {}", stats(frames)));
     drop(builtin);
 
     for (name, arrows) in [("living-room", [Action::Right, Action::Left]), ("tall-list", [Action::Down, Action::Up])] {

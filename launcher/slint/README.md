@@ -14,7 +14,7 @@ launcher/slint/
     app.slint                 the window; one `if` line and one export line per screen   [lead-only]
     tokens.slint              every shared colour, size and duration (tokens.css + skin) [lead-only]
     core/                     focus, ring, widgets, overlays, data globals               [lead-only]
-    fonts/                    Atkinson Hyperlegible and Lexend (OFL); Inter Tight for Lavender, Barlow Semi Condensed for the Guide (OFL)
+    fonts/                    Atkinson Hyperlegible and Lexend (OFL); Inter Tight for Lavender (OFL)
     screens/<id>/             one folder per screen: screen.slint, tokens.slint, pictures
   src/
     main.rs                   flags, startup checks (MISSING: ...), window, event loop
@@ -257,13 +257,10 @@ rows, while Themes edits a draft that is saved as a whole.
 
 ### The home shells
 
-Three built-in home shells: Living Room (the default, `ui/screens/living-room/`), Living Room one row
-(`ui/screens/one-row/`, the Living Room's parts with just the apps) and Lavender
-(`ui/screens/lavender/`, the apps as words in rows on deep purple). Their default skins (`shell.json`,
-`skin.json`) sit with their screens (the Living Room's in `launcher/ui/src/shells/living-room/`) and
-`launcher-core` lists them (`theme::shells`). Big & Clear, Reactor, Meadow and Marquee were removed on
-9 December 2026 (owner); a config, saved skin or theme code that names one shows the Living Room's own
-look.
+The built-in home shells are listed in `launcher-core` (`theme::shells`), each with its `shell.json` and `skin.json`
+beside its screen in `ui/screens/<id>/`; new installs start on the Dock. `ui/screens/living-room/` is no home screen
+any more, only the parts One row is made of. A config, saved skin or theme code that names a removed shell shows the
+one that took its place (`REMOVED_SHELLS`).
 
 Placeholders are shared (`ui/core/placeholder/placeholder.slint`, visual redesign §3.8): a monogram
 is the app's colour, faint, over the strong surface with the letters in the text colour and a small

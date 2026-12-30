@@ -2022,3 +2022,10 @@ fonts are not.
 - "A transparent weather widget too": the forecast without its box. A setting ("Weather": No box, In a box) of One
   row, which comes with it, and of Living Room, which keeps the box. A soft shade under the words keeps them at 7:1
   on any picture: only as dark as that picture needs, so a dark one stays as it is.
+
+## Which home screens stay, and two new ones (owner, 30 December 2026)
+
+- Living Room, Guide and Split Horizon Minimal go. People on them move to Dock, Lavender and Split Horizon.
+- Split Horizon and Discover Rail: logos fill the whole card, no drawn card backgrounds. Lavender: the spacing looked
+  awkward. Pop Sticker and Split: fixed after mock-ups.
+- A home screen without the dock, with no pill or line under the selected app, and a grid of cards by row.

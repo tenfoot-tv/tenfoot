@@ -39,17 +39,16 @@ use tenfoot_ui::core::keyboard::{TextMode, TextRequest};
 use tenfoot_ui::data::{config_rows, sample_rows};
 use tenfoot_ui::link::offline::Replies;
 
-const SHELLS: [&str; 15] = [
-    "living-room",
+const SHELLS: [&str; 14] = [
     "dock",
+    "no-dock",
+    "app-grid",
     "one-row",
     "lavender",
-    "guide",
     "split",
     "pop-sticker",
     "rainy-window",
     "split-horizon",
-    "horizon-minimal",
     "discover-rail",
     "crossbar",
     "nebula",
@@ -223,10 +222,10 @@ fn readme_pictures() {
         home(&app, shell, "", 1.0);
         save(&app, &out, shell);
     }
-    home(&app, "living-room", "", 2.0);
-    save(&app, &out, "living-room-2x");
+    home(&app, "one-row", "", 2.0);
+    save(&app, &out, "one-row-2x");
     // The now-playing card with the demo track (no album art: the note shows).
-    home(&app, "living-room", tenfoot_ui::screens::now_playing::VIEWS[0], 1.0);
+    home(&app, "one-row", tenfoot_ui::screens::now_playing::VIEWS[0], 1.0);
     save(&app, &out, "now-playing");
     // Lavender's banner with the same track: the note in place of the art.
     home(&app, "lavender", tenfoot_ui::screens::now_playing::VIEWS[0], 1.0);
@@ -374,9 +373,9 @@ fn readme_features() {
 
     for (shell, option, value, name) in [
         ("crossbar", "background", "cat", "background-cat"),
-        ("living-room", "background", "dream", "background-dream"),
+        ("one-row", "background", "dream", "background-dream"),
         ("rainy-window", "rain", "on", "rainy-window-rain"),
-        ("living-room", "themed-icons", "on", "themed-icons"),
+        ("one-row", "themed-icons", "on", "themed-icons"),
     ] {
         home(&app, shell, "", 1.0);
         set_option(&app, shell, option, value);
@@ -387,8 +386,8 @@ fn readme_features() {
         set_option(&app, shell, option, "");
     }
 
-    home(&app, "living-room", "", 1.0);
-    set_option(&app, "living-room", "screensaver", "logo-2");
+    home(&app, "one-row", "", 1.0);
+    set_option(&app, "one-row", "screensaver", "logo-2");
     for _ in 0..6 {
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(30));
         slint::platform::update_timers_and_animations();

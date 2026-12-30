@@ -24,8 +24,9 @@ export global LavenderTokens {
     out property <length> top-size: 1.8 * Tokens.rem * Tokens.text-scale;
     out property <length> top-gap: 2.2 * Tokens.rem;
 
-    // The focused app, big, top left, with "OK Open" under it.
-    out property <length> hero-x: 5.6 * Tokens.rem;
+    // The focused app, big, top left, with "OK Open" under it, on the same
+    // left edge as the row names (the owner, 30 December 2026).
+    out property <length> hero-x: root.safe-x;
     // The big name, fixed like a clock (it never scales with the text size);
     // a name too wide for one line takes the second size on two lines.
     // Large text (1.25x and up) gives the rows more room: the big name takes
@@ -62,17 +63,18 @@ export global LavenderTokens {
     out property <float> photo-top-shade-end: 0.28;
 
     // The rows: the name in a left column, the apps as words across.
-    out property <length> rows-top: (Tokens.large-text ? 23 : 28.55) * Tokens.rem;
+    out property <length> rows-top: (Tokens.large-text ? 23 : 27.6) * Tokens.rem;
     // From the safe edge to where the first app's name starts.
-    // The owner's column, widened at large text so a row name's line holds
+    // Close to the row names, so each row reads as one line; widened at
+    // large text so a row name's line holds
     // the core's word-break minimum (a long word is shortened, not cut).
-    out property <length> label-column: max(16.5 * Tokens.rem, (Tokens.word-break-min-ems + 0.3) * label-size + item-pad-x + Tokens.space-m);
+    out property <length> label-column: max(11.2 * Tokens.rem, (Tokens.word-break-min-ems + 0.3) * label-size + item-pad-x + Tokens.space-m);
     out property <int> label-max-lines: 2;
-    out property <length> label-size: max(Tokens.font-size-label-floor, 1.65 * Tokens.rem * Tokens.text-scale);
-    out property <length> row-height: 4.9 * Tokens.rem;
+    out property <length> label-size: max(Tokens.font-size-label-floor, 1.8 * Tokens.rem * Tokens.text-scale);
+    out property <length> row-height: 5.6 * Tokens.rem;
     out property <length> divider-width: 0.1 * Tokens.rem;
     out property <color> divider: #3d375a;
-    out property <length> name-size: max(Tokens.font-size-label-floor, 2.3 * Tokens.rem * Tokens.text-scale);
+    out property <length> name-size: max(Tokens.font-size-label-floor, 2.4 * Tokens.rem * Tokens.text-scale);
     // An app: its name with room for the fill around it.
     out property <length> item-pad-x: 1.45 * Tokens.rem;
     out property <length> item-pad-y: 0.4 * Tokens.rem;

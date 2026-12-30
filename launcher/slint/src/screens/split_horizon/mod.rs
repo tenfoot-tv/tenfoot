@@ -1,13 +1,10 @@
 //! Split Horizon: the owner's Split Horizon design (Stitch,
-//! `4._split_horizon`), the main family in two versions (the owner, 13
-//! December 2026). Owns ui/screens/split-horizon/ and this folder.
+//! `4._split_horizon`; the owner, 13 December 2026). Owns ui/screens/split-horizon/ and this folder.
 //!
-//! - Standard ([`ID`]): a large thin clock and the weather line at the top
-//!   left, the gear at the top right, the person's apps as one row of tall
-//!   tiles with drawn pictures along the bottom (every app once, in the
-//!   order of the rows; more apps slide).
-//! - Minimal ([`MINIMAL_ID`]): the same layout with only the clock, the row
-//!   (plain tiles) and a quiet background.
+//! A large thin clock and the weather line at the top left, the gear at the
+//! top right, the person's apps as one row of tall tiles along the bottom
+//! (every app once, in the order of the rows; more apps slide). An app's logo
+//! fills its tile; one without a logo gets a drawn picture and its badge.
 //!
 //! Focus ids: "tile-0-<n>" (the n-th app of the row), [`SETTINGS`] and
 //! [`NETWORK`] (when the network status is placed in a slot). Views: "" only.
@@ -23,14 +20,13 @@ use super::living_room::fallback_rows;
 use super::{Ctx, Screen};
 use crate::SplitHorizonState;
 use crate::core::widgets::{Layout, ShellSlots, Size, Slot};
-use crate::data::{Row, Tile, TileAction, home_rows_model};
+use crate::data::{Row, Tile, TileAction, logo_rows_model};
 
 pub const ID: &str = "split-horizon";
-pub const MINIMAL_ID: &str = "horizon-minimal";
 pub const SETTINGS: &str = "split-horizon-settings";
 pub const NETWORK: &str = "split-horizon-network";
 
-/// Standard's top left: the time, and the weather under it (the owner's
+/// The top left: the time, and the weather under it (the owner's
 /// design); the date and the network status are off.
 pub static SLOTS: ShellSlots = ShellSlots {
     slots: &[
@@ -40,24 +36,12 @@ pub static SLOTS: ShellSlots = ShellSlots {
     defaults: &[("clock", "clock"), ("weather", "line")],
 };
 
-/// Minimal's one place: the time.
-pub static MINIMAL_SLOTS: ShellSlots = ShellSlots {
-    slots: &[Slot { id: "clock", name: "Top left, big", size: Size::Large }],
-    defaults: &[("clock", "clock")],
-};
-
 pub fn make() -> Box<dyn Screen> {
-    Box::new(SplitHorizon { id: ID, ..SplitHorizon::default() })
-}
-
-pub fn make_minimal() -> Box<dyn Screen> {
-    Box::new(SplitHorizon { id: MINIMAL_ID, ..SplitHorizon::default() })
+    Box::new(SplitHorizon::default())
 }
 
 #[derive(Default)]
 struct SplitHorizon {
-    /// [`ID`] or [`MINIMAL_ID`].
-    id: &'static str,
     /// The row as shown, with each app's row.
     apps: Vec<(Tile, String)>,
     /// The app that had the focus last, by its id.
@@ -66,7 +50,7 @@ struct SplitHorizon {
 
 /// Every app once, in the order of the rows (with the row it comes from).
 /// Settings and the other launcher tiles have their own places or none; no
-/// apps at all: the Living Room's one "Add an app" tile.
+/// apps at all: one "Add an app" tile.
 fn placed(rows: &[Row]) -> Vec<(Tile, String)> {
     let mut apps: Vec<(Tile, String)> = Vec::new();
     for row in rows {
@@ -108,39 +92,30 @@ fn tile_id(index: usize) -> String {
 }
 
 impl SplitHorizon {
-    fn minimal(&self) -> bool {
-        self.id == MINIMAL_ID
-    }
-
-    fn slots(&self) -> &'static ShellSlots {
-        if self.minimal() { &MINIMAL_SLOTS } else { &SLOTS }
-    }
-
-    fn layout(&self, ctx: &Ctx) -> Layout {
-        Layout::resolve(self.slots(), ctx.shared.home_widgets.get(self.id).map(Vec::as_slice))
+    fn layout(ctx: &Ctx) -> Layout {
+        Layout::resolve(&SLOTS, ctx.shared.home_widgets.get(ID).map(Vec::as_slice))
     }
 
     fn show(&mut self, ctx: &mut Ctx) {
         self.apps = placed(&ctx.shared.rows);
         let row = Row {
-            id: self.id.into(),
+            id: ID.into(),
             title: String::new(),
             tiles: self.apps.iter().map(|(t, _)| t.clone()).collect(),
             most_used: false,
         };
         let state = ctx.ui.global::<SplitHorizonState>();
-        let tiles = home_rows_model(ctx, self.id, std::slice::from_ref(&row));
+        let tiles = logo_rows_model(ctx, ID, std::slice::from_ref(&row));
         state.set_tiles(tiles.row_data(0).map(|r| r.tiles).unwrap_or_default());
         let symbols: Vec<i32> = self.apps.iter().map(|(t, _)| symbol(&t.name)).collect();
         state.set_symbols(ModelRc::new(VecModel::from(symbols)));
-        state.set_minimal(self.minimal());
         if let Some(w) = &ctx.shared.weather {
             state.set_weather_label(format!("Weather in {}", w.place).into());
             state.set_weather_words(w.now.description.as_str().into());
         }
-        let layout = self.layout(ctx);
+        let layout = Self::layout(ctx);
         state.set_slot_clock(layout.in_slot("clock").into());
-        state.set_slot_line(if self.minimal() { "".into() } else { layout.in_slot("line").into() });
+        state.set_slot_line(layout.in_slot("line").into());
         let focused = ctx.ui.global::<crate::Focus>().get_focused();
         self.point_at(ctx, &focused);
     }
@@ -154,8 +129,8 @@ impl SplitHorizon {
         }
     }
 
-    fn is_home(&self, ctx: &Ctx) -> bool {
-        ctx.shared.home == self.id
+    fn is_home(ctx: &Ctx) -> bool {
+        ctx.shared.home == ID
     }
 }
 
@@ -168,14 +143,14 @@ impl Screen for SplitHorizon {
     }
 
     fn data_changed(&mut self, ctx: &mut Ctx) {
-        if self.is_home(ctx) {
+        if Self::is_home(ctx) {
             self.show(ctx);
         }
     }
 
     fn skin_changed(&mut self, ctx: &mut Ctx, _look: &crate::skin::Look) {
         // The tiles carry colours that depend on the skin (plain tiles).
-        if self.is_home(ctx) {
+        if Self::is_home(ctx) {
             self.show(ctx);
         }
     }
@@ -203,7 +178,7 @@ impl Screen for SplitHorizon {
                 _ => None,
             };
         }
-        let network_shown = self.layout(ctx).get("network").is_some_and(|p| p.on);
+        let network_shown = Self::layout(ctx).get("network").is_some_and(|p| p.on);
         let back = |me: &mut Self, ctx: &mut Ctx| me.return_focus(ctx).or_else(|| Some(tile_id(0)));
         match (from, action) {
             (SETTINGS | NETWORK, Action::Down) if !self.apps.is_empty() => back(self, ctx),
@@ -275,15 +250,10 @@ mod tests {
         assert_eq!(tile_index("tile-0-12"), Some(12));
         assert_eq!(tile_index("tile-1-0"), None);
         assert_eq!(tile_index(SETTINGS), None);
-        for slots in [&SLOTS, &MINIMAL_SLOTS] {
-            for (widget, slot) in slots.defaults {
-                assert!(slots.slots.iter().any(|s| s.id == *slot), "{widget} in {slot}");
-            }
+        for (widget, slot) in SLOTS.defaults {
+            assert!(SLOTS.slots.iter().any(|s| s.id == *slot), "{widget} in {slot}");
         }
         let layout = Layout::resolve(&SLOTS, None);
         assert_eq!(["clock", "line"].map(|s| layout.in_slot(s)), ["clock", "weather"], "the owner's design");
-        let minimal = Layout::resolve(&MINIMAL_SLOTS, None);
-        assert_eq!(minimal.in_slot("clock"), "clock", "Minimal: only the clock");
-        assert!(!minimal.get("weather").is_some_and(|p| p.on), "Minimal: no weather line");
     }
 }

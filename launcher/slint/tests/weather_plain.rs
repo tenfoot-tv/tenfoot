@@ -21,7 +21,7 @@ use slint::{ComponentHandle, Image, Model, Rgba8Pixel, SharedPixelBuffer, VecMod
 use tenfoot_ui::app::AppRc;
 use tenfoot_ui::{HomeData, LivingRoomState, OneRowState, Tokens};
 
-const SHELLS: [&str; 2] = ["living-room", "one-row"];
+const SHELLS: [&str; 1] = ["one-row"];
 
 fn set_weather(app: &AppRc, shell: &str, value: &str) {
     let list = BTreeMap::from([("weather".to_string(), value.to_string())]);
@@ -86,12 +86,8 @@ fn brightest(app: &AppRc, [x, y, w, h]: [f32; 4]) -> HexColor {
         .expect("pixels under the card")
 }
 
-fn plain(app: &AppRc, shell: &str) -> bool {
-    let ui = app.borrow().ui().clone_strong();
-    match shell {
-        "one-row" => ui.global::<OneRowState>().get_weather_plain(),
-        _ => ui.global::<LivingRoomState>().get_weather_plain(),
-    }
+fn plain(app: &AppRc) -> bool {
+    app.borrow().ui().global::<OneRowState>().get_weather_plain()
 }
 
 #[test]
@@ -100,11 +96,9 @@ fn weather_without_its_box() {
     let app = common::app();
     let white = HexColor::parse("#ffffff").expect("a color");
 
-    // How each home screen comes.
-    for (shell, expected) in [("living-room", false), ("one-row", true)] {
-        common::show(&app, shell, "", common::display(false, 1.0));
-        assert_eq!(plain(&app, shell), expected, "{shell}");
-    }
+    // How it comes.
+    common::show(&app, "one-row", "", common::display(false, 1.0));
+    assert!(plain(&app));
     // One row's own picture is dark there already: no shade to see.
     let shade = app.borrow().ui().global::<Tokens>().get_weather_shade_right();
     assert!(shade < 0.2, "the cat picture's shade: {shade}");
@@ -115,7 +109,7 @@ fn weather_without_its_box() {
             for scale in [1.0, 1.15, 1.25, 1.5, 2.0] {
                 common::show(&app, shell, "", common::display(false, scale));
                 set_weather(&app, shell, "plain");
-                assert!(plain(&app, shell));
+                assert!(plain(&app));
                 set_widgets(&app, shell, slot, clock);
                 let Some(at) = card(&app) else { continue };
                 seen += 1;

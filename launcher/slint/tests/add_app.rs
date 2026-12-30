@@ -23,7 +23,7 @@ use tenfoot_ui::{AddAppState, PickerState};
 #[test]
 fn add_app() {
     common::init();
-    let app = common::app();
+    let app = common::one_row_app();
     the_home_tile_opens_the_library(&app);
     the_library_lists_searches_and_filters(&app);
     one_press_adds_a_website(&app);
@@ -108,9 +108,9 @@ fn added_app(app: &AppRc) -> launcher_core::apps::AppEntry {
 // ----- Scenarios -----
 
 fn the_home_tile_opens_the_library(app: &AppRc) {
-    app.borrow_mut().set_home("living-room");
+    app.borrow_mut().set_home("one-row");
     common::settle();
-    press(app, "tile-1-0");
+    common::press_add_an_app(app);
     // A settings code is set (offline mode has 1234): adding apps asks for it
     // first, so children can't add apps (owner, 7 December 2026).
     assert_eq!(app.borrow().current_screen(), "settings", "the tile asks for the settings code");
@@ -478,7 +478,7 @@ fn pictures() {
     common::init();
     let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../shots/slint/add-app");
     std::fs::create_dir_all(&out).expect("shots/slint/add-app");
-    let app = common::app();
+    let app = common::one_row_app();
     let save = |name: &str| {
         let buf = app.borrow().ui().window().take_snapshot().expect("a snapshot");
         let file = std::fs::File::create(out.join(format!("add-app-{name}.png"))).expect("the file");

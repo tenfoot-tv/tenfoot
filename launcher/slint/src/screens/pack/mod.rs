@@ -95,6 +95,7 @@ fn shown_rows(rows: &[Row]) -> Vec<Row> {
             action: TileAction::Screen("addApp".into()),
             running: false,
         }],
+        most_used: false,
     }]
 }
 

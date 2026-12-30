@@ -1,0 +1,39 @@
+// App Grid's sizes (the owner's picks of 29 December 2026), at 1920 x 1080,
+// where 1 rem is 20 px. Colours, the corner, the forecast and the player are
+// the Dock's (DockTokens).
+
+import { Tokens } from "../../tokens.slint";
+
+export global AppGridTokens {
+    property <float> ts: max(1, Tokens.text-scale);
+    out property <length> side: 4 * Tokens.rem;
+    out property <length> top: 1.6 * Tokens.rem;
+    out property <length> bottom: 2 * Tokens.rem;
+    // The words of the corner.
+    out property <length> line-size: max(Tokens.font-size-label-floor, 1.7 * Tokens.rem * Tokens.text-scale);
+
+    // ----- The cards -----
+    out property <length> gap: 1.28 * Tokens.rem;
+    out property <length> line-gap: 1.1 * Tokens.rem;
+    out property <length> radius: max(Tokens.hairline, Tokens.radius-dock);
+    out property <length> pad: 0.7 * Tokens.rem;
+    out property <length> icon: 3 * Tokens.rem * min(1.5, root.ts);
+    // A logo that is the name needs no name beside it.
+    out property <length> wordmark: 6.4 * Tokens.rem * min(1.5, root.ts);
+    out property <length> icon-gap: 0.7 * Tokens.rem;
+    // A name is large when it fits on one line at that size.
+    out property <length> name-size: max(Tokens.font-size-label-floor, 1.7 * Tokens.rem * Tokens.text-scale);
+    out property <length> name-small: max(Tokens.font-size-label-floor, 1.35 * Tokens.rem * Tokens.text-scale);
+    out property <length> card-w: max(13 * Tokens.rem, 2 * root.pad + root.icon + root.icon-gap + 6 * root.name-small);
+    out property <length> card-h: max(7.75 * Tokens.rem, 2 * root.pad + 2.6 * root.name-small);
+    out property <int> least: 2;
+    out property <float> grow: 1.05;
+    out property <float> plate-inset: 0.14;
+
+    // ----- The rows -----
+    out property <length> title-size: max(Tokens.font-size-label-floor, 1.8 * Tokens.rem * Tokens.text-scale);
+    out property <length> title-gap: 0.9 * Tokens.rem;
+    out property <length> row-gap: 2 * Tokens.rem;
+    // Room for the ring of a card in the topmost line.
+    out property <length> bleed: 0.9 * Tokens.rem;
+}

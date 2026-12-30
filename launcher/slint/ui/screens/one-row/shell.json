@@ -1,6 +1,6 @@
 {
   "id": "one-row",
-  "name": "Living Room, one row",
+  "name": "One row",
   "tokens": ["weatherWidth", "hairline", "sun", "rain", "running"],
   "options": [
     {

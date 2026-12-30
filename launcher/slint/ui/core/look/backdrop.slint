@@ -7,7 +7,6 @@
 import { Tokens } from "../../tokens.slint";
 import { SystemLook } from "tokens.slint";
 import { ControlTokens } from "../basics.slint";
-import { GuideTokens } from "../../screens/guide/tokens.slint";
 import { PopStickerTokens } from "../../screens/pop-sticker/tokens.slint";
 import { DiscoverRailTokens } from "../../screens/discover-rail/tokens.slint";
 
@@ -80,29 +79,6 @@ export component LookBackdrop inherits Rectangle {
         colorize: Tokens.color-accent.mix(root.page, DiscoverRailTokens.ambient-mix);
         opacity: DiscoverRailTokens.ambient-alpha;
         accessible-role: none;
-    }
-
-    // The guide's columns, half an hour each, and the band over them.
-    if root.look == SystemLook.guide: Rectangle {
-        Rectangle {
-            y: 0;
-            height: ControlTokens.pane-pad-top * 0.6;
-            background: GuideTokens.banner;
-        }
-
-        Rectangle {
-            y: ControlTokens.pane-pad-top * 0.6;
-            height: 2 * Tokens.hairline;
-            background: Tokens.color-hairline;
-        }
-
-        for i in 5: Rectangle {
-            x: parent.width * (ControlTokens.rail-share + (i + 1) * (1 - ControlTokens.rail-share) / 6);
-            width: Tokens.hairline;
-            // Quiet: words lie over them.
-            opacity: 0.4;
-            background: Tokens.color-hairline;
-        }
     }
 
     // The dotted paper, from the prepared size nearest the screen's.

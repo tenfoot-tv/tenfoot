@@ -18,7 +18,7 @@
 //! - with nothing pressed, nothing animates (plan §6.4 rule 7);
 //! - speed: the median frame of a focus move (software renderer, 1920x1080,
 //!   full redraws) takes at most `SPEED_FACTOR` times as long as the built-in
-//!   Living Room's on the same machine.
+//!   Dock's on the same machine.
 //!
 //! `run_headless` also caps the check itself: `CHECK_TIMEOUT`, and
 //! `CHECK_MEMORY` (a watch on the process's memory, plus a hard cap a little
@@ -49,9 +49,9 @@ const RING_SHOWN: f32 = 0.6;
 const CORE_RING: &str = "PackHost::core-ring";
 const RING: &str = "FocusRing::ring";
 
-/// How many times the built-in Living Room's median focus-move frame a pack's
+/// How many times the built-in Dock's median focus-move frame a pack's
 /// may take. From spike 0.14's numbers on the build laptop (release, software
-/// renderer, full 1920x1080 frames): the Living Room pack ran at 1.0-1.1x, Tall
+/// renderer, full 1920x1080 frames): the test pack ran at 1.0-1.1x, Tall
 /// List with screen-size PNG backdrops at 1.6-1.7x (fine on the laptop), and
 /// Tall List's first version with full-screen SVG backdrops at 4.5-5x (a pack
 /// that would crawl on the Wyse). 2x passes the first two and refuses the
@@ -71,7 +71,7 @@ pub const CHECK_MEMORY: usize = 512 * 1024 * 1024;
 /// allocation the watch cannot see in time still ends the check).
 const CHECK_MEMORY_HARD: usize = 640 * 1024 * 1024;
 
-/// Median focus-move frames: the pack's and the built-in Living Room's.
+/// Median focus-move frames: the pack's and the built-in Dock's.
 #[derive(Debug, Clone, Copy)]
 pub struct Speed {
     pub pack: Duration,
@@ -185,7 +185,7 @@ pub fn move_frames(app: &AppRc, arrows: [Action; 2]) -> Duration {
 }
 
 thread_local! {
-    /// The built-in Living Room's median focus-move frame, measured once per process.
+    /// The built-in Dock's median focus-move frame, measured once per process.
     static BUILTIN: OnceCell<Option<Duration>> = const { OnceCell::new() };
 }
 
@@ -204,7 +204,7 @@ fn builtin_frame() -> Option<Duration> {
     })
 }
 
-/// The pack's focus moves against the built-in Living Room's, in full mode.
+/// The pack's focus moves against the built-in Dock's, in full mode.
 fn speed(app: &AppRc, report: &mut Report) {
     let full = Display { text_scale: 1.0, reduce_motion: false, lite: false };
     // The first pair of arrows that moves the focus from the first item.
@@ -224,14 +224,14 @@ fn speed(app: &AppRc, report: &mut Report) {
     show(app, full);
     let pack = move_frames(app, pair);
     let Some(builtin) = builtin_frame() else {
-        report.warnings.push("speed: the built-in Living Room could not be timed".into());
+        report.warnings.push("speed: the built-in Dock could not be timed".into());
         return;
     };
     let speed = Speed { pack, builtin };
     report.speed = Some(speed);
     if speed.factor() > SPEED_FACTOR {
         report.failures.push(format!(
-            "speed: a focus move takes {:.0} ms a frame, the built-in Living Room {:.0} ms on this machine \
+            "speed: a focus move takes {:.0} ms a frame, the built-in Dock {:.0} ms on this machine \
              ({:.1}x; at most {SPEED_FACTOR}x). Full-screen pictures as PNG or JPG at screen size, and \
              `visible: self.opacity > 0` on layers that fade out, help most.",
             ms(pack),
@@ -565,7 +565,7 @@ pub fn run_headless(folder: &Path) -> bool {
     );
     if let Some(s) = report.speed {
         println!(
-            "  speed: a focus move takes {:.1} ms a frame, the built-in Living Room {:.1} ms here ({:.2}x; at most {SPEED_FACTOR}x)",
+            "  speed: a focus move takes {:.1} ms a frame, the built-in Dock {:.1} ms here ({:.2}x; at most {SPEED_FACTOR}x)",
             ms(s.pack),
             ms(s.builtin),
             s.factor()

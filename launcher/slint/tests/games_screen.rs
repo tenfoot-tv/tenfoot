@@ -14,7 +14,7 @@ use slint::{ComponentHandle, Model};
 use tenfoot_ui::app::{AppRc, Options};
 use tenfoot_ui::{GamesState, HomeData};
 
-const LOOKS: [&str; 2] = ["blue-bar", "living-room"];
+const LOOKS: [&str; 2] = ["blue-bar", "one-row"];
 
 #[test]
 fn games_screen() {
@@ -219,7 +219,7 @@ fn save(app: &AppRc, name: &str) {
 fn games_pictures() {
     common::init();
     let app = common::app();
-    for home in ["living-room", "blue-bar", "pop-sticker", "discover-rail"] {
+    for home in ["one-row", "blue-bar", "pop-sticker", "discover-rail"] {
         common::set_under(home);
         for (scale, tag) in [(1.0, ""), (2.0, "-2x")] {
             for (view, name) in [("", "wall"), ("game", "game"), ("close", "close"), ("choose", "choose")] {

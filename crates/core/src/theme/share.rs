@@ -42,9 +42,7 @@ use serde_json::{Map, Value};
 
 use super::code::{self, MAX_CODE_CHARS, MAX_JSON_BYTES, ThemeCodeError, pack_hint_ok, plain_error, split_version};
 use super::contrast::raise_contrast;
-use super::shells::{
-    DEFAULT_SHELL, ShellInfo, earlier_options, earlier_skin, find_shell, is_removed_shell, safe_skin, validate_skin,
-};
+use super::shells::{ShellInfo, earlier_options, earlier_skin, find_shell, replacement, safe_skin, validate_skin};
 use crate::config::LOOK_DEFAULTS;
 use crate::skin::{SkinV1, WallpaperRef};
 
@@ -60,7 +58,7 @@ const GROUP: usize = 5;
 
 pub const CONTRAST_NOTE: &str = "This code makes text hard to read; Tenfoot raised the contrast.";
 pub const REMOVED_NOTE: &str =
-    "This code was made for a look Tenfoot no longer has, so it shows the Living Room's own look.";
+    "This code was made for a look Tenfoot no longer has, so it shows the one that took its place.";
 pub const PICTURE_NOTE: &str = "The picture in this code is on the other TV, so Tenfoot shows the look's own picture.";
 
 /// What a code shares: one shell's look.
@@ -156,22 +154,23 @@ pub fn read_code(text: &str) -> Result<ReadCode, ThemeCodeError> {
             code::Decoded::Payload(payload) => {
                 SharedLook { skin: payload.skin, options: BTreeMap::new(), pack_hint: payload.pack_hint }
             }
-            code::Decoded::RemovedShell => return Ok(removed_shell_look()),
+            code::Decoded::RemovedShell(skin) => return Ok(removed_shell_look(*skin)),
         },
         VERSION => match read_v2(rest)? {
-            Some(look) => look,
-            None => return Ok(removed_shell_look()),
+            (look, false) => look,
+            (look, true) => return Ok(removed_shell_look(look.skin)),
         },
         v => return Err(ThemeCodeError::NewerVersion(v)),
     };
     Ok(make_safe(look))
 }
 
-/// A code made for a shell Tenfoot no longer has (`shells::REMOVED_SHELLS`):
-/// the default shell's own look, and a note that says so.
-fn removed_shell_look() -> ReadCode {
-    let look = SharedLook { skin: safe_skin(DEFAULT_SHELL), options: BTreeMap::new(), pack_hint: None };
-    ReadCode { look, notes: vec![REMOVED_NOTE.to_string()] }
+/// A code made for a shell Tenfoot no longer has: `skin` is what the shell
+/// that took its place makes of it, and a note says so.
+fn removed_shell_look(skin: SkinV1) -> ReadCode {
+    let mut read = make_safe(SharedLook { skin, options: BTreeMap::new(), pack_hint: None });
+    read.notes.insert(0, REMOVED_NOTE.to_string());
+    read
 }
 
 /// The shell's own look is another one than when codes began.
@@ -179,8 +178,8 @@ fn look_changed(shell: &str) -> bool {
     !earlier_options(shell).is_empty() || earlier_skin(shell) != safe_skin(shell)
 }
 
-/// `None`: the code is for a shell Tenfoot no longer has.
-fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
+/// `true`: the code is for a shell Tenfoot no longer has.
+fn read_v2(rest: &str) -> Result<(SharedLook, bool), ThemeCodeError> {
     if rest.len() > MAX_CODE_CHARS {
         return Err(ThemeCodeError::TooLong);
     }
@@ -215,8 +214,10 @@ fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
         return Err(unknown_parts());
     }
     let shell_id = payload.get("s").and_then(Value::as_str).ok_or(ThemeCodeError::Damaged)?;
-    if is_removed_shell(shell_id) {
-        return Ok(None);
+    if let Some((now, keeps_colors)) = replacement(shell_id) {
+        let own = payload.get("p").filter(|_| keeps_colors).and_then(|patch| removed_shell_skin(now, patch));
+        let skin = own.unwrap_or_else(|| safe_skin(now));
+        return Ok((SharedLook { skin, options: BTreeMap::new(), pack_hint: None }, true));
     }
     let shell = find_shell(shell_id).ok_or_else(|| no_such_shell(shell_id))?;
 
@@ -264,7 +265,20 @@ fn read_v2(rest: &str) -> Result<Option<SharedLook>, ThemeCodeError> {
             return Err(ThemeCodeError::InvalidSkin(vec!["the theme pack name in this code is not allowed".into()]));
         }
     };
-    Ok(Some(SharedLook { skin: named_for(skin, &shell), options, pack_hint }))
+    Ok((SharedLook { skin: named_for(skin, &shell), options, pack_hint }, false))
+}
+
+/// The name, colours and picture of a removed shell's code, laid over the
+/// shell `now` that took its place. `None` when they don't make a good skin.
+fn removed_shell_skin(now: &str, patch: &Value) -> Option<SkinV1> {
+    let mut patch = lengthen(patch)?;
+    patch.as_object_mut()?.retain(|field, _| matches!(field.as_str(), "name" | "colors" | "wallpaper"));
+    let base = safe_skin(now);
+    let mut json = serde_json::to_value(&base).ok()?;
+    merge(&mut json, &patch);
+    let skin: SkinV1 = serde_json::from_value(json).ok()?;
+    validate_skin(&skin).ok()?;
+    Some(named_for(skin, &find_shell(now)?))
 }
 
 /// A shared look without a name of its own gets "<Shell> (shared)".
@@ -616,7 +630,7 @@ mod tests {
 
     #[test]
     fn version_one_codes_still_work() {
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("dock");
         skin.name = "Old code".into();
         let v1 = code::encode(&skin, None).unwrap();
         let read = read_code(&v1).unwrap();
@@ -688,9 +702,9 @@ mod tests {
 
     /// Big & Clear, Reactor, Meadow and Marquee were removed (9 December
     /// 2026): a code made for one of them, version 1 or 2, still reads, as
-    /// the Living Room's own look, and says so. Never an error.
+    /// the Dock's own look, and says so. Never an error.
     #[test]
-    fn a_code_for_a_removed_look_reads_as_the_living_room() {
+    fn a_code_for_a_removed_look_reads_as_the_dock() {
         let v2: [&[u8]; 4] = [
             br#"{"s":"reactor"}"#,
             br#"{"s":"reactor","o":{"glow":"off"}}"#,
@@ -699,7 +713,7 @@ mod tests {
         ];
         let mut codes: Vec<String> = v2.iter().map(|json| json_code(json)).collect();
         // Version 1: the whole skin, made for Reactor.
-        let mut skin = safe_skin("living-room");
+        let mut skin = safe_skin("dock");
         skin.shell = "reactor".into();
         skin.name = "Old reactor".into();
         skin.shell_tokens.clear();
@@ -713,18 +727,36 @@ mod tests {
         ));
         for code in codes {
             let read = read_code(&code).unwrap_or_else(|e| panic!("{code}: {e:?}"));
-            assert_eq!(read.look.skin, safe_skin(DEFAULT_SHELL), "{code}");
+            assert_eq!(read.look.skin, safe_skin("dock"), "{code}");
             assert!(read.look.options.is_empty() && read.look.pack_hint.is_none());
             assert_eq!(read.notes, vec![REMOVED_NOTE.to_string()]);
         }
     }
 
+    /// Codes shared from the Living Room are the most common ones: the colours
+    /// in them show on the Dock.
+    #[test]
+    fn a_living_room_code_brings_its_colors_to_the_dock() {
+        let code = json_code(
+            br##"{"s":"living-room","p":{"n":"Sea","c":{"ac":"#7fb2ff"},"k":{"tileWidth":"20rem"}},"o":{"row-names":"hide"}}"##,
+        );
+        let read = read_code(&code).unwrap();
+        assert_eq!((read.look.skin.shell.as_str(), read.look.skin.name.as_str()), ("dock", "Sea"));
+        assert_eq!(read.look.skin.colors.accent.to_string(), "#7fb2ff");
+        assert_eq!(read.look.skin.radii, safe_skin("dock").radii);
+        assert!(read.look.options.is_empty());
+        assert_eq!(read.notes, vec![REMOVED_NOTE.to_string()]);
+        // Broken colours: the Dock's own look, never an error.
+        let bad = read_code(&json_code(br##"{"s":"living-room","p":{"c":{"ac":"red"}}}"##)).unwrap();
+        assert_eq!(bad.look.skin, safe_skin("dock"));
+    }
+
     #[test]
     fn someone_elses_picture_falls_back() {
-        let code = json_code(br#"{"s":"living-room","p":{"w":{"rf":"user:holiday.jpg"}}}"#);
+        let code = json_code(br#"{"s":"dock","p":{"w":{"rf":"user:holiday.jpg"}}}"#);
         let read = read_code(&code).unwrap();
         assert_eq!(read.notes, vec![PICTURE_NOTE.to_string()]);
-        assert_eq!(read.look.skin.wallpaper, safe_skin("living-room").wallpaper);
+        assert_eq!(read.look.skin.wallpaper, safe_skin("dock").wallpaper);
     }
 
     #[test]

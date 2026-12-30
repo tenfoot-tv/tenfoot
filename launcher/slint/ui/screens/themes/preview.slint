@@ -10,7 +10,6 @@
 import { Tokens } from "../../tokens.slint";
 import { HomeData, TileData, RowData } from "../../core/data.slint";
 import { ThemesTokens } from "tokens.slint";
-import { GuideTokens } from "../guide/tokens.slint";
 import { SplitTokens } from "../split/tokens.slint";
 import { PopStickerTokens } from "../pop-sticker/tokens.slint";
 import { RainyWindowTokens } from "../rainy-window/tokens.slint";
@@ -23,8 +22,8 @@ import { Poster } from "../blue-bar/screen.slint";
 
 // The skin the preview shows (src/screens/themes/preview.rs fills it).
 export struct PreviewLook {
-    // A shell id: "living-room", "dock", "one-row", "lavender", "guide", "split",
-    // "pop-sticker", "rainy-window", "split-horizon", "horizon-minimal",
+    // A shell id: "dock", "one-row", "lavender", "split",
+    // "pop-sticker", "rainy-window", "split-horizon",
     // "discover-rail", "crossbar", "nebula" or "blue-bar"
     // (or a shell pack's).
     shell: string,
@@ -184,14 +183,12 @@ component MiniTile inherits Rectangle {
     }
 }
 
-// The Living Room: the picture, the clock and the date, the weather card and
-// the floating docks.
-component MiniLivingRoom inherits Rectangle {
+// One row: the picture, the clock and the date, the weather, and the first
+// row's apps with no panel around them.
+component MiniOneRow inherits Rectangle {
     in property <PreviewLook> look;
     in property <length> r;
     in property <[RowData]> rows;
-    // Living Room, one row: the first row's apps only, with no panel around them.
-    in property <bool> one-row;
     in property <float> user-scale: Tokens.user-text-scale;
     property <float> ts: user-scale;
     property <bool> large: ts >= 1.25;
@@ -412,20 +409,15 @@ component MiniLivingRoom inherits Rectangle {
         }
     }
 
-    // The docks: the first row and the top of the second.
+    // The first row.
     VerticalLayout {
         x: inset;
         y: root.dock-top;
         width: parent.width - 2 * inset;
         height: self.preferred-height;
         spacing: (large ? 1.2 : 2.4) * r;
-        for row[k] in [root.rows[0], root.rows[1]]: Rectangle {
-            visible: !root.one-row || k == 0;
+        for row in [root.rows[0]]: Rectangle {
             height: dock.preferred-height;
-            border-radius: look.radius-dock * r;
-            border-width: root.one-row ? 0 : hairline;
-            border-color: ThemesTokens.pv-hairline;
-            background: root.one-row ? transparent : look.surface;
             clip: true;
             dock := VerticalLayout {
                 padding-top: 1.3 * r;
@@ -449,7 +441,7 @@ component MiniLivingRoom inherits Rectangle {
                         width: root.tile-w;
                         height: (root.large ? 15 : 11) * root.r;
                         // One row shows apps only (kind 1: the launcher's own tiles).
-                        visible: i < 4 && !(root.one-row && t.kind == 1);
+                        visible: i < 4 && t.kind != 1;
                         look: root.look;
                         data: t;
                         r: root.r;
@@ -551,130 +543,6 @@ component MiniLavender inherits Rectangle {
     }
 }
 
-// Guide (ui/screens/guide, the owner's picture 12): "Tenfoot" and the time on
-// the top line, the now-playing banner, then each row's name over its apps,
-// one line per app (the name in a cell, a wide cell after it), the first app
-// in the white focus fill. Its skin's `selected` is its text colour and
-// `onSelected` its on-accent, so the look's colours draw it.
-component MiniGuide inherits Rectangle {
-    in property <PreviewLook> look;
-    in property <length> r;
-    in property <[RowData]> rows;
-    in property <float> user-scale: Tokens.user-text-scale;
-    property <float> ts: user-scale;
-    property <length> side: 4.8 * r;
-    background: look.background;
-    clip: true;
-
-    Text {
-        x: root.side;
-        y: 1.2 * r;
-        text: "Tenfoot";
-        font-family: GuideTokens.font;
-        font-size: 2.75 * r;
-        font-weight: GuideTokens.weight-bold;
-        color: root.look.text;
-        accessible-role: none;
-    }
-
-    Text {
-        x: parent.width - root.side - self.width;
-        y: 1.4 * r;
-        text: HomeData.time + " " + HomeData.period;
-        font-family: GuideTokens.font;
-        font-size: 2.2 * r * root.ts;
-        font-weight: GuideTokens.weight-semibold;
-        color: root.look.text;
-        accessible-role: none;
-    }
-
-    // The banner: the cover art, the gold kicker, the title and artist as bars.
-    Rectangle {
-        x: root.side;
-        y: 4.8 * r;
-        width: parent.width - 2 * root.side;
-        height: 12.4 * r;
-        background: GuideTokens.banner;
-        Rectangle {
-            x: 0;
-            width: 13.2 * r;
-            background: root.look.surface-strong;
-        }
-
-        Text {
-            x: 15.2 * r;
-            y: 1.2 * r;
-            text: "NOW PLAYING";
-            font-family: GuideTokens.font;
-            font-size: 1.65 * r * root.ts;
-            font-weight: GuideTokens.weight-bold;
-            color: root.look.accent;
-            accessible-role: none;
-        }
-
-        Rectangle {
-            x: 15.2 * r;
-            y: 4.4 * r;
-            width: 30 * r;
-            height: 2.8 * r;
-            background: root.look.surface-strong;
-        }
-
-        Rectangle {
-            x: 15.2 * r;
-            y: 8.2 * r;
-            width: 20 * r;
-            height: 1.8 * r;
-            background: root.look.surface;
-        }
-    }
-
-    VerticalLayout {
-        x: root.side;
-        y: 19 * r;
-        width: parent.width - 2 * root.side;
-        height: self.preferred-height;
-        spacing: 0.4 * r;
-        for row[i] in root.rows: VerticalLayout {
-            visible: i < 2;
-            spacing: 0.4 * r;
-            Text {
-                text: row.title;
-                font-family: GuideTokens.font;
-                font-size: 1.85 * r * root.ts;
-                font-weight: GuideTokens.weight-semibold;
-                color: root.look.text-muted;
-                accessible-role: none;
-            }
-
-            for t[j] in row.tiles: HorizontalLayout {
-                visible: j < 3;
-                height: 3.6 * r * max(1, root.ts * 0.8);
-                spacing: 0.4 * r;
-                Rectangle {
-                    width: 24 * r;
-                    background: i == 0 && j == 0 ? root.look.text : root.look.surface;
-                    Text {
-                        x: 1.2 * r;
-                        width: parent.width - 2.4 * r;
-                        text: t.name;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        font-family: GuideTokens.font;
-                        font-size: 2 * r * root.ts;
-                        font-weight: GuideTokens.weight-semibold;
-                        color: i == 0 && j == 0 ? root.look.on-accent : root.look.text;
-                        accessible-role: none;
-                    }
-                }
-
-                Rectangle {
-                    background: i == 0 && j == 0 ? root.look.text : root.look.surface;
-                }
-            }
-        }
-    }
-}
 
 // Split (ui/screens/split, the owner's design of 11 December 2026): the
 // photo the whole height on the left, shaded at its foot; on deep teal at the
@@ -1052,15 +920,163 @@ component MiniDock inherits Rectangle {
     }
 }
 
+// No Dock (ui/screens/no-dock): a large clock at the top left and one row of
+// bare logos along the bottom, the first one large with its name.
+component MiniNoDock inherits Rectangle {
+    in property <PreviewLook> look;
+    in property <length> r;
+    in property <[RowData]> rows;
+    in property <float> user-scale: Tokens.user-text-scale;
+    property <float> ts: user-scale;
+    property <length> cell: 14.4 * r;
+    property <color> dark: look.surface-strong.with-alpha(look.panel);
+    background: look.background;
+    clip: true;
+    if look.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: look.live-wallpaper ? Tokens.wallpaper : look.wallpaper;
+        image-fit: cover;
+        accessible-role: none;
+    }
+    Rectangle {
+        background: @linear-gradient(180deg, root.dark 0%, root.dark 28%, look.surface-strong.with-alpha(look.panel * 0.3) 45%, root.dark 62%, root.dark 100%);
+    }
+    clock := Text {
+        x: 4.8 * r;
+        y: 2.8 * r;
+        text: HomeData.time;
+        font-family: look.font-display;
+        font-size: 7.5 * r;
+        font-weight: Tokens.font-weight-strong;
+        color: look.text;
+        accessible-role: none;
+    }
+    Text {
+        x: 4.8 * r;
+        y: clock.y + clock.height + 0.8 * r;
+        text: HomeData.date + (HomeData.has-weather ? "   " + HomeData.temperature : "");
+        font-family: look.font-body;
+        font-size: 1.8 * r * ts;
+        color: look.text;
+        accessible-role: none;
+    }
+    Image {
+        x: root.width - 4.8 * r - self.width;
+        y: 3.6 * r;
+        width: 2 * r * min(ts, 1.5);
+        height: self.width;
+        source: HomeData.gear-icon;
+        colorize: look.text;
+        accessible-role: none;
+    }
+    for t[j] in root.rows[0].tiles: Rectangle {
+        property <bool> on: j == 0;
+        property <length> size: (self.on ? 7.4 : 4) * r;
+        x: 4.8 * r + j * root.cell;
+        y: root.height - 2.4 * r - 3.2 * r * ts - 8.6 * r;
+        width: root.cell;
+        height: 8.6 * r;
+        MiniBadge {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            look: root.look;
+            data: t;
+            size: parent.size;
+            letters: self.size * 0.42;
+        }
+        if self.on: Text {
+            x: max(0, (parent.width - self.width) / 2);
+            y: parent.height + 0.3 * r;
+            text: t.name;
+            font-family: look.font-display;
+            font-size: 2.3 * r * ts;
+            font-weight: Tokens.font-weight-strong;
+            color: look.text;
+            accessible-role: none;
+        }
+    }
+}
+
+// App Grid (ui/screens/app-grid): the rows under their names as cards in the
+// apps' colours, the first one ringed.
+component MiniAppGrid inherits Rectangle {
+    in property <PreviewLook> look;
+    in property <length> r;
+    in property <[RowData]> rows;
+    in property <float> user-scale: Tokens.user-text-scale;
+    property <float> ts: user-scale;
+    property <int> across: ts > 1.6 ? 3 : ts > 1.2 ? 5 : 6;
+    property <length> gap: 1.28 * r;
+    property <length> card-w: (root.width - 8 * r - (root.across - 1) * root.gap) / root.across;
+    property <length> card-h: 7.75 * r * min(ts, 1.4);
+    property <length> title-h: 3.2 * r * ts;
+    property <length> pitch: root.card-h + root.title-h + 2 * r;
+    background: look.background;
+    clip: true;
+    if look.has-wallpaper: Image {
+        width: parent.width;
+        height: parent.height;
+        source: look.live-wallpaper ? Tokens.wallpaper : look.wallpaper;
+        image-fit: cover;
+        accessible-role: none;
+    }
+    Rectangle {
+        background: look.surface-strong.with-alpha(look.panel);
+    }
+    Text {
+        x: root.width - 4 * r - self.width;
+        y: 2 * r;
+        text: (HomeData.has-weather ? HomeData.temperature + "    " : "") + HomeData.time;
+        font-family: look.font-body;
+        font-size: 1.7 * r * ts;
+        color: look.text;
+        accessible-role: none;
+    }
+    for row[k] in root.rows: Rectangle {
+        x: 4 * r;
+        y: 5 * r * min(ts, 1.4) + k * root.pitch;
+        width: root.width - 8 * r;
+        height: root.pitch;
+        Text {
+            x: 0;
+            y: 0;
+            text: row.title;
+            font-family: look.font-display;
+            font-size: 1.8 * r * ts;
+            font-weight: Tokens.font-weight-strong;
+            color: look.text;
+            accessible-role: none;
+        }
+        for t[j] in row.tiles: Rectangle {
+            visible: j < root.across;
+            x: j * (root.card-w + root.gap);
+            y: root.title-h;
+            width: root.card-w;
+            height: root.card-h;
+            border-radius: look.radius-dock * r;
+            background: t.kind == 2 && t.fill.alpha > 0 ? t.fill : t.face;
+            border-width: k == 0 && j == 0 ? 0.3 * r : 0;
+            border-color: look.text;
+            MiniBadge {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                look: root.look;
+                data: t;
+                size: 4 * r;
+                letters: self.size * 0.42;
+            }
+        }
+    }
+}
+
 // Split Horizon (ui/screens/split-horizon, the owner's design): the thin
 // clock at the top left and the first apps as tall tiles along the bottom,
-// the drawn pictures on Standard, plain tiles on Minimal, the first one
-// ringed.
+// each in its app's colour, the first one ringed.
 component MiniSplitHorizon inherits Rectangle {
     in property <PreviewLook> look;
     in property <length> r;
     in property <[RowData]> rows;
-    in property <bool> minimal;
     in property <float> user-scale: Tokens.user-text-scale;
     property <float> ts: user-scale;
     property <length> gap: 1.6 * r;
@@ -1088,17 +1104,10 @@ component MiniSplitHorizon inherits Rectangle {
         width: root.tile-w;
         height: root.tile-h;
         border-radius: 0.5 * r;
-        background: root.look.surface-strong;
+        background: t.kind == 2 ? (t.fill.alpha > 0 ? t.fill : t.face) : root.look.surface-strong;
         border-width: self.on ? max(Tokens.hairline, 0.2 * r) : 0;
         border-color: root.look.text;
         clip: true;
-        if !root.minimal: Image {
-            width: parent.width;
-            height: parent.height;
-            source: SplitHorizonTokens.art[mod(j, SplitHorizonTokens.art.length)];
-            image-fit: cover;
-            accessible-role: none;
-        }
         Text {
             y: parent.height + 0.6 * r;
             width: parent.width;
@@ -1262,7 +1271,8 @@ component MiniBlueBar inherits Rectangle {
 
 // Discover Rail (ui/screens/discover-rail, the owner's design): the rail of
 // rows on the left (the first chosen), the bold clock, the first row as
-// three cards of drawn shapes (the first ringed) and the next as four.
+// three cards in the apps' colours (the first ringed), their names under
+// them, and the next as four.
 component MiniDiscoverRail inherits Rectangle {
     in property <PreviewLook> look;
     in property <length> r;
@@ -1320,26 +1330,20 @@ component MiniDiscoverRail inherits Rectangle {
     for t[j] in root.rows[0].tiles: Rectangle {
         visible: j < 3;
         x: root.x0 + j * (root.big-w + root.gap);
-        y: 7.4 * r;
+        y: 6.4 * r;
         width: root.big-w;
         height: root.big-w / DiscoverRailTokens.big-aspect + 3 * r;
-        border-radius: 0.5 * r;
-        background: j == 0 ? root.look.surface-strong : root.look.surface;
-        border-width: j == 0 ? max(Tokens.hairline, 0.2 * r) : 0;
-        border-color: root.look.accent;
-        clip: true;
-        Image {
+        Rectangle {
             y: 0;
-            width: parent.width;
             height: parent.width / DiscoverRailTokens.big-aspect;
-            source: DiscoverRailTokens.art[mod(j, DiscoverRailTokens.art.length)];
-            image-fit: cover;
-            accessible-role: none;
+            border-radius: 0.5 * r;
+            background: t.kind == 2 ? (t.fill.alpha > 0 ? t.fill : t.face) : root.look.surface;
+            border-width: j == 0 ? max(Tokens.hairline, 0.2 * r) : 0;
+            border-color: root.look.accent;
         }
         Text {
-            x: 0.7 * r;
-            y: parent.width / DiscoverRailTokens.big-aspect + 0.6 * r;
-            width: parent.width - 1.4 * r;
+            y: parent.width / DiscoverRailTokens.big-aspect + 0.5 * r;
+            width: parent.width;
             text: t.name;
             overflow: elide;
             font-family: DiscoverRailTokens.font-display;
@@ -1354,18 +1358,11 @@ component MiniDiscoverRail inherits Rectangle {
         for t[j] in root.rows[1].tiles: Rectangle {
             visible: j < 4;
             x: root.x0 + j * (root.small-w + root.gap);
-            y: 7.4 * r + root.big-w / DiscoverRailTokens.big-aspect + 4.2 * r;
+            y: 6.4 * r + root.big-w / DiscoverRailTokens.big-aspect + 4.2 * r;
             width: root.small-w;
             height: root.small-w / DiscoverRailTokens.small-aspect;
             border-radius: 0.5 * r;
-            clip: true;
-            Image {
-                width: parent.width;
-                height: parent.height;
-                source: DiscoverRailTokens.art[mod(4 + j, DiscoverRailTokens.art.length)];
-                image-fit: cover;
-                accessible-role: none;
-            }
+            background: t.kind == 2 ? (t.fill.alpha > 0 ? t.fill : t.face) : root.look.surface;
         }
     }
 }
@@ -1608,14 +1605,6 @@ export component MiniHome inherits Rectangle {
     clip: true;
     // The tiles with their icons in the look's colours (Themed icons on).
     property <[RowData]> shown-rows: PreviewIcons.toned && PreviewIcons.shell == look.shell ? PreviewIcons.rows : root.rows;
-    if look.shell == "living-room": MiniLivingRoom {
-        width: parent.width;
-        height: parent.height;
-        look: root.look;
-        r: root.r;
-        user-scale: root.user-scale;
-        rows: root.shown-rows;
-    }
     if look.shell == "dock": MiniDock {
         width: parent.width;
         height: parent.height;
@@ -1624,24 +1613,31 @@ export component MiniHome inherits Rectangle {
         user-scale: root.user-scale;
         rows: root.shown-rows;
     }
-    if look.shell == "one-row": MiniLivingRoom {
+    if look.shell == "no-dock": MiniNoDock {
         width: parent.width;
         height: parent.height;
         look: root.look;
         r: root.r;
         user-scale: root.user-scale;
         rows: root.shown-rows;
-        one-row: true;
+    }
+    if look.shell == "app-grid": MiniAppGrid {
+        width: parent.width;
+        height: parent.height;
+        look: root.look;
+        r: root.r;
+        user-scale: root.user-scale;
+        rows: root.shown-rows;
+    }
+    if look.shell == "one-row": MiniOneRow {
+        width: parent.width;
+        height: parent.height;
+        look: root.look;
+        r: root.r;
+        user-scale: root.user-scale;
+        rows: root.shown-rows;
     }
     if look.shell == "lavender": MiniLavender {
-        width: parent.width;
-        height: parent.height;
-        look: root.look;
-        r: root.r;
-        user-scale: root.user-scale;
-        rows: root.shown-rows;
-    }
-    if look.shell == "guide": MiniGuide {
         width: parent.width;
         height: parent.height;
         look: root.look;
@@ -1673,12 +1669,11 @@ export component MiniHome inherits Rectangle {
         user-scale: root.user-scale;
         rows: root.shown-rows;
     }
-    if look.shell == "split-horizon" || look.shell == "horizon-minimal": MiniSplitHorizon {
+    if look.shell == "split-horizon": MiniSplitHorizon {
         width: parent.width;
         height: parent.height;
         look: root.look;
         r: root.r;
-        minimal: look.shell == "horizon-minimal";
         user-scale: root.user-scale;
         rows: root.shown-rows;
     }
@@ -1714,7 +1709,7 @@ export component MiniHome inherits Rectangle {
         user-scale: root.user-scale;
         rows: root.shown-rows;
     }
-    if look.shell != "living-room" && look.shell != "lavender" && look.shell != "one-row" && look.shell != "dock" && look.shell != "guide" && look.shell != "split" && look.shell != "pop-sticker" && look.shell != "rainy-window" && look.shell != "split-horizon" && look.shell != "horizon-minimal" && look.shell != "discover-rail" && look.shell != "crossbar" && look.shell != "nebula" && look.shell != "blue-bar": MiniFallback {
+    if look.shell != "lavender" && look.shell != "one-row" && look.shell != "dock" && look.shell != "no-dock" && look.shell != "app-grid" && look.shell != "split" && look.shell != "pop-sticker" && look.shell != "rainy-window" && look.shell != "split-horizon" && look.shell != "discover-rail" && look.shell != "crossbar" && look.shell != "nebula" && look.shell != "blue-bar": MiniFallback {
         width: parent.width;
         height: parent.height;
         look: root.look;

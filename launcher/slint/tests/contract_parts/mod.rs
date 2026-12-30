@@ -58,6 +58,11 @@ pub const MAY_ANIMATE: [&str; 5] = ["x", "y", "opacity", "transform-scale-x", "t
 /// The one screen without a ring in the default focus style.
 const NO_RING: [&str; 3] = ["blue-bar", "crossbar", "estuary"];
 
+/// Its apps are bare logos (the owner, 30 December 2026: no line, no pill): in
+/// the default focus style the mark is the logo itself, larger and in its own
+/// colours, with the app's name under it, so all of that is measured.
+const BARE_LOGOS: &str = "no-dock";
+
 /// WCAG 2.2 Focus Appearance in every focus style, every view, full and
 /// Lite, on a sample of items per view; then the Living Room's first row
 /// (a dark, a purple and the white YouTube tile) on the light test skin.
@@ -84,14 +89,15 @@ pub fn focus_appearance(app: &AppRc, styles: &[&str], failures: &mut Vec<String>
                     if !app.borrow().items().iter().any(|i| i.id == item.id) {
                         common::show(app, screen, view, common::display(lite, 1.0));
                     }
-                    appearance_of(app, &name, &item.id, failures);
+                    let whole = screen == BARE_LOGOS && style == FocusStyle::Lift && item.id.starts_with("tile-");
+                    appearance_of(app, &name, &item.id, whole, failures);
                 }
-                if screen == "living-room" {
+                if screen == "one-row" {
                     common::daylight(app);
                     let first_row: Vec<String> =
                         app.borrow().items().into_iter().map(|i| i.id).filter(|id| id.starts_with("tile-0-")).collect();
                     for id in first_row {
-                        appearance_of(app, &format!("{name} on the light skin"), &id, failures);
+                        appearance_of(app, &format!("{name} on the light skin"), &id, false, failures);
                     }
                     common::set_home_default(app, screen);
                 }
@@ -101,7 +107,7 @@ pub fn focus_appearance(app: &AppRc, styles: &[&str], failures: &mut Vec<String>
     common::set_focus_style(app, FocusStyle::Bold);
 }
 
-pub fn appearance_of(app: &AppRc, name: &str, id: &str, failures: &mut Vec<String>) {
+pub fn appearance_of(app: &AppRc, name: &str, id: &str, whole: bool, failures: &mut Vec<String>) {
     if !common::focus(app, id) {
         failures.push(format!("{name}: {id} cannot take the focus"));
         return;
@@ -113,7 +119,7 @@ pub fn appearance_of(app: &AppRc, name: &str, id: &str, failures: &mut Vec<Strin
     if r.x < 0.0 || r.y < 0.0 || r.x + r.width > w || r.y + r.height > h {
         return;
     }
-    match common::appearance::measure(app, id) {
+    match common::appearance::measure_in(app, id, whole) {
         Some(m) if !m.passes() => failures.push(format!(
             "{name}: the focus mark on {id} changes {:.0} px by 3:1, under the 2 px perimeter ({:.0} px)",
             m.area, m.needed
@@ -142,7 +148,7 @@ pub fn text_never_under_the_floor(app: &AppRc, failures: &mut Vec<String>) {
             ("display", t.get_font_size_display(), label),
         ]
     };
-    common::show(app, "living-room", "", common::display(false, 1.0));
+    common::show(app, "one-row", "", common::display(false, 1.0));
     let rem = t.get_rem();
     if (t.get_font_size_floor() - rem).abs() > 0.01 || (t.get_font_size_label_floor() - rem).abs() > 0.01 {
         failures.push(format!(
@@ -154,7 +160,7 @@ pub fn text_never_under_the_floor(app: &AppRc, failures: &mut Vec<String>) {
     let usual = sizes(&t);
     let clock = t.get_font_size_clock();
     for scale in [0.75, 0.85, 2.0] {
-        common::show(app, "living-room", "", common::display(false, scale));
+        common::show(app, "one-row", "", common::display(false, scale));
         for ((name, size, floor), (_, at_1x, _)) in sizes(&t).into_iter().zip(usual) {
             if size < floor - 0.01 {
                 failures.push(format!("the {name} size is {size:.1} px at {scale}x, under its {floor:.1} px floor"));
@@ -229,7 +235,13 @@ pub fn pointer_home_shown(app: &AppRc) -> bool {
 }
 
 pub fn mouse_rules(app: &AppRc, failures: &mut Vec<String>) {
-    common::show(app, "living-room", "", common::display(false, 1.0));
+    // Two rows, for the wheel.
+    let mut rows = tenfoot_ui::data::sample_rows();
+    let more = tenfoot_ui::data::Row { id: "more".into(), title: "More".into(), ..rows[0].clone() };
+    rows.push(more);
+    app.borrow_mut().set_rows_for_test(rows);
+    app.borrow_mut().set_home("one-row");
+    common::show(app, "one-row", "", common::display(false, 1.0));
     let items = app.borrow().items();
     let Some(target) = items.iter().find(|i| i.id.starts_with("tile-") && i.id.ends_with("-1")).map(|i| i.id.clone())
     else {
@@ -267,7 +279,7 @@ pub fn mouse_rules(app: &AppRc, failures: &mut Vec<String>) {
     one_focus(app, "mouse", "after the wheel", failures);
 
     // Click opens.
-    common::show(app, "living-room", "", common::display(false, 1.0));
+    common::show(app, "one-row", "", common::display(false, 1.0));
     let Some(at) = center_of(app, &target) else { return };
     let launches = |app: &AppRc| app.borrow().sent().iter().filter(|m| matches!(m, UiMessage::Launch { .. })).count();
     let before = launches(app);
@@ -287,7 +299,7 @@ pub fn mouse_rules(app: &AppRc, failures: &mut Vec<String>) {
     dispatch(app, WindowEvent::PointerMoved { position: corner });
     dispatch(app, WindowEvent::PointerPressed { position: corner, button: PointerEventButton::Right });
     dispatch(app, WindowEvent::PointerReleased { position: corner, button: PointerEventButton::Right });
-    if app.borrow().current_screen() != "living-room" {
+    if app.borrow().current_screen() != tenfoot_ui::screens::DEFAULT_HOME {
         failures.push(format!("mouse: right-click left {} open", app.borrow().current_screen()));
     }
 
@@ -303,7 +315,7 @@ pub fn mouse_rules(app: &AppRc, failures: &mut Vec<String>) {
             dispatch(app, WindowEvent::PointerMoved { position: at });
             dispatch(app, WindowEvent::PointerPressed { position: at, button: PointerEventButton::Left });
             dispatch(app, WindowEvent::PointerReleased { position: at, button: PointerEventButton::Left });
-            if app.borrow().current_screen() != "living-room" {
+            if app.borrow().current_screen() != tenfoot_ui::screens::DEFAULT_HOME {
                 failures.push("mouse: the on-screen Home button did not go home".into());
             }
         }

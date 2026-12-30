@@ -97,6 +97,7 @@ thread_local! {
 /// The screens ask for their pictures at the size they draw them.
 pub fn wire(ui: &crate::AppWindow) {
     use slint::ComponentHandle;
+    crate::screens::app_grid::wire(ui);
     ui.global::<crate::Pictures>().on_sized(|picture, x, y, w, h, to_w, to_h| {
         sized(&picture, [x, y, w, h, to_w, to_h].map(|v| u32::try_from(v).unwrap_or(0)))
     });

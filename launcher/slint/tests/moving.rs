@@ -268,7 +268,7 @@ fn moving_pictures() {
     common::init();
     let out = out_dir();
     let app = common::app();
-    for shell in ["living-room", "crossbar", "nebula", "blue-bar", "pop-sticker"] {
+    for shell in ["one-row", "crossbar", "nebula", "blue-bar", "pop-sticker"] {
         app.borrow_mut().set_home(shell);
         common::settle();
         act(&app, Action::Home);

@@ -16,7 +16,7 @@ use flate2::write::DeflateEncoder;
 pub use crate::skin::theme_code::{MAX_CODE_CHARS, MAX_JSON_BYTES, PREFIX, ThemeCodeError, ThemeCodePayload};
 use crate::skin::{SKIN_VERSION, SkinV1};
 
-use super::shells::{is_removed_shell, validate_skin};
+use super::shells::{current_skin, replacement, safe_skin, validate_skin};
 
 /// The format version in [`PREFIX`].
 const CODE_VERSION: u32 = 1;
@@ -47,8 +47,9 @@ pub fn encode(skin: &SkinV1, pack_hint: Option<&str>) -> Result<String, ThemeCod
 #[derive(Debug, PartialEq)]
 pub enum Decoded {
     Payload(Box<ThemeCodePayload>),
-    /// A skin for a shell Tenfoot no longer has (`shells::REMOVED_SHELLS`).
-    RemovedShell,
+    /// A skin for a shell Tenfoot no longer has, as the shell that took its
+    /// place shows it (`shells::current_skin`).
+    RemovedShell(Box<SkinV1>),
 }
 
 /// Reads a pasted theme code. Spaces and line breaks (from wrapped text) are
@@ -57,7 +58,7 @@ pub enum Decoded {
 pub fn decode(text: &str) -> Result<ThemeCodePayload, ThemeCodeError> {
     match decode_any(text)? {
         Decoded::Payload(payload) => Ok(*payload),
-        Decoded::RemovedShell => {
+        Decoded::RemovedShell(_) => {
             Err(ThemeCodeError::InvalidSkin(vec!["this code is for a look Tenfoot no longer has".into()]))
         }
     }
@@ -104,8 +105,16 @@ pub fn decode_any(text: &str) -> Result<Decoded, ThemeCodeError> {
     {
         return Err(ThemeCodeError::NewerVersion(u32::try_from(v).unwrap_or(u32::MAX)));
     }
-    if value.pointer("/skin/shell").and_then(serde_json::Value::as_str).is_some_and(is_removed_shell) {
-        return Ok(Decoded::RemovedShell);
+    if let Some((now, keeps_colors)) =
+        value.pointer("/skin/shell").and_then(serde_json::Value::as_str).and_then(replacement)
+    {
+        // Its own colours only when they are good ones: never an error.
+        let own = serde_json::from_value::<ThemeCodePayload>(value)
+            .ok()
+            .filter(|_| keeps_colors)
+            .map(|p| current_skin(p.skin))
+            .filter(|s| validate_skin(s).is_ok());
+        return Ok(Decoded::RemovedShell(Box::new(own.unwrap_or_else(|| safe_skin(now)))));
     }
     let payload: ThemeCodePayload =
         serde_json::from_value(value).map_err(|e| ThemeCodeError::InvalidSkin(vec![plain_serde(&e)]))?;
@@ -175,10 +184,10 @@ mod tests {
     use crate::theme::shells::safe_skin;
 
     fn skin() -> SkinV1 {
-        let mut s = safe_skin("living-room");
+        let mut s = safe_skin("one-row");
         s.name = "Grandma's blue".into();
         s.colors.accent = HexColor::parse("#7fb2ff").unwrap();
-        s.shell_tokens.insert("tileHeight".into(), "10rem".into());
+        s.shell_tokens.insert("weatherWidth".into(), "10rem".into());
         s
     }
 

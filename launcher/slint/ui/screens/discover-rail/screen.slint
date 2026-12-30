@@ -1,25 +1,16 @@
-// Discover Rail: the owner's Discover Rail design (Stitch's latest,
-// round-3-13dec/discover-rail/d-local, 13 December 2026), on deep teal with
-// a faint light high on the right:
+// Discover Rail: the owner's Discover Rail design (Stitch's latest, 13
+// December 2026), with whole-card logos (their pick, 30 December 2026). The
+// rows are listed on the rail at the left; the page shows the chosen row as
+// three big cards, and the next two rows under it as smaller ones, where the
+// screen has room (two rows, or only the chosen one, on short screens and
+// with large text). A card is the app's own colour with its logo large in the
+// middle; its name stands under it, with what it is doing.
 //
-// - A rail on the left: one entry per row of apps (its name and a symbol
-//   picked from the name), the chosen one on a teal plate, Settings at the
-//   bottom.
-// - The page: the date over a bold clock at the top left, the weather at the
-//   top right; the chosen row as three big cards (a flat drawn picture, the
-//   app's picture on it, the app's name, what it is doing), the next row
-//   under it as four smaller cards; the keys along the bottom.
+// Widgets in slots (src/core/widgets.rs): "clock" (big), "line" (small,
+// beside the clock) and "corner" (small, top right).
 //
-// The design's titles, episodes and progress are made up: here a card is an
-// app. The small line says "Still open" or what plays; only the card of the
-// app that plays has the progress line, when the player tells its position.
-//
-// Widgets in slots (src/core/widgets.rs): "line" (small, over the clock; the
-// date), "clock" (big; the time) and "corner" (small, top right; the
-// weather).
-//
-// Focus ids: "tile-<row>-<n>" (the cards: the chosen row's and the next
-// one's), "discover-rail-row-<row>" (the rail), "discover-rail-settings"
+// Focus ids: "tile-<row>-<n>" (the cards of the rows on the page),
+// "discover-rail-row-<row>" (the rail), "discover-rail-settings"
 // and "discover-rail-network" (when the network status is placed in a slot).
 
 import { MotionTokens, Tokens } from "../../tokens.slint";
@@ -27,8 +18,7 @@ import { Focusable, Glide } from "../../core/focus.slint";
 import { Label } from "../../core/widgets.slint";
 import { Glyph } from "../../core/basics.slint";
 import { HomeData, NowPlaying, TileData } from "../../core/data.slint";
-import { Placeholder, MonogramFace, PlusGlyph, AppPicture } from "../../core/placeholder/placeholder.slint";
-import { LivingRoomTokens } from "../living-room/tokens.slint";
+import { LogoCard, MonogramFace, Placeholder, PlusGlyph } from "../../core/placeholder/placeholder.slint";
 import { DiscoverRailTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
 
@@ -52,8 +42,6 @@ export struct DiscoverCard {
     sub: string,
     // What a screen reader says.
     label: string,
-    // Its drawn picture (DiscoverRailTokens.art).
-    art: int,
     // The app that plays: its progress line (when the position is known).
     playing: bool,
 }
@@ -62,22 +50,20 @@ export global DiscoverRailState {
     in property <[DiscoverEntry]> rail;
     // The rail entry drawn as chosen (the row the focus is in).
     in property <int> chosen: 0;
-    // The chosen row's cards and the next row's.
+    // The chosen row's cards and those of the two rows after it.
     in property <[DiscoverCard]> big;
     in property <[DiscoverCard]> small;
-    // Which rows they are: a new row starts its slide over.
+    in property <[DiscoverCard]> third;
+    // The chosen row: a new row starts its slide over.
     in property <int> big-row: 0;
-    in property <int> small-row: -1;
     // The focused card in each; -1 while the focus is elsewhere.
     in property <int> big-active: 0;
     in property <int> small-active: -1;
-    // The headings: the row's name and how many apps it has.
+    in property <int> third-active: -1;
+    // The headings: the rows' names.
     in property <string> big-title;
-    in property <string> big-note;
     in property <string> small-title;
-    in property <string> small-note;
-    // The focus is on the rail: the key hints say what the keys do there.
-    in property <bool> on-rail;
+    in property <string> third-title;
     // The widget in each slot ("" = empty).
     in property <string> slot-line: "date";
     in property <string> slot-clock: "clock";
@@ -87,46 +73,39 @@ export global DiscoverRailState {
     in property <string> weather-label: "Weather";
 }
 
-// The app on its card: its monogram, the plus of "Add an app", its line
-// symbol on a dark plate, or its own picture (on its plate when it needs one).
-component CardIcon inherits Rectangle {
+// The app over its whole card: its logo on its own colour; an app without a
+// picture has its letters, and "Add an app" and the settings their symbol, on
+// a plain card.
+component CardFace inherits Rectangle {
     in property <TileData> data;
-    in property <length> size;
-    width: root.size;
-    height: root.size;
-
+    property <length> side: min(root.width, root.height);
     if root.data.kind == 0: MonogramFace {
         data: root.data;
-        radius: DiscoverRailTokens.icon-radius;
-        letters-size: root.size * DiscoverRailTokens.monogram-scale;
+        radius: DiscoverRailTokens.card-radius;
+        letters-size: root.side * DiscoverRailTokens.monogram-scale;
     }
     if root.data.kind == 1: Rectangle {
-        border-radius: DiscoverRailTokens.icon-radius;
+        border-radius: DiscoverRailTokens.card-radius;
         background: Tokens.color-surface;
         if Placeholder.is-add(root.data): PlusGlyph {
-            size: root.size * DiscoverRailTokens.symbol-share;
+            size: root.side * DiscoverRailTokens.symbol-share;
             ink: Tokens.color-text;
         }
         if !Placeholder.is-add(root.data): Image {
-            width: root.size * DiscoverRailTokens.symbol-share;
+            width: root.side * DiscoverRailTokens.symbol-share;
             height: self.width;
             source: root.data.icon;
             colorize: Tokens.color-text;
             accessible-role: none;
         }
     }
-    if root.data.kind == 2: AppPicture {
-        property <bool> needs-plate: root.data.bare && root.data.plate != LivingRoomTokens.icon-plate;
-        width: root.size;
-        height: root.size;
+    if root.data.kind == 2: LogoCard {
         data: root.data;
-        plate: self.needs-plate;
-        inset: self.needs-plate ? DiscoverRailTokens.plate-pad : 0;
-        radius: DiscoverRailTokens.icon-radius;
+        radius: DiscoverRailTokens.card-radius;
     }
 }
 
-// The line the playing app's card shows: the part played in the accent
+// The line under the playing app's card: the part played in the accent
 // (with a dot at its end on the focused card), the rest faint. Its timer
 // runs only while it shows and the song plays, and stops at the end.
 component Progress inherits Rectangle {
@@ -170,17 +149,13 @@ component Progress inherits Rectangle {
     }
 }
 
-// One card: the drawn picture with the app on it, then its words. Focused:
-// the strong surface and a glow (a prepared picture, dropped in Lite mode);
-// the core draws the ring.
+// One card: the app over the whole of it. Focused: a glow (a prepared
+// picture, dropped in Lite mode); the core draws the ring.
 component Card inherits Focusable {
     in property <DiscoverCard> card;
-    in property <bool> big;
-    in property <length> art-h;
     // Drawn or not (a card the screen's edge would cut waits, still
     // reachable by the remote: only its picture goes, not the item).
     in property <bool> shown: true;
-    property <length> pad: root.big ? DiscoverRailTokens.big-pad : DiscoverRailTokens.small-pad;
     fid: root.card.fid;
     label: root.card.label;
     radius: DiscoverRailTokens.card-radius;
@@ -203,72 +178,8 @@ component Card inherits Focusable {
             }
         }
 
-        Rectangle {
-            border-radius: DiscoverRailTokens.card-radius;
-            background: root.has-focus ? Tokens.color-surface-strong : Tokens.color-surface;
-            clip: true;
-
-            Image {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: root.art-h;
-                source: DiscoverRailTokens.art[mod(root.card.art, DiscoverRailTokens.art.length)];
-                image-fit: cover;
-                accessible-role: none;
-            }
-
-            CardIcon {
-                x: DiscoverRailTokens.icon-inset;
-                y: root.art-h - DiscoverRailTokens.icon-inset - self.height;
-                data: root.card.data;
-                size: min(root.big ? DiscoverRailTokens.icon-big : DiscoverRailTokens.icon-small, root.art-h - 2 * DiscoverRailTokens.icon-inset);
-            }
-
-            VerticalLayout {
-                x: root.pad;
-                y: root.art-h + root.pad;
-                width: parent.width - 2 * root.pad;
-                height: parent.height - self.y - root.pad;
-                spacing: DiscoverRailTokens.line-gap;
-                alignment: start;
-
-                if root.card.kicker != "" && root.big: Label {
-                    text: root.card.kicker;
-                    max-lines: 1;
-                    full-text-elsewhere: true;
-                    font-family: DiscoverRailTokens.font-body;
-                    font-size: DiscoverRailTokens.body-md;
-                    font-weight: DiscoverRailTokens.weight-regular;
-                    color: Tokens.color-text-muted;
-                }
-                Label {
-                    text: root.card.data.name;
-                    max-lines: 1;
-                    full-text-elsewhere: true;
-                    font-family: DiscoverRailTokens.font-display;
-                    font-size: DiscoverRailTokens.title-lg;
-                    font-weight: DiscoverRailTokens.weight-bold;
-                    color: Tokens.color-text;
-                }
-                // Big: what plays in it; small: its state.
-                if (root.big ? root.card.sub : root.card.kicker) != "": Label {
-                    text: root.big ? root.card.sub : root.card.kicker;
-                    max-lines: 1;
-                    full-text-elsewhere: true;
-                    font-family: DiscoverRailTokens.font-body;
-                    font-size: DiscoverRailTokens.body-md;
-                    font-weight: DiscoverRailTokens.weight-regular;
-                    color: Tokens.color-text-muted;
-                }
-            }
-
-            if root.big && root.card.playing && NowPlaying.progress >= 0: Progress {
-                x: root.pad;
-                y: parent.height - root.pad - self.height;
-                width: parent.width - 2 * root.pad;
-                on: root.has-focus;
-            }
+        CardFace {
+            data: root.card.data;
         }
 
         // The faint edge, over the picture.
@@ -277,6 +188,151 @@ component Card inherits Focusable {
             border-width: Tokens.hairline;
             border-color: Tokens.color-text-muted.with-alpha(DiscoverRailTokens.edge-alpha);
         }
+    }
+}
+
+// Under a card: the app's name, and what it is doing ("Still open", or what
+// plays) after it; the playing app's progress line between the two.
+component Caption inherits Rectangle {
+    in property <DiscoverCard> card;
+    in property <bool> big;
+    in property <bool> on;
+    property <string> doing: root.big && root.card.sub != "" ? root.card.sub : root.card.kicker;
+
+    if root.card.playing && NowPlaying.progress >= 0: Progress {
+        y: (DiscoverRailTokens.name-gap - self.height) / 2;
+        width: parent.width;
+        on: root.on;
+    }
+
+    HorizontalLayout {
+        y: DiscoverRailTokens.name-gap;
+        height: parent.height - self.y;
+        spacing: DiscoverRailTokens.doing-gap;
+        Label {
+            text: root.card.data.name;
+            max-lines: 1;
+            // The card says the whole name, and what the app is doing.
+            full-text-elsewhere: true;
+            max-width: root.doing != "" ? root.width * DiscoverRailTokens.name-most : root.width;
+            horizontal-stretch: root.doing != "" ? 0 : 1;
+            font-family: DiscoverRailTokens.font-display;
+            font-size: root.big ? DiscoverRailTokens.title-lg : DiscoverRailTokens.title-md;
+            font-weight: DiscoverRailTokens.weight-bold;
+            color: root.on ? Tokens.color-text : Tokens.color-text-muted;
+        }
+        if root.doing != "": Label {
+            text: root.doing;
+            max-lines: 1;
+            full-text-elsewhere: true;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            font-family: DiscoverRailTokens.font-body;
+            font-size: DiscoverRailTokens.body-md;
+            font-weight: DiscoverRailTokens.weight-regular;
+            color: Tokens.color-text-muted;
+        }
+    }
+}
+
+// One row on the page: its name, its cards with their names, and an arrow in
+// the margin when more cards follow past the right edge. It slides only as
+// far as its focused card needs.
+component CardRow inherits Rectangle {
+    in property <[DiscoverCard]> cards;
+    in property <string> title;
+    in property <int> active;
+    // Which row it is: another row starts at its beginning.
+    in property <int> row-index;
+    in property <bool> big;
+    in property <length> card-w;
+    in property <length> card-h;
+    in property <length> head-h;
+    in property <length> caption-h;
+    property <length> view-w: root.width - 2 * DiscoverRailTokens.page-x;
+    property <length> pitch: root.card-w + DiscoverRailTokens.card-gap;
+    property <int> n: root.cards.length;
+    property <length> cards-y: root.head-h + DiscoverRailTokens.heading-gap;
+    property <length> slide: 0;
+    height: root.cards-y + root.card-h + root.caption-h;
+
+    function fit() {
+        let most = max(0, root.n * root.pitch - DiscoverRailTokens.card-gap - root.view-w);
+        if root.active >= 0 {
+            let left = root.active * root.pitch;
+            if left + root.card-w - root.slide > root.view-w {
+                root.slide = left + root.card-w - root.view-w;
+            } else if left < root.slide {
+                root.slide = left;
+            }
+        }
+        root.slide = clamp(root.slide, 0, most);
+    }
+    changed active => {
+        fit();
+    }
+    changed row-index => {
+        root.slide = 0;
+        fit();
+    }
+    changed n => {
+        fit();
+    }
+    changed pitch => {
+        fit();
+    }
+    changed view-w => {
+        fit();
+    }
+    init => {
+        fit();
+    }
+
+    for c[i] in root.cards: Glide {
+        // Only whole cards show at the right edge (the focused one always is).
+        property <bool> shown: i == root.active || i * root.pitch - root.slide + root.card-w <= root.view-w + Tokens.clip-tolerance;
+        to-x: DiscoverRailTokens.page-x - root.slide + i * root.pitch;
+        to-y: root.cards-y;
+        width: root.card-w;
+        height: root.card-h + root.caption-h;
+        card := Card {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: root.card-h;
+            shown: parent.shown;
+            card: c;
+        }
+        Caption {
+            y: root.card-h;
+            height: root.caption-h;
+            opacity: parent.shown ? 1 : 0;
+            card: c;
+            big: root.big;
+            on: card.has-focus;
+        }
+    }
+
+    Label {
+        x: DiscoverRailTokens.page-x;
+        y: 0;
+        width: root.view-w;
+        height: root.head-h;
+        text: root.title;
+        max-lines: 1;
+        // The rail says the row's whole name.
+        full-text-elsewhere: true;
+        font-family: DiscoverRailTokens.font-display;
+        font-size: DiscoverRailTokens.headline;
+        font-weight: DiscoverRailTokens.weight-bold;
+        color: Tokens.color-text;
+    }
+
+    if root.n * root.pitch - DiscoverRailTokens.card-gap - root.slide > root.view-w + Tokens.clip-tolerance: Glyph {
+        x: root.width - DiscoverRailTokens.page-x + (DiscoverRailTokens.page-x - self.width) / 2;
+        y: root.cards-y + (root.card-h - self.height) / 2;
+        size: DiscoverRailTokens.more-arrow;
+        ink: Tokens.color-text-muted;
     }
 }
 
@@ -319,122 +375,6 @@ component RailItem inherits Focusable {
     }
 }
 
-// A section's heading: the row's name, how many apps it has on the right.
-component Heading inherits Rectangle {
-    in property <string> title;
-    in property <string> note;
-    height: name.preferred-height;
-
-    name := Label {
-        x: 0;
-        y: 0;
-        width: parent.width - count.width - DiscoverRailTokens.card-gap;
-        height: parent.height;
-        text: root.title;
-        max-lines: 1;
-        full-text-elsewhere: true;
-        font-family: DiscoverRailTokens.font-display;
-        font-size: DiscoverRailTokens.headline;
-        font-weight: DiscoverRailTokens.weight-bold;
-        color: Tokens.color-text;
-    }
-
-    count := Text {
-        x: parent.width - self.width;
-        // On the heading's baseline.
-        y: probe.font-metrics.ascent - self.font-metrics.ascent;
-        text: root.note;
-        font-family: DiscoverRailTokens.font-body;
-        font-size: DiscoverRailTokens.body-md;
-        font-weight: DiscoverRailTokens.weight-regular;
-        color: Tokens.color-text-muted;
-        accessible-role: none;
-    }
-
-    probe := Text {
-        visible: false;
-        text: "Mg";
-        font-family: DiscoverRailTokens.font-display;
-        font-size: DiscoverRailTokens.headline;
-        font-weight: DiscoverRailTokens.weight-bold;
-        accessible-role: none;
-    }
-}
-
-// A key on its cap: words (OK, BACK) or arrows.
-component Cap inherits Rectangle {
-    in property <string> words;
-    in property <image> first;
-    in property <image> second;
-    border-radius: DiscoverRailTokens.cap-radius;
-    border-width: Tokens.hairline;
-    border-color: Tokens.color-text-muted.with-alpha(DiscoverRailTokens.edge-alpha);
-    background: Tokens.color-surface;
-    HorizontalLayout {
-        padding-left: DiscoverRailTokens.cap-pad-x;
-        padding-right: DiscoverRailTokens.cap-pad-x;
-        padding-top: DiscoverRailTokens.cap-pad-y;
-        padding-bottom: DiscoverRailTokens.cap-pad-y;
-        spacing: DiscoverRailTokens.cap-pad-y;
-        if root.words != "": Text {
-            text: root.words;
-            vertical-alignment: center;
-            font-family: DiscoverRailTokens.font-mono;
-            font-size: DiscoverRailTokens.mono;
-            font-weight: DiscoverRailTokens.weight-medium;
-            color: Tokens.color-text-muted;
-            accessible-role: none;
-        }
-        if root.words == "": Image {
-            width: DiscoverRailTokens.cap-arrow;
-            height: self.width;
-            y: (parent.height - self.height) / 2;
-            source: root.first;
-            colorize: Tokens.color-text-muted;
-            accessible-role: none;
-        }
-        if root.words == "": Image {
-            width: DiscoverRailTokens.cap-arrow;
-            height: self.width;
-            source: root.second;
-            colorize: Tokens.color-text-muted;
-            accessible-role: none;
-        }
-    }
-}
-
-// One hint: the key, then what it does.
-component Hint inherits HorizontalLayout {
-    in property <string> words;
-    in property <image> first;
-    in property <image> second;
-    in property <string> does;
-    spacing: DiscoverRailTokens.cap-gap;
-    Cap {
-        words: root.words;
-        first: root.first;
-        second: root.second;
-    }
-    Text {
-        text: root.does;
-        vertical-alignment: center;
-        font-family: DiscoverRailTokens.font-body;
-        font-size: DiscoverRailTokens.body-md;
-        font-weight: DiscoverRailTokens.weight-regular;
-        color: Tokens.color-text-muted;
-        accessible-role: none;
-    }
-}
-
-component Dot inherits Text {
-    text: "•";
-    vertical-alignment: center;
-    font-family: DiscoverRailTokens.font-body;
-    font-size: DiscoverRailTokens.body-md;
-    color: Tokens.color-text-muted;
-    accessible-role: none;
-}
-
 // The network status in a slot: its words, a button to the network screen.
 component NetworkWords inherits Focusable {
     in property <length> font-size;
@@ -442,7 +382,7 @@ component NetworkWords inherits Focusable {
     label: HomeData.network-label;
     radius: DiscoverRailTokens.rail-radius;
     HorizontalLayout {
-        padding: DiscoverRailTokens.cap-pad-y;
+        padding: DiscoverRailTokens.network-pad;
         Label {
             text: HomeData.network-text != "" ? HomeData.network-text : HomeData.network-word;
             wrap: no-wrap;
@@ -454,12 +394,23 @@ component NetworkWords inherits Focusable {
     }
 }
 
-// A small slot: the date, the weather (a sun, "72°", a dot, "Clear
-// skies"), the time or the network, in the muted words.
+// A small slot: the date, the weather (a sun, "72°, clear skies"), the
+// time or the network, in the muted words.
 component SmallSlot inherits Rectangle {
     in property <string> widget;
+    // The room it has: the weather leaves its words out when they do not fit.
+    in property <length> room;
+    property <string> weather: HomeData.condition != "" && words-probe.preferred-width + DiscoverRailTokens.body-lg + DiscoverRailTokens.corner-gap <= root.room ? HomeData.temperature + ", " + HomeData.condition : HomeData.temperature;
     width: lay.preferred-width;
     height: lay.preferred-height;
+    words-probe := Text {
+        visible: false;
+        text: HomeData.temperature + ", " + HomeData.condition;
+        font-family: DiscoverRailTokens.font-body;
+        font-size: DiscoverRailTokens.body-lg;
+        font-weight: DiscoverRailTokens.weight-regular;
+        accessible-role: none;
+    }
     lay := HorizontalLayout {
         spacing: DiscoverRailTokens.corner-gap;
         if root.widget == "weather" && HomeData.now-icon.width > 0: Image {
@@ -471,25 +422,13 @@ component SmallSlot inherits Rectangle {
             accessible-role: none;
         }
         if root.widget == "weather": Text {
-            text: HomeData.temperature;
+            text: root.weather;
             vertical-alignment: center;
             font-family: DiscoverRailTokens.font-body;
             font-size: DiscoverRailTokens.body-lg;
             font-weight: DiscoverRailTokens.weight-regular;
             color: Tokens.color-text-muted;
             accessible-label: DiscoverRailState.weather-label + ": " + HomeData.temperature + ", " + DiscoverRailState.weather-words;
-        }
-        if root.widget == "weather" && DiscoverRailState.weather-words != "": Dot {
-            font-size: DiscoverRailTokens.body-lg;
-        }
-        if root.widget == "weather" && DiscoverRailState.weather-words != "": Text {
-            text: DiscoverRailState.weather-words;
-            vertical-alignment: center;
-            font-family: DiscoverRailTokens.font-body;
-            font-size: DiscoverRailTokens.body-lg;
-            font-weight: DiscoverRailTokens.weight-regular;
-            color: Tokens.color-text-muted;
-            accessible-role: none;
         }
         if root.widget == "date" || root.widget == "clock": Text {
             text: root.widget == "date" ? HomeData.date-short : HomeData.time + (HomeData.period != "" ? " " + HomeData.period : "");
@@ -535,103 +474,36 @@ export component DiscoverRailScreen inherits Rectangle {
     property <length> rail-w: clamp(rail-names.preferred-width + 2 * DiscoverRailTokens.rail-pad-x + 2 * DiscoverRailTokens.rail-item-pad-x + DiscoverRailTokens.rail-icon + DiscoverRailTokens.rail-icon-gap + Tokens.hairline, DiscoverRailTokens.rail-w, max(DiscoverRailTokens.rail-w, min(DiscoverRailTokens.rail-most * max(1, Tokens.text-scale), root.width * 0.4)));
     property <length> x0: root.rail-w + DiscoverRailTokens.page-x;
     property <length> view-w: root.width - root.x0 - DiscoverRailTokens.page-x;
-    property <length> head-bottom: max(clock.y + clock.height, corner.y + corner.height, line.y + line.height);
-    property <length> foot-y: root.height - DiscoverRailTokens.page-bottom - hints.preferred-height;
+    // The top: the clock, the date beside it and the weather in the corner,
+    // all on the middle of the clock's figures.
+    property <length> head-mid: DiscoverRailTokens.page-top + clock-probe.font-metrics.cap-height / 2;
+    property <length> head-bottom: max(DiscoverRailTokens.page-top + clock-probe.font-metrics.cap-height, root.clock-widget == "" ? 0 : clock.y + clock.height - (clock-probe.font-metrics.ascent - clock-probe.font-metrics.cap-height), root.corner-widget == "" ? 0 : corner.y + corner.height, root.line-widget == "" ? 0 : line.y + line.height);
 
-    // The lines of text, as tall as their fonts make them.
+    // ----- The rows -----
     property <length> heading-h: heading-probe.preferred-height;
-    property <length> body-h: body-probe.preferred-height;
-    property <length> title-h: title-probe.preferred-height;
-    property <length> big-text-h: 2 * DiscoverRailTokens.big-pad + 2 * root.body-h + root.title-h + 2 * DiscoverRailTokens.line-gap + DiscoverRailTokens.progress-before + DiscoverRailTokens.progress-dot;
-    property <length> small-text-h: 2 * DiscoverRailTokens.small-pad + root.body-h + root.title-h + DiscoverRailTokens.line-gap;
-
-    // The cards' widths, and their pictures' heights before the screen's
-    // height is taken into account.
-    property <length> gap: DiscoverRailTokens.card-gap;
-    property <length> big-w: (root.view-w - (DiscoverRailTokens.big-across - 1) * root.gap) / DiscoverRailTokens.big-across;
-    property <length> small-w: (root.view-w - (DiscoverRailTokens.small-across - 1) * root.gap) / DiscoverRailTokens.small-across;
-    property <length> big-art-full: root.big-w / DiscoverRailTokens.big-aspect;
-    property <length> small-art-full: root.small-w / DiscoverRailTokens.small-aspect;
-
-    // On a short screen (wide screens, large text) the pictures get shorter;
-    // when even that does not fit, only the chosen row shows.
-    property <length> room: root.foot-y - DiscoverRailTokens.part-gap - root.head-bottom - DiscoverRailTokens.part-gap;
-    property <length> words-two: 2 * root.heading-h + DiscoverRailTokens.heading-gap + DiscoverRailTokens.small-heading-gap + root.big-text-h + DiscoverRailTokens.part-gap + root.small-text-h;
-    property <float> share-two: min(1, (root.room - root.words-two) / (root.big-art-full + root.small-art-full));
-    property <bool> two: DiscoverRailState.small.length > 0 && root.share-two >= DiscoverRailTokens.least-art;
-    property <float> share-one: max(0, min(1, (root.room - root.heading-h - DiscoverRailTokens.heading-gap - root.big-text-h) / root.big-art-full));
-    property <float> share: root.two ? root.share-two : root.share-one;
-    property <length> big-art: root.big-art-full * root.share;
-    property <length> small-art: root.small-art-full * root.share;
-    property <length> big-h: root.big-art + root.big-text-h;
-    property <length> small-h: root.small-art + root.small-text-h;
-
-    property <length> big-head-y: root.head-bottom + DiscoverRailTokens.part-gap;
-    property <length> big-y: root.big-head-y + root.heading-h + DiscoverRailTokens.heading-gap;
-    property <length> small-head-y: root.big-y + root.big-h + DiscoverRailTokens.part-gap;
-    property <length> small-y: root.small-head-y + root.heading-h + DiscoverRailTokens.small-heading-gap;
-
-    // Each row slides only as far as its focused card needs.
-    property <int> nb: DiscoverRailState.big.length;
-    property <int> ns: DiscoverRailState.small.length;
-    property <length> big-pitch: root.big-w + root.gap;
-    property <length> small-pitch: root.small-w + root.gap;
-    property <length> big-slide: 0;
-    property <length> small-slide: 0;
+    property <length> big-caption: DiscoverRailTokens.name-gap + title-probe.preferred-height;
+    property <length> small-caption: DiscoverRailTokens.name-gap + small-title-probe.preferred-height;
+    property <length> big-w: (root.view-w - (DiscoverRailTokens.big-across - 1) * DiscoverRailTokens.card-gap) / DiscoverRailTokens.big-across;
+    property <length> small-w: (root.view-w - (DiscoverRailTokens.small-across - 1) * DiscoverRailTokens.card-gap) / DiscoverRailTokens.small-across;
+    property <length> big-full: root.big-w / DiscoverRailTokens.big-aspect;
+    property <length> small-full: root.small-w / DiscoverRailTokens.small-aspect;
+    // Three rows when they fit, their cards a little shorter if need be; two,
+    // or only the chosen one, on short screens and with large text.
+    property <length> rows-top: root.head-bottom + DiscoverRailTokens.top-gap;
+    property <length> room: root.height - DiscoverRailTokens.page-bottom - root.rows-top;
+    property <length> words-one: root.heading-h + DiscoverRailTokens.heading-gap + root.big-caption;
+    property <length> words-more: DiscoverRailTokens.part-gap + root.heading-h + DiscoverRailTokens.heading-gap + root.small-caption;
+    property <float> share-three: (root.room - root.words-one - 2 * root.words-more) / (root.big-full + 2 * root.small-full);
+    property <float> share-two: (root.room - root.words-one - root.words-more) / (root.big-full + root.small-full);
+    property <bool> three: DiscoverRailState.third.length > 0 && root.share-three >= DiscoverRailTokens.least-card;
+    property <bool> two: DiscoverRailState.small.length > 0 && root.share-two >= DiscoverRailTokens.least-card;
+    // The same size whether or not a third row follows, so a page near the
+    // end of the rows looks like the others.
+    property <float> share: clamp(root.share-three >= DiscoverRailTokens.least-card ? root.share-three : root.share-two >= DiscoverRailTokens.least-card ? root.share-two : (root.room - root.words-one) / root.big-full, 0, 1);
+    property <length> small-y: root.rows-top + big.height + DiscoverRailTokens.part-gap;
 
     background: Tokens.color-background;
     clip: true;
-
-    pure function slid(slide: length, active: int, pitch: length, w: length, n: int) -> length {
-        let most = max(0, n * pitch - root.gap - root.view-w);
-        if active < 0 {
-            return clamp(slide, 0, most);
-        }
-        let left = active * pitch;
-        let right = left + w;
-        if right - slide > root.view-w {
-            return clamp(right - root.view-w, 0, most);
-        }
-        if left < slide {
-            return clamp(left, 0, most);
-        }
-        clamp(slide, 0, most)
-    }
-    function fit() {
-        root.big-slide = root.slid(root.big-slide, DiscoverRailState.big-active, root.big-pitch, root.big-w, root.nb);
-        root.small-slide = root.slid(root.small-slide, DiscoverRailState.small-active, root.small-pitch, root.small-w, root.ns);
-    }
-    property <int> big-active: DiscoverRailState.big-active;
-    property <int> small-active: DiscoverRailState.small-active;
-    property <int> big-row: DiscoverRailState.big-row;
-    property <int> small-row: DiscoverRailState.small-row;
-    changed big-active => {
-        fit();
-    }
-    changed small-active => {
-        fit();
-    }
-    // Another row in a place starts at its beginning.
-    changed big-row => {
-        root.big-slide = 0;
-        fit();
-    }
-    changed small-row => {
-        root.small-slide = 0;
-        fit();
-    }
-    changed nb => {
-        fit();
-    }
-    changed ns => {
-        fit();
-    }
-    changed view-w => {
-        fit();
-    }
-    init => {
-        fit();
-    }
 
     // The light high on the right, under everything.
     Image {
@@ -658,128 +530,81 @@ export component DiscoverRailScreen inherits Rectangle {
         width: root.width - root.rail-w;
         height: root.height;
         clip: true;
-        for c[i] in DiscoverRailState.big: Glide {
-            to-x: root.x0 - root.rail-w - root.big-slide + i * root.big-pitch;
-            to-y: root.big-y;
-            width: root.big-w;
-            height: root.big-h;
-            Card {
-                // Only whole cards show at the right edge (the focused one always is).
-                shown: i == DiscoverRailState.big-active || i * root.big-pitch - root.big-slide + root.big-w <= root.view-w + Tokens.clip-tolerance;
-                width: parent.width;
-                height: parent.height;
-                card: c;
-                big: true;
-                art-h: root.big-art;
-            }
-        }
-
-        if root.two: Rectangle {
+        big := CardRow {
             x: 0;
-            y: 0;
+            y: root.rows-top;
             width: parent.width;
-            height: parent.height;
-            for c[i] in DiscoverRailState.small: Glide {
-                to-x: root.x0 - root.rail-w - root.small-slide + i * root.small-pitch;
-                to-y: root.small-y;
-                width: root.small-w;
-                height: root.small-h;
-                Card {
-                    shown: i == DiscoverRailState.small-active || i * root.small-pitch - root.small-slide + root.small-w <= root.view-w + Tokens.clip-tolerance;
-                    width: parent.width;
-                    height: parent.height;
-                    card: c;
-                    big: false;
-                    art-h: root.small-art;
-                }
-            }
+            cards: DiscoverRailState.big;
+            title: DiscoverRailState.big-title;
+            active: DiscoverRailState.big-active;
+            row-index: DiscoverRailState.big-row;
+            big: true;
+            card-w: root.big-w;
+            card-h: root.big-full * root.share;
+            head-h: root.heading-h;
+            caption-h: root.big-caption;
+        }
+
+        if root.two: CardRow {
+            x: 0;
+            y: root.small-y;
+            width: parent.width;
+            cards: DiscoverRailState.small;
+            title: DiscoverRailState.small-title;
+            active: DiscoverRailState.small-active;
+            row-index: DiscoverRailState.big-row + 1;
+            card-w: root.small-w;
+            card-h: root.small-full * root.share;
+            head-h: root.heading-h;
+            caption-h: root.small-caption;
+        }
+
+        if root.three: CardRow {
+            x: 0;
+            y: root.small-y + self.height + DiscoverRailTokens.part-gap;
+            width: parent.width;
+            cards: DiscoverRailState.third;
+            title: DiscoverRailState.third-title;
+            active: DiscoverRailState.third-active;
+            row-index: DiscoverRailState.big-row + 2;
+            card-w: root.small-w;
+            card-h: root.small-full * root.share;
+            head-h: root.heading-h;
+            caption-h: root.small-caption;
         }
     }
 
-    // More cards past the right edge: an arrow in the margin beside the row.
-    if root.nb * root.big-pitch - root.gap - root.big-slide > root.view-w + Tokens.clip-tolerance: Glyph {
-        x: root.x0 + root.view-w + (DiscoverRailTokens.page-x - self.width) / 2;
-        y: root.big-y + (root.big-h - self.height) / 2;
-        size: DiscoverRailTokens.more-arrow;
-        ink: Tokens.color-text-muted;
-    }
-    if root.two && root.ns * root.small-pitch - root.gap - root.small-slide > root.view-w + Tokens.clip-tolerance: Glyph {
-        x: root.x0 + root.view-w + (DiscoverRailTokens.page-x - self.width) / 2;
-        y: root.small-y + (root.small-h - self.height) / 2;
-        size: DiscoverRailTokens.more-arrow;
-        ink: Tokens.color-text-muted;
-    }
-
-    // The headings, on the page's background so a slid card never shows
-    // through them.
-    Heading {
-        x: root.x0;
-        y: root.big-head-y;
-        width: root.view-w;
-        title: DiscoverRailState.big-title;
-        note: DiscoverRailState.big-note;
-    }
-
-    if root.two: Heading {
-        x: root.x0;
-        y: root.small-head-y;
-        width: root.view-w;
-        title: DiscoverRailState.small-title;
-        note: DiscoverRailState.small-note;
-    }
-
-    // The top: the date over the clock, the weather in the corner.
-    line := SmallSlot {
-        x: root.x0;
-        y: DiscoverRailTokens.page-top;
-        widget: root.line-widget;
-    }
-
+    // The top: the clock, the date beside it, the weather in the corner.
     clock := ClockSlot {
         x: root.x0;
-        y: root.line-widget != "" ? line.y + line.height + DiscoverRailTokens.date-gap : DiscoverRailTokens.page-top;
+        y: root.head-mid - (self.height - clock-probe.preferred-height) / 2 - (clock-probe.font-metrics.ascent - clock-probe.font-metrics.cap-height / 2);
         widget: root.clock-widget;
     }
 
-    corner := SmallSlot {
-        x: root.width - DiscoverRailTokens.page-x - self.width;
-        y: DiscoverRailTokens.page-top + DiscoverRailTokens.corner-top;
-        widget: root.corner-widget;
+    property <length> line-x: root.x0 + (root.clock-widget != "" ? clock.width + DiscoverRailTokens.date-gap : 0);
+    property <length> right: root.x0 + root.view-w;
+
+    line := SmallSlot {
+        x: root.line-x;
+        y: root.head-mid - self.height / 2;
+        widget: root.line-widget;
+        room: root.right - root.line-x;
     }
 
-    // The keys along the bottom, when they fit.
-    hints := HorizontalLayout {
-        x: root.x0;
-        y: root.foot-y;
-        width: self.preferred-width;
-        height: self.preferred-height;
-        visible: self.preferred-width <= root.view-w;
-        spacing: DiscoverRailTokens.hint-gap;
-        if !DiscoverRailState.on-rail: Hint {
-            first: DiscoverRailTokens.key-left;
-            second: DiscoverRailTokens.key-right;
-            does: "Browse apps";
-        }
-        if !DiscoverRailState.on-rail: Dot { }
-        if !DiscoverRailState.on-rail: Hint {
-            words: "OK";
-            does: "Open";
-        }
-        if !DiscoverRailState.on-rail: Dot { }
-        if !DiscoverRailState.on-rail: Hint {
-            words: "BACK";
-            does: "to the menu";
-        }
-        if DiscoverRailState.on-rail: Hint {
-            first: DiscoverRailTokens.key-up;
-            second: DiscoverRailTokens.key-down;
-            does: "Choose a row";
-        }
-        if DiscoverRailState.on-rail: Dot { }
-        if DiscoverRailState.on-rail: Hint {
-            words: "OK";
-            does: "Go to its apps";
-        }
+    corner := SmallSlot {
+        x: root.right - self.width;
+        y: root.head-mid - self.height / 2;
+        widget: root.corner-widget;
+        room: root.right - root.line-x - (root.line-widget != "" ? line.width + DiscoverRailTokens.date-gap : 0);
+    }
+
+    clock-probe := Text {
+        visible: false;
+        text: "0";
+        font-family: DiscoverRailTokens.font-display;
+        font-size: DiscoverRailTokens.clock-size;
+        font-weight: DiscoverRailTokens.weight-bold;
+        accessible-role: none;
     }
 
     // ----- The rail -----
@@ -882,11 +707,12 @@ export component DiscoverRailScreen inherits Rectangle {
         font-weight: DiscoverRailTokens.weight-bold;
         accessible-role: none;
     }
-    body-probe := Text {
+    small-title-probe := Text {
         visible: false;
         text: "Mg";
-        font-family: DiscoverRailTokens.font-body;
-        font-size: DiscoverRailTokens.body-md;
+        font-family: DiscoverRailTokens.font-display;
+        font-size: DiscoverRailTokens.title-md;
+        font-weight: DiscoverRailTokens.weight-bold;
         accessible-role: none;
     }
     label-probe := Text {

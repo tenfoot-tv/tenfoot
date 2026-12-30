@@ -23,6 +23,7 @@ fn tile_menu() {
     common::init();
     let replies = Replies::default();
     let app = tenfoot_ui::offline_app_with(Default::default(), common::SIZE, replies.clone()).expect("the window");
+    app.borrow_mut().set_home("one-row");
     common::settle();
     menu_on_a_tile_opens_its_page(&app);
     rename_the_tile_and_its_row(&app, &replies);
@@ -268,14 +269,9 @@ fn move_and_remove_the_row(app: &AppRc) {
 
 fn add_a_row_from_home(app: &AppRc) {
     act(app, Action::Home);
-    let add_row = app
-        .borrow()
-        .items()
-        .iter()
-        .map(|i| i.id.clone())
-        .find(|id| id == "tile-1-1")
-        .expect("the sample's Add a row tile");
-    press(app, &add_row);
+    // As a home screen's Add a row tile opens it.
+    app.borrow_mut().open("icons", "add-row");
+    common::settle();
     enter_code_if_asked(app);
     assert_eq!(app.borrow().current_screen(), "icons");
     assert!(app.borrow().keyboard_open(), "Add a row asks for the row's name");
@@ -284,7 +280,7 @@ fn add_a_row_from_home(app: &AppRc) {
     assert_eq!(view(app), "tiles", "all tiles, to choose one for the row");
     assert!(status(app).0.starts_with("The row “Games” is added at the bottom."), "{:?}", status(app));
     act(app, Action::Back);
-    assert_eq!(app.borrow().current_screen(), "living-room", "Back goes home");
+    assert_eq!(app.borrow().current_screen(), "one-row", "Back goes home");
 }
 
 fn remove_asks_once(app: &AppRc) {
@@ -298,13 +294,13 @@ fn remove_asks_once(app: &AppRc) {
     press(app, "icons-remove");
     press(app, "icons-remove-yes");
     assert_eq!(last_sent(app), Some(UiMessage::DeleteApp { app_id: "stremio".into() }));
-    assert_eq!(app.borrow().current_screen(), "living-room", "removed: back home");
+    assert_eq!(app.borrow().current_screen(), "one-row", "removed: back home");
 }
 
 fn back_goes_home(app: &AppRc) {
     menu_on_stremio(app);
     act(app, Action::Back);
-    assert_eq!(app.borrow().current_screen(), "living-room", "Back from a menu opened at home goes home");
+    assert_eq!(app.borrow().current_screen(), "one-row", "Back from a menu opened at home goes home");
     // Opened from Settings > Tiles, Back goes to all tiles.
     app.borrow_mut().show_view("icons", "");
     common::settle();

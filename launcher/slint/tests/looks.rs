@@ -245,7 +245,7 @@ fn text_fits_in_every_look() {
     for (size, scale) in [((1024, 768), 1.0), ((1024, 768), 2.0), ((3840, 2160), 2.0)] {
         let app = &tenfoot_ui::offline_app(Options::default(), size).expect("the window");
         common::settle();
-        for home in ["pop-sticker", "horizon-minimal"] {
+        for home in ["pop-sticker", "split-horizon"] {
             common::set_under(home);
             for (screen, view) in [("settings", "list"), ("settings", "general"), ("settings", "code"), ("buttons", "")]
             {
@@ -338,7 +338,7 @@ fn editing_shows_only_while_settings_is_chosen() {
     let rig = random::Rig::named(ROWS, Options::default());
     let app = &rig.app;
     let has = |id: &str| app.borrow().items().iter().any(|i| i.id == id);
-    for home in ["lavender", "guide", "split"] {
+    for home in ["lavender", "split"] {
         let (add, settings) = (format!("{home}-add-app"), format!("{home}-settings"));
         for text in [1.0, 2.0] {
             common::show(app, home, "", common::display(false, text));

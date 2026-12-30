@@ -95,8 +95,8 @@ fn switches(app: &AppRc, asks: CodeAsks) {
 }
 
 fn fresh() -> AppRc {
-    let app = common::app();
-    app.borrow_mut().set_home("living-room");
+    let app = common::one_row_app();
+    app.borrow_mut().set_home("one-row");
     common::settle();
     app
 }
@@ -127,8 +127,8 @@ fn defaults_ask_for_their_things() {
     assert_eq!(settings_view(&app), "list");
     act(&app, Action::Home);
 
-    // Add an app (the Living Room's first tile in the second row).
-    choose(&app, "tile-1-0");
+    // Add an app (the tile a home screen without apps shows).
+    common::press_add_an_app(&app);
     assert_eq!((screen(&app), settings_view(&app).as_str()), ("settings", "code"), "adding apps asks");
     act(&app, Action::Home);
 
@@ -161,7 +161,7 @@ fn switches_off_open_straight_away() {
     choose(&app, "settings-themes");
     assert_eq!(screen(&app), "themes");
     act(&app, Action::Home);
-    choose(&app, "tile-1-0");
+    common::press_add_an_app(&app);
     assert_eq!(screen(&app), "add-app", "Adding apps off: no code");
     act(&app, Action::Home);
     app.borrow_mut().show_view("network", "");
@@ -276,7 +276,7 @@ fn a_new_code_and_no_code() {
     common::settle();
     assert_eq!(settings_view(&app), "list", "no code: Settings opens");
     act(&app, Action::Home);
-    choose(&app, "tile-1-0");
+    common::press_add_an_app(&app);
     assert_eq!(screen(&app), "add-app", "no code: adding apps opens");
     act(&app, Action::Home);
 }

@@ -19,17 +19,16 @@ use crate::screens::setup::progress::LookChoice;
 use crate::screens::setup::wiz::{Wiz, model, strings};
 
 /// The shells, in the order of the shell list (launcher_core::theme::shells).
-const SHELLS: [&str; 15] = [
-    "living-room",
+const SHELLS: [&str; 14] = [
     "dock",
+    "no-dock",
+    "app-grid",
     "one-row",
     "lavender",
-    "guide",
     "split",
     "pop-sticker",
     "rainy-window",
     "split-horizon",
-    "horizon-minimal",
     "discover-rail",
     "crossbar",
     "nebula",

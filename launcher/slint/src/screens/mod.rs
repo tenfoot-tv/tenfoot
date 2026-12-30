@@ -8,6 +8,7 @@
 //! daemon, open or close a screen, focus an item, take Back for a sub-view).
 
 pub mod add_app;
+pub mod app_grid;
 pub mod blue_bar;
 pub mod buttons;
 pub mod crossbar;
@@ -16,7 +17,6 @@ pub mod dock;
 pub mod estuary;
 pub mod files;
 pub mod games;
-pub mod guide;
 pub mod icons;
 pub mod lavender;
 pub mod living_room;
@@ -24,6 +24,7 @@ pub mod lock;
 pub mod music;
 pub mod nebula;
 pub mod network;
+pub mod no_dock;
 pub mod now_playing;
 pub mod one_row;
 #[cfg(feature = "shell-packs")]
@@ -64,16 +65,15 @@ pub struct ScreenDef {
 }
 
 pub const REGISTRY: &[ScreenDef] = &[
-    ScreenDef { id: "living-room", home: true, views: HOME_WITH_CARD, make: living_room::make },
     ScreenDef { id: "dock", home: true, views: DOCK, make: dock::make },
+    ScreenDef { id: no_dock::ID, home: true, views: DOCK, make: no_dock::make },
+    ScreenDef { id: app_grid::ID, home: true, views: DOCK, make: app_grid::make },
     ScreenDef { id: "lavender", home: true, views: HOME_WITH_CARD, make: lavender::make },
-    ScreenDef { id: "guide", home: true, views: HOME_WITH_CARD, make: guide::make },
     ScreenDef { id: "one-row", home: true, views: HOME_WITH_CARD, make: one_row::make },
     ScreenDef { id: "split", home: true, views: HOME_WITH_CARD, make: split::make },
     ScreenDef { id: "pop-sticker", home: true, views: &[""], make: pop_sticker::make },
     ScreenDef { id: "rainy-window", home: true, views: &[""], make: rainy_window::make },
     ScreenDef { id: "split-horizon", home: true, views: &[""], make: split_horizon::make },
-    ScreenDef { id: "horizon-minimal", home: true, views: &[""], make: split_horizon::make_minimal },
     ScreenDef { id: "discover-rail", home: true, views: HOME_WITH_CARD, make: discover_rail::make },
     ScreenDef { id: "crossbar", home: true, views: HOME_WITH_CARD, make: crossbar::make },
     ScreenDef { id: "nebula", home: true, views: HOME_WITH_CARD, make: nebula::make },
@@ -102,14 +102,14 @@ pub const REGISTRY: &[ScreenDef] = &[
 /// card with sample data (offline only; `now_playing::VIEWS`).
 const HOME_WITH_CARD: &[&str] = &["", now_playing::VIEWS[0], now_playing::VIEWS[1]];
 
-/// The Dock's: also with the forecast open.
+/// The Dock's and its kin's: also with the forecast open.
 const DOCK: &[&str] = &["", now_playing::VIEWS[0], now_playing::VIEWS[1], dock::WEATHER_VIEW];
 
 /// What `Screen::text` receives for Backspace in a text field.
 pub const BACKSPACE: &str = "\u{8}";
 
 /// The shell used when the configured one is unknown.
-pub const DEFAULT_HOME: &str = "living-room";
+pub const DEFAULT_HOME: &str = launcher_core::theme::DEFAULT_SHELL;
 
 /// The Menu button on a home screen's tile at `(row, column)`: the tile menu,
 /// for an app tile (the Settings and Add an app tiles have none).

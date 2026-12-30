@@ -393,7 +393,7 @@ mod tests {
 
     #[test]
     fn only_auto_skins_change() {
-        let mut skin = crate::theme::shells::safe_skin("living-room");
+        let mut skin = crate::theme::shells::safe_skin("dock");
         skin.wallpaper.accent = AccentMode::Manual;
         let before = skin.clone();
         assert_eq!(apply_auto_accent(&mut skin, &sunset()), Ok(false));

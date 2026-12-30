@@ -5,7 +5,8 @@
 // top left and the weather at the top right, the rows as categories (a mint
 // name over a line, the apps in two columns under it, thin lines between
 // the lines of apps), and a line across the bottom with "Add an app" and
-// "Settings" at the right.
+// "Settings" at the right. Only whole lines of apps show; when more follow, the
+// bottom line names the next category at its left, with an arrow down.
 //
 // The focused app takes the owner's focus style: a mint fill with dark bold
 // text (the skin's `selected` and `on-selected`), a dark gap and the mint
@@ -24,6 +25,7 @@
 import { Tokens } from "../../tokens.slint";
 import { Focus, Focusable, Glide } from "../../core/focus.slint";
 import { Label, SteadyText } from "../../core/widgets.slint";
+import { Glyph } from "../../core/basics.slint";
 import { HomeData, NowPlaying, RowData, TileData } from "../../core/data.slint";
 import { SplitTokens } from "tokens.slint";
 import { MovingLayer } from "../../core/moving/layer.slint";
@@ -38,6 +40,11 @@ export global SplitState {
     // The focused app and its row (the photo's foot while nothing plays).
     in property <string> focus-name;
     in property <string> focus-row;
+    // The longest word of its name (the big name never breaks inside a word).
+    in property <string> focus-word;
+    // Where each category's first line of apps ends in the column: one place
+    // for each row, filled in by the categories themselves.
+    in property <[length]> first-ends;
     // No apps at all: one line of help where the rows would be.
     in property <bool> empty;
     // The widget in each place on the top line ("" = empty).
@@ -65,11 +72,14 @@ export global SplitState {
 component Cell inherits Focusable {
     in property <TileData> tile;
     in property <bool> divided;
+    // Drawn or not: only its picture goes, the remote still reaches it.
+    in property <bool> shown: true;
     property <bool> on: self.has-focus;
     property <length> text-w: root.width - 2 * SplitTokens.cell-pad-x;
     radius: Tokens.radius-tile;
 
     Rectangle {
+        opacity: root.shown || root.on ? 1 : 0;
         min-height: max(SplitTokens.cell-height, plain.preferred-height + 2 * SplitTokens.cell-pad-y);
         preferred-height: self.min-height;
 
@@ -128,6 +138,9 @@ component Category inherits VerticalLayout {
     in property <int> row-index;
     in property <bool> first;
     in property <length> column-w;
+    // The part of the column that shows.
+    in property <length> from;
+    in property <length> to;
     property <int> n: SplitTokens.columns;
     property <int> lines: ceil(root.row-data.tiles.length / root.n);
     callback report(length /* y */, length /* height */);
@@ -135,7 +148,31 @@ component Category inherits VerticalLayout {
     spacing: 0;
     alignment: start;
 
-    Label {
+    // The heading and the first line of apps come and go together.
+    property <length> head-y: root.y + root.padding-top;
+    property <length> first-y: root.y + root.padding-top + name.preferred-height + SplitTokens.line-width + SplitTokens.after-line;
+    property <length> first-h;
+    property <length> first-end: root.first-y + root.first-h;
+    property <bool> head-shown: root.whole(root.head-y, root.first-end);
+    property <int> places: SplitState.first-ends.length;
+    pure function whole(top: length, end: length) -> bool {
+        return top >= root.from - Tokens.clip-tolerance && end <= root.to + Tokens.clip-tolerance;
+    }
+    function tell-end() {
+        SplitState.first-ends[root.row-index] = root.first-end;
+    }
+    changed first-end => {
+        tell-end();
+    }
+    changed places => {
+        tell-end();
+    }
+    init => {
+        tell-end();
+    }
+
+    name := Label {
+        opacity: root.head-shown ? 1 : 0;
         text: root.row-data.title;
         font-family: SplitTokens.font;
         font-size: SplitTokens.category-size;
@@ -148,6 +185,7 @@ component Category inherits VerticalLayout {
     }
 
     Rectangle {
+        opacity: root.head-shown ? 1 : 0;
         height: SplitTokens.line-width;
         background: SplitTokens.line;
     }
@@ -156,11 +194,26 @@ component Category inherits VerticalLayout {
         height: SplitTokens.after-line;
     }
 
-    for j in root.lines: HorizontalLayout {
+    for j in root.lines: line := HorizontalLayout {
+        // A line of apps the window would cut waits (still reachable by the
+        // remote: its place stays, and it shows once it is whole).
+        property <bool> shown: root.whole(root.y + self.y, root.y + self.y + self.height);
+        function tell-height() {
+            if j == 0 {
+                root.first-h = self.height;
+            }
+        }
+        changed height => {
+            tell-height();
+        }
+        init => {
+            tell-height();
+        }
         spacing: SplitTokens.column-gap;
         alignment: start;
         for k in min(root.n, root.row-data.tiles.length - root.n * j): Cell {
             property <int> i: root.n * j + k;
+            shown: line.shown;
             width: root.column-w;
             tile: root.row-data.tiles[self.i];
             divided: j < root.lines - 1;
@@ -168,13 +221,19 @@ component Category inherits VerticalLayout {
             label: (self.i == 0 ? root.row-data.title + ": " : "") + (self.tile.running ? self.tile.name + ", still open" : self.tile.name);
             function tell() {
                 if self.has-focus {
-                    root.report(self.absolute-position.y, self.height);
+                    // The first line brings its category's name along.
+                    let above = j == 0 ? root.first-y - root.head-y : 0;
+                    root.report(root.y + line.y - above, self.height + above);
                 }
             }
             changed has-focus => {
                 tell();
             }
             changed height => {
+                tell();
+            }
+            property <length> at: root.y + line.y;
+            changed at => {
                 tell();
             }
             init => {
@@ -346,10 +405,21 @@ component Foot inherits VerticalLayout {
         height: SplitTokens.kicker-gap;
     }
 
+    word-probe := Text {
+        visible: false;
+        width: 0;
+        height: 0;
+        text: SplitState.focus-word;
+        font-family: SplitTokens.serif;
+        font-size: SplitTokens.app-size;
+        font-weight: SplitTokens.weight-semibold;
+        accessible-role: none;
+    }
+
     Label {
         text: root.playing ? SplitState.playing-title : SplitState.focus-name;
         font-family: SplitTokens.serif;
-        font-size: SplitTokens.title-size;
+        font-size: root.playing ? SplitTokens.title-size : SplitTokens.app-size * min(1, SplitTokens.app-fit * root.width / max(Tokens.hairline, word-probe.preferred-width));
         font-weight: SplitTokens.weight-semibold;
         color: Tokens.color-text;
         max-lines: 2;
@@ -418,7 +488,8 @@ export component SplitScreen inherits Rectangle {
     function fit-rows() {
         if SplitState.active-row >= 0 {
             if root.active-h > root.rows-h {
-                root.shift = root.active-y + (root.active-h - root.rows-h) / 2;
+                // Too tall with its category's name: the app itself.
+                root.shift = root.active-y + root.active-h - root.rows-h;
             } else if root.active-y + root.active-h - root.shift > root.rows-h {
                 root.shift = root.active-y + root.active-h - root.rows-h;
             } else if root.active-y < root.shift {
@@ -459,9 +530,10 @@ export component SplitScreen inherits Rectangle {
                     row-index: r;
                     first: r == 0;
                     column-w: root.column-w;
+                    from: root.shift;
+                    to: root.shift + root.rows-h;
                     report(y, h) => {
-                        // Where the app is in the column, whatever the scroll.
-                        root.active-y = y - column.absolute-position.y;
+                        root.active-y = y;
                         root.active-h = h;
                     }
                 }
@@ -489,6 +561,40 @@ export component SplitScreen inherits Rectangle {
         width: root.guide-w;
         height: SplitTokens.line-width;
         background: SplitTokens.line;
+    }
+
+    // What follows below: the first category whose apps do not show yet.
+    for rd[r] in SplitState.rows: Rectangle {
+        property <bool> next: root.below(r) && (r == 0 || !root.below(r - 1));
+        x: SplitTokens.guide-x;
+        y: root.footer-y;
+        width: max(0, footer.x - SplitTokens.more-gap - self.x);
+        height: footer.preferred-height;
+        if self.next: HorizontalLayout {
+            spacing: SplitTokens.more-gap;
+            accessible-role: groupbox;
+            accessible-label: "More below: " + rd.title;
+            Glyph {
+                y: (parent.height - self.height) / 2;
+                kind: "down";
+                size: SplitTokens.more-arrow;
+                ink: Tokens.color-text-muted;
+            }
+            Label {
+                horizontal-stretch: 1;
+                text: rd.title;
+                vertical-alignment: center;
+                font-family: SplitTokens.font;
+                font-size: SplitTokens.footer-size;
+                font-weight: SplitTokens.weight-medium;
+                color: Tokens.color-text-muted;
+                max-lines: 1;
+                full-text-elsewhere: true;
+            }
+        }
+    }
+    pure function below(r: int) -> bool {
+        return r < SplitState.first-ends.length && SplitState.first-ends[r] > root.shift + root.rows-h + Tokens.clip-tolerance;
     }
 
     footer := HorizontalLayout {
