@@ -7,7 +7,7 @@ hardware, and an item can move, shrink or be dropped. The detailed records are
 
 Back to the [README](README.md).
 
-## Done (0.2.0)
+## Done (0.5.0)
 
 Every feature that is built is in the [README](README.md), with pictures. Most of it has been tested only on
 development PCs. Tenfoot is made to run well on low-end hardware. The test on a low-end PC, with a real

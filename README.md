@@ -16,7 +16,7 @@ Made to run well on low-end hardware, and on a gaming desktop too.
 
 ### [Download Tenfoot for Windows](https://github.com/tenfoot-tv/tenfoot/releases/latest)
 
-For 64-bit Windows 10 and 11. About 14 MB, free and open source.<br>
+For 64-bit Windows 10 and 11. About 16 MB, free and open source.<br>
 Windows may show a warning, because the installer isn't code-signed yet. Choose **More info**, then **Run anyway**.
 
 <img src="docs/images/dock.jpg" alt="The Dock home screen: a cat's shadow on a wall, with the apps in a see-through bar along the bottom and the selected one wide." width="100%">
@@ -422,7 +422,7 @@ when nothing changes. Lite mode uses simpler pictures and fewer effects, for a P
 - The games wall shows only Steam games.
 - Voice typing works offline, but only in an optional build. It isn't in the installer.
 - Tenfoot won't open a second app while one is open, unless the first is set to stay open.
-- Most of 0.2.0 hasn't been tested on a real TV setup with a real remote.
+- Most of Tenfoot hasn't been tested on a real TV setup with a real remote.
 
 What comes next is in the [roadmap](ROADMAP.md).
 

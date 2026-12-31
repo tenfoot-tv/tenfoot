@@ -5,7 +5,7 @@ its own version in Settings, Updates, What's new (`launcher_core::changelog`), s
 and about what a person on the sofa notices. A release's notes for the updater go in the
 manifest's `notes` (`installer\build.ps1` copies this file's section for the version).
 
-## Next (not released yet)
+## 0.5.0 (31 December 2026)
 
 - A new home screen, Dock: your apps in a see-through bar along the bottom, and the one you're on opens up wide. In Look and colors you can keep it the same size, or make the bar solid.
 - On Dock, the song playing is in the corner: press OK on it for its cover and buttons. Press OK on the weather for the next hours, what it feels like and the next five days.
