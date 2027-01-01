@@ -5,16 +5,23 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const Page = { step: null, skip: null, went: null, reach: .9 };
 // oxlint-disable-next-line no-unused-vars -- page.js uses it
 const HOMES = [
-  ['nebula', 'Nebula', 'Northern lights over a lake'], ['living-room', 'Living Room', 'A clock, the weather and rows of tiles'],
-  ['rainy-window', 'Rainy Window', 'A painted city at night, with optional rain'], ['pop-sticker', 'Pop Sticker', 'Tilted tiles in loud colors'],
-  ['lavender', 'Lavender', 'The app’s name written large over a city at dusk'], ['split-horizon', 'Split Horizon', 'Tall tiles with geometric artwork'],
-  ['crossbar', 'Crossbar', 'Categories crossing a column of apps'], ['discover-rail', 'Discover Rail', 'A side menu and illustrated cards'],
-  ['split', 'Split', 'A photo on one side, apps on the other'], ['estuary', 'Estuary', 'A modern media center'],
-  ['guide', 'Guide', 'One line per app, like a TV guide'], ['blue-bar', 'Blue Bar', 'A classic media center'],
-  ['one-row', 'Living Room, one row', 'Large tiles with no panel around them'], ['horizon-minimal', 'Split Horizon Minimal', 'Tall plain tiles under a large clock'],
+  ['rainy-window', 'Rainy Window', 'A painted city at night, with optional rain'],
+  ['dock', 'Dock', 'A cat’s shadow on the wall, over a see-through bar of apps'],
+  ['no-dock', 'No Dock', 'A large clock and just the logos of the apps'],
+  ['app-grid', 'App Grid', 'Every row of apps on one page'],
+  ['nebula', 'Nebula', 'Northern lights over a lake'],
+  ['pop-sticker', 'Pop Sticker', 'Tilted tiles in loud colors'],
+  ['lavender', 'Lavender', 'The app’s name written large over a city at dusk'],
+  ['discover-rail', 'Discover Rail', 'A side menu and cards filled by the apps’ logos'],
+  ['split-horizon', 'Split Horizon', 'Tall cards filled by the apps’ logos'],
+  ['crossbar', 'Crossbar', 'Categories crossing a column of apps'],
+  ['split', 'Split', 'A photo on one side, apps on the other'],
+  ['estuary', 'Estuary', 'A modern media center'],
+  ['blue-bar', 'Blue Bar', 'A classic media center'],
+  ['one-row', 'One row', 'Large tiles with no panel around them'],
 ];
 // oxlint-disable-next-line no-unused-vars -- page.js uses it
-const shot = id => `tv/${id}-0-0.webp`;
+const shot = id => `tv/${id}.webp`;
 
 /* ---- The download ---- */
 const agent = navigator.userAgent;

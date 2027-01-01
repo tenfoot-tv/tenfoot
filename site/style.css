@@ -172,7 +172,6 @@ h1 {
 }
 /* The light on the wall takes the main color of each picture. */
 .glow[data-scene="nebula"] { --light: #227c6c; --wall: #005044; --rim: #00504473 }
-.glow[data-scene="living-room"] { --light: #5e65a7; --wall: #393d73; --rim: #393d7373 }
 .glow[data-scene="rainy-window"] { --light: #43728f; --wall: #214860; --rim: #21486073 }
 .glow[data-scene="pop-sticker"] { --light: #85662b; --wall: #573f07; --rim: #573f0773 }
 .glow[data-scene="lavender"] { --light: #7a5b9c; --wall: #4f366a; --rim: #4f366a73 }
@@ -181,10 +180,11 @@ h1 {
 .glow[data-scene="discover-rail"] { --light: #33787c; --wall: #0e4d50; --rim: #0e4d5073 }
 .glow[data-scene="split"] { --light: #3c7583; --wall: #1a4b56; --rim: #1a4b5673 }
 .glow[data-scene="estuary"] { --light: #3b748a; --wall: #184a5c; --rim: #184a5c73 }
-.glow[data-scene="guide"] { --light: #566c94; --wall: #324464; --rim: #32446473 }
 .glow[data-scene="blue-bar"] { --light: #336db3; --wall: #11437c; --rim: #11437c73 }
-.glow[data-scene="one-row"] { --light: #6b639a; --wall: #433c69; --rim: #433c6973 }
-.glow[data-scene="horizon-minimal"] { --light: #626c80; --wall: #3c4454; --rim: #3c445473 }
+.glow[data-scene="dock"] { --light: #8a6c4e; --wall: #533c27; --rim: #533c2773 }
+.glow[data-scene="no-dock"] { --light: #7c6a58; --wall: #46392d; --rim: #46392d73 }
+.glow[data-scene="app-grid"] { --light: #56688f; --wall: #2b3b5c; --rim: #2b3b5c73 }
+.glow[data-scene="one-row"] { --light: #66688f; --wall: #3a3d5e; --rim: #3a3d5e73 }
 /* Clear at the rim, so the old and the new color can lie on top of each other while they trade places. */
 .glow {
   position: absolute;

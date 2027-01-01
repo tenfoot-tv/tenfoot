@@ -12,15 +12,15 @@
   <meta property="og:description" content="A home screen for the PC under your TV. Free and open source.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tenfoot.derpasticous.com/">
-  <meta property="og:image" content="https://tenfoot.derpasticous.com/img/share.jpg">
+  <meta property="og:image" content="https://tenfoot.derpasticous.com/img/share-dock.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icon.png">
   <link rel="preload" href="fonts/figtree-600.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="fonts/figtree-500.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
-  <script defer src="kit.js?v=7"></script>
-  <script defer src="page.js?v=7"></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script defer src="kit.js?v=8"></script>
+  <script defer src="page.js?v=8"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -42,13 +42,13 @@
             <p>Open streaming sites, films, music and games with a remote, a gamepad or your phone. Free and open source.</p>
             <div class="actions">
               <div class="get">
-                <a class="btn" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe">Download for Windows</a>
+                <a class="btn" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/Tenfoot-Setup-0.5.0.exe">Download for Windows</a>
                 <button type="button" class="btn more" aria-expanded="false" aria-controls="list1" aria-label="Other platforms"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
                 <ul class="list" id="list1" aria-label="Other platforms">
-                  <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
-                  <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_amd64.deb"><b>Linux</b> <span>Debian package, 21 MB, beta</span></a></li>
-                  <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
-                  <li><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot-remote_0.4.0_phone.apk"><b>Phone remote for Android</b> <span>APK, 1 MB</span></a></li>
+                  <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/Tenfoot-Setup-0.5.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
+                  <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/tenfoot_0.5.0_amd64.deb"><b>Linux</b> <span>Debian package, 21 MB, beta</span></a></li>
+                  <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/tenfoot_0.5.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
+                  <li><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/tenfoot-remote_0.5.0_phone.apk"><b>Phone remote for Android</b> <span>APK, 1 MB</span></a></li>
                   <li><a data-get="web" href="https://tenfoot-app.derpasticous.com"><b>Web browser</b> <span>Nothing to install, beta</span></a></li>
                 </ul>
               </div>
@@ -61,7 +61,7 @@
           </div>
 
           <div class="room">
-          <div class="glow" data-scene="rainy-window"></div>
+          <div class="glow" data-scene="dock"></div>
           <svg class="furniture" viewBox="0 0 1000 600" width="1000" height="600" aria-hidden="true">
             <defs>
               <linearGradient id="wood" x2="0" y2="1">
@@ -141,8 +141,8 @@
             </g>
           </svg>
           <div class="tv">
-            <a href="tv/rainy-window-0-0.webp" aria-label="View Rainy Window at full size" id="picture">
-              <img src="tv/rainy-window-0-0.webp" width="1600" height="900" alt="Rainy Window, a painted city at night with a row of apps along the bottom" fetchpriority="high">
+            <a href="tv/dock.webp" aria-label="View Dock at full size" id="picture">
+              <img src="tv/dock.webp" width="1600" height="900" alt="Dock, a cat’s shadow on the wall over a see-through bar of apps" fetchpriority="high">
             </a>
           </div>
         </div>
@@ -151,25 +151,25 @@
         <div class="tuner" role="group" aria-label="Preview home screens">
           <h2>14 home screens</h2>
           <div class="station" aria-live="polite" aria-atomic="true">
-            <strong>Rainy Window</strong>
+            <strong>Dock</strong>
             <span>Home screen 1 of 14</span>
           </div>
           <button class="previous round" type="button" aria-label="Previous home screen" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
           <div class="strip">
-            <a href="tv/rainy-window-0-0.webp" data-home="rainy-window" aria-label="View Rainy Window" title="Rainy Window" aria-current="true"><img src="tv/rainy-window-0-0.webp" width="1600" height="900" alt="Rainy Window. A painted city at night, with optional rain"></a>
-            <a href="tv/nebula-0-0.webp" data-home="nebula" aria-label="View Nebula" title="Nebula"><img src="tv/nebula-0-0.webp" width="1600" height="900" alt="Nebula. Northern lights over a lake"></a>
-            <a href="tv/living-room-0-0.webp" data-home="living-room" aria-label="View Living Room" title="Living Room"><img src="tv/living-room-0-0.webp" width="1600" height="900" alt="Living Room. A clock, the weather and rows of tiles"></a>
-            <a href="tv/pop-sticker-0-0.webp" data-home="pop-sticker" aria-label="View Pop Sticker" title="Pop Sticker"><img src="tv/pop-sticker-0-0.webp" width="1600" height="900" alt="Pop Sticker. Tilted tiles in loud colors"></a>
-            <a href="tv/lavender-0-0.webp" data-home="lavender" aria-label="View Lavender" title="Lavender"><img src="tv/lavender-0-0.webp" width="1600" height="900" alt="Lavender. The app’s name written large over a city at dusk"></a>
-            <a href="tv/discover-rail-0-0.webp" data-home="discover-rail" aria-label="View Discover Rail" title="Discover Rail"><img src="tv/discover-rail-0-0.webp" width="1600" height="900" alt="Discover Rail. A side menu and illustrated cards"></a>
-            <a href="tv/split-horizon-0-0.webp" data-home="split-horizon" aria-label="View Split Horizon" title="Split Horizon"><img src="tv/split-horizon-0-0.webp" width="1600" height="900" alt="Split Horizon. Tall tiles with geometric artwork"></a>
-            <a href="tv/crossbar-0-0.webp" data-home="crossbar" aria-label="View Crossbar" title="Crossbar"><img src="tv/crossbar-0-0.webp" width="1600" height="900" alt="Crossbar. Categories crossing a column of apps"></a>
-            <a href="tv/split-0-0.webp" data-home="split" aria-label="View Split" title="Split"><img src="tv/split-0-0.webp" width="1600" height="900" alt="Split. A photo on one side, apps on the other"></a>
-            <a href="tv/estuary-0-0.webp" data-home="estuary" aria-label="View Estuary" title="Estuary"><img src="tv/estuary-0-0.webp" width="1600" height="900" alt="Estuary. A modern media center"></a>
-            <a href="tv/guide-0-0.webp" data-home="guide" aria-label="View Guide" title="Guide"><img src="tv/guide-0-0.webp" width="1600" height="900" alt="Guide. One line per app, like a TV guide"></a>
-            <a href="tv/blue-bar-0-0.webp" data-home="blue-bar" aria-label="View Blue Bar" title="Blue Bar"><img src="tv/blue-bar-0-0.webp" width="1600" height="900" alt="Blue Bar. A classic media center"></a>
-            <a href="tv/one-row-0-0.webp" data-home="one-row" aria-label="View Living Room, one row" title="Living Room, one row"><img src="tv/one-row-0-0.webp" width="1600" height="900" alt="Living Room, one row. Large tiles with no panel around them"></a>
-            <a href="tv/horizon-minimal-0-0.webp" data-home="horizon-minimal" aria-label="View Split Horizon Minimal" title="Split Horizon Minimal"><img src="tv/horizon-minimal-0-0.webp" width="1600" height="900" alt="Split Horizon Minimal. Tall plain tiles under a large clock"></a>
+            <a href="tv/dock.webp" data-home="dock" aria-label="View Dock" title="Dock" aria-current="true"><img src="tv/dock.webp" width="1600" height="900" alt="Dock. A cat’s shadow on the wall, over a see-through bar of apps"></a>
+            <a href="tv/no-dock.webp" data-home="no-dock" aria-label="View No Dock" title="No Dock"><img src="tv/no-dock.webp" width="1600" height="900" alt="No Dock. A large clock and just the logos of the apps"></a>
+            <a href="tv/app-grid.webp" data-home="app-grid" aria-label="View App Grid" title="App Grid"><img src="tv/app-grid.webp" width="1600" height="900" alt="App Grid. Every row of apps on one page"></a>
+            <a href="tv/nebula.webp" data-home="nebula" aria-label="View Nebula" title="Nebula"><img src="tv/nebula.webp" width="1600" height="900" alt="Nebula. Northern lights over a lake"></a>
+            <a href="tv/pop-sticker.webp" data-home="pop-sticker" aria-label="View Pop Sticker" title="Pop Sticker"><img src="tv/pop-sticker.webp" width="1600" height="900" alt="Pop Sticker. Tilted tiles in loud colors"></a>
+            <a href="tv/lavender.webp" data-home="lavender" aria-label="View Lavender" title="Lavender"><img src="tv/lavender.webp" width="1600" height="900" alt="Lavender. The app’s name written large over a city at dusk"></a>
+            <a href="tv/discover-rail.webp" data-home="discover-rail" aria-label="View Discover Rail" title="Discover Rail"><img src="tv/discover-rail.webp" width="1600" height="900" alt="Discover Rail. A side menu and cards filled by the apps’ logos"></a>
+            <a href="tv/split-horizon.webp" data-home="split-horizon" aria-label="View Split Horizon" title="Split Horizon"><img src="tv/split-horizon.webp" width="1600" height="900" alt="Split Horizon. Tall cards filled by the apps’ logos"></a>
+            <a href="tv/crossbar.webp" data-home="crossbar" aria-label="View Crossbar" title="Crossbar"><img src="tv/crossbar.webp" width="1600" height="900" alt="Crossbar. Categories crossing a column of apps"></a>
+            <a href="tv/split.webp" data-home="split" aria-label="View Split" title="Split"><img src="tv/split.webp" width="1600" height="900" alt="Split. A photo on one side, apps on the other"></a>
+            <a href="tv/estuary.webp" data-home="estuary" aria-label="View Estuary" title="Estuary"><img src="tv/estuary.webp" width="1600" height="900" alt="Estuary. A modern media center"></a>
+            <a href="tv/blue-bar.webp" data-home="blue-bar" aria-label="View Blue Bar" title="Blue Bar"><img src="tv/blue-bar.webp" width="1600" height="900" alt="Blue Bar. A classic media center"></a>
+            <a href="tv/rainy-window.webp" data-home="rainy-window" aria-label="View Rainy Window" title="Rainy Window"><img src="tv/rainy-window.webp" width="1600" height="900" alt="Rainy Window. A painted city at night, with optional rain"></a>
+            <a href="tv/one-row.webp" data-home="one-row" aria-label="View One row" title="One row"><img src="tv/one-row.webp" width="1600" height="900" alt="One row. Large tiles with no panel around them"></a>
           </div>
           <button class="next round" type="button" aria-label="Next home screen" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
@@ -185,7 +185,7 @@
             <a href="#radio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v12M9 10l11-3M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Music<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
             <a href="#files"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>Files<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
             <a href="#phone"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M11 18h2"/></svg>Phone remote<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
-            <a href="#living-room-2x"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 8 4l6 15M4 14h8M16 19l3-8 3 8m-5-3h4"/></svg>Larger text<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+            <a href="#one-row-2x"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 8 4l6 15M4 14h8M16 19l3-8 3 8m-5-3h4"/></svg>Larger text<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
             <a href="#sleep-timer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 0 1-11-11A9.2 9.2 0 1 0 21 14Z"/></svg>Sleep timer<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
           </nav>
         </div>
@@ -208,10 +208,10 @@
             <img loading="lazy" src="img/phone.webp" width="585" height="1140" alt="Remote in a phone browser with one large pad around OK, then Back, Home, Menu, Type and the volume">
             <figcaption><b>Phone remote.</b> Scan the code on the TV to open the remote in your phone’s browser. There’s nothing to install. It’s new and hasn’t been tried on every phone yet.</figcaption>
           </figure>
-          <figure id="living-room-2x">
-            <img loading="lazy" src="img/living-room-2x.webp" width="1280" height="720" alt="Living Room with text at twice its usual size and fewer tiles across the screen">
+          <figure id="one-row-2x">
+            <img loading="lazy" src="img/one-row-2x.webp" width="1280" height="720" alt="One row with text at twice its usual size">
             <figcaption><b>Larger text.</b> Make text up to twice its usual size. The layout makes room for it.
-              <a href="img/living-room.webp" data-alt="Living Room at the usual text size with more tiles across the screen" data-return="Show double text size">Show usual text size</a>
+              <a href="img/one-row.webp" data-alt="One row at the usual text size" data-return="Show double text size">Show usual text size</a>
             </figcaption>
           </figure>
           <figure id="sleep-timer">
@@ -227,13 +227,13 @@
         <h2 id="get">Get Tenfoot</h2>
         <p>Tenfoot runs well on a low-end PC. It only redraws the screen when something changes.</p>
         <div class="get">
-          <a class="btn" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe">Download for Windows</a>
+          <a class="btn" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/Tenfoot-Setup-0.5.0.exe">Download for Windows</a>
           <button type="button" class="btn more" aria-expanded="false" aria-controls="list2" aria-label="Other platforms"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <ul class="list" id="list2" aria-label="Other platforms">
-            <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/Tenfoot-Setup-0.4.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
-            <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_amd64.deb"><b>Linux</b> <span>Debian package, 21 MB, beta</span></a></li>
-            <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot_0.4.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
-            <li><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.4.0/tenfoot-remote_0.4.0_phone.apk"><b>Phone remote for Android</b> <span>APK, 1 MB</span></a></li>
+            <li><a data-get="windows" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/Tenfoot-Setup-0.5.0.exe"><b>Windows</b> <span>Installer, 16 MB</span></a></li>
+            <li><a data-get="linux" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/tenfoot_0.5.0_amd64.deb"><b>Linux</b> <span>Debian package, 21 MB, beta</span></a></li>
+            <li><a data-get="tv" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/tenfoot_0.5.0_android.apk"><b>Android TV</b> <span>APK, 21 MB, beta</span></a></li>
+            <li><a data-get="phone" href="https://github.com/tenfoot-tv/tenfoot/releases/download/v0.5.0/tenfoot-remote_0.5.0_phone.apk"><b>Phone remote for Android</b> <span>APK, 1 MB</span></a></li>
             <li><a data-get="web" href="https://tenfoot-app.derpasticous.com"><b>Web browser</b> <span>Nothing to install, beta</span></a></li>
           </ul>
         </div>
